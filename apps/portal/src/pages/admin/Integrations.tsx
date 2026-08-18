@@ -55,14 +55,19 @@ export default function Integrations() {
     if (mpesaSettings) {
       // Backend safe-view (R11-10) returns only non-secret fields + is_configured;
       // consumer_secret/passkey are never returned, so leave the secret inputs blank
-      // (preserve-on-empty on save). is_enabled is derived from is_configured.
+      // (preserve-on-empty on save).
+      // is_enabled MUST mirror the server's own enablement flag, never
+      // is_configured: holding credentials is not the same as accepting charges.
+      // Seeding the switch from is_configured made every save of an intentionally
+      // disabled gateway re-POST is_enabled:true and silently switch live
+      // collection back on.
       setMpesaForm({
         shortcode: mpesaSettings.shortcode || "",
         consumer_key: mpesaSettings.consumer_key || "",
         consumer_secret: "",
         passkey: "",
         is_sandbox: mpesaSettings.environment === 'sandbox',
-        is_enabled: !!mpesaSettings.is_configured,
+        is_enabled: !!mpesaSettings.is_enabled,
       });
     }
   }, [mpesaSettings]);
@@ -71,8 +76,14 @@ export default function Integrations() {
   const testConnectionMutation = useTestMpesaConnection();
   const saveMpesaMutation = useSaveMpesaSettings();
 
+  // Secrets are write-only, so an already-configured tenant ALWAYS has blank
+  // secret inputs. Gating controls on those blanks made "Test Connection" and
+  // "Enable M-Pesa Payments" permanently unusable for exactly the tenants that
+  // are live — the backend tests/charges with the STORED credentials.
+  const mpesaConfigured = !!mpesaSettings?.is_configured;
+
   const handleTestConnection = () => {
-    if (!mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret) {
+    if (!mpesaConfigured && (!mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret)) {
       toast.error("Please fill in all required M-Pesa credentials"); return;
     }
     testConnectionMutation.mutate({ shortcode: mpesaForm.shortcode, consumer_key: mpesaForm.consumer_key, consumer_secret: mpesaForm.consumer_secret, is_sandbox: mpesaForm.is_sandbox });
@@ -112,8 +123,18 @@ export default function Integrations() {
   // R48-04: Email & SSO have no backend routes yet, so their cards/dialogs are
   // honestly degraded (disabled + "coming soon") instead of advertising a fake
   // 'active' status and firing Save/Test POSTs that always 404.
+  // 'active' must mean a charge would actually go through. Charge initiation
+  // refuses a gateway whose canonical row is not enabled, so a configured but
+  // switched-off gateway is its OWN state ('disabled') — reporting it as Active
+  // told admins collection worked while every STK push returned failed.
+  const mpesaStatus = !mpesaConfigured
+    ? 'inactive'
+    : mpesaSettings?.is_enabled
+      ? 'active'
+      : 'disabled';
+
   const integrations = [
-    { id: 'mpesa', name: 'M-Pesa', description: 'Accept fee payments via M-Pesa', icon: SmartphoneIcon, status: mpesaSettings?.is_configured ? 'active' : 'inactive', comingSoon: false },
+    { id: 'mpesa', name: 'M-Pesa', description: 'Accept fee payments via M-Pesa', icon: SmartphoneIcon, status: mpesaStatus, comingSoon: false },
     { id: 'whatsapp', name: 'WhatsApp Business', description: 'Send messages via WhatsApp', icon: ChatIcon, status: 'inactive', comingSoon: false },
     { id: 'sms', name: 'SMS Gateway', description: 'Send SMS notifications', icon: SmartphoneIcon, status: 'inactive', comingSoon: false },
     { id: 'email', name: 'Email Service', description: 'Send email notifications', icon: MailIcon, status: 'inactive', comingSoon: !EMAIL_INTEGRATION_AVAILABLE },
@@ -128,6 +149,7 @@ export default function Integrations() {
         {integrations.map((integration) => {
           const Icon = integration.icon;
           const isActive = integration.status === 'active';
+          const isPaymentsOff = integration.status === 'disabled';
           const comingSoon = integration.comingSoon;
           return (
             <Card key={integration.id}>
@@ -138,7 +160,10 @@ export default function Integrations() {
                     <Box><CardTitle sx={{ fontSize: '1.125rem' }}>{integration.name}</CardTitle><CardDescription>{integration.description}</CardDescription></Box>
                   </Box>
                   <Badge variant={isActive && !comingSoon ? 'default' : 'outline'}>
-                    {comingSoon ? 'Coming soon' : isActive ? (<><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Active</>) : (<><CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Inactive</>)}
+                    {comingSoon ? 'Coming soon'
+                      : isActive ? (<><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Active</>)
+                      : isPaymentsOff ? (<><CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Payments off</>)
+                      : (<><CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Inactive</>)}
                   </Badge>
                 </Box>
               </CardHeader>
@@ -152,7 +177,7 @@ export default function Integrations() {
                   else if (integration.id === 'email') setEmailDialogOpen(true);
                   else toast.info(t("integrations.configurationComingSoon", { name: integration.name }));
                 }}>
-                  {comingSoon ? 'Coming soon' : isActive ? 'Configure' : 'Set Up'}
+                  {comingSoon ? 'Coming soon' : (isActive || isPaymentsOff) ? 'Configure' : 'Set Up'}
                 </Button>
               </CardContent>
             </Card>
@@ -164,6 +189,7 @@ export default function Integrations() {
         configRef={mpesaConfigRef}
         mpesaForm={mpesaForm}
         onFormChange={setMpesaForm}
+        isConfigured={mpesaConfigured}
         isLoading={isLoadingMpesa}
         isTestingConnection={testConnectionMutation.isPending}
         isSaving={saveMpesaMutation.isPending}

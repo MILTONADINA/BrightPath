@@ -63,4 +63,37 @@ void main() {
       expect(primaryHomeRole(['some_future_role']), HomeRole.student);
     });
   });
+
+  // F0001/F0025: canonical `instructor` (backend APP_ROLES.INSTRUCTOR) was
+  // absent from the priority table, so a standalone TVET instructor fell
+  // through to HomeRole.student and was shown the student app — a dashboard
+  // whose every tile 403s or bounces for them.
+  group('primaryHomeRole — canonical TVET instructor', () {
+    test(
+        'R-F0001: a standalone instructor lands on the instructor home, never '
+        'the student app', () {
+      expect(primaryHomeRole(['instructor']), HomeRole.instructor);
+      expect(primaryHomeRole(['instructor']), isNot(HomeRole.student));
+    });
+
+    test('P-F0001: a co-held servable role still wins over the handoff', () {
+      // The instructor home is a signpost, not a capability: never take away a
+      // home the app can actually serve.
+      expect(primaryHomeRole(['instructor', 'admin']), HomeRole.management);
+      expect(primaryHomeRole(['instructor', 'teacher']), HomeRole.teacher);
+      expect(primaryHomeRole(['instructor', 'nurse']), HomeRole.nurse);
+      expect(primaryHomeRole(['instructor', 'parent']), HomeRole.parent);
+      expect(primaryHomeRole(['instructor', 'student']), HomeRole.student);
+    });
+
+    test(
+        'P-F0001: unrecognized and empty roles still fail closed to the '
+        'student home', () {
+      // The instructor entry must be a real allowlist match, not a new
+      // catch-all fallback.
+      expect(primaryHomeRole([]), HomeRole.student);
+      expect(primaryHomeRole(['instructor_assistant']), HomeRole.student);
+      expect(primaryHomeRole(['chief_instructor']), HomeRole.student);
+    });
+  });
 }

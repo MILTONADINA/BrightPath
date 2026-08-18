@@ -1,6 +1,9 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'certificate_pinner_hash.dart';
+import 'pin_evaluator.dart';
+
+export 'pin_evaluator.dart' show PinConfig;
 
 /// Certificate pinning for BrightPath API domain.
 ///
@@ -92,9 +95,57 @@ class CertificatePinner {
   static const bool _enablePinning =
       bool.fromEnvironment('ENABLE_CERT_PINNING', defaultValue: false);
 
+  /// Test-only policy override. Consumed exclusively inside an `assert`, so it
+  /// is compiled out of release builds and cannot weaken a shipped app.
+  @visibleForTesting
+  static PinConfig? debugConfigOverride;
+
+  /// The policy actually in force.
+  static PinConfig get config {
+    var active = PinConfig(
+      enabled: kReleaseMode && _enablePinning,
+      host: _pinnedHost,
+      pins: _pinnedHashes,
+    );
+    assert(() {
+      final override = debugConfigOverride;
+      if (override != null) active = override;
+      return true;
+    }());
+    return active;
+  }
+
   /// Returns `true` when certificate pinning should be enforced — release mode
   /// AND the explicit opt-in above (deferred on Vercel's managed cert).
-  static bool get isPinningEnabled => kReleaseMode && _enablePinning;
+  static bool get isPinningEnabled => config.enabled;
+
+  /// Evaluates the certificate the TLS handshake actually completed with.
+  ///
+  /// **This is the only hook that can see a CA-trusted certificate.**
+  /// `HttpClient.badCertificateCallback` and `SecureSocket.onBadCertificate`
+  /// fire only for certificates that could NOT be authenticated against the
+  /// system trust store, so pinning wired solely into those callbacks never
+  /// runs against a device-trusted (enterprise-installed or compromised) CA —
+  /// precisely the interception pinning exists to stop. Call this after a
+  /// successful handshake with `SecureSocket.peerCertificate`.
+  ///
+  /// Returns `null` when the connection may proceed, otherwise the rejection
+  /// reason. Fails CLOSED on the pinned host: a null or unparseable
+  /// certificate is rejected.
+  static String? peerRejectionReason(
+    X509Certificate? certificate,
+    String host,
+  ) {
+    final active = config;
+    if (!active.enabled) return null;
+    _assertPinsConfigured(active);
+    final reason = pinRejectionReason(certificate, host, active);
+    if (reason != null) {
+      // Log the failure so it shows up in crash-reporting tools.
+      debugPrint('[CertificatePinner] REJECTED — $reason');
+    }
+    return reason;
+  }
 
   /// Validates [certificate] against the pinned SHA-256 SPKI hashes.
   ///
@@ -110,14 +161,18 @@ class CertificatePinner {
     if (!isPinningEnabled) {
       // Dev / profile: allow all certificates.
       debugPrint(
-          '[CertificatePinner] Pinning disabled in non-release mode — allowing $host',);
+        '[CertificatePinner] Pinning disabled in non-release mode — allowing $host',
+      );
       return true;
     }
+    return peerRejectionReason(certificate, host) == null;
+  }
 
-    // Fail loudly if a developer forgot to replace placeholder pins before
-    // shipping a release build. Silent rejection would be equally wrong but
-    // much harder to diagnose.
-    if (_pinnedHashes.every(isPlaceholderPin)) {
+  /// Fails loudly if a developer forgot to replace placeholder pins before
+  /// shipping a release build. Silent rejection would be equally wrong but
+  /// much harder to diagnose.
+  static void _assertPinsConfigured(PinConfig active) {
+    if (active.pins.every(isPlaceholderPin)) {
       throw StateError(
         '[CertificatePinner] FATAL: Certificate pins have not been configured. '
         'Replace _primaryPin and _backupPin in certificate_pinner.dart with '
@@ -125,28 +180,5 @@ class CertificatePinner {
         'See the comment at the top of that file for the openssl command.',
       );
     }
-
-    if (host != _pinnedHost) {
-      // Not our API host — don't interfere with other TLS connections
-      // (e.g., Supabase auth, Firebase, CDN assets).
-      return true;
-    }
-
-    final fingerprint = computeSpkiHash(certificate);
-    final trusted = _pinnedHashes.contains(fingerprint);
-
-    if (!trusted) {
-      // Log the failure so it shows up in crash-reporting tools.
-      debugPrint(
-        '[CertificatePinner] CERTIFICATE PINNING FAILURE for $host\n'
-        '  Received:  $fingerprint\n'
-        '  Expected:  ${_pinnedHashes.join(' | ')}',
-      );
-    } else {
-      debugPrint(
-          '[CertificatePinner] Certificate valid for $host ($fingerprint)',);
-    }
-
-    return trusted;
   }
 }

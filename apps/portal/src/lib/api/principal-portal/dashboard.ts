@@ -3,6 +3,34 @@
  */
 
 import { backendApi } from "../backendApi";
+import { fetchAllNumberedRows } from "../pagination";
+
+/** One term assessment as the grade-release screen needs it. */
+export interface TermReleaseAssessment {
+  id: string;
+  name: string;
+  type: string;
+  max_marks: number;
+  due_date: string | null;
+  is_published: boolean;
+  created_at: string;
+  terms?: { name: string } | null;
+}
+
+/**
+ * PublishAssessmentsDto caps `assessmentIds` at 100 per request
+ * (`@ArrayMaxSize(100)`), so a whole-term release must be sent in batches.
+ */
+export const PUBLISH_ASSESSMENTS_BATCH_SIZE = 100;
+
+/** One page of /grades/assessments/list. */
+interface TermReleasePage {
+  data: TermReleaseAssessment[];
+  meta?: { total: number; page: number; limit: number; hasMore: boolean };
+}
+
+/** Matches the backend list DTO's max page size. */
+const RELEASE_PAGE_SIZE = 100;
 
 export const principalPortalService = {
   async getPendingApprovals(schoolId: string): Promise<{ assessments: number; expenses: number; leaveRequests: number }> {
@@ -62,9 +90,42 @@ export const principalPortalService = {
     } catch { return null; }
   },
 
-  async getTermAssessmentsForRelease(_tenantId: string, termId: string): Promise<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { id: string; name: string } | null }[]> {
-    // tenant_id is derived server-side from the JWT — never sent by the client.
-    const { data } = await backendApi.get<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { id: string; name: string } | null }[]>('/grades/assessments', { params: { termId, sort: 'name:asc' } }); return data || [];
+  async getTermAssessmentsForRelease(_tenantId: string, termId: string): Promise<TermReleaseAssessment[]> {
+    // `/grades/assessments` answers with a BARE array hard-capped at 100 rows
+    // (GradesAssessmentsService.findAllAssessments → `take: 100`) and carries no
+    // total / hasMore / cursor, so a term with more than 100 assessments was
+    // silently truncated: the release totals and "Select All Unreleased" only
+    // ever covered the newest 100 while older assessments stayed hidden and
+    // unreleased. `/grades/assessments/list` is the paginated twin and returns
+    // { data, meta: { total, page, limit, hasMore } }; walk it to completion so
+    // the release screen sees the WHOLE term or fails loudly.
+    // ListAssessmentsQueryDto whitelists only page/limit/search/class_id/term_id —
+    // sending `sort` would trip forbidNonWhitelisted → 400.
+    const rows: TermReleaseAssessment[] = [];
+    let page = 1;
+    let total = 0;
+    do {
+      const { data } = await backendApi.get<TermReleasePage>(
+        '/grades/assessments/list',
+        { params: { term_id: termId, page, limit: RELEASE_PAGE_SIZE } },
+      );
+      const meta = data?.meta;
+      // A bare array (the old capped endpoint's shape) has no meta. Truncating
+      // silently is what hid older assessments from release, so fail loudly
+      // rather than return a partial term that LOOKS complete.
+      if (!meta || typeof meta.total !== 'number') {
+        throw new Error(
+          'Assessment list response is missing page metadata; refusing to release a partially-loaded term.',
+        );
+      }
+      rows.push(...(data.data ?? []));
+      total = meta.total;
+      page += 1;
+      // Guard against a server that never advances: stop if a page returned
+      // nothing while claiming more remain.
+      if ((data.data ?? []).length === 0) break;
+    } while (rows.length < total);
+    return rows;
   },
 
   async getGradeStats(_tenantId: string, termId: string): Promise<{ assessment_id: string; entered_count: number }[]> {
@@ -80,6 +141,24 @@ export const principalPortalService = {
   async publishAssessments(_tenantId: string, assessmentIds: string[]): Promise<void> {
     // tenant_id is derived server-side from the JWT. PublishAssessmentsDto whitelists
     // ONLY `assessmentIds`; sending `tenantId` trips forbidNonWhitelisted → 400.
-    await backendApi.patch('/grades/assessments/publish', { assessmentIds });
+    // The DTO also caps the array at 100, so a whole-term release (now that the
+    // list is no longer truncated at 100) has to go out in batches — one
+    // oversized request would 400 and release NOTHING.
+    let released = 0;
+    for (let i = 0; i < assessmentIds.length; i += PUBLISH_ASSESSMENTS_BATCH_SIZE) {
+      const batch = assessmentIds.slice(i, i + PUBLISH_ASSESSMENTS_BATCH_SIZE);
+      try {
+        await backendApi.patch('/grades/assessments/publish', { assessmentIds: batch });
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        // Partial application must be reported, never swallowed as success.
+        throw new Error(
+          released === 0
+            ? reason
+            : `released ${released} of ${assessmentIds.length} assessments before failing — ${reason}`,
+        );
+      }
+      released += batch.length;
+    }
   },
 };

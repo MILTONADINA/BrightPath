@@ -4,8 +4,12 @@ import {
   NotFoundException,
   NotImplementedException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateBankAccountDto } from './dto/bank-account.dto';
+import {
+  CreateBankAccountDto,
+  UpdateBankAccountDto,
+} from './dto/bank-account.dto';
 
 type Row = {
   id: string;
@@ -73,22 +77,94 @@ export class FinanceBankAccountsService {
     return this.toDto(row);
   }
 
+  /**
+   * At most ONE primary account per tenant. `bank_accounts` carries no unique
+   * index on (tenant_id, is_primary) and the migration ledger is behind, so no
+   * such constraint may be assumed live — enforce it in the SAME transaction as
+   * the write. This matters for money: the payer-facing dialog orders
+   * `is_primary DESC, created_at ASC` and takes `[0]`, so a second primary row
+   * leaves parents transferring into whichever primary is older.
+   */
+  private async demoteOtherPrimaries(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    keepId: string,
+  ): Promise<void> {
+    await tx.bank_accounts.updateMany({
+      where: { tenant_id: tenantId, id: { not: keepId }, is_primary: true },
+      data: { is_primary: false },
+    });
+  }
+
   async create(userId: string, dto: CreateBankAccountDto) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const row = await this.prisma.bank_accounts.create({
-      data: {
-        tenant_id: t,
-        account_name: dto.account_name,
-        account_number: dto.account_number,
-        bank_name: dto.bank_name,
-        branch_code: dto.bank_code ?? null,
-        swift_code: dto.swift_code ?? null,
-        currency: dto.currency ?? 'KES',
-        is_primary: dto.is_primary ?? false,
-      },
+    const row = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.bank_accounts.create({
+        data: {
+          tenant_id: t,
+          account_name: dto.account_name,
+          account_number: dto.account_number,
+          bank_name: dto.bank_name,
+          branch_code: dto.bank_code ?? null,
+          swift_code: dto.swift_code ?? null,
+          currency: dto.currency ?? 'KES',
+          is_primary: dto.is_primary ?? false,
+        },
+      });
+      if (dto.is_primary) await this.demoteOtherPrimaries(tx, t, created.id);
+      return created;
     });
     return this.toDto(row);
+  }
+
+  /**
+   * Update an EXISTING account in place. Backend Prisma connects as service_role
+   * and BYPASSES RLS, so the explicit tenant_id in the WHERE is the only tenant
+   * isolation here — an id belonging to another tenant matches zero rows and 404s
+   * rather than being updated.
+   */
+  async update(userId: string, id: string, dto: UpdateBankAccountDto) {
+    const t = await this.tenant(userId);
+    if (!t) throw new NotFoundException('Bank account not found');
+    return this.prisma.$transaction(async (tx) => {
+      const data: Prisma.bank_accountsUncheckedUpdateInput = {
+        updated_at: new Date(),
+      };
+      if (dto.account_name !== undefined) data.account_name = dto.account_name;
+      if (dto.account_number !== undefined)
+        data.account_number = dto.account_number;
+      if (dto.bank_name !== undefined) data.bank_name = dto.bank_name;
+      if (dto.bank_code !== undefined) data.branch_code = dto.bank_code;
+      if (dto.swift_code !== undefined) data.swift_code = dto.swift_code;
+      if (dto.currency !== undefined) data.currency = dto.currency;
+      if (dto.is_primary !== undefined) data.is_primary = dto.is_primary;
+
+      const claimed = await tx.bank_accounts.updateMany({
+        where: { id, tenant_id: t },
+        data,
+      });
+      if (claimed.count === 0)
+        throw new NotFoundException('Bank account not found');
+
+      // Exactly one primary account per tenant. Without this, promoting a
+      // second account leaves TWO rows flagged primary and payers receive
+      // whichever the read happens to order first — stale or ambiguous transfer
+      // instructions, with money landing in the wrong account. Scoped to the
+      // tenant and excluding the row just promoted.
+      if (dto.is_primary === true) {
+        await tx.bank_accounts.updateMany({
+          where: { tenant_id: t, id: { not: id }, is_primary: true },
+          data: { is_primary: false, updated_at: new Date() },
+        });
+      }
+
+      const row = await tx.bank_accounts.findFirst({
+        where: { id, tenant_id: t },
+      });
+      if (!row) throw new NotFoundException('Bank account not found');
+      return this.toDto(row as Row);
+    });
   }
 
   /**

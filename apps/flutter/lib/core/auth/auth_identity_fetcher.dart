@@ -14,19 +14,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../offline/offline_error.dart';
 import 'auth_compliance_requirement.dart';
+import 'offline_identity_lease.dart';
 
 /// One-shot fetch of the user's identity. The two raw response payloads
 /// from `GET /auth/roles` and `GET /users/me/profile`.
 typedef IdentityGet = Future<dynamic> Function(String path);
-
-/// A week keeps a 3G-dead campus usable across several school days, while
-/// bounding the concrete symptoms: a revoked role must not keep passing route
-/// guards, nor an old tenant keep selecting offline caches, for an entire term.
-const offlineAuthIdentityMaxAge = Duration(days: 7);
-
-/// Five minutes permits ordinary manual/NTP drift around save and reload, while
-/// treating an RTC reset or a materially future cache timestamp as expired.
-const offlineAuthIdentityClockSkewTolerance = Duration(minutes: 5);
 
 typedef UtcNow = DateTime Function();
 
@@ -135,11 +127,13 @@ class AuthIdentityFetcher {
     try {
       await storage.write(
         key: key,
-        value: jsonEncode({
-          'roles': identity.roles,
-          'tenant_id': identity.tenantId,
-          'saved_at': _now().toUtc().toIso8601String(),
-        }),
+        value: jsonEncode(
+          newOfflineIdentityLease(
+            roles: identity.roles,
+            tenantId: identity.tenantId,
+            now: _now(),
+          ),
+        ),
       );
     } catch (error) {
       // Secure-storage trouble must not discard a valid live backend identity.
@@ -154,20 +148,18 @@ class AuthIdentityFetcher {
     try {
       final raw = await storage.read(key: key);
       if (raw == null) return null;
-      final data = jsonDecode(raw);
-      if (data is! Map || data['roles'] is! List) return null;
-      final savedAtRaw = data['saved_at'];
-      if (savedAtRaw is! String) return null;
-      final savedAt = DateTime.tryParse(savedAtRaw);
-      if (savedAt == null) return null;
-      final age = _now().toUtc().difference(savedAt.toUtc());
-      if (age > offlineAuthIdentityMaxAge ||
-          age < -offlineAuthIdentityClockSkewTolerance) {
+      final decision = evaluateOfflineIdentityLease(jsonDecode(raw), _now());
+      if (!decision.isGranted) {
+        debugPrint('[Auth] Offline identity refused: ${decision.reason}');
         return null;
       }
+      // Charge the lease BEFORE serving it. An unrecorded read is an unbounded
+      // lease, so a storage failure here must deny rather than authorize — the
+      // throw below is caught and returns null.
+      await storage.write(key: key, value: jsonEncode(decision.renewal));
       return AuthIdentity(
-        roles: (data['roles'] as List).map((role) => role.toString()).toList(),
-        tenantId: data['tenant_id']?.toString(),
+        roles: decision.roles,
+        tenantId: decision.tenantId,
       );
     } catch (error) {
       debugPrint('[Auth] Failed to read offline identity: $error');

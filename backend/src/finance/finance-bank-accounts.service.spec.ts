@@ -28,7 +28,9 @@ describe('FinanceBankAccountsService', () => {
       findMany: jest.Mock;
       findFirst: jest.Mock;
       create: jest.Mock;
+      updateMany: jest.Mock;
     };
+    $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -38,7 +40,12 @@ describe('FinanceBankAccountsService', () => {
         findMany: jest.fn().mockResolvedValue([row]),
         findFirst: jest.fn().mockResolvedValue(row),
         create: jest.fn().mockResolvedValue(row),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      // Interactive transaction: hand the callback the same mocked client so the
+      // create/update bodies run for real (an inert $transaction mock would make
+      // every assertion below vacuous).
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -156,5 +163,95 @@ describe('FinanceBankAccountsService', () => {
     await expect(service.transactions(U, 'b-x')).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  // ==========================================================================
+  // F0228 — updating an existing account must not mint a second primary row.
+  // ==========================================================================
+
+  it('update patches the existing row scoped to the caller tenant (no insert)', async () => {
+    prisma.bank_accounts.findFirst.mockResolvedValueOnce({
+      ...row,
+      account_number: '999',
+    });
+
+    const res = await service.update(U, 'b-1', {
+      account_number: '999',
+      bank_code: '09',
+    });
+
+    expect(prisma.bank_accounts.create).not.toHaveBeenCalled();
+    const call = prisma.bank_accounts.updateMany.mock.calls[0][0];
+    expect(call.where).toEqual({ id: 'b-1', tenant_id: T });
+    expect(call.data).toMatchObject({ account_number: '999', branch_code: '09' });
+    expect(res).toMatchObject({ id: 'b-1', account_number: '999' });
+  });
+
+  it('update demotes every other primary account of the tenant', async () => {
+    await service.update(U, 'b-1', { is_primary: true });
+
+    const demote = prisma.bank_accounts.updateMany.mock.calls.find(
+      (c: any[]) => c[0].data?.is_primary === false,
+    );
+    expect(demote).toBeDefined();
+    expect(demote[0].where).toEqual({
+      tenant_id: T,
+      id: { not: 'b-1' },
+      is_primary: true,
+    });
+  });
+
+  it('update leaves other accounts alone when is_primary is not claimed', async () => {
+    await service.update(U, 'b-1', { account_name: 'Renamed' });
+
+    const demote = prisma.bank_accounts.updateMany.mock.calls.find(
+      (c: any[]) => c[0].data?.is_primary === false,
+    );
+    expect(demote).toBeUndefined();
+    expect(prisma.bank_accounts.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('update 404s (and never creates) for an id outside the caller tenant', async () => {
+    prisma.bank_accounts.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(
+      service.update(U, 'b-other-tenant', { account_name: 'Hijack' }),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.bank_accounts.create).not.toHaveBeenCalled();
+  });
+
+  it('update 404s without a tenant context', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    await expect(service.update(U, 'b-1', { account_name: 'X' })).rejects.toThrow(
+      NotFoundException,
+    );
+  });
+
+  it('create demotes any pre-existing primary when the new account claims primary', async () => {
+    await service.create(U, {
+      account_name: 'Ops',
+      account_number: '123',
+      bank_name: 'KCB',
+      is_primary: true,
+    } as any);
+
+    const demote = prisma.bank_accounts.updateMany.mock.calls.find(
+      (c: any[]) => c[0].data?.is_primary === false,
+    );
+    expect(demote).toBeDefined();
+    expect(demote[0].where).toEqual({
+      tenant_id: T,
+      id: { not: 'b-1' },
+      is_primary: true,
+    });
+  });
+
+  it('create does not touch other accounts when the new account is not primary', async () => {
+    await service.create(U, {
+      account_name: 'Ops',
+      account_number: '123',
+      bank_name: 'KCB',
+      is_primary: false,
+    } as any);
+    expect(prisma.bank_accounts.updateMany).not.toHaveBeenCalled();
   });
 });

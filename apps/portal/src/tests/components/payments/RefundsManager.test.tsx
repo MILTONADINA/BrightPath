@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -98,6 +98,12 @@ const mockRefunds = [
 ];
 
 describe('RefundsManager', () => {
+  afterEach(() => {
+    // Restore the module-factory default so a test that installs its own
+    // implementation cannot leak into the next one.
+    (useRefunds as any).mockImplementation(() => ({ data: undefined, isLoading: false }));
+  });
+
   it('renders the card', () => {
     wrap(<RefundsManager />);
     expect(screen.getByTestId('card')).toBeTruthy();
@@ -125,10 +131,80 @@ describe('RefundsManager', () => {
     expect(screen.getByText('No refund requests')).toBeTruthy();
   });
 
-  it('shows empty state when data is undefined', () => {
-    vi.mocked(useRefunds).mockReturnValueOnce({ data: undefined, isLoading: false } as any);
+  it('does not claim the refund list is empty when no response has arrived', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+    } as any);
     wrap(<RefundsManager />);
+    // Absent data is not proof of zero rows — it must not read as "no work".
+    expect(screen.queryByText('No refund requests')).toBeNull();
+    expect(screen.getByText('Loading refunds...')).toBeTruthy();
+  });
+
+  it('REGRESSION: renders a failed refund load as an error, never as "No refund requests"', () => {
+    const refetch = vi.fn();
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error('Request failed with status code 500'),
+      refetch,
+    } as any);
+    wrap(<RefundsManager />);
+
+    expect(screen.getByText('Failed to load refund requests')).toBeTruthy();
+    expect(screen.getByText('Request failed with status code 500')).toBeTruthy();
+    expect(screen.queryByText('No refund requests')).toBeNull();
+  });
+
+  it('REGRESSION: offers a working retry when the refund load fails', () => {
+    const refetch = vi.fn();
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error('Network Error'),
+      refetch,
+    } as any);
+    wrap(<RefundsManager />);
+
+    expect(refetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('PRESERVATION: a confirmed-empty successful page still renders the empty state', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: [],
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as any);
+    wrap(<RefundsManager />);
+
     expect(screen.getByText('No refund requests')).toBeTruthy();
+    expect(screen.queryByText('Failed to load refund requests')).toBeNull();
+  });
+
+  it('PRESERVATION: a successful non-empty page still renders actionable refund rows', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: mockRefunds,
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as any);
+    wrap(<RefundsManager />);
+
+    expect(mockRefunds.length).toBeGreaterThan(0);
+    expect(screen.getByText('Alice Mwangi')).toBeTruthy();
+    expect(screen.getByText('KES 5000.00')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+    expect(screen.queryByText('No refund requests')).toBeNull();
+    expect(screen.queryByText('Failed to load refund requests')).toBeNull();
   });
 
   it('renders refund rows when data is available', () => {

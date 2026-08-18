@@ -10,7 +10,11 @@ import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles.decorator';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
-import { type AppRole, normalizeRole } from './app-roles';
+import {
+  type AppRole,
+  expandRoleImplications,
+  normalizeRole,
+} from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from './authenticated-request.interface';
 
@@ -171,13 +175,21 @@ export class RolesGuard implements CanActivate {
       request.tenantId = tenantId;
     }
 
-    // Attach normalized roles to request for use in controllers
+    // Attach normalized roles to request for use in controllers.
+    // NOTE: this stays the ASSIGNED set (no implied roles). Per-role policy
+    // tables such as communication_role_permissions read it, and an implied
+    // role must never bypass an explicit per-role deny a tenant configured.
     request.userRoles = normalizedUserRoles;
+
+    // ROUTE authorization runs against the implied-role expansion so an
+    // explicit "is-a" relation (class_teacher IS a teacher) does not have to
+    // be re-declared at ~450 @Roles() sites. See ROLE_IMPLICATIONS.
+    const effectiveRoles = expandRoleImplications(normalizedUserRoles);
 
     // Preserve only the roles that authorized THIS route. Downstream
     // relationship guards must not treat an unrelated secondary staff role as
     // permission to bypass a parent/student ownership check.
-    const authorizedRoles = normalizedUserRoles.filter((role) =>
+    const authorizedRoles = effectiveRoles.filter((role) =>
       requiredRoles.includes(role),
     );
     request.authorizedRoles = authorizedRoles;
@@ -192,6 +204,7 @@ export class RolesGuard implements CanActivate {
           tenantId,
           dbRoles: userRoles.map((r) => r.role),
           normalized: normalizedUserRoles,
+          effective: effectiveRoles,
           required: requiredRoles,
         })}`,
       );

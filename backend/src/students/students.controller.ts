@@ -26,6 +26,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { STUDENT_LIST_ROLES } from './students-read.roles';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -47,14 +48,7 @@ export class StudentsController {
   }
 
   @Get()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.FINANCE,
-    UserRole.NURSE,
-    UserRole.COUNSELOR,
-    UserRole.PRINCIPAL,
-  )
+  @Roles(...STUDENT_LIST_ROLES)
   @ApiOperation({ summary: 'List all students with optional filters' })
   @ApiResponse({ status: 200, description: 'Paginated list of students' })
   async findAll(

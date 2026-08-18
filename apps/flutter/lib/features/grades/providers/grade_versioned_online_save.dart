@@ -4,6 +4,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads.dart';
 import '../../../core/offline/sync_retry_policy.dart';
+import 'grade_payload_validator.dart';
 
 class VersionedGradeSaveResult {
   final bool success;
@@ -31,6 +32,19 @@ Future<VersionedGradeSaveResult> saveVersionedGradesOnline({
   required String tenantId,
   required String userId,
 }) async {
+  // Same write-contract preflight GradeSaveService.save runs. This path never
+  // goes through that service, yet its connectivity fallback enqueues sync ops
+  // directly — so without this an over-long configured grade label (or an
+  // unresolved section) became a poison op that 400s on every replay until it
+  // dead-letters, losing the marks with no visible cause.
+  final validationError = validateGradeSavePayload(payload);
+  if (validationError != null) {
+    return VersionedGradeSaveResult(
+      success: false,
+      acceptedStudentIds: const {},
+      errorMessage: validationError,
+    );
+  }
   final rows =
       (payload['grades'] as List? ?? const []).cast<Map<String, dynamic>>();
   final operations = [

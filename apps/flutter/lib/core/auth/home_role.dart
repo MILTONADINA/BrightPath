@@ -15,6 +15,17 @@ enum HomeRole {
   security,
   parent,
   student,
+
+  /// TVET instructional staff (`instructor`). The backend authorizes this role
+  /// for its own workflows (`GET /tvet/instructor/units`,
+  /// `/tvet/instructor/pending-assessments`, competency assessments, attachment
+  /// logbooks) but the native app has NO TVET screens yet, and the online
+  /// attendance/grades/timetable controllers do NOT grant `instructor`
+  /// (`@Roles(ADMIN, TEACHER)`), so neither the student nor the teacher
+  /// dashboard is a truthful home for them. This home is an explicit handoff to
+  /// the surface that does serve the role, instead of silently presenting an
+  /// end-user dashboard whose every tile 403s or bounces back to `/home`.
+  instructor,
 }
 
 /// Role strings, highest home-priority first. The first role the user holds in
@@ -40,6 +51,12 @@ const _priority = <(String, HomeRole)>[
   ('security_officer', HomeRole.security),
   ('parent', HomeRole.parent),
   ('student', HomeRole.student),
+  // Canonical TVET `instructor` (backend APP_ROLES.INSTRUCTOR). Ranked LAST on
+  // purpose: [HomeRole.instructor] is a handoff, not a capability, so any role
+  // this app can actually serve — including parent/student — must keep winning
+  // for a multi-role user. A STANDALONE instructor holds none of the above and
+  // therefore lands here instead of falling through to the student dashboard.
+  ('instructor', HomeRole.instructor),
 ];
 
 /// Returns the [HomeRole] the user should see, given their [roles].

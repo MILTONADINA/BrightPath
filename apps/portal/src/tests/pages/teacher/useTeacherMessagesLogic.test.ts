@@ -108,9 +108,9 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
     vi.clearAllMocks();
     sendEmailMessage.mockResolvedValue({ id: 'email-message-1' });
     fetchTeacherParents.mockResolvedValue([
-      { id: 'p1', full_name: 'Parent One', email: 'p1@example.com', phone: '111' },
-      { id: 'p2', full_name: 'Parent Two', email: 'p2@example.com', phone: '222' },
-      { id: 'p3', full_name: 'Parent Three', email: 'p3@example.com', phone: '333' },
+      { id: 'p1', user_id: 'profile-p1', full_name: 'Parent One', email: 'p1@example.com', phone: '111' },
+      { id: 'p2', user_id: 'profile-p2', full_name: 'Parent Two', email: 'p2@example.com', phone: '222' },
+      { id: 'p3', user_id: 'profile-p3', full_name: 'Parent Three', email: 'p3@example.com', phone: '333' },
     ]);
     fetchClassParents.mockResolvedValue([]);
   });
@@ -213,8 +213,8 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
 
   it('awaits email delivery to the tagged class audience and clears the sent draft', async () => {
     fetchClassParents.mockResolvedValue([
-      { id: 'class-email-p1', full_name: 'Class Email Parent One', email: 'one@example.com' },
-      { id: 'class-email-p2', full_name: 'Class Email Parent Two', email: 'two@example.com' },
+      { id: 'class-email-p1', user_id: 'profile-class-1', full_name: 'Class Email Parent One', email: 'one@example.com' },
+      { id: 'class-email-p2', user_id: 'profile-class-2', full_name: 'Class Email Parent Two', email: 'two@example.com' },
     ]);
     const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
 
@@ -232,7 +232,10 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
     expect(sendEmailMessage).toHaveBeenCalledWith({
       subject: 'Class email subject',
       body: 'Class email body',
-      recipients: ['class-email-p1', 'class-email-p2'],
+      // profiles.id, NOT the guardians PK: messages.service.ts validates every
+      // id against profiles in the sender's tenant and throws
+      // "One or more recipients not found" for the whole batch otherwise.
+      recipients: ['profile-class-1', 'profile-class-2'],
     });
     expect(result.current.subject).toBe('');
     expect(result.current.body).toBe('');
@@ -257,8 +260,59 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
     expect(sendEmailMessage).toHaveBeenCalledWith({
       subject: 'Selected parents only',
       body: 'Private class update',
-      recipients: ['p3', 'p1'],
+      recipients: ['profile-p3', 'profile-p1'],
     });
+  });
+
+  it('never sends a guardian with no portal account, and says so', async () => {
+    // Guardians created by the student import have no linked account, so no
+    // profiles row and no inbox. Including their guardians PK would fail
+    // profiles validation and roll back the WHOLE send — nobody gets messaged.
+    fetchClassParents.mockResolvedValue([
+      { id: 'g-linked', user_id: 'profile-linked', full_name: 'Linked', email: 'a@example.com' },
+      { id: 'g-orphan', full_name: 'No Account', email: 'b@example.com' },
+    ]);
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+
+    act(() => result.current.setRecipientType('class'));
+    act(() => result.current.setSelectedClassId('class-email-section'));
+    await waitFor(() => expect(result.current.recipientCount).toBe(2));
+    act(() => {
+      result.current.setSubject('Half-addressable');
+      result.current.setBody('Body');
+    });
+
+    await act(async () => result.current.handleSend());
+
+    expect(sendEmailMessage).toHaveBeenCalledTimes(1);
+    expect(sendEmailMessage).toHaveBeenCalledWith({
+      subject: 'Half-addressable',
+      body: 'Body',
+      recipients: ['profile-linked'],
+    });
+  });
+
+  it('refuses to send when NO selected parent has a portal account', async () => {
+    fetchClassParents.mockResolvedValue([
+      { id: 'g-orphan-1', full_name: 'No Account One', email: 'a@example.com' },
+      { id: 'g-orphan-2', full_name: 'No Account Two', email: 'b@example.com' },
+    ]);
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+
+    act(() => result.current.setRecipientType('class'));
+    act(() => result.current.setSelectedClassId('class-email-section'));
+    await waitFor(() => expect(result.current.recipientCount).toBe(2));
+    act(() => {
+      result.current.setSubject('Nobody reachable');
+      result.current.setBody('Body');
+    });
+
+    await act(async () => result.current.handleSend());
+
+    // Silently "succeeding" here is the failure mode: the teacher believes the
+    // class was messaged.
+    expect(sendEmailMessage).not.toHaveBeenCalled();
+    expect(result.current.subject).toBe('Nobody reachable');
   });
 
   it('keeps an email draft intact and reports the delivery error when the mutation rejects', async () => {

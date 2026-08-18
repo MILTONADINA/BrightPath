@@ -3,6 +3,7 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
@@ -19,10 +20,15 @@ export function RefundsManager() {
     const [page, setPage] = useState(1);
     useToast();
 
-    const { data: refunds, isLoading } = useRefunds({
+    const { data: refunds, isLoading, isError, error, refetch } = useRefunds({
         page,
         limit: REFUNDS_PAGE_SIZE,
     });
+    // A failed load must NEVER collapse into "No refund requests": pending
+    // refunds are money awaiting review. Only a response that actually arrived
+    // (an array) can prove this page has zero rows.
+    const loaded = Array.isArray(refunds);
+    const hasFullPage = loaded && refunds.length === REFUNDS_PAGE_SIZE;
     const approveMutation = useApproveRefund();
     const rejectMutation = useRejectRefund();
     const processMutation = useProcessRefund();
@@ -68,12 +74,21 @@ export function RefundsManager() {
                     <CardDescription>Process and track refund requests</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {isLoading ? (
+                    {isError ? (
+                        <Box role="alert" sx={{ textAlign: 'center', py: 4 }}>
+                            <ErrorOutlineIcon sx={{ height: 48, width: 48, mx: 'auto', color: 'error.main', mb: 2, display: 'block' }} />
+                            <Box component="p" sx={{ fontWeight: 600 }}>Failed to load refund requests</Box>
+                            <Box component="p" sx={{ mt: 1, mb: 2, color: 'text.secondary' }}>
+                                {(error instanceof Error && error.message) || 'The refund list could not be loaded. Pending refunds may still be waiting for review.'}
+                            </Box>
+                            <Button variant="outline" onClick={() => { void refetch(); }}>Retry</Button>
+                        </Box>
+                    ) : isLoading || !loaded ? (
                         <Box sx={{ textAlign: 'center', py: 4 }}>
                             <Box sx={{ animation: 'spin 1s linear infinite', height: 32, width: 32, border: 4, borderColor: 'primary.main', borderTopColor: 'transparent', borderRadius: '50%', mx: 'auto' }} />
                             <Box component="p" sx={{ mt: 2, color: 'text.secondary' }}>Loading refunds...</Box>
                         </Box>
-                    ) : refunds && refunds.length > 0 ? (
+                    ) : refunds.length > 0 ? (
                         <Box sx={{ overflowX: 'auto' }}>
                             <Table>
                                 <TableHeader>
@@ -144,7 +159,7 @@ export function RefundsManager() {
                             <p>No refund requests</p>
                         </Box>
                     )}
-                    {!isLoading && (page > 1 || (refunds?.length ?? 0) === REFUNDS_PAGE_SIZE) && (
+                    {!isLoading && (page > 1 || hasFullPage) && (
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1, mt: 2 }}>
                             <Button
                                 variant="outline"
@@ -159,7 +174,7 @@ export function RefundsManager() {
                             <Button
                                 variant="outline"
                                 onClick={() => setPage((current) => current + 1)}
-                                disabled={(refunds?.length ?? 0) < REFUNDS_PAGE_SIZE}
+                                disabled={!hasFullPage}
                             >
                                 Next
                             </Button>

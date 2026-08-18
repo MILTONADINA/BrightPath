@@ -14,6 +14,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { CheckPermissionDto } from './dto/auth.dto';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
+import {
+  callerMayEvaluateOthers,
+  evaluatePermissionCheck,
+} from './permission-check.policy';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -48,27 +52,19 @@ export class AuthController {
   ) {
     const callerId = req.user.sub;
     const tenantId = req.user.tenant_id || null;
-    // prettier-ignore
-    const adminRoles = ['platform_admin', 'super_admin', 'admin', 'owner', 'principal'];
-    const teacherRoles = ['teacher', 'hod'];
-    // Hostel-management roles: wardens/matrons run the boarding-allocation
-    // workflow (allocate + approve/reject) from the Warden/Matron dashboard.
-    // The online controllers grant them POST/PATCH /boarding/allocations, so the
-    // client-side requirePermission('create'|'update','boarding_allocation') gate
-    // must pass for them too — otherwise the dashboard's Allocate action throws
-    // "Permission denied" before the request is ever sent.
-    const hostelRoles = ['warden', 'matron'];
     try {
       // Resolve the caller's own tenant-scoped roles first.
       const callerRows = await this.prisma.$queryRaw<Array<{ role: string }>>`
         SELECT role FROM user_roles WHERE user_id = ${callerId}::uuid
           AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)
       `;
-      const callerIsAdmin = callerRows.some((r) => adminRoles.includes(r.role));
+      const callerRoles = callerRows.map((r) => r.role);
       // Only an admin may evaluate another user (no cross-tenant disclosure).
       const target =
-        data.userId !== callerId && callerIsAdmin ? data.userId : '';
-      let userRoles = callerRows.map((r) => r.role);
+        data.userId !== callerId && callerMayEvaluateOthers(callerRoles)
+          ? data.userId
+          : '';
+      let userRoles = callerRoles;
       if (target && tenantId) {
         const targetRows = await this.prisma.$queryRaw<Array<{ role: string }>>`
           SELECT role FROM user_roles
@@ -76,23 +72,10 @@ export class AuthController {
         `;
         userRoles = targetRows.map((r) => r.role);
       }
-      const isAdmin = userRoles.some((r) => adminRoles.includes(r || ''));
-      const isTeacher = userRoles.some((r) => teacherRoles.includes(r || ''));
-      const isHostel = userRoles.some((r) => hostelRoles.includes(r || ''));
-      const teacherActions = ['read', 'create', 'update'];
-      const teacherResources = ['grades', 'attendance', 'assessments'];
-      // entityType is sent as a separate field by the portal; fall back to the
-      // action string for callers that fold the resource into the action.
-      const resourceHint = `${data.action} ${data.entityType ?? ''}`;
-      const hostelActions = ['read', 'create', 'update'];
-      const allowed =
-        isAdmin ||
-        (isTeacher &&
-          teacherActions.some((a) => resourceHint.includes(a)) &&
-          teacherResources.some((r) => resourceHint.includes(r))) ||
-        (isHostel &&
-          hostelActions.some((a) => data.action.includes(a)) &&
-          resourceHint.includes('boarding_allocation'));
+      const allowed = evaluatePermissionCheck(userRoles, {
+        action: data.action,
+        entityType: data.entityType,
+      });
       return { allowed, roles: userRoles };
     } catch (error) {
       this.logger.error(

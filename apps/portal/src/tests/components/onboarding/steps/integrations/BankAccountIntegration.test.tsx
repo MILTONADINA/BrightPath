@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -31,10 +31,17 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
+// Mutable holder so a test can supply an ALREADY-CONFIGURED account and assert
+// which identity the save carries (F0228).
+const bankHooks = vi.hoisted(() => ({
+  existing: null as Record<string, unknown> | null,
+  mutateAsync: vi.fn(),
+}));
+
 vi.mock('@/hooks/useIntegrations', () => ({
-  useBankAccountSettings: () => ({ data: null, isLoading: false }),
+  useBankAccountSettings: () => ({ data: bankHooks.existing, isLoading: false }),
   useSaveBankAccountSettings: () => ({
-    mutateAsync: vi.fn().mockResolvedValue({}),
+    mutateAsync: bankHooks.mutateAsync,
     isPending: false,
   }),
 }));
@@ -82,7 +89,11 @@ const wrap = (ui: React.ReactElement, qc = createQC()) =>
   );
 
 describe('BankAccountIntegration', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    bankHooks.existing = null;
+    bankHooks.mutateAsync.mockResolvedValue({});
+  });
   afterEach(() => cleanup());
 
   it('renders without crashing', () => {
@@ -153,5 +164,48 @@ describe('BankAccountIntegration', () => {
     const onComplete = vi.fn();
     const { container } = wrap(<BankAccountIntegration onComplete={onComplete} />);
     expect(container).toBeTruthy();
+  });
+
+  // REGRESSION (F0228). The button says "Update Bank Details"; pre-fix the save
+  // carried no account id, so the API layer had nothing to PATCH and inserted a
+  // SECOND primary row while the stale account stayed payer-facing.
+  it('carries the existing account id when updating configured bank details', async () => {
+    bankHooks.existing = {
+      id: 'acc-on-file-77',
+      bank_name: 'KCB',
+      account_name: 'BrightPath School',
+      account_number: '123456789',
+      swift_code: 'KCBLKENX',
+      branch_name: 'Westlands',
+      payment_instructions: 'Pay by the 5th',
+    };
+
+    wrap(<BankAccountIntegration />);
+    expect(screen.getByText('Update Bank Details')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Update Bank Details'));
+    await vi.waitFor(() => expect(bankHooks.mutateAsync).toHaveBeenCalledTimes(1));
+
+    const payload = bankHooks.mutateAsync.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload.id).toBe('acc-on-file-77');
+    expect(payload.account_number).toBe('123456789');
+  });
+
+  // PRESERVATION: a first-time configuration still saves, with NO id, so the
+  // API layer creates rather than PATCHing a nonexistent account.
+  it('saves a first-time configuration with no account id', async () => {
+    const { container } = wrap(<BankAccountIntegration />);
+    expect(screen.getByText('Save Bank Details')).toBeTruthy();
+
+    fireEvent.change(container.querySelector('#bank-name')!, { target: { value: 'Equity Bank' } });
+    fireEvent.change(container.querySelector('#account-name')!, { target: { value: 'New School' } });
+    fireEvent.change(container.querySelector('#account-number')!, { target: { value: '555000111' } });
+    fireEvent.click(screen.getByText('Save Bank Details'));
+
+    await vi.waitFor(() => expect(bankHooks.mutateAsync).toHaveBeenCalledTimes(1));
+    const payload = bankHooks.mutateAsync.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload.id).toBeUndefined();
+    expect(payload.bank_name).toBe('Equity Bank');
+    expect(payload.account_number).toBe('555000111');
   });
 });

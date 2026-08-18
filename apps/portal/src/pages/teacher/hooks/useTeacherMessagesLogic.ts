@@ -156,13 +156,18 @@ export function useTeacherMessagesLogic() {
 
     setIsSending(true);
     try {
-      type ParentInfo = { id: string; email?: string; phone?: string };
+      // `id` is the guardians row PK (an independently generated uuid), while
+      // `user_id` is the linked portal account — the value that resolves to a
+      // profiles row. Both endpoints behind these lists (/teacher/parents and
+      // /teacher/classes/:id/parents) return both, so keep them apart here
+      // instead of collapsing to `id`.
+      type ParentInfo = { id: string; user_id?: string | null; email?: string; phone?: string };
       let recipients: ParentInfo[] = [];
 
       if (recipientType === "all_parents") {
-        recipients = ((allParents as ParentInfo[]) || []).map((p) => ({ id: p.id, email: p.email, phone: p.phone }));
+        recipients = ((allParents as ParentInfo[]) || []).map((p) => ({ id: p.id, user_id: p.user_id, email: p.email, phone: p.phone }));
       } else if (recipientType === "class") {
-        recipients = ((classParents as ParentInfo[]) || []).map((p) => ({ id: p.id, email: p.email, phone: p.phone }));
+        recipients = ((classParents as ParentInfo[]) || []).map((p) => ({ id: p.id, user_id: p.user_id, email: p.email, phone: p.phone }));
       } else {
         // "individual": the selected ids are checkboxes over already-loaded
         // parent lists (allParents drives the composer's checkbox list, with
@@ -175,7 +180,7 @@ export function useTeacherMessagesLogic() {
         recipients = selectedRecipients
           .map((id) => loaded.get(id))
           .filter((p): p is ParentInfo => !!p)
-          .map((p) => ({ id: p.id, email: p.email, phone: p.phone }));
+          .map((p) => ({ id: p.id, user_id: p.user_id, email: p.email, phone: p.phone }));
       }
 
       if (channel === "sms") {
@@ -193,7 +198,25 @@ export function useTeacherMessagesLogic() {
         const result = await sendWhatsAppAsync({ tenant_id: profile?.tenant_id || "", to: phoneNumbers, message: body });
         if (result?.success) toast.success("WhatsApp sent");
       } else {
-        await sendMessage({ subject, body, recipients: recipients.map((r) => r.id) });
+        // POST /communication/messages writes inbox rows keyed on profiles.id
+        // and validates EVERY supplied id against profiles in the sender's
+        // tenant — one unknown id rolls the whole transaction back with
+        // "One or more recipients not found", so nobody is messaged. Guardian
+        // PKs are not profile ids; only the linked account (user_id) is.
+        // Guardians created by the student import have no linked account and
+        // therefore no inbox: report them rather than poisoning the send.
+        const addressable = recipients.filter(
+          (r): r is ParentInfo & { user_id: string } => typeof r.user_id === "string" && r.user_id.length > 0,
+        );
+        const unreachable = recipients.length - addressable.length;
+        if (addressable.length === 0) {
+          toast.error("No selected parent has a portal account, so no in-app message can be delivered");
+          return;
+        }
+        await sendMessage({ subject, body, recipients: addressable.map((r) => r.user_id) });
+        if (unreachable > 0) {
+          toast.warning(`Message sent to ${addressable.length} parent(s); ${unreachable} have no portal account and were not messaged`);
+        }
         setSubject(""); setBody(""); setSelectedClassId(""); setSelectedRecipients([]); setSelectedTemplate("");
         return;
       }

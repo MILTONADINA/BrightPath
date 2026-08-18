@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Body,
   Param,
   Req,
@@ -16,7 +17,10 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { FinanceBankAccountsService } from './finance-bank-accounts.service';
-import { CreateBankAccountDto } from './dto/bank-account.dto';
+import {
+  CreateBankAccountDto,
+  UpdateBankAccountDto,
+} from './dto/bank-account.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -46,6 +50,21 @@ export class FinanceBankAccountsController {
   @ApiOperation({ summary: 'Create a bank account' })
   create(@Req() req: Request, @Body() dto: CreateBankAccountDto) {
     return this.accounts.create(this.sub(req), dto);
+  }
+
+  // Editing an existing account MUST update that row. Without this route the
+  // portal's "Update Bank Details" re-POSTed and inserted a second primary
+  // account while the stale one stayed active and payer-facing.
+  @Patch(':id')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Update a bank account' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  update(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateBankAccountDto,
+  ) {
+    return this.accounts.update(this.sub(req), id, dto);
   }
 
   @Get(':id/transactions')

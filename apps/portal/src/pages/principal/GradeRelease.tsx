@@ -1,11 +1,9 @@
 /** Principal Grade Release Page — Final "Publish" step for academic reports */
 import { useState } from "react";
 import { onActivate } from "@/lib/a11y/activate";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
-import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import SendIcon from "@mui/icons-material/Send";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -14,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,6 +20,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { computeReleaseStats } from "./gradeReleaseUtils";
+import { GradeReleaseChecklist } from "./GradeReleaseChecklist";
 
 const GradeRelease = () => {
   const { profile } = useAuth();
@@ -39,8 +37,16 @@ const GradeRelease = () => {
     enabled: !!profile?.tenant_id,
   });
 
-  // Fetch all assessments for current term
-  const { data: assessments, isLoading: assessmentsLoading } = useQuery({
+  // Fetch EVERY assessment for the current term. getTermAssessmentsForRelease
+  // walks the paginated endpoint to completion and throws if the server ever
+  // omits its page metadata, so a partial term surfaces as a failed query
+  // instead of a short list that looks complete.
+  const {
+    data: assessments,
+    isLoading: assessmentsLoading,
+    isError: assessmentsFailed,
+    refetch: refetchAssessments,
+  } = useQuery({
     queryKey: ["term-assessments-release", currentTerm?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id || !currentTerm?.id) return [];
@@ -118,6 +124,27 @@ const GradeRelease = () => {
     );
   }
 
+  // A failed/incomplete load must never render as a legitimately empty term —
+  // otherwise a principal reads "0/0 Released" and treats a broken fetch as
+  // "nothing left to release".
+  if (assessmentsFailed) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="Grade Release" description="Final release step for academic reports" />
+        <Alert>
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
+          <AlertDescription>
+            Could not load this term&apos;s assessments. Release totals and bulk release are
+            unavailable until the full list loads — retry before releasing anything.
+          </AlertDescription>
+        </Alert>
+        <Box>
+          <Button variant="outline" onClick={() => { void refetchAssessments(); }}>Retry</Button>
+        </Box>
+      </Box>
+    );
+  }
+
   // Calculate statistics
   const { publishedCount, unpublishedCount, totalCount, progressPercent } = computeReleaseStats(assessments);
 
@@ -165,59 +192,13 @@ const GradeRelease = () => {
       )}
 
       {/* Readiness Checklist */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Release Readiness Checklist</CardTitle>
-          <CardDescription>Prerequisites should be satisfied before release</CardDescription>
-        </CardHeader>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box component="span" sx={{ fontSize: '0.875rem' }}>Current Term Set</Box>
-            <Badge variant="outline" sx={{ gap: 0.5 }}>
-              {currentTerm ? (
-                <><CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} /> Complete</>
-              ) : (
-                <><ErrorIcon sx={{ height: 12, width: 12, color: 'warning.main' }} /> Not Set</>
-              )}
-            </Badge>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box component="span" sx={{ fontSize: '0.875rem' }}>Assessments Created</Box>
-            <Badge variant="outline" sx={{ gap: 0.5 }}>
-              {totalCount > 0 ? (
-                <><CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} /> {totalCount} assessments</>
-              ) : (
-                <><ErrorIcon sx={{ height: 12, width: 12, color: 'warning.main' }} /> None</>
-              )}
-            </Badge>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box component="span" sx={{ fontSize: '0.875rem' }}>Grades Entered</Box>
-            <Badge variant="outline" sx={{ gap: 0.5 }}>
-              {(gradeStats?.length || 0) > 0 ? (
-                <><CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} /> In Progress</>
-              ) : (
-                <><AccessTimeIcon sx={{ height: 12, width: 12, color: 'warning.main' }} /> Pending</>
-              )}
-            </Badge>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box component="span" sx={{ fontSize: '0.875rem' }}>Active Students</Box>
-            <Badge variant="outline" sx={{ gap: 0.5 }}>
-              <PeopleIcon sx={{ height: 12, width: 12 }} /> {totalStudents || 0} students
-            </Badge>
-          </Box>
-
-          {/* Progress Bar */}
-          <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Release Progress</Box>
-              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{progressPercent.toFixed(0)}%</Box>
-            </Box>
-            <Progress value={progressPercent} sx={{ height: 8 }} />
-          </Box>
-        </CardContent>
-      </Card>
+      <GradeReleaseChecklist
+        currentTerm={currentTerm ?? null}
+        totalCount={totalCount}
+        gradeStatsLength={gradeStats?.length || 0}
+        totalStudents={totalStudents || 0}
+        progressPercent={progressPercent}
+      />
 
       {/* Assessment List */}
       <Card>

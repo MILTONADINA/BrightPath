@@ -6,6 +6,10 @@
  */
 
 import { backendApi } from './backendApi';
+import {
+  selectPayerFacingAccount,
+  type BankAccountListItem,
+} from './integrations-bank-account.helper';
 
 // ============================================================================
 // TYPES
@@ -25,6 +29,15 @@ export interface MpesaSettings {
   environment?: 'sandbox' | 'production' | string | null;
   /** True when credentials are stored server-side (secrets never returned). */
   is_configured: boolean;
+  /**
+   * Server-side enablement — the canonical `payment_gateway_settings.is_active`
+   * flag that charge initiation gates on (`finance-gateway-payments.service.ts`:
+   * `if (!t || !cfg || !cfg.is_enabled) return failed;`). It is INDEPENDENT of
+   * `is_configured`: a tenant can hold valid stored credentials with charges
+   * switched off. Optional + read with `!!` so an older backend that omits the
+   * field fails CLOSED (reads as "payments off") instead of claiming active.
+   */
+  is_enabled?: boolean;
 }
 
 /**
@@ -108,33 +121,21 @@ export interface BankAccountSettings {
 }
 
 /**
- * Read shape of an item in `GET /finance/bank-accounts` (backend
- * FinanceBankAccountsService.toDto). The backend stores bank accounts under the
- * finance module — there is no `/integrations/bank-accounts/default` route. The
- * list returns one entry per account; the onboarding form wants the primary one.
+ * The backend stores bank accounts under the finance module — there is no
+ * `/integrations/bank-accounts/default` route. The list returns one entry per
+ * account; the onboarding form wants the payer-facing one.
  */
-interface BankAccountListItem {
-  id: string;
-  tenant_id?: string;
-  account_name?: string | null;
-  account_number?: string | null;
-  bank_name?: string | null;
-  bank_code?: string | null;
-  swift_code?: string | null;
-  is_primary?: boolean | null;
-}
-
 export async function fetchBankAccountSettings(
   _tenantId?: string
 ): Promise<BankAccountSettings | null> {
   // Read the canonical finance route (the write counterpart posts here too).
-  // No `/default` sub-route exists, so fetch the list and pick the primary
-  // account (falling back to the first). Returns null when none are configured.
+  // No `/default` sub-route exists, so fetch the list and pick the account the
+  // payer-facing dialog shows. Returns null when none are configured.
   const { data } = await backendApi.get<BankAccountListItem[] | null>('/finance/bank-accounts');
   const accounts = Array.isArray(data) ? data : [];
   if (accounts.length === 0) return null;
 
-  const primary = accounts.find((a) => a.is_primary) ?? accounts[0];
+  const primary = selectPayerFacingAccount(accounts);
   return {
     id: primary.id,
     tenant_id: primary.tenant_id,
@@ -151,13 +152,13 @@ export async function fetchBankAccountSettings(
 }
 
 export async function saveBankAccountSettings(
-  settings: Omit<BankAccountSettings, 'id'>
+  settings: BankAccountSettings
 ): Promise<void> {
-  // CreateBankAccountDto whitelists ONLY account_name/account_number/bank_name/
-  // bank_code/swift_code/currency/is_primary (forbidNonWhitelisted rejects
-  // anything else). tenant_id is derived from the JWT; branch_name maps to the
-  // DTO's bank_code; payment_instructions/country_code/is_active/is_default have
-  // no backing DTO column and are dropped.
+  // Create/UpdateBankAccountDto whitelist ONLY account_name/account_number/
+  // bank_name/bank_code/swift_code/currency/is_primary (forbidNonWhitelisted
+  // rejects anything else). tenant_id is derived from the JWT; branch_name maps
+  // to the DTO's bank_code; payment_instructions/country_code/is_active/
+  // is_default have no backing DTO column and are dropped.
   const payload: Record<string, string | boolean> = {
     account_name: settings.account_name,
     account_number: settings.account_number,
@@ -167,6 +168,18 @@ export async function saveBankAccountSettings(
   if (settings.branch_name?.trim()) payload.bank_code = settings.branch_name.trim();
   if (settings.swift_code?.trim()) payload.swift_code = settings.swift_code.trim();
   if (settings.currency?.trim()) payload.currency = settings.currency.trim();
+
+  // An EXISTING account must be UPDATED in place. POSTing again inserted a
+  // second row flagged primary and left the stale one active — and the
+  // payer-facing dialog reads `is_primary DESC, created_at ASC`, so parents kept
+  // being told to transfer into the obsolete account. The id comes straight from
+  // fetchBankAccountSettings (the same row the payer sees) and the backend
+  // re-scopes it to the caller's tenant.
+  const accountId = settings.id?.trim();
+  if (accountId) {
+    await backendApi.patch(`/finance/bank-accounts/${accountId}`, payload);
+    return;
+  }
   await backendApi.post('/finance/bank-accounts', payload);
 }
 

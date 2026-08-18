@@ -305,6 +305,103 @@ describe('Integrations API', () => {
       expect(payload).not.toHaveProperty('country_code');
       expect(payload).not.toHaveProperty('is_active');
       expect(payload).not.toHaveProperty('is_default');
+      // PRESERVATION (F0228): a FIRST-TIME save has no id, so it must still be
+      // a create — never a PATCH to an undefined path.
+      expect(mockPatch).not.toHaveBeenCalled();
+    });
+
+    // REGRESSION (F0228). Pre-fix this path was `backendApi.post(...)` with no
+    // id, which inserted a SECOND row flagged primary while the stale account
+    // stayed active and payer-facing.
+    it('saveBankAccountSettings UPDATES the existing account in place instead of inserting a second primary', async () => {
+      mockPatch.mockResolvedValue({ data: {} });
+
+      await saveBankAccountSettings({
+        id: 'acc-existing-1',
+        tenant_id: 't-1',
+        bank_name: 'Equity Bank',
+        account_name: 'BrightPath School',
+        account_number: '999888777',
+        branch_name: 'Kilimani',
+        swift_code: 'EQBLKENA',
+        currency: 'KES',
+        country_code: 'KE',
+        is_active: true,
+        is_default: true,
+      });
+
+      expect(mockPatch).toHaveBeenCalledTimes(1);
+      expect(mockPatch).toHaveBeenCalledWith('/finance/bank-accounts/acc-existing-1', {
+        account_name: 'BrightPath School',
+        account_number: '999888777',
+        bank_name: 'Equity Bank',
+        is_primary: true,
+        bank_code: 'Kilimani',
+        swift_code: 'EQBLKENA',
+        currency: 'KES',
+      });
+      // The create route must NOT be hit — that is the duplicate-primary defect.
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    // REGRESSION (F0228). The payer-facing dialog reads
+    // GET /finance/bank-transfer/accounts, ordered `is_primary DESC,
+    // created_at ASC` → it shows the OLDEST primary. The admin list route is
+    // ordered created_at DESC, so the pre-fix `accounts.find(a => a.is_primary)`
+    // returned the NEWEST primary: the administrator edited a different row from
+    // the one parents were told to pay into.
+    it('fetchBankAccountSettings resolves the same row the payer dialog shows when duplicate primaries exist', async () => {
+      const rows = [
+        {
+          id: 'acc-newer-primary',
+          account_name: 'Newer Primary',
+          account_number: '222',
+          bank_name: 'Equity',
+          is_primary: true,
+          created_at: '2026-05-01T00:00:00.000Z',
+        },
+        {
+          id: 'acc-older-primary',
+          account_name: 'Older Primary (payer-facing)',
+          account_number: '111',
+          bank_name: 'KCB',
+          is_primary: true,
+          created_at: '2026-01-01T00:00:00.000Z',
+        },
+      ];
+      mockGet.mockResolvedValue({ data: rows });
+
+      const result = await fetchBankAccountSettings();
+      expect(result).not.toBeNull();
+      expect(result?.id).toBe('acc-older-primary');
+      expect(result?.account_name).toBe('Older Primary (payer-facing)');
+    });
+
+    // PRESERVATION: a non-primary row never outranks a primary one, however old.
+    it('fetchBankAccountSettings still prefers a primary account over an older non-primary one', async () => {
+      const rows = [
+        {
+          id: 'acc-old-secondary',
+          account_name: 'Old Secondary',
+          account_number: '111',
+          bank_name: 'Equity',
+          is_primary: false,
+          created_at: '2020-01-01T00:00:00.000Z',
+        },
+        {
+          id: 'acc-primary',
+          account_name: 'The Primary',
+          account_number: '222',
+          bank_name: 'KCB',
+          is_primary: true,
+          created_at: '2026-06-01T00:00:00.000Z',
+        },
+      ];
+      mockGet.mockResolvedValue({ data: rows });
+
+      const result = await fetchBankAccountSettings();
+      expect(result?.id).toBe('acc-primary');
+      expect(result?.account_name).toBe('The Primary');
     });
   });
 

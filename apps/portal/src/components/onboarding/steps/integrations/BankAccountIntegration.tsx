@@ -34,6 +34,11 @@ export function BankAccountIntegration({ onComplete, _correlationId }: BankAccou
   });
   
   const [hasExisting, setHasExisting] = useState(false);
+  // Id of the account already on file. "Update Bank Details" must UPDATE that
+  // row — without carrying the id the save inserted a SECOND primary account and
+  // left the stale one active, so the payer-facing transfer dialog kept handing
+  // parents the obsolete details.
+  const [existingAccountId, setExistingAccountId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (existingSettings) {
@@ -45,6 +50,7 @@ export function BankAccountIntegration({ onComplete, _correlationId }: BankAccou
         branchName: existingSettings.branch_name || '',
         paymentInstructions: existingSettings.payment_instructions || '',
       });
+      setExistingAccountId(existingSettings.id);
       setHasExisting(true);
     }
   }, [existingSettings]);
@@ -57,6 +63,7 @@ export function BankAccountIntegration({ onComplete, _correlationId }: BankAccou
 
     try {
       await saveSettings.mutateAsync({
+        id: existingAccountId,
         bank_name: formData.bankName,
         account_name: formData.accountName,
         account_number: formData.accountNumber,

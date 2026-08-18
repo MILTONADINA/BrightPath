@@ -34,6 +34,8 @@ import { FinanceFeeRemindersController } from './finance-fee-reminders.controlle
 import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
 import { FinanceSubscriptionsController } from './finance-subscriptions.controller';
 import { FinanceSubscriptionsService } from './finance-subscriptions.service';
+import { FinancePlatformInvoicesController } from './finance-platform-invoices.controller';
+import { FinancePlatformInvoicesService } from './finance-platform-invoices.service';
 import { FinanceSubscriptionCatalogService } from './finance-subscription-catalog.service';
 import { FinanceDashboardController } from './finance-dashboard.controller';
 import { FinanceDashboardService } from './finance-dashboard.service';
@@ -119,6 +121,7 @@ import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
     FinanceFeeReminderTriggerController,
     FinanceFeeRemindersController,
     FinanceSubscriptionsController,
+    FinancePlatformInvoicesController,
     FinanceDashboardController,
     FinancePlatformWritesController,
     FinancePaymentGatewaysController,
@@ -156,6 +159,7 @@ import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
     FinanceFeeReminderTriggerService,
     FinancePaymentGatewaysService,
     FinanceSubscriptionsService,
+    FinancePlatformInvoicesService,
     FinanceSubscriptionCatalogService,
     FinanceDashboardService,
     FinanceInvoiceOpsService,

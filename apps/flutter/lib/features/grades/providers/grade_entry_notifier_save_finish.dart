@@ -56,6 +56,7 @@ Future<bool> _refreshAndFinishGradeSave(
           assessmentId: assessmentId,
           loadSeq: loadSeq,
           owner: owner,
+          sentSnapshot: rosterSnapshot,
         );
       }
       notifier._baseVersions = Map.unmodifiable(refresh.baseVersions!);
@@ -71,10 +72,51 @@ Future<bool> _refreshAndFinishGradeSave(
       assessmentId: assessmentId,
       loadSeq: loadSeq,
       owner: owner,
+      sentSnapshot: rosterSnapshot,
     );
   } finally {
     refreshToken.invalidate();
   }
+}
+
+/// The editable fields this row actually sent — marks and remarks are the only
+/// two a teacher can change from StudentGradeRow, and the letter grade is
+/// derived from the marks. Compared as a single value so a row is "unchanged"
+/// only when BOTH still match what went out.
+String _sentGradeRowValue(GradeEntryModel entry) =>
+    '${entry.marksObtained}|${entry.remarks}';
+
+/// The accepted rows whose live value still equals the value that was sent.
+///
+/// The grade inputs stay editable for the whole round trip, so a teacher can
+/// change a mark AFTER its old value has already been transmitted. Clearing
+/// every accepted row's dirty flag then told the teacher the newer edit was
+/// saved and excluded it from the next Save — the edit was silently lost on
+/// reload. A row that changed mid-flight stays dirty so the next Save carries
+/// it. [sentSnapshot] is the deep clone captured before the request went out.
+Set<String> _acceptedRowsStillMatchingSentValue(
+  GradeEntryNotifier notifier, {
+  required Set<String> accepted,
+  required List<GradeEntryModel> sentSnapshot,
+}) {
+  if (accepted.isEmpty) return const {};
+  final sent = {
+    for (final entry in sentSnapshot)
+      entry.studentId: _sentGradeRowValue(entry),
+  };
+  final live = {
+    for (final entry in notifier._saveState.entries)
+      entry.studentId: _sentGradeRowValue(entry),
+  };
+  return {
+    for (final studentId in accepted)
+      // Fail closed on an unknown row: never clear a dirty flag we cannot
+      // prove is still the value the server received.
+      if (sent.containsKey(studentId) &&
+          live.containsKey(studentId) &&
+          live[studentId] == sent[studentId])
+        studentId,
+  };
 }
 
 bool _finishGradeSave(
@@ -87,6 +129,7 @@ bool _finishGradeSave(
   required String assessmentId,
   required int loadSeq,
   SyncOwnerScope? owner,
+  List<GradeEntryModel> sentSnapshot = const [],
 }) {
   if (!_gradeSaveOwnsState(
     notifier,
@@ -97,8 +140,13 @@ bool _finishGradeSave(
   )) {
     return success;
   }
-  final remainingDirty = {...notifier._saveState.dirtyStudentIds}
-    ..removeAll(accepted);
+  final remainingDirty = {...notifier._saveState.dirtyStudentIds}..removeAll(
+      _acceptedRowsStillMatchingSentValue(
+        notifier,
+        accepted: accepted,
+        sentSnapshot: sentSnapshot,
+      ),
+    );
   notifier._saveState = notifier._saveState.copyWith(
     isSaving: false,
     savedOffline: success ? savedOffline : null,

@@ -75,13 +75,25 @@ export type { FinanceReportData, RecentInvoice, RecentPayment };
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { 
-  updatePayment, 
-  fetchPayments as fetchPaymentsAPI
-} from '@/lib/api/financial';
+import { fetchPayments as fetchPaymentsAPI } from '@/lib/api/financial';
+import { reconcilePayment as reconcilePaymentApi } from '@/lib/api/bursar';
 
 /**
- * Hook to reconcile an M-Pesa payment
+ * Hook to reconcile an M-Pesa payment.
+ *
+ * Uses the CANONICAL transition `POST /finance/payments/:id/reconcile`, never
+ * the generic `PATCH /finance/payments/:id`. Three concrete reasons:
+ *  1. Roles — the generic PATCH is Roles(ADMIN, FINANCE); the reconcile route is
+ *     Roles(ADMIN, FINANCE, BURSAR). This page is granted to bursar and
+ *     university_bursar (which normalises to BURSAR), so the PATCH 403'd exactly
+ *     the staff the workflow was designed for.
+ *  2. State guard — reconcile accepts only `pending` and rejects any other
+ *     status; the generic PATCH would happily promote a `processing` (STK push
+ *     still in flight) payment straight to `completed`.
+ *  3. Concurrency — reconcile claims the pending→completed transition with a
+ *     status-guarded compare-and-set, so a second staff member submitting a
+ *     different receipt for the same payment gets the already-reconciled result
+ *     instead of silently overwriting the winning receipt.
  */
 export function useReconcilePayment() {
   const { profile } = useAuth();
@@ -90,13 +102,8 @@ export function useReconcilePayment() {
   return useMutation({
     mutationFn: async ({ paymentId, receiptNumber }: { paymentId: string; receiptNumber: string }) => {
       if (!profile?.tenant_id) throw new Error("Tenant context missing");
-      
-      const updatedPayment = await updatePayment(paymentId, {
-        payment_reference: receiptNumber,
-        status: 'completed'
-      });
-      
-      return updatedPayment;
+
+      return reconcilePaymentApi(paymentId, receiptNumber);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [RECENT_PAYMENTS_KEY] });

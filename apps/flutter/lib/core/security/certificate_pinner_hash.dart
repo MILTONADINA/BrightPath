@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
+import 'spki_der.dart';
 
 /// Sentinel check for placeholder pins.
 ///
@@ -13,31 +15,47 @@ bool isPlaceholderPin(String pin) {
   return body.split('').toSet().length == 1;
 }
 
-/// Derives the SHA-256 hash of the certificate's DER bytes, Base64-encoded —
-/// the same format used by HPKP and Android's network-security-config.
+/// Recovers the DER bytes of a PEM-armoured certificate.
 ///
-/// Dart's [X509Certificate.pem] exposes the full PEM-encoded certificate.
-/// We strip the PEM armour (header/footer lines) and Base64-decode the body
-/// to recover the DER bytes of the certificate. We then SHA-256 those DER
-/// bytes.
-///
-/// Note: this hashes the *full certificate* DER, not strictly the SPKI
-/// sub-structure. For exact SPKI-only pinning you would need to parse the
-/// ASN.1 to extract the SubjectPublicKeyInfo field. Full-cert hashing is
-/// a valid and widely-used alternative (matches what openssl dgst produces
-/// when run against the DER-encoded certificate).
-String computeSpkiHash(X509Certificate certificate) {
-  final pem = certificate.pem;
-
-  // Strip PEM header/footer and any surrounding whitespace, then
-  // collapse internal newlines so the Base64 decoder gets a clean string.
+/// Strips the `-----BEGIN/END-----` armour and any line wrapping, then
+/// Base64-decodes the body. Throws [FormatException] when [pem] carries no
+/// decodable body.
+Uint8List derFromPem(String pem) {
   final lines = pem
       .split('\n')
       .map((l) => l.trim())
       .where((l) => l.isNotEmpty && !l.startsWith('-----'))
       .toList();
-
-  final derBytes = base64.decode(lines.join());
-  final digest = sha256.convert(derBytes);
-  return base64.encode(digest.bytes);
+  if (lines.isEmpty) {
+    throw const FormatException('PEM: no certificate body');
+  }
+  return base64.decode(lines.join());
 }
+
+/// Computes the pin for an already-decoded certificate: the Base64-encoded
+/// SHA-256 of the certificate's `SubjectPublicKeyInfo` DER bytes.
+///
+/// Throws [FormatException] when [certificateDer] cannot be parsed.
+String computeSpkiHashFromDer(Uint8List certificateDer) {
+  final spki = extractSubjectPublicKeyInfo(certificateDer);
+  return base64.encode(sha256.convert(spki).bytes);
+}
+
+/// Derives the Base64-encoded SHA-256 hash of the certificate's
+/// SubjectPublicKeyInfo — the HPKP / Android network-security-config pin
+/// format, and exactly what `scripts/extract-cert-pin.sh` produces:
+///
+/// ```sh
+/// openssl x509 -pubkey -noout | openssl pkey -pubin -outform DER \
+///   | openssl dgst -sha256 -binary | base64
+/// ```
+///
+/// This hashes the SPKI sub-structure, NOT the full certificate DER. Hashing
+/// the whole certificate yields a different digest from the generated pin
+/// (and changes on every renewal even when the key is unchanged), which would
+/// reject every connection once pinning is enabled.
+///
+/// Throws [FormatException] when the certificate cannot be parsed; callers
+/// must treat that as a pin failure rather than as a pass.
+String computeSpkiHash(X509Certificate certificate) =>
+    computeSpkiHashFromDer(derFromPem(certificate.pem));

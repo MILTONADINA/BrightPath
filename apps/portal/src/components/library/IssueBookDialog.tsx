@@ -21,7 +21,7 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { Box } from "@mui/material";
+import { Alert, Box, Typography } from "@mui/material";
 import { useLibraryBooks, useBorrowBook } from "@/hooks/useLibrary";
 import { useStudents } from "@/hooks/queries/useStudents";
 import { toast } from "sonner";
@@ -40,7 +40,12 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
   const [bookId, setBookId] = useState("");
   const [bookSearch, setBookSearch] = useState("");
 
-  const { data: students } = useStudents();
+  // A failed borrower lookup must NOT look like "this school has no students".
+  // GET /students is role-gated, so a role without the read used to get a
+  // silently empty dropdown and no way to tell why nothing was selectable.
+  const { data: students, isLoading: studentsLoading, isError: studentsFailed } = useStudents();
+  const studentList = students ?? [];
+  const noStudents = !studentsLoading && !studentsFailed && studentList.length === 0;
   const normalizedBookSearch = bookSearch.trim();
   const { data: books } = useLibraryBooks({
     available: true,
@@ -49,6 +54,10 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
   const borrowBook = useBorrowBook();
 
   const handleIssue = () => {
+    if (studentsFailed) {
+      toast.error("Student list failed to load. Reload the page before issuing a book.");
+      return;
+    }
     if (!studentId || !bookId) {
       toast.error("Please select a student and a book");
       return;
@@ -93,19 +102,32 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="student">Student</Label>
-            <Select value={studentId} onValueChange={setStudentId}>
-              <SelectTrigger id="student">
-                <SelectValue placeholder="Select student" />
-              </SelectTrigger>
-              <SelectContent>
-                {students?.map((student) => (
-                  <SelectItem key={student.id} value={student.id}>
-                    {student.first_name} {student.last_name}
-                    {student.admission_number ? ` - ${student.admission_number}` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {studentsFailed ? (
+              <Alert severity="error">
+                Could not load the student list. Reload the page and try again.
+              </Alert>
+            ) : (
+              <>
+                <Select value={studentId} onValueChange={setStudentId}>
+                  <SelectTrigger id="student">
+                    <SelectValue placeholder="Select student" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {studentList.map((student) => (
+                      <SelectItem key={student.id} value={student.id}>
+                        {student.first_name} {student.last_name}
+                        {student.admission_number ? ` - ${student.admission_number}` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {noStudents ? (
+                  <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                    No enrolled students to issue to.
+                  </Typography>
+                ) : null}
+              </>
+            )}
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -169,7 +191,7 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleIssue} disabled={borrowBook.isPending}>
+          <Button onClick={handleIssue} disabled={borrowBook.isPending || studentsFailed}>
             {borrowBook.isPending ? "Issuing..." : "Issue Book"}
           </Button>
         </DialogFooter>

@@ -18,6 +18,7 @@ describe('FinanceBankAccountsController', () => {
       getOne: jest.fn().mockResolvedValue({}),
       sync: jest.fn().mockResolvedValue({ success: true }),
       transactions: jest.fn().mockResolvedValue([]),
+      update: jest.fn().mockResolvedValue({}),
     } as unknown as jest.Mocked<FinanceBankAccountsService>;
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinanceBankAccountsController],
@@ -44,6 +45,16 @@ describe('FinanceBankAccountsController', () => {
     expect(svc.sync).toHaveBeenCalledWith('u-1', 'b-1');
     await controller.transactions(req, 'b-1');
     expect(svc.transactions).toHaveBeenCalledWith('u-1', 'b-1');
+  });
+
+  // REGRESSION (F0228): without a PATCH route the portal's "Update Bank Details"
+  // re-POSTed and inserted a duplicate primary account.
+  it('exposes a PATCH that routes to the tenant-scoped update', async () => {
+    await controller.update(req, 'b-1', { account_number: '999' } as any);
+    expect(svc.update).toHaveBeenCalledWith('u-1', 'b-1', {
+      account_number: '999',
+    });
+    expect(svc.create).not.toHaveBeenCalled();
   });
 
   it('falls back to empty sub when JWT has none', async () => {

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,7 +13,23 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const spies = vi.hoisted(() => ({
+  toast: vi.fn(),
+  save: vi.fn(),
+  partners: null as unknown[] | null,
+  referrals: null as unknown[] | null,
+}));
+
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: spies.toast }) }));
+
+vi.mock('@/hooks/usePlatformSettings', () => ({
+  usePlatformSettingsValue: (key: string) => ({
+    data: key === 'referral_partners' ? spies.partners : spies.referrals,
+    isLoading: false,
+    error: null,
+  }),
+  useSavePlatformSettingsArrayItem: () => ({ mutate: spies.save, isPending: false }),
+}));
 
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
@@ -70,8 +86,17 @@ vi.mock('@/components/DashboardLayout', () => ({
   DashboardLayout: ({ children, ...props }: any) => <div data-testid="dashboardlayout" {...props}>{children}</div>
 }));
 
+// Expose one payout trigger per partner so the page's payout path is drivable.
 vi.mock('@/pages/platform/ReferralPartnersTable', () => ({
-  ReferralPartnersTable: (props: any) => <div data-testid="ReferralPartnersTable">{props.children || 'ReferralPartnersTable'}</div>
+  ReferralPartnersTable: ({ partners = [], onPayout }: any) => (
+    <div data-testid="ReferralPartnersTable">
+      {partners.map((p: any) => (
+        <button key={p.id} data-testid={`payout-${p.id}`} onClick={() => onPayout(p.id)}>
+          Record payout
+        </button>
+      ))}
+    </div>
+  ),
 }));
 
 import ReferralProgramManager from '@/pages/platform/ReferralProgramManager';

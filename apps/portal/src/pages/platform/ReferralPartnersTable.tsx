@@ -19,6 +19,8 @@ interface Partner {
   successful_conversions: number;
   total_earned: number;
   pending_payout: number;
+  /** Settled out-of-band transfers; distinct from what was earned. */
+  total_paid?: number;
 }
 
 interface ReferralPartnersTableProps {
@@ -36,6 +38,7 @@ export function ReferralPartnersTable({ partners, onPayout }: ReferralPartnersTa
           <TableHead>Commission</TableHead>
           <TableHead>Conversions</TableHead>
           <TableHead>Total Earned</TableHead>
+          <TableHead>Paid</TableHead>
           <TableHead>Pending</TableHead>
           <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
         </TableRow>
@@ -60,6 +63,9 @@ export function ReferralPartnersTable({ partners, onPayout }: ReferralPartnersTa
               KES {partner.total_earned.toLocaleString()}
             </TableCell>
             <TableCell>
+              KES {(partner.total_paid ?? 0).toLocaleString()}
+            </TableCell>
+            <TableCell>
               <span className={partner.pending_payout > 0 ? "text-yellow-600 font-medium" : ""}>
                 KES {partner.pending_payout.toLocaleString()}
               </span>
@@ -72,7 +78,7 @@ export function ReferralPartnersTable({ partners, onPayout }: ReferralPartnersTa
                 disabled={partner.pending_payout === 0}
               >
                 <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                Payout
+                Record payout
               </Button>
             </TableCell>
           </TableRow>

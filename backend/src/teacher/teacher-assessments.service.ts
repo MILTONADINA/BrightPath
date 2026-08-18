@@ -10,14 +10,12 @@ import {
 } from '../assessments/assessment-ownership';
 import { assertTeacherAssessmentRefsInTenant } from './teacher-assessment-tenant-guard';
 import { resolveSectionToClass } from '../assessments/assessment-tenant-guard';
-import { assertCallerOwnsClass } from './teacher-class-ownership';
 import { TeacherCaller } from './teacher-caller';
 import {
   countClassStudents,
   findAssessmentDetail,
   findTermAssessments,
 } from './teacher-assessment-reads.helper';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 @Injectable()
 export class TeacherAssessmentsService {

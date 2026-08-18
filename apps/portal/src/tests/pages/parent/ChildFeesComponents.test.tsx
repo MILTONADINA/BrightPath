@@ -172,17 +172,52 @@ describe('PaymentHistoryTable', () => {
     expect(getByText('Term 1 tuition')).toBeTruthy();
   });
 
-  // Falls back to created_at only when payment_date is absent.
+  // payments.payment_date is @db.Date, so Prisma puts the UTC-midnight instant
+  // "2025-02-15T00:00:00.000Z" on the wire (see GET /finance/payments/by-invoices
+  // -> payments-query.service.findByInvoiceIds, which returns raw rows). The
+  // calendar date must survive a viewer WEST of UTC — before the fix this cell
+  // read "Feb 14, 2025" for every parent in Cape Verde or the Americas.
+  it('renders payment_date as a calendar date west of UTC', () => {
+    const previousTimezone = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    process.env.TZ = 'America/Chicago';
+    try {
+      const payments = [{
+        id: 'p4',
+        payment_date: '2025-02-15T00:00:00.000Z',
+        created_at: '2025-02-16T04:00:00.000Z',
+        payment_method: 'mpesa',
+        amount: 2500,
+        status: 'completed',
+      }];
+      const { getByText, queryByText } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+      expect(getByText('Feb 15, 2025')).toBeTruthy();
+      expect(queryByText('Feb 14, 2025')).toBeNull();
+    } finally {
+      process.env.TZ = previousTimezone;
+    }
+  });
+
+  // Falls back to created_at only when payment_date is absent. created_at is
+  // payments.created_at (@db.Timestamptz(6)) — a real instant, NOT a calendar
+  // date — so it is rendered in the viewer's own zone. The zone is pinned here
+  // because the previous fixture ('2025-05-30', a shape a timestamptz column
+  // never puts on the wire) only matched east of UTC.
   it('falls back to created_at when payment_date is missing', () => {
-    const payments = [{
-      id: 'p3',
-      created_at: '2025-05-30',
-      payment_method: 'mpesa',
-      amount: 2500,
-      status: 'completed',
-    }];
-    const { getByText } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
-    expect(getByText('May 30, 2025')).toBeTruthy();
+    const previousTimezone = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    process.env.TZ = 'Africa/Nairobi';
+    try {
+      const payments = [{
+        id: 'p3',
+        created_at: '2025-05-30T09:15:00.000Z', // 12:15 on 30 May in Nairobi
+        payment_method: 'mpesa',
+        amount: 2500,
+        status: 'completed',
+      }];
+      const { getByText } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+      expect(getByText('May 30, 2025')).toBeTruthy();
+    } finally {
+      process.env.TZ = previousTimezone;
+    }
   });
 
   // Dead-UI fix: the parent-facing "Receipt" button must invoke the receipt-PDF

@@ -64,6 +64,7 @@ import { CreateInvoiceDialog } from '@/components/fees/InvoiceDialog';
 
 describe('CreateInvoiceDialog', () => {
   let queryClient: QueryClient;
+  const originalTimezone = process.env.TZ;
 
   const defaultProps = {
     open: true,
@@ -82,6 +83,10 @@ describe('CreateInvoiceDialog', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    // Restore the runner's own zone. Assigning `undefined` to process.env
+    // stores the string "undefined", which Node resolves as UTC, so delete.
+    if (originalTimezone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimezone;
     cleanup();
     queryClient.clear();
   });
@@ -198,8 +203,17 @@ describe('CreateInvoiceDialog', () => {
   });
 
   it('submits a CreateInvoiceWithItemsDto-shaped payload (invoice_number/academic_year_id/issue_date/notes, no top-level description)', () => {
+    // invoices.issue_date is `@db.Date` and the create DTO validates it as a
+    // date-only @IsDateString, so the payload must carry the LOCAL calendar
+    // day. Pin the zone: the instant below is 2026-08-10 in Nairobi but still
+    // 2026-08-09 in UTC, and without pinning this expectation silently depends
+    // on the runner's own zone (it failed on America/Chicago and on UTC CI).
+    process.env.TZ = 'Africa/Nairobi';
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-08-10T00:30:00+03:00'));
+    // Proves the assertion below discriminates local formatting from
+    // toISOString().slice(0, 10) rather than agreeing with both.
+    expect(new Date().toISOString().slice(0, 10)).toBe('2026-08-09');
     renderDialog();
     // Select student (first trigger) and term (second trigger).
     fireEvent.mouseDown(screen.getByText('Select student'));

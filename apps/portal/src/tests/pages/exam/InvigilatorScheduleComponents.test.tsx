@@ -112,6 +112,18 @@ describe('MyInvigilationSchedule', () => {
     expect(getByText('Mar 10, 2025')).toBeTruthy();
   });
 
+  // `exam_date` is `DateTime @db.Date` (backend/prisma/schema.prisma:2111), and
+  // Prisma serialises a calendar day to UTC midnight. Rendering it must NOT
+  // convert to the viewer's timezone: west of UTC that showed the day before.
+  it('renders the Prisma @db.Date wire value on its own calendar day', () => {
+    const utcMidnight = {
+      ...mockAssignment,
+      exam_timetable_entries: { ...mockEntry, exam_date: '2025-03-10T00:00:00.000Z' },
+    };
+    const { getByText } = wrap(<MyInvigilationSchedule schedule={[utcMidnight as any]} />);
+    expect(getByText('Mar 10, 2025')).toBeInTheDocument();
+  });
+
   // Regression: a row without the timetable relation must render an em-dash,
   // NOT crash via new Date(undefined) inside date-fns format().
   it('renders em-dash when the timetable relation is missing', () => {

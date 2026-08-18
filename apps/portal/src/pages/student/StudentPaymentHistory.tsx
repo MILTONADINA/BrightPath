@@ -5,12 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/utils";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 
 interface Payment {
   id: string;
-  amount: number;
+  // payments.amount is `Decimal @db.Decimal(15, 2)` — it arrives as a STRING
+  // over the wire, which is why the cell coerces with Number() below.
+  amount: number | string;
   description: string;
   paid_at?: string | null;
   payment_date?: string | null;
@@ -58,8 +60,11 @@ export function StudentPaymentHistory({ payments, currency }: StudentPaymentHist
               {payments.map((payment) => (
                 <TableRow key={payment.id}>
                   <TableCell>
-                    {format(
-                      new Date(payment.paid_at || payment.payment_date || payment.created_at),
+                    {/* payment_date is `DateTime @db.Date` — a calendar DAY.
+                        formatDbDate keeps that day put instead of letting the
+                        viewer's timezone drag it back to the day before. */}
+                    {formatDbDate(
+                      payment.paid_at || payment.payment_date || payment.created_at,
                       "MMM d, yyyy",
                     )}
                   </TableCell>

@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { usePaymentPlans } from "@/hooks/usePaymentPlans";
-import { format } from "date-fns";
+import { formatCalendarDate } from "@/lib/calendar-date";
 
 import Box from "@mui/material/Box";
 
@@ -104,7 +104,9 @@ export default function PaymentPlansManager() {
                   const startDate = schedule[0]?.due_date;
                   return (
                     <TableRow key={p.id}>
-                      <TableCell>{startDate ? format(new Date(startDate), "MMM d, yyyy") : "-"}</TableCell>
+                      {/* payment_installments.due_date is @db.Date: render the
+                          calendar day, never a UTC instant. */}
+                      <TableCell>{formatCalendarDate(startDate) ?? "-"}</TableCell>
                       <TableCell>{p.student ? `${p.student.first_name} ${p.student.last_name}` : "-"}</TableCell>
                       <TableCell sx={{ fontWeight: 500 }}>{p.total_amount.toLocaleString()}</TableCell>
                       <TableCell>{installmentAmount.toLocaleString()}</TableCell>

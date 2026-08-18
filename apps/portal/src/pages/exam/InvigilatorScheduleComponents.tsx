@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useInvigilatorAssignments, useAssignInvigilator } from '@/hooks/queries/useAdvancedFeatures';
 import { StaffSelector } from '@/components/shared/Selectors';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import { toast } from 'sonner';
 import Box from "@mui/material/Box";
 import { formatDbTime } from './invigilator-schedule-helper';
@@ -49,7 +49,7 @@ export function MyInvigilationSchedule({ schedule }: { schedule: InvigilatorAssi
                                     </Badge>
                                 </div>
                                 <Box sx={{ textAlign: 'right', fontSize: '0.875rem', color: 'text.secondary' }}>
-                                    <div>{assignment.exam_timetable_entries?.exam_date ? format(new Date(assignment.exam_timetable_entries.exam_date), 'MMM dd, yyyy') : '—'}</div>
+                                    <div>{formatDbDate(assignment.exam_timetable_entries?.exam_date, 'MMM dd, yyyy')}</div>
                                     <div>{formatDbTime(assignment.exam_timetable_entries?.start_time)} - {formatDbTime(assignment.exam_timetable_entries?.end_time)}</div>
                                 </Box>
                             </Box>
@@ -90,7 +90,7 @@ export function AllInvigilationAssignments({ timetable }: { timetable: ExamTimet
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
-                                {format(new Date(entry.exam_date), 'MMM dd, yyyy')}
+                                {formatDbDate(entry.exam_date, 'MMM dd, yyyy')}
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <AccessTimeIcon sx={{ height: 16, width: 16 }} />
@@ -177,7 +177,7 @@ export function UnassignedExams({ timetable, onAssign }: { timetable: ExamTimeta
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                         <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
-                                        {format(new Date(entry.exam_date), 'MMM dd, yyyy')}
+                                        {formatDbDate(entry.exam_date, 'MMM dd, yyyy')}
                                     </Box>
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                         <AccessTimeIcon sx={{ height: 16, width: 16 }} />
@@ -243,7 +243,7 @@ export function AssignInvigilatorDialog({
                     <DialogDescription>
                         {examEntry && (
                             <span>
-                                {examEntry.subjects?.name} on {format(new Date(examEntry.exam_date), 'MMM dd, yyyy')}
+                                {examEntry.subjects?.name} on {formatDbDate(examEntry.exam_date, 'MMM dd, yyyy')}
                             </span>
                         )}
                     </DialogDescription>

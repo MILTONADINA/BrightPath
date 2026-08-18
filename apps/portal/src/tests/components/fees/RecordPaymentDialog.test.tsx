@@ -130,12 +130,18 @@ const mockInvoice = {
 };
 
 describe('RecordPaymentDialog', () => {
+  const originalTimezone = process.env.TZ;
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    // Restore the runner's own zone. Assigning `undefined` to process.env
+    // stores the string "undefined", which Node resolves as UTC, so delete.
+    if (originalTimezone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimezone;
   });
 
   it('renders without crashing when open', () => {
@@ -191,8 +197,17 @@ describe('RecordPaymentDialog', () => {
   });
 
   it('submits a CreatePaymentDto-shaped payload (receipt_number/payment_date/payment_method, no method/paid_at)', async () => {
+    // payments.payment_date is `@db.Date` and CreatePaymentDto validates it as
+    // a date-only @IsDateString, so the payload must carry the LOCAL calendar
+    // day. Pin the zone: the instant below is 2026-08-10 in Nairobi but still
+    // 2026-08-09 in UTC, and without pinning this expectation silently depends
+    // on the runner's own zone (it failed on America/Chicago and on UTC CI).
+    process.env.TZ = 'Africa/Nairobi';
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-08-10T00:30:00+03:00'));
+    // Proves the assertion below discriminates local formatting from
+    // toISOString().slice(0, 10) rather than agreeing with both.
+    expect(new Date().toISOString().slice(0, 10)).toBe('2026-08-09');
     wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
     fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
     await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));

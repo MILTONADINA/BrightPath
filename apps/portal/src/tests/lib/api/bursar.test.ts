@@ -42,11 +42,25 @@ describe('api/bursar', () => {
 
   // ---- Stats ----
 
-  it('fetchBursarStats calls GET /finance/stats', async () => {
-    // The wire shape is the backend's InvoiceStats (invoice-stats.helper.ts),
-    // NOT BursarStats — fetchBursarStats maps between them. Mocking the mapped
-    // shape here made the test pass while the real endpoint's fields went
-    // unmapped, which is the exact drift R48 fixed in the implementation.
+  it('fetchBursarStats calls GET /financial/stats — the route the bursar role may read', async () => {
+    // Path corrected against the backend role gates (the old '/finance/stats'
+    // expectation was stale). This module backs /bursar/dashboard, whose only
+    // non-admin audience is the canonical `bursar` role (roles-support.ts,
+    // useAuthRedirect). `bursar` and `finance` are DISTINCT canonical roles —
+    // ROLE_ALIASES folds neither into the other and RolesGuard matches by exact
+    // intersection — so FinanceInvoicesController's
+    //   @Get('stats') @Roles(ADMIN, FINANCE, PRINCIPAL)
+    // 403s a bursar, while FinancialController's
+    //   @Get('stats') @Roles('admin','bursar','principal')
+    // admits one. Both return the identical field set, so the mapping below is
+    // unaffected: feeStatsForTenant (financial-fee-stats.helper.ts) emits the
+    // same {totalInvoiced,totalCollected,totalPending,paidCount,pendingCount,…}
+    // as computeInvoiceStats (invoice-stats.helper.ts).
+    //
+    // The wire shape is that InvoiceStats-style body, NOT BursarStats —
+    // fetchBursarStats maps between them. Mocking the mapped shape here made
+    // the test pass while the real endpoint's fields went unmapped, which is
+    // the exact drift R48 fixed in the implementation.
     mockGet.mockResolvedValue({
       data: {
         totalInvoiced: 100000,
@@ -59,7 +73,7 @@ describe('api/bursar', () => {
       },
     });
     const result = await fetchBursarStats();
-    expect(mockGet).toHaveBeenCalledWith('/finance/stats');
+    expect(mockGet).toHaveBeenCalledWith('/financial/stats');
     expect(result.totalExpected).toBe(100000);
     expect(result.collectionRate).toBe(75);
   });
@@ -115,14 +129,38 @@ describe('api/bursar', () => {
 
   // ---- Invoices ----
 
-  // R24-01: outstanding accounts must hit the dedicated /unpaid endpoint (which
-  // filters status IN [pending,partial,overdue] server-side). The old
-  // ?status=pending,partial,overdue exact-match path always returned [].
-  it('fetchOutstandingAccounts calls GET /finance/invoices/unpaid', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'inv1', status: 'pending' }] });
+  // R24-01 still holds: a single ?status=pending,partial,overdue request is
+  // wrong, because every server-side status filter here is an EXACT match
+  // (financial-fees.service.ts findAllInvoices: `where.status = query.status`)
+  // and a comma-joined value therefore matches nothing — the dashboard showed
+  // an empty outstanding list.
+  //
+  // The endpoint that fix reached for, GET /finance/invoices/unpaid, is
+  // @Roles(ADMIN, FINANCE) — no bursar — so it 403s the very role this module
+  // serves (it is used from the finance-officer dashboards instead, see
+  // lib/api/finance/dashboard.ts). The bursar-authorized contract is
+  // GET /financial/invoices @Roles('admin','bursar','principal',…), one exact
+  // status per request, so the client fans out over the three outstanding
+  // states and combines them. Assert that exact call list: it pins both the
+  // route and the no-comma-joined-status rule.
+  it('fetchOutstandingAccounts queries each outstanding status on GET /financial/invoices', async () => {
+    const rowsByStatus: Record<string, Array<{ id: string; status: string }>> = {
+      pending: [{ id: 'inv1', status: 'pending' }],
+      partial: [],
+      overdue: [],
+    };
+    mockGet.mockImplementation(
+      (_url: string, config?: { params?: { status?: string } }) =>
+        Promise.resolve({ data: rowsByStatus[config?.params?.status ?? ''] ?? [] })
+    );
     const result = await fetchOutstandingAccounts('t1', 10);
-    expect(mockGet).toHaveBeenCalledWith('/finance/invoices/unpaid');
+    expect(mockGet.mock.calls).toEqual([
+      ['/financial/invoices', { params: { status: 'pending' } }],
+      ['/financial/invoices', { params: { status: 'partial' } }],
+      ['/financial/invoices', { params: { status: 'overdue' } }],
+    ]);
     expect(result).toHaveLength(1);
+    expect(result[0].id).toBe('inv1');
   });
 
   // R24-01: the backend returns raw `invoices` rows (total_amount / amount_paid).

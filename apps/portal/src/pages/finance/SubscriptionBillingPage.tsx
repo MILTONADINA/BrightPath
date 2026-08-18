@@ -20,6 +20,7 @@ import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
+import { formatCalendarDate } from "@/lib/calendar-date";
 import { subscriptionSettlementTimestamp } from "@/lib/subscription-payment-date";
 
 import Box from "@mui/material/Box";
@@ -139,9 +140,12 @@ export default function SubscriptionBillingPage() {
                     {typedInvoices.slice(0, 20).map((inv) => (
                       <TableRow key={inv.id}>
                         <TableCell>{inv.created_at ? format(new Date(inv.created_at), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell>{inv.billing_period_start && inv.billing_period_end ? `${format(new Date(inv.billing_period_start), "MMM d")} - ${format(new Date(inv.billing_period_end), "MMM d")}` : "-"}</TableCell>
+                        <TableCell>{inv.billing_period_start && inv.billing_period_end ? `${formatCalendarDate(inv.billing_period_start, "MMM d")} - ${formatCalendarDate(inv.billing_period_end, "MMM d")}` : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>${inv.amount.toLocaleString()}</TableCell>
-                        <TableCell>{inv.due_date ? format(new Date(inv.due_date), "MMM d, yyyy") : "-"}</TableCell>
+                        {/* billing_period_* and due_date are @db.Date calendar
+                            days; created_at above is a real @db.Timestamptz
+                            instant and stays on local-time formatting. */}
+                        <TableCell>{formatCalendarDate(inv.due_date) ?? "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[inv.status] || "outline"}>{inv.status}</Badge></TableCell>
                       </TableRow>
                     ))}

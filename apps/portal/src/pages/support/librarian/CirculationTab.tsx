@@ -8,25 +8,27 @@ import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
 import { LibraryBorrowing } from "@/hooks/queries/useLibrary";
+import { formatCalendarDate } from "@/lib/format-calendar-date";
+import {
+  calendarDaysPast,
+  isCalendarDatePast,
+} from "@/lib/calendar-date-compare";
 import Box from "@mui/material/Box";
 
 // Defensive date render: the backend only sends borrowed_date / due_date /
-// returned_date. Never call format(new Date(undefined)) — guard and fall back
-// to an em dash so a missing/invalid date can never crash the dashboard.
+// returned_date, all @db.Date calendar dates. formatCalendarDate reads them
+// literally (no timezone shift) and falls back to an em dash, so a
+// missing/invalid date can never crash the dashboard.
 function fmtDate(value?: string | null): string {
-  if (!value) return "—";
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "—" : format(d, "PP");
+  return formatCalendarDate(value, "PP");
 }
 
-// Guard the overdue comparison so a missing/invalid due_date is treated as
+// Overdue matches the backend rule (`due_date: { lt: startOfToday }`): a book
+// due TODAY is not overdue. A missing/invalid due_date is treated as
 // not-overdue rather than producing an Invalid Date comparison.
 function isOverdue(dueDate?: string | null): boolean {
-  if (!dueDate) return false;
-  const d = new Date(dueDate);
-  return !Number.isNaN(d.getTime()) && d < new Date();
+  return isCalendarDatePast(dueDate);
 }
 
 // The backend does not include a borrower/student record on borrowing rows, so
@@ -107,13 +109,10 @@ interface OverdueTabProps {
 }
 
 export function OverdueTab({ overdueLoans, onReturn }: OverdueTabProps) {
-  const getOverdueStatus = (dueDate?: string | null) => {
-    if (!dueDate) return 0;
-    const due = new Date(dueDate);
-    if (Number.isNaN(due.getTime())) return 0;
-    const today = new Date();
-    return Math.floor((today.getTime() - due.getTime()) / (1000 * 60 * 60 * 24));
-  };
+  // Whole calendar days past the @db.Date due date — counting elapsed
+  // milliseconds from its UTC midnight over-counted by a day west of UTC.
+  const getOverdueStatus = (dueDate?: string | null) =>
+    Math.max(0, calendarDaysPast(dueDate));
 
   return (
     <Card>

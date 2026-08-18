@@ -74,4 +74,22 @@ describe('StudentPaymentHistory', () => {
     // Date column reflects payment_date, not created_at.
     expect(getByText('Jul 1, 2026')).toBeTruthy();
   });
+
+  // payments.payment_date is `DateTime @db.Date` (backend/prisma/schema.prisma:3562),
+  // which Prisma serialises to UTC midnight. The rendered day must be the day
+  // that was banked, not the viewer's timezone's version of it.
+  it('renders the Prisma @db.Date wire value on its own calendar day', () => {
+    const payments = [{
+      id: 'p2',
+      amount: '5000.00',
+      description: '',
+      payment_date: '2026-07-01T00:00:00.000Z',
+      created_at: '2026-01-15T22:30:00.000Z',
+      payment_method: 'mpesa',
+      payment_reference: 'REF456',
+      status: 'completed',
+    }] as any;
+    const { getByText } = wrap(<StudentPaymentHistory payments={payments} currency="KES" />);
+    expect(getByText('Jul 1, 2026')).toBeInTheDocument();
+  });
 });

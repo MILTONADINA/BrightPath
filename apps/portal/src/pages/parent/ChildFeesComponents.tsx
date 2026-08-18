@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
+import { formatCalendarDate } from "@/lib/format-calendar-date";
 import { formatCurrency } from "@/lib/utils";
 import Box from "@mui/material/Box";
 import { useGenerateReceiptPDF } from "@/hooks/usePdf";
@@ -93,9 +94,9 @@ export function InvoicesTable({ invoices, isLoading, childName }: InvoicesTableP
                         )}
                       </Box>
                     </TableCell>
-                    <TableCell>
-                      {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "\u2014"}
-                    </TableCell>
+                    {/* due_date is invoices.due_date (@db.Date): a calendar date, so it
+                        must not be shifted by the viewer's timezone. */}
+                    <TableCell>{formatCalendarDate(invoice.due_date)}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(total)}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(paid)}</TableCell>
                     <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>{formatCurrency(balance)}</TableCell>
@@ -175,9 +176,13 @@ export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTable
             <TableBody>
               {payments.map((payment) => (
                 <TableRow key={payment.id}>
+                  {/* payment_date is payments.payment_date (@db.Date): a calendar
+                      date, rendered verbatim. created_at is @db.Timestamptz, a
+                      real instant, so the fallback stays in the viewer's own
+                      local timezone. */}
                   <TableCell>
                     {payment.payment_date
-                      ? format(new Date(payment.payment_date), "MMM d, yyyy")
+                      ? formatCalendarDate(payment.payment_date)
                       : format(new Date(payment.created_at), "MMM d, yyyy")}
                   </TableCell>
                   <TableCell>

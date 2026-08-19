@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 
 /**
  * Data-loss guards for backup restore.
@@ -15,6 +16,11 @@ import { BadRequestException } from '@nestjs/common';
  * relations rooted at each restorable parent, derived from schema.prisma.
  * Every entry is a real Prisma model (asserted in the spec against
  * Prisma.dmmf) — a typo here would silently unguard a table.
+ *
+ * schema.prisma is NOT the whole database. Several live tables are written
+ * through honest raw SQL because they were never modeled in Prisma, so a
+ * DMMF-derived closure cannot see them at all; RAW_CASCADE_DESCENDANTS carries
+ * those, sourced from the live migration contract instead.
  */
 export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
   // academic_years.id ← 31 tables (directly or through classes/class_sections/
@@ -22,6 +28,15 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
   academic_years: [
     'activity_participation',
     'assessments',
+    // LIVE CASCADE with NO Prisma @relation: baseline.sql:13275
+    // student_pathway_selections_academic_year_id_fkey ... ON DELETE CASCADE,
+    // but model student_pathway_selections (schema.prisma:5531) declares every
+    // field as a bare @db.Uuid. The spec's closure walk only follows lines
+    // containing '@relation(' + 'onDelete: Cascade', so it can NEVER emit this
+    // table and the superset assertion passes vacuously for it. Written by
+    // institution-jss-pathway.service.ts:64; restoring academic_years would
+    // otherwise cascade-erase every JSS pathway selection, uncounted.
+    'student_pathway_selections',
     // STILL CASCADE IN PRODUCTION. schema.prisma says Restrict, but that comes
     // from 20260816120000_w006_race_proof_delete_guards.sql, which is NOT
     // applied (the applied ledger stops at 20260726140338). This guard protects
@@ -87,15 +102,92 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
     'subject_assignments',
     'timetable_entries',
   ],
-  // departments.id ← 0 tables. Every department child is now onDelete:
-  // Restrict, so deleting a department with delegations, HOD assignments or
-  // staff memberships FAILS instead of silently cascading them away.
-  departments: [],
+  // departments.id ← 3 tables, ALL LIVE CASCADE. schema.prisma declares these
+  // Restrict, but that comes from 20260817011500_close_department_postgrest_bypass.sql,
+  // which is NOT APPLIED (the ledger stops at 20260726140338). The applied
+  // baseline is explicit:
+  //   baseline.sql:11508 department_delegations_department_id_fkey ON DELETE CASCADE
+  //   baseline.sql:12009 hod_assignments_department_id_fkey        ON DELETE CASCADE
+  //   baseline.sql:13044 staff_departments_department_id_fkey      ON DELETE CASCADE
+  // This guard protects the LIVE database, so it follows the live constraint.
+  // (I emptied this list earlier after grepping only for the FK NAME and finding
+  // baseline.sql in the results — the file mentions the FK, but as CASCADE.)
+  departments: [
+    'department_delegations',
+    'hod_assignments',
+    'staff_departments',
+  ],
+};
+
+/**
+ * Live cascade descendants that DO NOT EXIST in schema.prisma, so no Prisma
+ * delegate and no DMMF walk can ever reach them.
+ *
+ * `discussion_forums` is created/read by LmsForumsService through $queryRaw
+ * (POST /lms/forums, POST /lms/forums/:forumId/posts). The live constraint
+ * contract (20260117000000_baseline.sql) is:
+ *
+ *   discussion_forums.subject_id -> subjects(id)          ON DELETE CASCADE
+ *   discussion_forums.class_id   -> classes(id)           ON DELETE CASCADE
+ *   forum_posts.forum_id         -> discussion_forums(id) ON DELETE CASCADE
+ *   forum_topics.forum_id        -> discussion_forums(id) ON DELETE CASCADE
+ *
+ * and `classes.academic_year_id -> academic_years(id)` cascades too, which is
+ * why forums hang off academic_years as well as subjects. forum_topics /
+ * forum_replies carry no tenant_id column, so they cannot be counted directly —
+ * they do not need to be: both `forum_posts.forum_id` and `forum_topics.forum_id`
+ * are NOT NULL, so zero tenant forums proves the whole subtree is empty.
+ */
+export const RAW_CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
+  academic_years: ['discussion_forums', 'forum_posts'],
+  subjects: ['discussion_forums', 'forum_posts'],
+};
+
+/**
+ * Fully-qualified table name used to COUNT a raw descendant. Values are
+ * compile-time literals from this file only — never request data — because they
+ * are interpolated as SQL identifiers.
+ */
+const RAW_COUNT_TABLE: Record<string, string> = {
+  discussion_forums: 'public.discussion_forums',
+  forum_posts: 'public.forum_posts',
 };
 
 type CountDelegate = {
   count: (args: { where: { tenant_id: string } }) => Promise<number>;
 };
+
+type RawCapableClient = {
+  $queryRaw?: (query: Prisma.Sql) => Promise<unknown>;
+};
+
+/**
+ * Tenant-scoped COUNT for a table Prisma does not model. Returns `null` for
+ * "could not look" — which is NEVER the same answer as "zero rows".
+ */
+async function rawTenantCount(
+  client: RawCapableClient,
+  table: string,
+  tenantId: string,
+): Promise<number | null> {
+  const qualified = RAW_COUNT_TABLE[table];
+  if (!qualified || typeof client.$queryRaw !== 'function') return null;
+  let rows: unknown;
+  try {
+    rows = await client.$queryRaw(Prisma.sql`
+      SELECT COUNT(*)::bigint AS count
+      FROM ${Prisma.raw(qualified)}
+      WHERE tenant_id = ${tenantId}::uuid
+    `);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(rows)) return null;
+  const value = (rows[0] as { count?: unknown } | undefined)?.count;
+  if (value === undefined || value === null) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 /**
  * Tables that would be cascade-deleted by deleting `parents`, minus the tables
@@ -108,7 +200,11 @@ export function cascadeExposure(
 ): string[] {
   const exposed = new Set<string>();
   for (const parent of parents) {
-    for (const child of CASCADE_DESCENDANTS[parent] ?? []) {
+    const children = [
+      ...(CASCADE_DESCENDANTS[parent] ?? []),
+      ...(RAW_CASCADE_DESCENDANTS[parent] ?? []),
+    ];
+    for (const child of children) {
       if (!handled.has(child)) exposed.add(child);
     }
   }
@@ -117,36 +213,41 @@ export function cascadeExposure(
 
 /**
  * Abort the restore if any table that would be cascade-wiped still holds rows
- * for this tenant. Returns the tables that could not be checked (delegate
- * missing) so the caller can log them — it never silently treats an
- * unverifiable table as empty.
+ * for this tenant.
+ *
+ * FAILS CLOSED. A descendant with no Prisma delegate is counted through raw
+ * SQL; a descendant that can be counted by NEITHER route aborts the restore.
+ * Returning it for the caller to merely log (the previous behaviour) meant an
+ * unverifiable table was, in practice, treated as empty and cascade-erased.
+ *
+ * MUST be called inside the same transaction that performs the delete, on the
+ * transaction client, AFTER the target parent rows are locked — otherwise a
+ * child committed between the count and the delete is cascade-erased with both
+ * requests reporting success.
  */
 export async function assertNoCascadeWipe(
   prisma: unknown,
   tenantId: string,
   parents: readonly string[],
   handled: ReadonlySet<string>,
-): Promise<{ unchecked: string[] }> {
-  const client = prisma as Record<string, CountDelegate | undefined>;
+): Promise<void> {
+  const client = prisma as Record<string, CountDelegate | undefined> &
+    RawCapableClient;
   const tables = cascadeExposure(parents, handled);
-  const unchecked: string[] = [];
-  const checked: string[] = [];
+  const populated: { table: string; count: number }[] = [];
+  const unverifiable: string[] = [];
   for (const table of tables) {
     const delegate = client[table];
-    if (!delegate || typeof delegate.count !== 'function') {
-      unchecked.push(table);
+    const count =
+      delegate && typeof delegate.count === 'function'
+        ? await delegate.count({ where: { tenant_id: tenantId } })
+        : await rawTenantCount(client, table, tenantId);
+    if (count === null) {
+      unverifiable.push(table);
       continue;
     }
-    checked.push(table);
+    if (count > 0) populated.push({ table, count });
   }
-  const counts = await Promise.all(
-    checked.map((t) =>
-      (client[t] as CountDelegate).count({ where: { tenant_id: tenantId } }),
-    ),
-  );
-  const populated = checked
-    .map((table, i) => ({ table, count: counts[i] }))
-    .filter((r) => r.count > 0);
   if (populated.length > 0) {
     const detail = populated.map((r) => `${r.count} ${r.table}`).join(', ');
     throw new BadRequestException(
@@ -156,7 +257,15 @@ export async function assertNoCascadeWipe(
         'No changes were made.',
     );
   }
-  return { unchecked };
+  if (unverifiable.length > 0) {
+    throw new BadRequestException(
+      `Restore aborted: the cascade guard could not verify ` +
+        `${unverifiable.length} table(s) that replacing ${parents.join('/')} ` +
+        `would cascade-delete (${unverifiable.join(', ')}). ` +
+        '"Could not look" is not "no rows", so the restore was refused. ' +
+        'No changes were made.',
+    );
+  }
 }
 
 /**

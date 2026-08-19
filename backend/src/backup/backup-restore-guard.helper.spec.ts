@@ -5,10 +5,24 @@ import { Prisma } from '@prisma/client';
 import {
   CASCADE_DESCENDANTS,
   CLEAR_DIRECTIVE_KEY,
+  RAW_CASCADE_DESCENDANTS,
   assertNoCascadeWipe,
   cascadeExposure,
   parseClearDirective,
 } from './backup-restore-guard.helper';
+
+/** Flatten a Prisma.Sql (or anything sql-ish) to searchable text. */
+const sqlText = (q: unknown): string => {
+  if (typeof q === 'string') return q;
+  const o = q as { strings?: string[]; sql?: string; text?: string };
+  return [
+    Array.isArray(o?.strings) ? o.strings.join(' ') : '',
+    typeof o?.sql === 'string' ? o.sql : '',
+    typeof o?.text === 'string' ? o.text : '',
+  ].join(' ');
+};
+const sqlValues = (q: unknown): unknown[] =>
+  ((q as { values?: unknown[] })?.values ?? []) as unknown[];
 
 const RESTORABLE = new Set([
   'departments',
@@ -89,6 +103,19 @@ describe('backup-restore-guard.helper', () => {
       },
     );
 
+    it('guards student_pathway_selections, which the closure walk CANNOT see', () => {
+      // baseline.sql:13275 — student_pathway_selections_academic_year_id_fkey
+      // ... ON DELETE CASCADE. But model student_pathway_selections declares
+      // every field as a bare @db.Uuid with NO @relation, so the schema-derived
+      // closure used by the superset assertion above can never emit it: that
+      // assertion passes VACUOUSLY for this table. Written by
+      // institution-jss-pathway.service.ts, so a departments/academic_years
+      // restore would silently erase every JSS pathway selection.
+      expect(CASCADE_DESCENDANTS.academic_years).toContain(
+        'student_pathway_selections',
+      );
+    });
+
     it('keeps assignment_submissions guarded while w006 is unapplied', () => {
       // 20260816120000_w006_race_proof_delete_guards.sql flips
       // assignment_submissions_assignment_id_fkey to RESTRICT, but the applied
@@ -121,6 +148,48 @@ describe('backup-restore-guard.helper', () => {
     });
   });
 
+  // ── F0646: the DMMF-derived closure is blind to raw-SQL live tables ──
+  describe('RAW_CASCADE_DESCENDANTS', () => {
+    // The backend test image mounts backend/ only, so the live constraint
+    // contract (supabase/migrations/20260117000000_baseline.sql) is not
+    // readable here. What IS readable — and what proves these tables are live
+    // and reachable rather than dead schema — is the raw-SQL writer.
+    const forumsWriter = readFileSync(
+      join(__dirname, '..', 'lms', 'lms-forums.service.ts'),
+      'utf8',
+    );
+
+    it('lists only tables Prisma genuinely cannot see', () => {
+      const models = new Set(Prisma.dmmf.datamodel.models.map((m) => m.name));
+      const listed = Object.values(RAW_CASCADE_DESCENDANTS).flat();
+      expect(listed.length).toBeGreaterThan(0);
+      for (const table of listed) {
+        // The whole point: a Prisma model would already be covered by
+        // CASCADE_DESCENDANTS, and putting it here would hide it from the
+        // dmmf assertions above.
+        expect(models.has(table)).toBe(false);
+      }
+    });
+
+    it('covers every raw table the live LMS forums writer inserts into', () => {
+      // POST /lms/forums and POST /lms/forums/:forumId/posts write these two
+      // tables through $queryRaw. Both hang off subjects (and, via classes, off
+      // academic_years) with ON DELETE CASCADE, so a restore of either parent
+      // erases them. Tying the guard list to the writer means a new raw LMS
+      // table cannot be added without this failing.
+      const written = [...forumsWriter.matchAll(/INSERT INTO\s+(\w+)/g)].map(
+        (m) => m[1],
+      );
+      expect(written).toEqual(
+        expect.arrayContaining(['discussion_forums', 'forum_posts']),
+      );
+      for (const table of written) {
+        expect(RAW_CASCADE_DESCENDANTS.subjects).toContain(table);
+        expect(RAW_CASCADE_DESCENDANTS.academic_years).toContain(table);
+      }
+    });
+  });
+
   describe('cascadeExposure', () => {
     it('excludes tables the same restore re-creates or clears', () => {
       const exposed = cascadeExposure(['academic_years'], new Set(['terms']));
@@ -136,25 +205,73 @@ describe('backup-restore-guard.helper', () => {
       expect(exposed).not.toContain('attendance_records');
     });
 
-    // departments is deliberately EMPTY: every department child is now
-    // onDelete: Restrict, so deleting a department with delegations, HOD
-    // assignments or staff memberships fails loudly instead of wiping them.
-    it('reports no cascade exposure for a Restrict-protected parent', () => {
+    // departments children are LIVE CASCADE (baseline.sql:11508/12009/13044).
+    // schema.prisma declares Restrict, but that comes from the UNAPPLIED
+    // migration 20260817011500, and this guard protects the live database. An
+    // earlier version of this test asserted the exposure was EMPTY, which
+    // blessed a real data-loss hole.
+    it('reports the live cascade exposure for departments', () => {
+      const exposed = cascadeExposure(['departments'], new Set(['departments']));
+      expect(exposed).toEqual(
+        expect.arrayContaining([
+          'department_delegations',
+          'hod_assignments',
+          'staff_departments',
+        ]),
+      );
+    });
+
+    // F0646 regression: pre-fix this list came from schema.prisma only, so the
+    // raw-SQL forum tables were invisible and their rows were cascade-erased.
+    it('R-F0646: exposes the raw-SQL forum tables a subjects restore erases', () => {
+      const exposed = cascadeExposure(['subjects'], new Set(['subjects']));
+      expect(exposed).toContain('discussion_forums');
+      expect(exposed).toContain('forum_posts');
+    });
+
+    it('R-F0646: exposes the raw-SQL forum tables an academic_years restore erases', () => {
+      const exposed = cascadeExposure(
+        ['academic_years'],
+        new Set(['academic_years']),
+      );
+      expect(exposed).toContain('discussion_forums');
+    });
+
+    it('does not attribute forum exposure to parents that cannot reach it', () => {
+      // terms and departments have no cascade path to discussion_forums;
+      // claiming one would block restores that destroy nothing.
+      expect(cascadeExposure(['terms'], new Set(['terms']))).not.toContain(
+        'discussion_forums',
+      );
       expect(
         cascadeExposure(['departments'], new Set(['departments'])),
-      ).toEqual([]);
+      ).not.toContain('discussion_forums');
     });
   });
 
   describe('assertNoCascadeWipe', () => {
-    const clientFor = (counts: Record<string, number>) => {
-      const client: Record<string, { count: jest.Mock }> = {};
+    /**
+     * A client shaped like the real one: Prisma delegates for every MODELLED
+     * cascade child, and $queryRaw for the raw-SQL ones (which have no
+     * delegate, exactly as in production).
+     */
+    const clientFor = (
+      counts: Record<string, number>,
+      opts: { raw?: boolean } = {},
+    ) => {
+      const client: Record<string, unknown> = {};
       for (const children of Object.values(CASCADE_DESCENDANTS)) {
         for (const t of children) {
           client[t] = { count: jest.fn().mockResolvedValue(counts[t] ?? 0) };
         }
       }
-      return client;
+      if (opts.raw !== false) {
+        client.$queryRaw = jest.fn((q: unknown) => {
+          const table = /FROM\s+public\.(\w+)/.exec(sqlText(q))?.[1] ?? '';
+          return Promise.resolve([{ count: BigInt(counts[table] ?? 0) }]);
+        });
+      }
+      return client as Record<string, any>;
     };
 
     it('aborts on a cascading child the old guard never counted', async () => {
@@ -177,17 +294,106 @@ describe('backup-restore-guard.helper', () => {
       });
     });
 
-    it('reports tables it could not check instead of assuming empty', async () => {
-      const res = await assertNoCascadeWipe(
-        {},
-        't1',
+    // ── F0646 ──
+    it('R-F0646: aborts a subjects restore that would cascade-erase live forums', async () => {
+      // discussion_forums has NO Prisma delegate — pre-fix it was neither
+      // exposed nor counted, and PostgreSQL erased the forum and every post.
+      const client = clientFor({ discussion_forums: 2 });
+      await expect(
+        assertNoCascadeWipe(client, 't1', ['subjects'], new Set(['subjects'])),
+      ).rejects.toThrow(/2 discussion_forums/);
+    });
+
+    it('R-F0646: counts raw descendants scoped to the caller tenant', async () => {
+      const client = clientFor({});
+      await assertNoCascadeWipe(
+        client,
+        'tenant-under-test',
         ['subjects'],
         new Set(['subjects']),
       );
-      // An absent delegate must be reported, never silently treated as zero —
-      // "no rows found" and "could not look" are different answers.
-      expect(res.unchecked).toContain('class_subjects');
-      expect(res.unchecked.length).toBeGreaterThan(0);
+      const calls = client.$queryRaw.mock.calls.filter((c: unknown[]) =>
+        /FROM\s+public\.discussion_forums/.test(sqlText(c[0])),
+      );
+      expect(calls.length).toBeGreaterThan(0);
+      expect(sqlText(calls[0][0])).toMatch(/tenant_id/);
+      // Tagged fixture: a wrong-tenant value could not coincidentally pass.
+      expect(sqlValues(calls[0][0])).toContain('tenant-under-test');
+    });
+
+    it('R-F0646: fails closed when a descendant cannot be counted at all', async () => {
+      // No delegates and no raw access: "could not look" must not read as
+      // "no rows". Pre-fix this returned {unchecked} and the caller logged a
+      // warning and deleted anyway.
+      await expect(
+        assertNoCascadeWipe({}, 't1', ['subjects'], new Set(['subjects'])),
+      ).rejects.toThrow(/could not verify/);
+    });
+
+    it('R-F0646: fails closed when the raw count itself errors', async () => {
+      const client = clientFor({});
+      client.$queryRaw = jest.fn(() => Promise.reject(new Error('no table')));
+      await expect(
+        assertNoCascadeWipe(client, 't1', ['subjects'], new Set(['subjects'])),
+      ).rejects.toThrow(/could not verify.*discussion_forums/s);
+    });
+
+    it('R-F0646: fails closed when the raw count returns no usable row', async () => {
+      const client = clientFor({});
+      client.$queryRaw = jest.fn(() => Promise.resolve([]));
+      await expect(
+        assertNoCascadeWipe(client, 't1', ['subjects'], new Set(['subjects'])),
+      ).rejects.toThrow(/could not verify/);
+    });
+
+    it('R-F0646: fails closed when the raw count is not a row set at all', async () => {
+      const client = clientFor({});
+      client.$queryRaw = jest.fn(() => Promise.resolve({ count: 0 }));
+      await expect(
+        assertNoCascadeWipe(client, 't1', ['subjects'], new Set(['subjects'])),
+      ).rejects.toThrow(/could not verify/);
+    });
+
+    it('R-F0646: fails closed when the raw count is not a number', async () => {
+      const client = clientFor({});
+      client.$queryRaw = jest.fn(() => Promise.resolve([{ count: 'many' }]));
+      await expect(
+        assertNoCascadeWipe(client, 't1', ['subjects'], new Set(['subjects'])),
+      ).rejects.toThrow(/could not verify/);
+    });
+
+    // ── preservation ──
+    it('P-empty-tenant: a genuinely empty tenant still restores', async () => {
+      const client = clientFor({});
+      await expect(
+        assertNoCascadeWipe(client, 't1', ['subjects'], new Set(['subjects'])),
+      ).resolves.toBeUndefined();
+      expect(client.$queryRaw).toHaveBeenCalled();
+    });
+
+    it('P-no-exposure: a departments restore needs no raw check at all', async () => {
+      const client = clientFor({ discussion_forums: 9 });
+      await expect(
+        assertNoCascadeWipe(
+          client,
+          't1',
+          ['departments'],
+          new Set(['departments']),
+        ),
+      ).resolves.toBeUndefined();
+      expect(client.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    it('P-handled: a raw descendant the restore re-creates is not counted', async () => {
+      const client = clientFor({ discussion_forums: 3 });
+      await expect(
+        assertNoCascadeWipe(
+          client,
+          't1',
+          ['subjects'],
+          new Set(['subjects', 'discussion_forums', 'forum_posts']),
+        ),
+      ).resolves.toBeUndefined();
     });
   });
 

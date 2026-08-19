@@ -73,7 +73,13 @@ function resolveDdlSources(): DdlSource[] {
   // scripts/vendor-applied-ddl.mjs. Without this the backend-only Docker mount
   // sees the January baseline and NOTHING else — 148 applied migrations'
   // worth of cascades and columns invisible, and the drift test green anyway.
-  const vendoredApplied = join(__dirname, '..', '..', 'prisma', 'applied-ddl.sql');
+  const vendoredApplied = join(
+    __dirname,
+    '..',
+    '..',
+    'prisma',
+    'applied-ddl.sql',
+  );
   if (existsSync(vendoredApplied)) {
     sources.push({
       label: 'backend/prisma/applied-ddl.sql (vendored applied migrations)',
@@ -712,10 +718,18 @@ describe('countLiveCascadeChildren', () => {
     // REGRESSION: these three were annotated hasTenantId:false and produced
     // NULL::bigint here, so foreignTenantCount read 0 for every delete.
     const client = clientFor('courses');
-    await countLiveCascadeChildren(client, 'courses', 'id', PARENT_ID, TENANT_ID);
+    await countLiveCascadeChildren(
+      client,
+      'courses',
+      'id',
+      PARENT_ID,
+      TENANT_ID,
+    );
     const segments = sqlText(client.calls[0]).split('UNION ALL');
     for (const table of ['course_prerequisites', 'program_courses']) {
-      const matching = segments.filter((seg) => seg.includes(`public.${table}`));
+      const matching = segments.filter((seg) =>
+        seg.includes(`public.${table}`),
+      );
       expect(matching.length).toBeGreaterThan(0);
       for (const seg of matching) {
         expect(seg).toContain('FILTER (WHERE tenant_id =');

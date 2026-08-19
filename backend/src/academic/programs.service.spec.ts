@@ -392,7 +392,9 @@ describe('ProgramsService', () => {
         arrangeCascade({ [table]: 1 });
 
         await expect(removeProgram()).rejects.toThrow(
-          new RegExp(`Cannot delete program: 1 dependent record[\\s\\S]*1 ${table}`),
+          new RegExp(
+            `Cannot delete program: 1 dependent record[\\s\\S]*1 ${table}`,
+          ),
         );
         expect(mockPrismaService.programs.deleteMany).not.toHaveBeenCalled();
       },
@@ -407,7 +409,9 @@ describe('ProgramsService', () => {
         async (query: { strings?: string[] }) => {
           const sql = query?.strings?.join('') ?? '';
           if (sql.includes('child_table')) {
-            throw new Error('relation "program_credit_requirements" does not exist');
+            throw new Error(
+              'relation "program_credit_requirements" does not exist',
+            );
           }
           return [{ id: PROGRAM_ID }];
         },

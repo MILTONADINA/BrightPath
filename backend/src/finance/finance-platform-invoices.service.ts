@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
 
@@ -8,7 +9,10 @@ const num = (v: unknown) => Number(v ?? 0);
 
 export interface PlatformInvoiceCurrencyTotal {
   currency: string;
-  amount: number;
+  // Summed exactly as Prisma.Decimal in fold(), converted once here at the
+  // wire boundary. Number matches every other platform billing DTO, so the
+  // portal's toCents() reads it identically.
+  amount: number; // justified: no float arithmetic reaches this value
 }
 
 export interface PlatformInvoiceRow {
@@ -16,7 +20,7 @@ export interface PlatformInvoiceRow {
   tenant_id: string;
   tenant_name: string;
   invoice_number: string;
-  amount: number;
+  amount: number; // justified: carried straight from @db.Decimal, no arithmetic
   currency: string;
   status: string;
   due_date: Date;
@@ -43,14 +47,24 @@ type Group = {
 const NON_RECEIVABLE = new Set(['paid', 'cancelled']);
 
 const fold = (groups: Group[], keep: (status?: string | null) => boolean) => {
-  const byCurrency = new Map<string, number>();
+  // total_amount is @db.Decimal. Folding the per-status subtotals together as
+  // JS floats accumulates representation error across every currency group —
+  // on a platform-wide receivables figure that is a wrong number on a finance
+  // screen, not a rounding curiosity. Sum exactly, convert once at the edge.
+  const byCurrency = new Map<string, Prisma.Decimal>();
   for (const g of groups) {
     if (!keep(g.status)) continue;
     const currency = g.currency ?? PLATFORM_DEFAULT_CURRENCY;
-    byCurrency.set(currency, (byCurrency.get(currency) ?? 0) + num(g._sum.total_amount));
+    const subtotal = new Prisma.Decimal(
+      (g._sum.total_amount ?? 0) as Prisma.Decimal.Value,
+    );
+    byCurrency.set(
+      currency,
+      (byCurrency.get(currency) ?? new Prisma.Decimal(0)).plus(subtotal),
+    );
   }
   return [...byCurrency.entries()]
-    .map(([currency, amount]) => ({ currency, amount }))
+    .map(([currency, amount]) => ({ currency, amount: amount.toNumber() }))
     .sort((a, b) => a.currency.localeCompare(b.currency));
 };
 
@@ -80,7 +94,10 @@ export class FinancePlatformInvoicesService {
     page = 1,
     limit = MAX_PAGE_SIZE,
   ): Promise<PlatformSubscriptionInvoicesPage> {
-    const take = Math.min(Math.max(Math.trunc(limit) || MAX_PAGE_SIZE, 1), MAX_PAGE_SIZE);
+    const take = Math.min(
+      Math.max(Math.trunc(limit) || MAX_PAGE_SIZE, 1),
+      MAX_PAGE_SIZE,
+    );
     const currentPage = Math.max(Math.trunc(page) || 1, 1);
     const skip = (currentPage - 1) * take;
     const startOfToday = FinancePlatformInvoicesService.startOfTodayUtc();
@@ -158,9 +175,9 @@ export class FinancePlatformInvoicesService {
       // requested page — a page-scoped sum presented as a platform total would
       // understate receivables without saying so.
       totals: {
-        paid: fold(paidGroups as Group[], () => true),
-        pending: fold(pendingGroups as Group[], receivable),
-        overdue: fold(overdueGroups as Group[], receivable),
+        paid: fold(paidGroups, () => true),
+        pending: fold(pendingGroups, receivable),
+        overdue: fold(overdueGroups, receivable),
       },
     };
   }

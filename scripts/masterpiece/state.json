@@ -179,6 +179,26 @@
       "class": "grant-outranks-policy",
       "seen": 1,
       "rule": "an RLS policy is only as strong as the GRANT beneath it. `tenant_id = get_user_tenant_id()` is NOT a role gate: with write granted to `authenticated`, a student can write any table in their own tenant via PostgREST and bypass all backend RBAC. Read GRANTs before policies."
+    },
+    {
+      "class": "stale-generated-client-masks-schema-drift",
+      "seen": 1,
+      "rule": "A generated artefact that lives in node_modules (Prisma client) never regenerates on a warm tree, and the canonical verification mounts a PERSISTENT node_modules volume with no reinstall. The suite AND the tsc gate then validate against a schema that no longer exists \u2014 it hid a service upserting on a compound unique the current schema does not declare. Regenerate generated clients as a PRE-step of the verification itself, never rely on postinstall."
+    },
+    {
+      "class": "evidence-must-live-inside-the-verification-mount",
+      "seen": 1,
+      "rule": "A check that reads files OUTSIDE the mount its CI runs in degrades silently. The cascade drift test parsed supabase/migrations, which does not exist inside the backend-only Docker mount, so it saw 1 of 149 applied migrations and stayed green. Either vendor the evidence inside the mount (with a regenerate+diff freshness gate) or make absence a hard failure \u2014 an existsSync() fallback is a dead check."
+    },
+    {
+      "class": "parser-assumes-house-style",
+      "seen": 1,
+      "rule": "DDL/AST parsers written against one file's style silently drop everything written another way. Every regex here required a literal `public.` prefix; an applied migration used unqualified DDL, so 22 REFERENCES and 20 ADD COLUMN vanished and three tenant annotations were derived from the absence. Make qualifiers optional and assert non-vacuity (every guarded name must RESOLVE in the parsed corpus)."
+    },
+    {
+      "class": "assertion-encodes-the-defect",
+      "seen": 2,
+      "rule": "When a fix is wrong, the tests written beside it enshrine the wrong fact and then defend it. Two specs asserted `tenant_id` was ABSENT from three tables that have had the column since an applied March migration. A test that asserts an absence must prove the source could have shown a presence."
     }
   ],
   "harness": {

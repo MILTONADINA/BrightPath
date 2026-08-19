@@ -3,7 +3,6 @@
  */
 
 import { backendApi } from "../backendApi";
-import { fetchAllNumberedRows } from "../pagination";
 
 /** One term assessment as the grade-release screen needs it. */
 export interface TermReleaseAssessment {

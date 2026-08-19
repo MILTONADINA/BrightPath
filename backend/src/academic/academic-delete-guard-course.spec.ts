@@ -263,9 +263,9 @@ describe('assertNoCourseDependents — counts the LIVE cascade, not the delegate
     const untenanted = LIVE_CASCADE_CHILDREN.courses.filter(
       (child) => !child.hasTenantId,
     );
-    expect(untenanted.map((child) => `${child.table}.${child.fkColumn}`)).toEqual(
-      [],
-    );
+    expect(
+      untenanted.map((child) => `${child.table}.${child.fkColumn}`),
+    ).toEqual([]);
   });
 
   it('names EVERY blocking table in one refusal, not just the first', async () => {

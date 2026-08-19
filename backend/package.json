@@ -17,6 +17,7 @@
     "lint:ci": "NODE_OPTIONS=--max-old-space-size=4096 eslint \"{src,apps,libs,test}/**/*.ts\" --max-warnings=0",
     "test": "jest --testPathIgnorePatterns=/node_modules/ --testPathIgnorePatterns=\\.integration\\.spec\\.ts$",
     "test:watch": "jest --watch --testPathIgnorePatterns=\\.integration\\.spec\\.ts$",
+    "pretest:cov": "prisma generate",
     "test:cov": "node scripts/test-with-coverage.js",
     "test:cov:raw": "jest --coverage --testPathIgnorePatterns=\\.integration\\.spec\\.ts$",
     "coverage:rebuild-summary": "node scripts/rebuild-coverage-summary.js",

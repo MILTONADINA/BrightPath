@@ -163,6 +163,21 @@ describe('Auth flow integration (contract tests)', () => {
     mockPrisma = {
       $queryRaw: jest.fn().mockResolvedValue([{ role: 'admin' }]),
       $executeRaw: jest.fn().mockResolvedValue(1),
+      // The re-auth path claims its nonce inside prisma.$transaction(cb) so the
+      // claim and the audit write cannot half-commit. Without $transaction here
+      // the controller threw "prisma.$transaction is not a function" and every
+      // step-up returned 500 — which this contract test could not distinguish
+      // from a genuine auth rejection until it asserted the 201.
+      // tx.$executeRaw is the SAME jest fn as prisma.$executeRaw so the
+      // call-count and once-value assertions below span both.
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+        typeof cb === 'function'
+          ? cb({
+              $executeRaw: mockPrisma.$executeRaw,
+              $queryRaw: mockPrisma.$queryRaw,
+            })
+          : Promise.resolve([]),
+      ),
       user_roles: {
         findMany: jest
           .fn()
@@ -390,7 +405,22 @@ describe('Auth flow integration (contract tests)', () => {
         iat: authenticatedAt,
         amr: [{ method: 'password', timestamp: authenticatedAt }],
       });
-      mockPrisma.$executeRaw.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+      // A successful step-up now issues TWO statements inside one transaction:
+      // it claims the single-use proof, then writes the account-level audit
+      // timestamp. A flat mockResolvedValueOnce(1)/Once(0) pair fed the "0" to
+      // the audit write instead of the replay's claim, so the replay saw the
+      // default 1 and was accepted — the exact escape this test exists to
+      // catch. Drive the mock off the statement instead of call order.
+      let proofClaimed = false;
+      mockPrisma.$executeRaw.mockImplementation((...args: unknown[]) => {
+        const sql = Array.isArray(args[0])
+          ? (args[0] as string[]).join('')
+          : String(args[0]);
+        if (!sql.includes('session_reauth_proofs')) return Promise.resolve(1);
+        if (proofClaimed) return Promise.resolve(0); // nonce already spent
+        proofClaimed = true;
+        return Promise.resolve(1);
+      });
 
       const first = await request(app.getHttpServer())
         .post('/api/v1/auth/identity/reauth-signed-replay-user/reauth')
@@ -411,7 +441,9 @@ describe('Auth flow integration (contract tests)', () => {
         success: false,
         error: { message: 'Re-authentication proof already used' },
       });
-      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(2);
+      // 2 for the accepted step-up (claim + audit), 1 for the refused replay
+      // (the helper returns before the audit write).
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(3);
     });
   });
 
@@ -473,9 +505,14 @@ describe('Auth rate limiting enforcement (isolated throttle limits)', () => {
   let rateLimitApp: INestApplication;
 
   beforeAll(async () => {
-    const prisma = {
+    const prisma: Record<string, jest.Mock> = {
       $queryRaw: jest.fn().mockResolvedValue([]),
       $executeRaw: jest.fn().mockResolvedValue(0),
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+        typeof cb === 'function'
+          ? cb({ $executeRaw: prisma.$executeRaw, $queryRaw: prisma.$queryRaw })
+          : Promise.resolve([]),
+      ),
       user_roles: {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn().mockResolvedValue(null),

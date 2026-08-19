@@ -9694,6 +9694,74 @@
         ]
       }
     },
+    "/api/v1/finance/bank-accounts/{id}": {
+      "patch": {
+        "operationId": "FinanceBankAccountsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBankAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a bank account",
+        "tags": [
+          "Finance"
+        ]
+      },
+      "get": {
+        "operationId": "FinanceBankAccountsController_getOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a bank account",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/bank-accounts/{id}/transactions": {
       "get": {
         "operationId": "FinanceBankAccountsController_transactions",
@@ -9749,36 +9817,6 @@
           }
         ],
         "summary": "Sync a bank account",
-        "tags": [
-          "Finance"
-        ]
-      }
-    },
-    "/api/v1/finance/bank-accounts/{id}": {
-      "get": {
-        "operationId": "FinanceBankAccountsController_getOne",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get a bank account",
         "tags": [
           "Finance"
         ]
@@ -10421,6 +10459,48 @@
           }
         ],
         "summary": "All tenants (platform admin)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/platform/subscription-invoices": {
+      "get": {
+        "operationId": "FinancePlatformInvoicesController_listAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows per page (1-100)",
+            "schema": {
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Subscription invoices across ALL tenants, with row count and cross-tenant totals (platform admin)",
         "tags": [
           "Finance"
         ]
@@ -59022,6 +59102,34 @@
           "bank_name"
         ]
       },
+      "UpdateBankAccountDto": {
+        "type": "object",
+        "properties": {
+          "account_name": {
+            "type": "string"
+          },
+          "account_number": {
+            "type": "string"
+          },
+          "bank_name": {
+            "type": "string"
+          },
+          "bank_code": {
+            "type": "string",
+            "description": "Branch / bank code"
+          },
+          "swift_code": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "is_primary": {
+            "type": "boolean"
+          }
+        }
+      },
       "CreateMessageTemplateDto": {
         "type": "object",
         "properties": {
@@ -69675,6 +69783,11 @@
           "usage_count": {
             "type": "number",
             "description": "Number of times the key has been used"
+          },
+          "authenticates_requests": {
+            "type": "boolean",
+            "description": "Server-computed and read-only: whether this key can authenticate a request. Accepted so the GET response can be sent back unchanged; the submitted value is ignored.",
+            "readOnly": true
           }
         },
         "required": [

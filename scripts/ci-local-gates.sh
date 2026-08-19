@@ -56,6 +56,18 @@ echo "    tests do NOT catch type errors that break 'nest build'/deploy)"
 # matching line and the gate reported PASS — a compile gate that passes when the
 # compiler is absent protects nothing. npx is avoided for the same reason it is
 # avoided elsewhere in this repo: it resolves a doubled node_modules path here.
+# Regenerate the Prisma client FIRST. It is a build artefact of schema.prisma
+# that lives in node_modules, so it never reinstalls on a warm tree — and a
+# stale client makes tsc validate against a schema that no longer exists. That
+# is not hypothetical: it hid a service upserting on a compound unique the
+# current schema does not declare, and both this gate and the full backend
+# suite reported green.
+PRISMA_GEN_OUT=$( cd backend && ./node_modules/.bin/prisma generate 2>&1 )
+if [ $? -ne 0 ]; then
+  echo "FAIL: prisma generate (tsc would run against a stale client):"
+  echo "$PRISMA_GEN_OUT" | tail -10
+  fail=1
+fi
 TSC_OUT=$( cd backend && ./node_modules/.bin/tsc --noEmit -p tsconfig.build.json 2>&1 )
 TSC_STATUS=$?
 if [ "$TSC_STATUS" -ne 0 ] || echo "$TSC_OUT" | grep -q "error TS"; then
@@ -508,6 +520,23 @@ node scripts/check-portal-csp.mjs
 hr; echo "[30] Verification workflows are wired and fail closed."
 python3 scripts/test-verification-workflow-guards.py
 [ $? -ne 0 ] && fail=1
+
+hr; echo "[31] Vendored applied DDL matches supabase/migrations."
+# The cascade drift test re-derives the live cascade set from raw DDL, but the
+# canonical Docker verification mounts backend/ ONLY, so supabase/migrations is
+# invisible there. backend/prisma/applied-ddl.sql vendors that DDL inside the
+# mount; if it goes stale the drift test silently stops seeing new cascades.
+DDL_TMP=$(mktemp)
+node -e "import('./scripts/vendor-applied-ddl.mjs').then(m=>{require('fs').writeFileSync(process.argv[1], m.buildAppliedDdl().text)})" "$DDL_TMP"
+if ! diff -q "$DDL_TMP" backend/prisma/applied-ddl.sql >/dev/null 2>&1; then
+  echo "FAIL: backend/prisma/applied-ddl.sql is stale."
+  echo "      Regenerate with: node scripts/vendor-applied-ddl.mjs"
+  diff "$DDL_TMP" backend/prisma/applied-ddl.sql | head -20
+  fail=1
+else
+  echo "PASS: vendored applied DDL is current."
+fi
+rm -f "$DDL_TMP"
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

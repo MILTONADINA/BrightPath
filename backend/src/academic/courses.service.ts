@@ -55,6 +55,7 @@ export class CoursesService {
           program_id: program_id,
           year_level: 1,
           semester: 1,
+          tenant_id: user.tenant_id,
         },
       };
     }
@@ -168,6 +169,7 @@ export class CoursesService {
             program_id: program_id,
             year_level: 1,
             semester: 1,
+            tenant_id: tenantId,
           },
         });
 

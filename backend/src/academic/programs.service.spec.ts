@@ -1,6 +1,35 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ProgramsService } from './programs.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { LIVE_CASCADE_CHILDREN } from './live-cascade-children.helper';
+
+/**
+ * The live-DDL cascade guard refuses to run an unqualified count for a
+ * non-uuid id, so the delete tests use real uuids (production always does —
+ * `lockAcademicParent` casts `id::uuid`).
+ */
+const PROGRAM_ID = '4d4d4d4d-0000-4000-8000-00000000d0e1';
+const TENANT_ID = '5e5e5e5e-0000-4000-8000-00000000d0e2';
+
+/**
+ * Answer the guard's UNION count exactly as PostgreSQL would: one row per
+ * child in `LIVE_CASCADE_CHILDREN.programs`, zero unless named.
+ *
+ * Rows are built FROM THE MAP, so dropping an entry from the map makes the
+ * guard stop asking about it, the count fall to zero and the matching block
+ * test below fail — which is the point.
+ */
+function cascadeCountRows(counts: Record<string, number> = {}) {
+  return LIVE_CASCADE_CHILDREN.programs.map((child) => {
+    const total = counts[child.table] ?? 0;
+    return {
+      child_table: child.table,
+      fk_column: child.fkColumn,
+      total: BigInt(total),
+      in_tenant: child.hasTenantId ? BigInt(total) : null,
+    };
+  });
+}
 
 describe('ProgramsService', () => {
   let service: ProgramsService;
@@ -269,42 +298,123 @@ describe('ProgramsService', () => {
   });
 
   describe('remove', () => {
-    it('should delete a program with no dependents', async () => {
-      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
-      mockPrismaService.student_program_enrollments.count.mockResolvedValue(0);
-      mockPrismaService.competency_units.count.mockResolvedValue(0);
-      mockPrismaService.programs.deleteMany.mockResolvedValue({ count: 1 });
-      const result = await service.remove('prog-1', 'tenant-1');
-      expect(result).toEqual({ count: 1 });
-    });
-
-    it('should BLOCK the delete when student enrollments cascade off it (R9-10-sib)', async () => {
-      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
-      // 3 students still enrolled in this program — a bare deleteMany would
-      // cascade-wipe their registration/GPA records.
-      mockPrismaService.student_program_enrollments.count.mockResolvedValue(3);
-      mockPrismaService.competency_units.count.mockResolvedValue(0);
-
-      await expect(service.remove('prog-1', 'tenant-1')).rejects.toThrow(
-        /Cannot delete program: 3 dependent record/,
+    /**
+     * Route the two raw queries the delete path issues: the `FOR UPDATE`
+     * parent lock, and the live-DDL cascade count (the only one that selects
+     * `child_table`).
+     */
+    function arrangeCascade(counts: Record<string, number> = {}) {
+      mockPrismaService.programs.findFirst.mockResolvedValue({
+        id: PROGRAM_ID,
+      });
+      mockPrismaService.$queryRaw.mockImplementation(
+        async (query: { strings?: string[] }) => {
+          const sql = query?.strings?.join('') ?? '';
+          return sql.includes('child_table')
+            ? cascadeCountRows(counts)
+            : [{ id: PROGRAM_ID }];
+        },
       );
-      // The destructive delete must never run.
-      expect(mockPrismaService.programs.deleteMany).not.toHaveBeenCalled();
-      // Dependents are counted tenant-scoped.
-      expect(
-        mockPrismaService.student_program_enrollments.count,
-      ).toHaveBeenCalledWith({
-        where: { program_id: 'prog-1', tenant_id: 'tenant-1' },
+    }
+
+    const removeProgram = () => service.remove(PROGRAM_ID, TENANT_ID);
+
+    // PRESERVATION. A program nothing depends on still deletes — the guard was
+    // widened from 2 tables to the 4 the live DDL cascades, not turned into a
+    // blanket refusal.
+    it('deletes a program with no live cascade dependents at all', async () => {
+      arrangeCascade();
+      mockPrismaService.programs.deleteMany.mockResolvedValue({ count: 1 });
+
+      await expect(removeProgram()).resolves.toEqual({ count: 1 });
+      expect(mockPrismaService.programs.deleteMany).toHaveBeenCalledWith({
+        where: { id: PROGRAM_ID, tenant_id: TENANT_ID },
       });
     });
 
-    it('should BLOCK the delete when competency units cascade off it (R9-10-sib)', async () => {
-      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
-      mockPrismaService.student_program_enrollments.count.mockResolvedValue(0);
-      mockPrismaService.competency_units.count.mockResolvedValue(2);
+    // REGRESSION. program_credit_requirements has NO Prisma model, so the old
+    // delegate-based guard could not see it even in principle: the cascade
+    // erased the programme's graduation requirements while this call returned
+    // 200. Now it blocks and is named.
+    it('BLOCKS the delete when program_credit_requirements would be cascade-erased', async () => {
+      arrangeCascade({ program_credit_requirements: 6 });
 
-      await expect(service.remove('prog-1', 'tenant-1')).rejects.toThrow(
+      await expect(removeProgram()).rejects.toThrow(
+        /Cannot delete program: 6 dependent record\(s\)[\s\S]*6 program_credit_requirements/,
+      );
+      expect(mockPrismaService.programs.deleteMany).not.toHaveBeenCalled();
+    });
+
+    // REGRESSION. program_courses was excluded as a "pure join table"; it is
+    // the authored curriculum map (year_level / semester / is_core) and now
+    // carries tenant_id, so the exclusion no longer holds.
+    it('BLOCKS the delete when program_courses would be cascade-erased', async () => {
+      arrangeCascade({ program_courses: 11 });
+
+      await expect(removeProgram()).rejects.toThrow(
+        /Cannot delete program: 11 dependent record\(s\)[\s\S]*11 program_courses/,
+      );
+      expect(mockPrismaService.programs.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('still BLOCKS the delete when student enrollments cascade off it (R9-10-sib)', async () => {
+      // 3 students still enrolled — a bare deleteMany would cascade-wipe their
+      // registration/GPA records.
+      arrangeCascade({ student_program_enrollments: 3 });
+
+      await expect(removeProgram()).rejects.toThrow(
+        /Cannot delete program: 3 dependent record/,
+      );
+      expect(mockPrismaService.programs.deleteMany).not.toHaveBeenCalled();
+      // Prisma is service_role and bypasses RLS, so the count must carry the
+      // caller's tenant explicitly.
+      const countCall = mockPrismaService.$queryRaw.mock.calls.find(
+        (call: any[]) => call[0]?.strings?.join('')?.includes('child_table'),
+      );
+      expect(countCall?.[0]?.values).toContain(TENANT_ID);
+      expect(countCall?.[0]?.values).toContain(PROGRAM_ID);
+    });
+
+    it('still BLOCKS the delete when competency units cascade off it (R9-10-sib)', async () => {
+      arrangeCascade({ competency_units: 2 });
+
+      await expect(removeProgram()).rejects.toThrow(
         /Cannot delete program: 2 dependent record/,
+      );
+      expect(mockPrismaService.programs.deleteMany).not.toHaveBeenCalled();
+    });
+
+    // Every live cascade child of `programs` blocks. Pins the whole derived
+    // list: drop any entry and its case here stops blocking.
+    it.each(LIVE_CASCADE_CHILDREN.programs.map((c) => c.table))(
+      'refuses the delete while %s still references the program',
+      async (table) => {
+        arrangeCascade({ [table]: 1 });
+
+        await expect(removeProgram()).rejects.toThrow(
+          new RegExp(`Cannot delete program: 1 dependent record[\\s\\S]*1 ${table}`),
+        );
+        expect(mockPrismaService.programs.deleteMany).not.toHaveBeenCalled();
+      },
+    );
+
+    // FAIL CLOSED. "Could not look" must never read as "no rows".
+    it('refuses the delete when the cascade count cannot be run', async () => {
+      mockPrismaService.programs.findFirst.mockResolvedValue({
+        id: PROGRAM_ID,
+      });
+      mockPrismaService.$queryRaw.mockImplementation(
+        async (query: { strings?: string[] }) => {
+          const sql = query?.strings?.join('') ?? '';
+          if (sql.includes('child_table')) {
+            throw new Error('relation "program_credit_requirements" does not exist');
+          }
+          return [{ id: PROGRAM_ID }];
+        },
+      );
+
+      await expect(removeProgram()).rejects.toThrow(
+        /could not count its dependants/,
       );
       expect(mockPrismaService.programs.deleteMany).not.toHaveBeenCalled();
     });

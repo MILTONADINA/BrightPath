@@ -4,12 +4,37 @@ import {
   deleteProgramSafely,
   deleteTermSafely,
 } from './academic-delete-guard';
+import { LIVE_CASCADE_CHILDREN } from './live-cascade-children.helper';
 
 type DeleteOperation = (
   prisma: never,
   id: string,
   tenantId: string,
 ) => Promise<unknown>;
+
+/**
+ * The guards that count through the LIVE DDL reject a non-uuid parent id before
+ * they will run an unqualified count, so the harness uses real uuids. (The
+ * production callers always do: `lockAcademicParent` casts `id::uuid` first, so
+ * a malformed id never reaches the count anyway.)
+ */
+const PARENT_ID = '0a0a0a0a-0000-4000-8000-000000009012';
+const TENANT_ID = '11111111-1111-4111-8111-111111119012';
+
+/**
+ * Every `(child_table, fk_column)` the live cascade map knows about, so one
+ * harness serves BOTH count mechanisms: the guards that ask Prisma delegates
+ * and the guards that ask the live DDL over `$queryRaw`. `countLiveCascadeChildren`
+ * looks its children up by key and ignores rows it did not ask for, so
+ * answering with the superset is safe for every parent.
+ */
+const ALL_CASCADE_CHILDREN = [
+  ...new Map(
+    Object.values(LIVE_CASCADE_CHILDREN)
+      .flat()
+      .map((child) => [`${child.table}.${child.fkColumn}`, child]),
+  ).values(),
+];
 
 function twoConnectionHarness() {
   let parentExists = true;
@@ -40,9 +65,24 @@ function twoConnectionHarness() {
     return { count: 1 };
   });
   const tx = {
-    $queryRaw: jest.fn(async () => {
-      parentLocked = true;
-      return parentExists ? [{ id: 'parent-W012' }] : [];
+    $queryRaw: jest.fn(async (query: { strings?: string[] }) => {
+      const sql = query?.strings?.join('') ?? '';
+      if (!sql.includes('child_table')) {
+        parentLocked = true;
+        return parentExists ? [{ id: PARENT_ID }] : [];
+      }
+      // The live-DDL cascade count. Same snapshot semantics as the delegate
+      // `count` below: capture what the guard can see, then let a second
+      // connection try to slip a child into the old check->delete gap.
+      const snapshot = children;
+      countStarted();
+      await countsMayFinish;
+      return ALL_CASCADE_CHILDREN.map((child) => ({
+        child_table: child.table,
+        fk_column: child.fkColumn,
+        total: BigInt(snapshot),
+        in_tenant: child.hasTenantId ? BigInt(snapshot) : null,
+      }));
     }),
     grades: { count },
     student_enrollments: { count },
@@ -92,7 +132,7 @@ describe.each<[string, DeleteOperation]>([
 ])('%s delete serialization', (_label, remove) => {
   it('does not acknowledge a dependent that would be cascade-deleted in the guard gap', async () => {
     const db = twoConnectionHarness();
-    const deletion = remove(db.prisma as never, 'parent-W012', 'tenant-W012');
+    const deletion = remove(db.prisma as never, PARENT_ID, TENANT_ID);
     await db.reachedCount;
 
     const dependentCreate = db.createDependentFromSecondConnection();

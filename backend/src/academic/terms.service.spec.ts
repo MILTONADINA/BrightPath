@@ -478,37 +478,74 @@ describe('TermsService', () => {
   });
 
   describe('remove', () => {
+    // The delete guard counts the LIVE `ON DELETE CASCADE` children of
+    // `terms(id)` over raw SQL, not through Prisma delegates — two of the seven
+    // (student_report_cards, term_grade_summaries) have no Prisma model at all,
+    // so no delegate could ever have seen them. `academic-delete-guard-term.spec.ts`
+    // owns that behaviour in depth; these tests pin the service wiring.
+    const TERM_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const TENANT_ID = '9c858901-8a57-4791-81fe-4c455b099bc9';
+
+    /** Answer the cascade count with `perTable` rows for the tables it asks about. */
+    const mockCascadeCounts = (rowsByTable: Record<string, number> = {}) => {
+      mockPrismaService.$queryRaw.mockImplementation(
+        async (query: { strings: string[] }) => {
+          const sql = query.strings.join('?');
+          if (sql.includes('FOR UPDATE')) return [{ id: TERM_ID }];
+          return [
+            ...sql.matchAll(/FROM\s+public\.(\w+)\s+WHERE\s+(\w+)\s*=/g),
+          ].map(([, table, fkColumn]) => ({
+            child_table: table,
+            fk_column: fkColumn,
+            total: BigInt(rowsByTable[table] ?? 0),
+            in_tenant: BigInt(rowsByTable[table] ?? 0),
+          }));
+        },
+      );
+    };
+
+    // jest.clearAllMocks() clears calls but NOT implementations, so hand the
+    // shared $queryRaw mock back exactly as the other describes expect it.
+    afterEach(() => {
+      mockPrismaService.$queryRaw.mockReset();
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'locked-parent' }]);
+    });
+
     it('should delete term after verifying it exists and has no dependents', async () => {
-      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't-1' });
-      mockPrismaService.grades.count.mockResolvedValue(0);
-      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
-      mockPrismaService.invoices.count.mockResolvedValue(0);
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: TERM_ID });
+      mockCascadeCounts();
       mockPrismaService.terms.deleteMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.remove('t-1', 'tenant-1');
+      const result = await service.remove(TERM_ID, TENANT_ID);
 
       expect(result.count).toBe(1);
     });
 
     it('R9-10: should block delete when dependent grades exist (no cascade-wipe)', async () => {
-      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't-1' });
-      mockPrismaService.grades.count.mockResolvedValue(7);
-      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
-      mockPrismaService.invoices.count.mockResolvedValue(0);
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: TERM_ID });
+      mockCascadeCounts({ grades: 7 });
 
-      await expect(service.remove('t-1', 'tenant-1')).rejects.toThrow(
+      await expect(service.remove(TERM_ID, TENANT_ID)).rejects.toThrow(
         'Cannot delete term',
       );
       expect(mockPrismaService.terms.deleteMany).not.toHaveBeenCalled();
     });
 
-    it('R9-10: should block delete when dependent enrollments/invoices exist', async () => {
-      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't-1' });
-      mockPrismaService.grades.count.mockResolvedValue(0);
-      mockPrismaService.student_enrollments.count.mockResolvedValue(3);
-      mockPrismaService.invoices.count.mockResolvedValue(2);
+    it('blocks delete when the graded record (report cards / summaries) exists', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: TERM_ID });
+      mockCascadeCounts({ student_report_cards: 3, term_grade_summaries: 2 });
 
-      await expect(service.remove('t-1', 'tenant-1')).rejects.toThrow(
+      await expect(service.remove(TERM_ID, TENANT_ID)).rejects.toThrow(
+        'Cannot delete term',
+      );
+      expect(mockPrismaService.terms.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('R9-10: should block delete when dependent invoices exist', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: TERM_ID });
+      mockCascadeCounts({ invoices: 2 });
+
+      await expect(service.remove(TERM_ID, TENANT_ID)).rejects.toThrow(
         'Cannot delete term',
       );
       expect(mockPrismaService.terms.deleteMany).not.toHaveBeenCalled();

@@ -56,6 +56,44 @@ describe('FinanceSubscriptionsService', () => {
     expect(res[0].paid_date).toBeInstanceOf(Date);
   });
 
+  it('invoiceDto exposes created_at and the billing period (Date/Period columns)', async () => {
+    // These three were omitted from the DTO, so the portal Billing Dashboard's
+    // "Date" and "Period" columns rendered a permanent "-" for every invoice
+    // while the data existed on the row.
+    //
+    // Note the type split, which the client must respect: created_at is
+    // @db.Timestamptz (a real instant) while billing_period_start/end are
+    // @db.Date (calendar days) — projecting the latter through a timezone is
+    // the defect just fixed across six portal screens.
+    const created = new Date('2026-08-15T09:30:00.000Z');
+    const periodStart = new Date('2026-08-01T00:00:00.000Z');
+    const periodEnd = new Date('2026-08-31T00:00:00.000Z');
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'i-period',
+        tenant_id: T,
+        invoice_number: 'SUB-0007',
+        amount: 100,
+        total_amount: 100,
+        currency: 'KES',
+        status: 'pending',
+        due_date: new Date('2026-09-01T00:00:00.000Z'),
+        paid_at: null,
+        created_at: created,
+        billing_period_start: periodStart,
+        billing_period_end: periodEnd,
+      },
+    ]);
+
+    const [dto] = await service.listInvoices(U);
+
+    expect(dto.created_at).toEqual(created);
+    expect(dto.billing_period_start).toEqual(periodStart);
+    expect(dto.billing_period_end).toEqual(periodEnd);
+    // Fields that already worked must not regress.
+    expect(dto).toMatchObject({ invoice_number: 'SUB-0007', currency: 'KES' });
+  });
+
   it('invoiceDto exposes invoice_number on both list and upcoming rows', async () => {
     // The portal Billing Dashboard renders an "Invoice" column from this field;
     // while the DTO omitted it, every row showed a blank invoice reference.

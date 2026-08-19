@@ -18,6 +18,8 @@ type InvRow = {
   due_date: Date | null;
   paid_at: Date | null;
   created_at: Date | null;
+  billing_period_start: Date | null;
+  billing_period_end: Date | null;
 };
 
 /**
@@ -52,6 +54,14 @@ export class FinanceSubscriptionsService {
       status: i.status ?? 'pending',
       due_date: i.due_date,
       paid_date: i.paid_at ?? undefined,
+      // The portal Billing Dashboard renders "Date" and "Period" columns from
+      // these. The DTO omitted all three, so both columns showed a permanent
+      // "-" for every invoice in production while the data existed.
+      // created_at is @db.Timestamptz (a real instant); billing_period_start/end
+      // are @db.Date (calendar days) and must be rendered as such client-side.
+      created_at: i.created_at ?? undefined,
+      billing_period_start: i.billing_period_start ?? undefined,
+      billing_period_end: i.billing_period_end ?? undefined,
     };
   }
 

@@ -1,5 +1,5 @@
 {
-  "round": 110,
+  "round": 111,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -561,6 +561,11 @@
       "lesson": "replacing a destructive operation must preserve its useful side effects",
       "detail": "Swapping tenants.delete() for a status flag removed a CASCADE that was silently doing the access revocation. The replacement was safer AND weaker, and the comment asserting the flag was already enforced made it look complete. When removing a destructive path, enumerate what its destruction was accomplishing and re-implement each part deliberately.",
       "seen": 1
+    },
+    {
+      "lesson": "when a guard reads two signals, every writer must set both",
+      "detail": "assertTenantActive refuses on status OR is_active; the decommission set both but the reactivate route set only status, making a 'reversible' flag permanent. Whenever a check ORs several columns, enumerate every writer of each and confirm the inverse operation clears all of them. Same class as the gate hardening I applied to 3 of 5 gates and had to finish the next round.",
+      "seen": 1
     }
   ],
   "round_104_result": {
@@ -742,5 +747,28 @@
     "trend": "R105=14, R106=11, R107=8, R108=6, R109=7, R110=6",
     "self_inflicted": 3,
     "note": "3 of 6 were regressions from R109 fixes: an inert tenant decommission and an Error-redaction bypass that leaked the Bearer token. Money/edge-writes/tenant-isolation/authz/destructive angles all returned ZERO."
+  },
+  "round_111_result": {
+    "adjudicated": 11,
+    "confirmed": 5,
+    "refuted": 6,
+    "by_angle": {
+      "self-review": 3,
+      "dead-checks": 1,
+      "tenant-isolation": 0,
+      "money": 1,
+      "edge-writes": 0,
+      "destructive": 0,
+      "authz": 0
+    },
+    "all_fixed": true,
+    "commit": "5d63132e5",
+    "verified": {
+      "portal": 21628,
+      "gates": "34/34 ALL PASS"
+    },
+    "trend": "R105=14, R106=11, R107=8, R108=6, R109=7, R110=6, R111=5",
+    "self_inflicted": 3,
+    "note": "refutation rate rose sharply (6 of 11 refuted, incl. 4 of 4 destructive) \u2014 the easy ground is exhausted and the verifier is rejecting more"
   }
 }

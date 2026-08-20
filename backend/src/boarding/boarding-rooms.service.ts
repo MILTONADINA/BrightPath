@@ -98,7 +98,9 @@ export class BoardingRoomsService {
             `Cannot delete dormitory: ${allocations} student bed allocation(s) reference it. Deallocate those first.`,
           );
         }
-        return tx.dormitories.deleteMany({ where: { id, tenant_id: tenantId } });
+        return tx.dormitories.deleteMany({
+          where: { id, tenant_id: tenantId },
+        });
       },
     );
   }

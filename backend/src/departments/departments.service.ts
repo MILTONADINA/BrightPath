@@ -175,7 +175,9 @@ export class DepartmentsService {
       () => new NotFoundException('Department not found'),
       async (tx) => {
         await assertNoDepartmentDependents(tx, id, tenantId);
-        return tx.departments.deleteMany({ where: { id, tenant_id: tenantId } });
+        return tx.departments.deleteMany({
+          where: { id, tenant_id: tenantId },
+        });
       },
     );
   }

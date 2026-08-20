@@ -399,7 +399,9 @@ describe('DepartmentsService', () => {
       // posting committed between an unlocked count and the delete was erased
       // while both requests reported success. A `justified: child FK is
       // RESTRICT` comment used to sit on this guard asserting the opposite.
-      mockPrismaService.departments.findFirst.mockResolvedValue({ id: 'dept-1' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+      });
       mockPrismaService.staff_departments.count.mockResolvedValue(0);
       mockPrismaService.hod_assignments.count.mockResolvedValue(0);
       mockPrismaService.department_delegations.count.mockResolvedValue(0);
@@ -417,7 +419,9 @@ describe('DepartmentsService', () => {
     });
 
     it('404s when the department vanished before the lock was taken', async () => {
-      mockPrismaService.departments.findFirst.mockResolvedValue({ id: 'dept-1' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+      });
       mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await expect(service.remove('dept-1', 'tenant-1')).rejects.toThrow(

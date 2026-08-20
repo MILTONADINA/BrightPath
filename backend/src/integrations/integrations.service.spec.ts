@@ -163,11 +163,13 @@ describe('IntegrationsService', () => {
         // re-adding `provider` to the key would still "find" the row here and
         // the test would pass while production created a duplicate. This stands
         // in for a database that holds one SMS row whose provider is safaricom.
-        findFirst: jest.fn().mockImplementation(({ where }: any) =>
-          where?.provider !== undefined && where.provider !== 'safaricom'
-            ? null
-            : { id: 'existing-sms-row' },
-        ),
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }: any) =>
+            where?.provider !== undefined && where.provider !== 'safaricom'
+              ? null
+              : { id: 'existing-sms-row' },
+          ),
         create: jest.fn(),
         update: jest.fn().mockResolvedValue({ id: 'existing-sms-row' }),
         findUnique: jest.fn(),

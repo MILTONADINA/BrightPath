@@ -19,9 +19,8 @@ describe('DTO Coverage — Transform decorators & validators', () => {
   // existed. Naming the real class and asserting the export is what turns a
   // rename into a failure instead of a silent skip.
   it('parses page/limit query strings into numbers in CommMessagesQueryDto', async () => {
-    const { CommMessagesQueryDto } = await import(
-      './communication/dto/comm-messages.dto'
-    );
+    const { CommMessagesQueryDto } =
+      await import('./communication/dto/comm-messages.dto');
     expect(typeof CommMessagesQueryDto).toBe('function');
 
     const dto = plainToInstance(CommMessagesQueryDto, {
@@ -55,11 +54,23 @@ describe('DTO Coverage — Transform decorators & validators', () => {
    * the class is what makes a rename fail here instead of silently skipping.
    */
   it.each([
-    ['comm-announcements.dto', './communication/dto/comm-announcements.dto', 'CommCreateAnnouncementDto'],
+    [
+      'comm-announcements.dto',
+      './communication/dto/comm-announcements.dto',
+      'CommCreateAnnouncementDto',
+    ],
     ['exams.dto', './exams/dto/exams.dto', 'CreateExamSessionDto'],
-    ['create-invoice.dto', './finance/dto/create-invoice.dto', 'CreateInvoiceWithItemsDto'],
+    [
+      'create-invoice.dto',
+      './finance/dto/create-invoice.dto',
+      'CreateInvoiceWithItemsDto',
+    ],
     ['grades-misc.dto', './grades/dto/grades-misc.dto', 'GradeEntryDto'],
-    ['create-medical-record.dto', './medical-records/dto/create-medical-record.dto', 'CreateMedicalRecordDto'],
+    [
+      'create-medical-record.dto',
+      './medical-records/dto/create-medical-record.dto',
+      'CreateMedicalRecordDto',
+    ],
     ['transport.dto', './transport/dto/transport.dto', 'CreateVehicleDto'],
   ])('%s rejects an empty payload', async (_label, path, exportName) => {
     const mod = (await import(path)) as Record<string, unknown>;
@@ -76,9 +87,8 @@ describe('DTO Coverage — Transform decorators & validators', () => {
   });
 
   it('comm-announcements accepts a well-formed announcement', async () => {
-    const { CommCreateAnnouncementDto } = await import(
-      './communication/dto/comm-announcements.dto'
-    );
+    const { CommCreateAnnouncementDto } =
+      await import('./communication/dto/comm-announcements.dto');
     const dto = plainToInstance(CommCreateAnnouncementDto, {
       title: 'Term begins',
       content: 'School resumes on Monday.',
@@ -308,9 +318,9 @@ describe('PrismaService constructor', () => {
     // The cascade guards are built on these three; losing any of them turns a
     // locked delete guard into an unlocked one.
     for (const method of ['$transaction', '$queryRaw', '$executeRaw']) {
-      expect(typeof (PrismaService.prototype as Record<string, unknown>)[method]).toBe(
-        'function',
-      );
+      expect(
+        typeof (PrismaService.prototype as Record<string, unknown>)[method],
+      ).toBe('function');
     }
   });
 });

@@ -12,8 +12,8 @@ import {
 } from './dto/exam-timetable-slots.dto';
 import * as slotTime from './exam-slot-time-guard';
 
-/** TERM-scoped exam slots; tenant from JWT, soft deletes. course_id references
- * `subjects` (portal dropdown), so FK checks + list enrichment use subjects. */
+/** TERM-scoped exam slots; tenant from JWT, soft deletes. course_id carries a
+ * LIVE FK to `courses(id)`, so FK checks + list enrichment must use courses. */
 @Injectable()
 export class ExamTimetableSlotsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -34,9 +34,9 @@ export class ExamTimetableSlotsService {
     return new Date(`1970-01-01T${full}Z`);
   }
 
-  private loadSubject(tenantId: string, subjectId: string) {
-    return this.prisma.subjects.findFirst({
-      where: { id: subjectId, tenant_id: tenantId },
+  private loadCourse(tenantId: string, courseId: string) {
+    return this.prisma.courses.findFirst({
+      where: { id: courseId, tenant_id: tenantId },
       select: { id: true },
     });
   }
@@ -55,15 +55,15 @@ export class ExamTimetableSlotsService {
     const ids = [...new Set(rows.map((r) => r.course_id))].filter(
       (id): id is string => !!id,
     );
-    const subjects = ids.length
-      ? await this.prisma.subjects.findMany({
+    const courses = ids.length
+      ? await this.prisma.courses.findMany({
           // prisma-scan-allow-unbounded: bounded by in:ids (fills Course column).
           where: { id: { in: ids }, tenant_id: tenantId },
-          select: { id: true, code: true, name: true },
+          select: { id: true, course_code: true, course_name: true },
         })
       : [];
     const byId = new Map(
-      subjects.map((s) => [s.id, { code: s.code, name: s.name }]),
+      courses.map((c) => [c.id, { code: c.course_code, name: c.course_name }]),
     );
     // @db.Time reads come back as 1970-01-01 Dates; clients need "HH:mm".
     return rows.map((r) => ({
@@ -83,8 +83,8 @@ export class ExamTimetableSlotsService {
     if (!term) {
       throw new NotFoundException('Term not found for this tenant');
     }
-    if (!(await this.loadSubject(tenantId, dto.course_id))) {
-      throw new NotFoundException('Subject not found for this tenant');
+    if (!(await this.loadCourse(tenantId, dto.course_id))) {
+      throw new NotFoundException('Course not found for this tenant');
     }
     if (dto.invigilator_id) {
       const invigilator = await this.prisma.staff.findFirst({
@@ -148,8 +148,8 @@ export class ExamTimetableSlotsService {
       });
       if (!term) throw new NotFoundException('Term not found for this tenant');
     }
-    if (dto.course_id && !(await this.loadSubject(tenantId, dto.course_id))) {
-      throw new NotFoundException('Subject not found for this tenant');
+    if (dto.course_id && !(await this.loadCourse(tenantId, dto.course_id))) {
+      throw new NotFoundException('Course not found for this tenant');
     }
     if (dto.invigilator_id) {
       const invigilator = await this.prisma.staff.findFirst({

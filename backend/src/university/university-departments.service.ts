@@ -1,9 +1,6 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { deleteDepartmentLocked } from './university-department-delete.helper';
 import {
   chairCourses,
   chairStaff,
@@ -91,25 +88,14 @@ export class UniversityDepartmentsService {
     };
   }
 
-  async deleteDepartment(tenantId: string, id: string) {
-    const existing = await this.prisma.academic_departments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing)
-      throw new NotFoundException(`Department with ID ${id} not found`);
-    const [programCount, courseCount] = await Promise.all([
-      this.prisma.academic_programs.count({ where: { department_id: id } }),
-      this.prisma.university_courses.count({ where: { department_id: id } }),
-    ]);
-    if (programCount > 0 || courseCount > 0) {
-      throw new ConflictException(
-        `Cannot delete department with ${programCount} programs and ${courseCount} courses. Remove them first.`,
-      );
-    }
-    await this.prisma.academic_departments.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
-    return { success: true, message: 'Department deleted successfully' };
+  /**
+   * academic_programs.department_id and university_courses.department_id are
+   * both ON DELETE CASCADE in the live schema, so the dependency counts and the
+   * delete must run inside ONE transaction that holds the department row
+   * locked — see university-department-delete.helper.ts.
+   */
+  deleteDepartment(tenantId: string, id: string) {
+    return deleteDepartmentLocked(this.prisma, tenantId, id);
   }
 
   async getDeptChairStats(tenantId: string, userId: string, roles: string[]) {

@@ -167,9 +167,9 @@ describe('RolesGuard — class_teacher route authorization', () => {
     assignRoles(['librarian']);
     prisma.user_roles.findFirst.mockResolvedValue({ tenant_id: 'tenant-ct' });
 
-    await expect(
-      guard.canActivate(buildContext(newRequest())),
-    ).rejects.toThrow('Insufficient permissions');
+    await expect(guard.canActivate(buildContext(newRequest()))).rejects.toThrow(
+      'Insufficient permissions',
+    );
   });
 
   it('PRESERVES the plain teacher path on a TEACHER route', async () => {

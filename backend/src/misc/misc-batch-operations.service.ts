@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  NotImplementedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -39,22 +40,31 @@ export class MiscBatchOperationsService {
     });
   }
 
+  /**
+   * F0955 — this used to INSERT a `pending` batch_operations row and return it,
+   * which the portal renders as "Batch Operation Queued / Operation has been
+   * scheduled for processing". Nothing consumes that row: repository-wide there
+   * is no worker, cron, database trigger, or edge function that claims pending
+   * batch_operations or reads the client records parked in `error_details` — the
+   * only other production writes are this service's own list and cancel. The
+   * requested enrollment / promotion / transfer / withdrawal therefore never
+   * happened, and the caller was told it had been scheduled.
+   *
+   * Queued success must not be reported without a runnable job, so this fails
+   * closed and names the endpoints that DO apply the change. Restore the create
+   * only together with a durable job enqueued in the same transaction and an
+   * idempotent worker with progress, failure, and cancellation fencing.
+   */
   async create(userId: string, dto: CreateBatchOperationDto) {
-    const tenantId = await this.resolveTenant(userId);
-    const records = dto.records ?? [];
-    return this.prisma.batch_operations.create({
-      data: {
-        tenant_id: tenantId,
-        operation_type: dto.type,
-        entity_type: dto.type,
-        status: 'pending',
-        total_records: records.length,
-        processed_records: 0,
-        failed_records: 0,
-        error_details: records as unknown as Prisma.InputJsonValue,
-        started_by: userId,
-      },
-    });
+    // Tenant resolution stays first so a caller with no tenant still gets the
+    // same 403 it always did instead of this diagnostic.
+    await this.resolveTenant(userId);
+    throw new NotImplementedException(
+      `Batch "${dto.type}" operations are not processed: no worker consumes ` +
+        'batch_operations. Apply the change with POST /enrollments/bulk-students, ' +
+        'POST /enrollments/batch-promote, POST /enrollments/batch-withdraw or ' +
+        'POST /enrollments/:id/transfer, which run synchronously.',
+    );
   }
 
   async cancel(userId: string, operationId: string) {

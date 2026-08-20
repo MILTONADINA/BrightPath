@@ -49,6 +49,12 @@ describe('UniversityService', () => {
     // R14-02: chair_id is validated against the global users table scoped by
     // tenant before a department create/update writes it.
     public_users: { findFirst: jest.fn() },
+    // deleteFaculty now runs the department guard and the delete inside ONE
+    // transaction that holds SELECT ... FOR UPDATE on the faculty row —
+    // academic_departments.faculty_id is ON DELETE CASCADE, so an unlocked
+    // guard cascade-erases a department created in between.
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
   };
 
   const TENANT = 'tenant-1';
@@ -75,6 +81,12 @@ describe('UniversityService', () => {
     // R14-02 (sibling) default: a supplied dean_id resolves to an in-tenant
     // staff member. Cross-tenant reject tests override this to return null.
     mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'dean-1' });
+    // Default: the FOR UPDATE lock finds the row and the callback runs against
+    // the same client, so the delegate-level assertions below are unchanged.
+    mockPrismaService.$queryRaw.mockResolvedValue([{ id: ID }]);
+    mockPrismaService.$transaction.mockImplementation(
+      async (fn: (tx: unknown) => Promise<unknown>) => fn(mockPrismaService),
+    );
   });
 
   afterEach(() => {
@@ -428,10 +440,7 @@ describe('UniversityService', () => {
   // =========================================================================
   describe('deleteFaculty', () => {
     it('should delete a faculty with no departments', async () => {
-      mockPrismaService.faculties.findFirst.mockResolvedValue({
-        id: ID,
-        academic_departments: [],
-      });
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(null);
       mockPrismaService.faculties.deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.deleteFaculty(TENANT, ID);
@@ -440,25 +449,29 @@ describe('UniversityService', () => {
       expect(mockPrismaService.faculties.deleteMany).toHaveBeenCalledWith({
         where: { id: ID, tenant_id: TENANT },
       });
+      // The guard + delete ran inside the locking transaction, not bare.
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
     });
 
     it('should throw NotFoundException when faculty not found', async () => {
-      mockPrismaService.faculties.findFirst.mockResolvedValue(null);
+      // The FOR UPDATE lock returns no row for a missing / other-tenant faculty.
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await expect(service.deleteFaculty(TENANT, ID)).rejects.toThrow(
         NotFoundException,
       );
+      expect(mockPrismaService.faculties.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should throw ConflictException when faculty has departments', async () => {
-      mockPrismaService.faculties.findFirst.mockResolvedValue({
-        id: ID,
-        academic_departments: [{ id: 'dept-1' }],
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
       });
 
       await expect(service.deleteFaculty(TENANT, ID)).rejects.toThrow(
         ConflictException,
       );
+      expect(mockPrismaService.faculties.deleteMany).not.toHaveBeenCalled();
     });
   });
 
@@ -793,9 +806,6 @@ describe('UniversityService', () => {
   // =========================================================================
   describe('deleteDepartment', () => {
     it('should delete a department with no programs or courses', async () => {
-      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
-        id: ID,
-      });
       mockPrismaService.academic_programs.count.mockResolvedValue(0);
       mockPrismaService.university_courses.count.mockResolvedValue(0);
       mockPrismaService.academic_departments.deleteMany.mockResolvedValue({
@@ -805,20 +815,23 @@ describe('UniversityService', () => {
       const result = await service.deleteDepartment(TENANT, ID);
 
       expect(result.success).toBe(true);
+      // The counts + delete ran inside the locking transaction, not bare.
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
     });
 
     it('should throw NotFoundException for non-existent department', async () => {
-      mockPrismaService.academic_departments.findFirst.mockResolvedValue(null);
+      // The FOR UPDATE lock returns no row for a missing / other-tenant dept.
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await expect(service.deleteDepartment(TENANT, ID)).rejects.toThrow(
         NotFoundException,
       );
+      expect(
+        mockPrismaService.academic_departments.deleteMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw ConflictException when programs exist', async () => {
-      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
-        id: ID,
-      });
       mockPrismaService.academic_programs.count.mockResolvedValue(3);
       mockPrismaService.university_courses.count.mockResolvedValue(0);
 
@@ -828,9 +841,6 @@ describe('UniversityService', () => {
     });
 
     it('should throw ConflictException when courses exist', async () => {
-      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
-        id: ID,
-      });
       mockPrismaService.academic_programs.count.mockResolvedValue(0);
       mockPrismaService.university_courses.count.mockResolvedValue(5);
 
@@ -840,9 +850,6 @@ describe('UniversityService', () => {
     });
 
     it('should throw ConflictException when both programs and courses exist', async () => {
-      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
-        id: ID,
-      });
       mockPrismaService.academic_programs.count.mockResolvedValue(2);
       mockPrismaService.university_courses.count.mockResolvedValue(3);
 

@@ -1,0 +1,199 @@
+import { NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  APP_ROLES,
+  type AppRole,
+  expandRoleImplications,
+  normalizeRole,
+} from '../auth/app-roles';
+
+/**
+ * The ONE server-side read predicate for `shared_resources`.
+ *
+ * Before this existed, `LibraryResourcesService.list()` filtered on nothing but
+ * `tenant_id` / `deleted_at` / `resource_type`. Two consequences, both live:
+ *
+ *   1. `is_published` was never consulted on a read, so every UNPUBLISHED draft
+ *      in the tenant — including unreleased assessment material sitting in the
+ *      `content` JSON — was returned in full to any teacher/HOD who called
+ *      GET /library/resources. `publish()` only flipped metadata; nothing read
+ *      it back.
+ *   2. `grantPermission()` wrote `resource_permissions` rows that NO server read
+ *      path ever consumed, so a successful grant was inert.
+ *
+ * The predicate below is what both `list()` (as a WHERE) and the per-resource
+ * paths (as an assertion) now share, so the two can never drift:
+ *
+ *   published                      -> readable tenant-wide
+ *   own draft (`created_by`)       -> readable by its author
+ *   library manager role           -> readable (explicit ALLOWLIST, never a
+ *                                     hierarchy-level comparison — a level is a
+ *                                     ranking, not a capability)
+ *   live grant in resource_permissions -> readable
+ *   otherwise                      -> invisible / 404
+ *
+ * Prisma runs as service_role and BYPASSES RLS, so the explicit `tenant_id`
+ * carried through every helper here is the only isolation on this path.
+ */
+
+/**
+ * CANONICAL roles that may read another user's UNPUBLISHED shared resource
+ * without a grant. Deliberately excludes TEACHER and HOD: `shared_resources`
+ * carries no department scope, so admitting HOD would re-open the same
+ * tenant-wide draft leak this predicate closes. Values are canonical
+ * (`school_admin` normalizes to `admin`, `school_owner` to `owner`).
+ */
+export const RESOURCE_LIBRARY_MANAGER_ROLES: readonly AppRole[] = [
+  APP_ROLES.OWNER,
+  APP_ROLES.ORG_ADMIN,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.ADMIN,
+];
+
+/** `resource_permissions.resource_type` discriminator for shared resources. */
+export const SHARED_RESOURCE_PERMISSION_TYPE = 'shared_resource';
+
+export interface ResourceReadContext {
+  tenantId: string;
+  userId: string;
+  /** Evaluation instant for grant expiry. Injected so tests are deterministic. */
+  now: Date;
+}
+
+/**
+ * True when the caller holds a library-manager role IN THIS TENANT.
+ *
+ * Roles are normalized + implication-expanded with the same shared functions
+ * RolesGuard uses, so a legacy alias row (`school_admin`, `headmaster`, …)
+ * resolves identically here and at the route boundary.
+ */
+export async function isResourceLibraryManager(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<boolean> {
+  const rows = await prisma.user_roles.findMany({
+    // prisma-scan-allow-unbounded: authorization must consider the caller's
+    // complete role set; DISTINCT bounds it by the finite role catalogue.
+    where: { user_id: userId, tenant_id: tenantId },
+    select: { role: true },
+    distinct: ['role'],
+  });
+  const assigned = rows
+    .map((row) => normalizeRole(row.role))
+    .filter((role): role is AppRole => role !== null);
+  return expandRoleImplications(assigned).some((role) =>
+    RESOURCE_LIBRARY_MANAGER_ROLES.includes(role),
+  );
+}
+
+/**
+ * WHERE fragment matching grants that apply to the caller RIGHT NOW: the grant
+ * is either addressed to them or tenant-wide (`user_id IS NULL`, the shape
+ * `grantPermission()` writes when the DTO omits `user_id`), and has not expired.
+ */
+function liveGrantWhere({ tenantId, userId, now }: ResourceReadContext) {
+  return {
+    tenant_id: tenantId,
+    resource_type: SHARED_RESOURCE_PERMISSION_TYPE,
+    AND: [
+      { OR: [{ user_id: userId }, { user_id: null }] },
+      { OR: [{ expires_at: null }, { expires_at: { gt: now } }] },
+    ],
+  };
+}
+
+/** Resource ids the caller holds a live grant on, for the list predicate. */
+export async function grantedResourceIds(
+  prisma: PrismaService,
+  ctx: ResourceReadContext,
+): Promise<string[]> {
+  const rows = await prisma.resource_permissions.findMany({
+    // prisma-scan-allow-unbounded: bounded by the grants issued to ONE caller
+    // in ONE tenant, collapsed to one row per resource by DISTINCT. Capping it
+    // would silently hide a resource the caller was legitimately granted.
+    where: { ...liveGrantWhere(ctx), resource_id: { not: null } },
+    select: { resource_id: true },
+    distinct: ['resource_id'],
+  });
+  return rows
+    .map((row) => row.resource_id)
+    .filter((id): id is string => id !== null);
+}
+
+/** True when a live grant addresses this specific resource. */
+export async function hasLiveResourceGrant(
+  prisma: PrismaService,
+  ctx: ResourceReadContext & { resourceId: string },
+): Promise<boolean> {
+  const grant = await prisma.resource_permissions.findFirst({
+    where: { ...liveGrantWhere(ctx), resource_id: ctx.resourceId },
+    select: { id: true },
+  });
+  return grant !== null;
+}
+
+/**
+ * Build the `shared_resources` WHERE for a list read by this caller.
+ *
+ * A manager gets the plain tenant filter (they may see drafts). Everyone else
+ * gets it plus the disjunction published / own / granted — so a draft they
+ * neither authored nor were granted is not merely hidden from the response, it
+ * is never selected.
+ */
+export async function buildResourceListWhere(
+  prisma: PrismaService,
+  params: ResourceReadContext & { resourceType?: string },
+) {
+  const base = {
+    tenant_id: params.tenantId,
+    deleted_at: null,
+    ...(params.resourceType ? { resource_type: params.resourceType } : {}),
+  };
+  if (await isResourceLibraryManager(prisma, params.tenantId, params.userId)) {
+    return base;
+  }
+  const granted = await grantedResourceIds(prisma, params);
+  return {
+    ...base,
+    OR: [
+      { is_published: true },
+      { created_by: params.userId },
+      ...(granted.length > 0 ? [{ id: { in: granted } }] : []),
+    ],
+  };
+}
+
+/**
+ * Assert the caller may READ one shared resource, or throw the same 404 an
+ * out-of-tenant id throws. Identical message on both branches on purpose: a
+ * distinct 403 would confirm that a draft with that id exists in the tenant.
+ */
+export async function assertResourceReadable(
+  prisma: PrismaService,
+  params: ResourceReadContext & { resourceId: string },
+): Promise<{ id: string }> {
+  const resource = await prisma.shared_resources.findFirst({
+    where: {
+      id: params.resourceId,
+      tenant_id: params.tenantId,
+      deleted_at: null,
+    },
+    select: { id: true, is_published: true, created_by: true },
+  });
+  if (!resource) {
+    throw new NotFoundException('Shared resource not found');
+  }
+  const isAuthor =
+    resource.created_by !== null && resource.created_by === params.userId;
+  if (resource.is_published || isAuthor) {
+    return { id: resource.id };
+  }
+  if (await isResourceLibraryManager(prisma, params.tenantId, params.userId)) {
+    return { id: resource.id };
+  }
+  if (await hasLiveResourceGrant(prisma, params)) {
+    return { id: resource.id };
+  }
+  throw new NotFoundException('Shared resource not found');
+}

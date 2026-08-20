@@ -1308,13 +1308,15 @@ describe('PlatformService', () => {
   });
 
   describe('getApiKeys / saveApiKeys', () => {
-    it('should return API keys', async () => {
+    it('should return API keys with the secret stripped (F1010)', async () => {
       const redis = (service as any).system.cache;
-      redis.get.mockResolvedValue([{ key: 'abc' }]);
+      // A plaintext `key` an earlier release persisted must never be re-served,
+      // and the record has to state that it authenticates nothing.
+      redis.get.mockResolvedValue([{ id: 'k1', key: 'abc' }]);
 
       const result = await service.getApiKeys();
 
-      expect(result).toEqual([{ key: 'abc' }]);
+      expect(result).toEqual([{ id: 'k1', authenticates_requests: false }]);
     });
 
     it('should return empty array when null', async () => {

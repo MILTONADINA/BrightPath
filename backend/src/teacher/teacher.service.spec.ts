@@ -1321,14 +1321,20 @@ describe('TeacherService', () => {
   });
 
   describe('getAssessmentRoster', () => {
-    it('should return empty students when assessment has no class_section_id', async () => {
+    // F1088: an assessment missing class_section_id/term_id is NOT an empty
+    // class — saveGrades rejects the identical row, so the roster must report
+    // the same distinct failure instead of a legitimate-looking empty page.
+    it('rejects an assessment with no class_section_id instead of returning empty', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         class_section_id: null,
       });
 
-      const result = await service.getAssessmentRoster('a-1', 'tenant-1');
-
-      expect(result.students).toEqual([]);
+      await expect(
+        service.getAssessmentRoster('a-1', 'tenant-1'),
+      ).rejects.toThrow('Assessment missing required fields');
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should return roster with grades merged', async () => {

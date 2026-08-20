@@ -252,7 +252,12 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             list: jest.fn().mockResolvedValue({
-              data: [{ name: 'file.jpg' }],
+              data: [
+                {
+                  name: 'uuid.jpg',
+                  metadata: { mimetype: 'image/jpeg', size: 1024 },
+                },
+              ],
               error: null,
             }),
             getPublicUrl: jest.fn().mockReturnValue({
@@ -287,7 +292,12 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             list: jest.fn().mockResolvedValue({
-              data: [{ name: 'uuid.jpg' }],
+              data: [
+                {
+                  name: 'uuid.jpg',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
               error: null,
             }),
           }),
@@ -517,9 +527,15 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
-              .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -551,9 +567,15 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
-              .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -586,9 +608,15 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
-              .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -623,9 +651,15 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
-              .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -660,9 +694,15 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
-              .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -791,9 +831,15 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
-              .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -828,9 +874,15 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
-              .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -862,9 +914,12 @@ describe('FilesService', () => {
     });
   });
 
-  describe('confirmUpload storage list error (line 171)', () => {
-    it('should proceed when storage list returns error (non-fatal warning)', async () => {
-      // Line 171: listError is truthy => logger.warn, but continues (non-fatal)
+  describe('confirmUpload storage list outage', () => {
+    // F0787 REGRESSION. This test previously asserted the DEFECT: supabase-js
+    // resolves with { data: null, error } on a listing outage, and confirmUpload
+    // registered a live file_record anyway using the CLIENT-declared MIME/size.
+    // A storage outage must never read as "the object was verified".
+    it('F0787-regression: refuses to register a file when the storage listing is unavailable', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
@@ -879,18 +934,21 @@ describe('FilesService', () => {
         },
       });
 
-      // data is null (not an empty array), so the fileList?.length === 0 check
-      // evaluates to false, and it proceeds to register the file
-      const result = await service.confirmUpload(
-        { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
-        'tenant-1',
-        'user-1',
-        'file.pdf',
-        'application/pdf',
-        1024,
+      const before = mockPrismaService.file_records.create.mock.calls.length;
+      await expect(
+        service.confirmUpload(
+          { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+          'tenant-1',
+          'user-1',
+          'file.pdf',
+          'application/pdf',
+          1024,
+        ),
+      ).rejects.toThrow(/Could not verify the uploaded object in storage/i);
+      // No ghost attachment row was created.
+      expect(mockPrismaService.file_records.create.mock.calls.length).toBe(
+        before,
       );
-      expect(result).toBeDefined();
-      expect(result.id).toBeDefined();
     });
   });
 
@@ -1063,15 +1121,17 @@ describe('FilesService', () => {
       expect(result.fileSize).toBe(9999);
     });
 
-    it('falls back to the first storage object when no name matches, and records null entity + empty user', async () => {
+    it('records null entity + empty user when the confirmed object matches by name', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            // Empty metadata → resolvedMime/size fall back to the client values;
-            // the client values must still pass the stored-object guard, so use
-            // a category-valid MIME here.
             list: jest.fn().mockResolvedValue({
-              data: [{ name: 'other-file', metadata: {} }],
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
               error: null,
             }),
             getPublicUrl: jest
@@ -1095,6 +1155,83 @@ describe('FilesService', () => {
       expect(result.entityType).toBeUndefined();
       expect(result.entityId).toBeUndefined();
       expect(result.uploadedBy).toBe('');
+    });
+
+    // F0787 REGRESSION. `list()` is called with a `search` filter, which is a
+    // SUBSTRING match — the previous `?? fileList?.[0]` fallback therefore
+    // resolved a DIFFERENT object's metadata (or, with empty metadata, the
+    // client's own claims) whenever nothing matched the confirmed key exactly.
+    it('F0787-regression: refuses to register when no listed object matches the confirmed key', async () => {
+      const remove = jest.fn().mockResolvedValue({ data: null, error: null });
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'some-other-uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 11 },
+                },
+              ],
+              error: null,
+            }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://u/file' } }),
+            remove,
+          }),
+        },
+      });
+
+      const before = mockPrismaService.file_records.create.mock.calls.length;
+      await expect(
+        service.confirmUpload(
+          { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+          'tenant-1',
+          'user-1',
+          'noext-meta.pdf',
+          'application/pdf',
+          2048,
+        ),
+      ).rejects.toThrow(/not found in storage/i);
+      expect(mockPrismaService.file_records.create.mock.calls.length).toBe(
+        before,
+      );
+    });
+
+    // F0787 REGRESSION. An object listed WITHOUT usable metadata cannot be
+    // re-validated at all: trusting the client's MIME/size here is exactly what
+    // assertStoredObjectAllowed exists to prevent.
+    it('F0787-regression: refuses to register when the listed object carries no metadata', async () => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest.fn().mockResolvedValue({
+              data: [{ name: 'uuid.pdf', metadata: {} }],
+              error: null,
+            }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://u/file' } }),
+            remove: jest.fn().mockResolvedValue({ data: null, error: null }),
+          }),
+        },
+      });
+
+      const before = mockPrismaService.file_records.create.mock.calls.length;
+      await expect(
+        service.confirmUpload(
+          { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+          'tenant-1',
+          'user-1',
+          'noext-meta.pdf',
+          'application/pdf',
+          2048,
+        ),
+      ).rejects.toThrow(/Could not verify the uploaded object in storage/i);
+      expect(mockPrismaService.file_records.create.mock.calls.length).toBe(
+        before,
+      );
     });
 
     it('toResponse applies all nullish fallbacks for a record with null optional columns', () => {

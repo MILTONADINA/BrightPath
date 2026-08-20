@@ -6,6 +6,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import {
+  assertResourceReadable,
+  buildResourceListWhere,
+} from './library-resource-access.helper';
+import {
   CreateSharedResourceDto,
   GrantResourcePermissionDto,
   ListSharedResourcesQueryDto,
@@ -46,15 +50,23 @@ export class LibraryResourcesService {
     return resource;
   }
 
-  /** List the caller tenant's non-deleted shared resources. */
+  /**
+   * List the shared resources in the caller's tenant that the caller may
+   * actually READ. Publication state and resource_permissions grants are
+   * enforced server-side by buildResourceListWhere — previously this filtered
+   * on tenancy alone, handing every tenant draft (and its content JSON) to any
+   * teacher and leaving every issued grant inert.
+   */
   async list(userId: string, query: ListSharedResourcesQueryDto) {
     const tenantId = await this.resolveTenantId(userId);
+    const where = await buildResourceListWhere(this.prisma, {
+      tenantId,
+      userId,
+      now: new Date(),
+      resourceType: query.resource_type,
+    });
     return this.prisma.shared_resources.findMany({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        ...(query.resource_type ? { resource_type: query.resource_type } : {}),
-      },
+      where,
       orderBy: { created_at: 'desc' },
       take: query.limit ?? 100,
     });
@@ -147,10 +159,21 @@ export class LibraryResourcesService {
     });
   }
 
-  /** Append a usage/telemetry log row for a shared resource access. */
+  /**
+   * Append a usage/telemetry log row for a shared resource access.
+   * Gated by the SAME read predicate as list(): a caller who cannot read the
+   * resource (unpublished, not theirs, no grant, not a library manager) gets
+   * the same 404 as an out-of-tenant id — tenancy alone is not access, and
+   * STUDENT reaches this route.
+   */
   async logUsage(resourceId: string, dto: LogResourceUsageDto, userId: string) {
     const tenantId = await this.resolveTenantId(userId);
-    await this.getOwnedResource(resourceId, tenantId);
+    await assertResourceReadable(this.prisma, {
+      resourceId,
+      tenantId,
+      userId,
+      now: new Date(),
+    });
 
     return this.prisma.resource_usage_logs.create({
       data: {

@@ -211,7 +211,10 @@ describe('backup-restore-guard.helper', () => {
     // earlier version of this test asserted the exposure was EMPTY, which
     // blessed a real data-loss hole.
     it('reports the live cascade exposure for departments', () => {
-      const exposed = cascadeExposure(['departments'], new Set(['departments']));
+      const exposed = cascadeExposure(
+        ['departments'],
+        new Set(['departments']),
+      );
       expect(exposed).toEqual(
         expect.arrayContaining([
           'department_delegations',

@@ -76,6 +76,26 @@ export class ApiKeyItemDto {
   @IsNumber()
   @IsOptional()
   usage_count?: number;
+
+  /**
+   * SERVER-COMPUTED, READ-ONLY. GET /platform/api-keys stamps this onto every
+   * item (PLATFORM_API_KEY_ENFORCEMENT) and the portal round-trips the whole
+   * served array back here on add / disable / delete, so it must be declared or
+   * the global forbidNonWhitelisted pipe 400s the entire screen — the same
+   * precedent as attendance-session.dto.ts. Whatever a client sends is dropped
+   * by sanitiseApiKeysForStorage before persistence and recomputed on read; it
+   * can never be authored.
+   */
+  @ApiPropertyOptional({
+    description:
+      'Server-computed and read-only: whether this key can authenticate a ' +
+      'request. Accepted so the GET response can be sent back unchanged; the ' +
+      'submitted value is ignored.',
+    readOnly: true,
+  })
+  @IsBoolean()
+  @IsOptional()
+  authenticates_requests?: boolean;
 }
 
 export class SaveApiKeysDto {

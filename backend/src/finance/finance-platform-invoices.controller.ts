@@ -26,6 +26,9 @@ export class FinancePlatformInvoicesController {
       'Subscription invoices across ALL tenants, with row count and cross-tenant totals (platform admin)',
   })
   listAll(@Query() query: PlatformInvoicesQueryDto) {
-    return this.invoices.listAllTenantInvoices(query.page ?? 1, query.limit ?? 100);
+    return this.invoices.listAllTenantInvoices(
+      query.page ?? 1,
+      query.limit ?? 100,
+    );
   }
 }

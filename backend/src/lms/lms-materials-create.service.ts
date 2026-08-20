@@ -10,8 +10,9 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 import { safeContentType } from '../common/safe-content-type';
 import { assertLmsRefsInTenant } from './lms-refs-guard';
+// Shared with the delete path — the object removed there MUST be this object.
+import { LMS_MATERIAL_STORAGE_BUCKET as STORAGE_BUCKET } from './lms-material-object-delete.helper';
 
-const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 

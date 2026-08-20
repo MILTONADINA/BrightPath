@@ -8,7 +8,11 @@ import { Transform } from 'class-transformer';
  * shows a table with page controls and needs an authoritative row count.
  */
 export class PlatformInvoicesQueryDto {
-  @ApiPropertyOptional({ description: 'Page number (1-based)', default: 1, minimum: 1 })
+  @ApiPropertyOptional({
+    description: 'Page number (1-based)',
+    default: 1,
+    minimum: 1,
+  })
   @IsOptional()
   @Transform(({ value }) => parseInt(String(value), 10))
   @IsInt()

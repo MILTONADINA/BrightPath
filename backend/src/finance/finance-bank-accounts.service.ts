@@ -163,7 +163,7 @@ export class FinanceBankAccountsService {
         where: { id, tenant_id: t },
       });
       if (!row) throw new NotFoundException('Bank account not found');
-      return this.toDto(row as Row);
+      return this.toDto(row);
     });
   }
 

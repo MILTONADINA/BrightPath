@@ -45,10 +45,15 @@ describe('OwnerService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       deleteMany: jest.fn(),
     },
     invoices: { findMany: jest.fn(), aggregate: jest.fn(), groupBy: jest.fn() },
-    user_roles: { findFirst: jest.fn(), findMany: jest.fn() },
+    user_roles: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      create: jest.fn(),
+    },
     profiles: {
       findUnique: jest.fn(),
       findFirst: jest.fn(),
@@ -504,12 +509,27 @@ describe('OwnerService', () => {
   });
 
   describe('assignPrincipal', () => {
-    it('should assign a principal to a school', async () => {
+    // F1001: eligibility + role grant now run with the assignment in one tx.
+    function eligible() {
+      mockPrisma.schools.findFirst.mockResolvedValue({
+        id: 'school-1',
+        organization_id: 'org-1',
+      });
       mockPrisma.staff.findFirst.mockResolvedValue({
         id: 'staff-1',
+        user_id: 'user-1',
         profile_id: 'profile-1',
+        organization_id: 'org-1',
+        designation: 'Principal',
+        employment_status: 'active',
       });
-      mockPrisma.schools.update.mockResolvedValue({});
+      mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+      mockPrisma.profiles.findFirst.mockResolvedValue({ id: 'profile-1' });
+      mockPrisma.schools.updateMany.mockResolvedValue({ count: 1 });
+    }
+
+    it('should assign a principal to a school', async () => {
+      eligible();
 
       const result = await service.assignPrincipal(
         'school-1',
@@ -520,10 +540,20 @@ describe('OwnerService', () => {
       expect(result).toEqual({ success: true, staffId: 'staff-1' });
       expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
         where: { user_id: 'user-1', tenant_id: mockTenantId, deleted_at: null },
+        select: expect.any(Object),
       });
-      expect(mockPrisma.schools.update).toHaveBeenCalledWith({
+      expect(mockPrisma.schools.updateMany).toHaveBeenCalledWith({
         where: { id: 'school-1', tenant_id: mockTenantId },
-        data: { principal_id: 'profile-1' },
+        data: { principal_id: 'profile-1', updated_at: expect.any(Date) },
+      });
+      // The role is established with the assignment, not left to chance.
+      expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
+        data: {
+          tenant_id: mockTenantId,
+          user_id: 'user-1',
+          organization_id: 'org-1',
+          role: 'principal',
+        },
       });
     });
 
@@ -534,6 +564,7 @@ describe('OwnerService', () => {
     });
 
     it('should throw NotFoundException when staff not found', async () => {
+      eligible();
       mockPrisma.staff.findFirst.mockResolvedValue(null);
 
       await expect(

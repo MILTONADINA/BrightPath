@@ -2320,7 +2320,14 @@ describe('EnrollmentsService', () => {
     it('R70-01: returns the existing active enrolment idempotently (no duplicate create)', async () => {
       // A retry / double-click / offline replay must NOT insert a second active
       // row — the @@unique never fires with NULL term_id.
-      const existing = { id: 'existing-enrol', status: 'enrolled' };
+      // Same-section retry: the fixture must carry the section it stands for,
+      // because the create guard is keyed on (student_id, academic_year_id)
+      // and only returns idempotently when the live row IS this section.
+      const existing = {
+        id: 'existing-enrol',
+        status: 'enrolled',
+        class_section_id: 'class-1',
+      };
       mockPrismaService.student_enrollments.findFirst.mockResolvedValue(
         existing,
       );

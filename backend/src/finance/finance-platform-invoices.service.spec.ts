@@ -55,7 +55,11 @@ describe('FinancePlatformInvoicesService', () => {
     prisma.subscription_invoices.count.mockResolvedValueOnce(2);
     prisma.subscription_invoices.findMany.mockResolvedValueOnce([
       invoiceRow(),
-      invoiceRow({ id: 'inv-b1', tenant_id: TENANT_B, invoice_number: 'INV-B-0001' }),
+      invoiceRow({
+        id: 'inv-b1',
+        tenant_id: TENANT_B,
+        invoice_number: 'INV-B-0001',
+      }),
     ]);
     prisma.tenants.findMany.mockResolvedValueOnce([
       { id: TENANT_A, name: 'Alpha Academy' },
@@ -65,7 +69,10 @@ describe('FinancePlatformInvoicesService', () => {
     const res = await service.listAllTenantInvoices(1, 100);
 
     expect(res.data).toHaveLength(2);
-    expect(res.data.map((r) => r.tenant_id).sort()).toEqual([TENANT_A, TENANT_B]);
+    expect(res.data.map((r) => r.tenant_id).sort()).toEqual([
+      TENANT_A,
+      TENANT_B,
+    ]);
     expect(res.data.map((r) => r.tenant_name).sort()).toEqual([
       'Alpha Academy',
       'Beta College',
@@ -86,8 +93,15 @@ describe('FinancePlatformInvoicesService', () => {
 
     const res = await service.listAllTenantInvoices(2, 100);
 
-    expect(res.meta).toEqual({ total: 250, page: 2, limit: 100, hasMore: true });
-    expect(prisma.subscription_invoices.findMany.mock.calls[0][0]).toMatchObject({
+    expect(res.meta).toEqual({
+      total: 250,
+      page: 2,
+      limit: 100,
+      hasMore: true,
+    });
+    expect(
+      prisma.subscription_invoices.findMany.mock.calls[0][0],
+    ).toMatchObject({
       skip: 100,
       take: 100,
     });
@@ -109,7 +123,9 @@ describe('FinancePlatformInvoicesService', () => {
 
   it('clamps page/limit to a safe window', async () => {
     await service.listAllTenantInvoices(0, 5000);
-    expect(prisma.subscription_invoices.findMany.mock.calls[0][0]).toMatchObject({
+    expect(
+      prisma.subscription_invoices.findMany.mock.calls[0][0],
+    ).toMatchObject({
       skip: 0,
       take: 100,
     });

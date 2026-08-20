@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { logGradeMutation } from '../grades/grade-audit.helper';
-import { Prisma } from '@prisma/client';
 import { departmentStaffWhere } from './hod-department-match.helper';
 import {
   assertCanVerifyGrades,
@@ -14,6 +13,10 @@ import {
   createDepartmentAnnouncement,
   listDepartmentAnnouncements,
 } from './hod-announcement-write.helper';
+import {
+  findPendingGradesPage,
+  PendingGradesPage,
+} from './hod-pending-grades.helper';
 
 /**
  * HodGradesService — grades/announcements/stats methods split from HodService.
@@ -26,10 +29,16 @@ export class HodGradesService {
     private readonly auditService: AuditService,
   ) {}
 
+  /**
+   * One page of the pending-grade verification queue, OLDEST first. See
+   * hod-pending-grades.helper: newest-first + a hard cap starved the oldest
+   * pending grades forever, and nothing could page past the cap (F0870).
+   */
   async findPendingGrades(
     departmentId: string,
     tenantId: string,
     caller?: HodCaller,
+    page?: PendingGradesPage,
   ) {
     // Object-level auth: a privileged role (ADMIN/PRINCIPAL/…) keeps school-wide
     // scope, but a plain HOD may only read pending grades for a department they
@@ -45,17 +54,16 @@ export class HodGradesService {
         caller.roles,
         'verify_grades',
       );
-      return this.prisma.grades.findMany({
-        where: {
+      return findPendingGradesPage(
+        this.prisma,
+        {
           deleted_at: null,
           tenant_id: tenantId,
           verified_at: null,
           subjects: { is: { department_id: departmentId } },
         },
-        include: this.pendingGradesInclude(),
-        orderBy: { created_at: 'desc' },
-        take: 100,
-      });
+        page,
+      );
     }
 
     // Privileged (or internal, callerless) path: validate department exists and
@@ -65,25 +73,11 @@ export class HodGradesService {
     });
     if (!dept) throw new NotFoundException('Department not found');
 
-    return this.prisma.grades.findMany({
-      where: { deleted_at: null, tenant_id: tenantId, verified_at: null },
-      include: this.pendingGradesInclude(),
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-  }
-
-  /** Shared include shape for pending-grade reads (student identity + subject). */
-  private pendingGradesInclude(): Prisma.gradesInclude {
-    return {
-      students: {
-        select: {
-          admission_number: true,
-          profiles: { select: { full_name: true } },
-        },
-      },
-      subjects: { select: { name: true, code: true } },
-    };
+    return findPendingGradesPage(
+      this.prisma,
+      { deleted_at: null, tenant_id: tenantId, verified_at: null },
+      page,
+    );
   }
 
   async verifyGrades(

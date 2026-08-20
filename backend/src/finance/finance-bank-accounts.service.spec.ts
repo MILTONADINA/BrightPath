@@ -183,7 +183,10 @@ describe('FinanceBankAccountsService', () => {
     expect(prisma.bank_accounts.create).not.toHaveBeenCalled();
     const call = prisma.bank_accounts.updateMany.mock.calls[0][0];
     expect(call.where).toEqual({ id: 'b-1', tenant_id: T });
-    expect(call.data).toMatchObject({ account_number: '999', branch_code: '09' });
+    expect(call.data).toMatchObject({
+      account_number: '999',
+      branch_code: '09',
+    });
     expect(res).toMatchObject({ id: 'b-1', account_number: '999' });
   });
 
@@ -221,9 +224,9 @@ describe('FinanceBankAccountsService', () => {
 
   it('update 404s without a tenant context', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
-    await expect(service.update(U, 'b-1', { account_name: 'X' })).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(
+      service.update(U, 'b-1', { account_name: 'X' }),
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('create demotes any pre-existing primary when the new account claims primary', async () => {

@@ -129,3 +129,6 @@ service role key.txt
 .cov.txt
 .cov*.txt
 .pnpm-store/
+.actrc
+.secrets
+.act-event.json

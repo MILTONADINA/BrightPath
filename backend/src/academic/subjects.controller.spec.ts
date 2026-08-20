@@ -25,6 +25,22 @@ const makeEnrollMock = () => ({
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
+/**
+ * F0530: the subject delete guard counts every live cascade child in ONE raw
+ * SQL statement (six of the fourteen have no Prisma model, so delegate counts
+ * cannot see them). These helpers let the mock tell the FOR UPDATE lock query
+ * apart from the dependent-count query.
+ */
+const subjectRawSql = (arg: unknown): string => {
+  const q = arg as { strings?: string[]; sql?: string };
+  return Array.isArray(q?.strings)
+    ? q.strings.join(' ? ')
+    : String(q?.sql ?? arg);
+};
+const isLockQuery = (arg: unknown) => subjectRawSql(arg).includes('FOR UPDATE');
+/** Result of the dependent-count query; reset per test. */
+let subjectCountRows: unknown = [{ total: BigInt(0) }];
+
 // Proxy helper: merge controllers so existing tests calling ctrl.getStudentEnrollments etc. still work
 function mergeCtrls(...ctrls: any[]): any {
   const merged = Object.assign(Object.create(null), ...ctrls);
@@ -88,9 +104,11 @@ describe('SubjectsController', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-      grades: { count: jest.fn().mockResolvedValue(0) },
-      class_subjects: { count: jest.fn().mockResolvedValue(0) },
-      subject_assignments: { count: jest.fn().mockResolvedValue(0) },
+      // F0530: dependents are counted by raw SQL, not count delegates.
+      $queryRaw: jest.fn((q: unknown) =>
+        Promise.resolve(isLockQuery(q) ? [{ id: 's1' }] : subjectCountRows),
+      ),
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(mockPrisma)),
       // R16-01: enrollStudent FK-guards the body studentId. Default to an
       // in-tenant student so the existing enroll test reaches the create.
       students: {
@@ -132,6 +150,8 @@ describe('SubjectsController', () => {
         mod.get<SubjectsEnrollmentsController>(SubjectsEnrollmentsController),
       );
       jest.clearAllMocks();
+      // Default: the subject is unreferenced, so the legitimate delete works.
+      subjectCountRows = [{ total: BigInt(0) }];
     });
 
     it('findAll should return subjects scoped to tenant', async () => {
@@ -167,32 +187,30 @@ describe('SubjectsController', () => {
 
     it('remove should scope to tenant', async () => {
       await ctrl.remove('s1', req);
-      // R9-10: dependent rows are counted (tenant-scoped) before any delete.
-      expect(mockPrisma.grades.count).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { subject_id: 's1', tenant_id: 't1' },
-        }),
-      );
-      expect(mockPrisma.class_subjects.count).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { subject_id: 's1', tenant_id: 't1' },
-        }),
-      );
-      expect(mockPrisma.subject_assignments.count).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { subject_id: 's1', tenant_id: 't1' },
-        }),
-      );
+      // R9-10 / F0530: dependent rows are counted (tenant-scoped) before any
+      // delete, in one statement covering every live cascade child.
+      const countSql = subjectRawSql(mockPrisma.$queryRaw.mock.calls[1][0]);
+      for (const table of [
+        'grades',
+        'class_subjects',
+        'subject_assignments',
+        'online_quizzes',
+        'practical_assessments',
+        'discussion_forums',
+      ])
+        expect(countSql).toContain(`public.${table}`);
+      expect(countSql).toContain('subject_id =');
+      expect(countSql).toContain('tenant_id =');
       expect(mockPrisma.subjects.deleteMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
       );
     });
 
     it('remove throws ConflictException and does NOT deleteMany when a dependent record exists', async () => {
-      // R9-10 guard branch: a subject with grades/class-subjects/assignments
-      // referencing it must not be hard-deleted (avoids silent cascade wipe of
-      // soft-deletable grades). One dependent count > 0 blocks the delete.
-      mockPrisma.grades.count.mockResolvedValueOnce(2);
+      // R9-10 guard branch: a subject with any cascade dependent referencing it
+      // must not be hard-deleted (avoids a silent cascade wipe of grades,
+      // quiz attempts and practical scores). Any dependent blocks the delete.
+      subjectCountRows = [{ total: BigInt(2) }];
       await expect(ctrl.remove('s1', req)).rejects.toThrow(ConflictException);
       expect(mockPrisma.subjects.deleteMany).not.toHaveBeenCalled();
     });
@@ -287,9 +305,9 @@ describe('SubjectsController', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
-      grades: { count: jest.fn().mockResolvedValue(0) },
-      class_subjects: { count: jest.fn().mockResolvedValue(0) },
-      subject_assignments: { count: jest.fn().mockResolvedValue(0) },
+      // A falsy tenant is refused before the guard runs, so no count is needed.
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 's1' }]),
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(mockPrisma2)),
       // R16-01: enrollStudent FK-guards the body studentId before the create.
       students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu1' }) },
       student_course_enrollments: {

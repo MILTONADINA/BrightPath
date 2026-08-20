@@ -14,6 +14,7 @@ import {
   resolveEntitlementsFallback,
 } from './entitlements-failclosed.helper';
 import { buildSelfServiceSubscriptionData } from './self-service-subscription.helper';
+import { cancelTenantSubscription } from './subscription-cancel.helper';
 @Injectable()
 export class EntitlementsPlansService {
   private readonly logger = new Logger(EntitlementsPlansService.name);
@@ -177,22 +178,14 @@ export class EntitlementsPlansService {
     return subscription;
   }
 
+  /**
+   * Cancel at period end. The status predicate (which states a tenant may
+   * cancel FROM) lives in subscription-cancel.helper.ts: 'cancelled' grants
+   * access until period_end, so an unpredicated write let a platform-suspended
+   * tenant restore its own access.
+   */
   async cancelSubscription(tenantId: string): Promise<void> {
-    const { count } = await this.prisma.tenant_subscription.updateMany({
-      where: { tenant_id: tenantId },
-      data: {
-        // status='cancelled' so the lifecycle cron gracefully expires this at
-        // period_end instead of the dunning ladder suspending it; the guard
-        // keeps access until period_end.
-        status: 'cancelled',
-        cancel_at_period_end: true,
-        cancelled_at: new Date(),
-        updated_at: new Date(),
-      },
-    });
-    if (count === 0) {
-      throw new NotFoundException('No active subscription to cancel');
-    }
+    await cancelTenantSubscription(this.prisma, tenantId);
     // Guard caches status for 60s — clear it so the cancel takes effect now.
     await this.subscriptionCache.invalidateTenantCache(tenantId);
     this.logger.log(`Subscription cancelled for tenant ${tenantId}`);

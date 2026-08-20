@@ -4,26 +4,20 @@ import {
   HttpStatus,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-
-// One paid AI invocation is recorded as a resource_usage_logs row with this
-// action; the daily-limit counter reads back today's rows for the tenant.
-const AI_USAGE_ACTION = 'ai_invocation';
+import {
+  reserveDailyAiUnit,
+  tallyAiFeatureUse,
+  utcDayKey,
+} from './ai-usage-meter.helper';
 
 export type AiFeatureToggle =
   | 'message_suggestions_enabled'
   | 'homework_generation_enabled'
   | 'translation_enabled';
-
-// Start of the current UTC calendar day — the daily_limit window boundary.
-function startOfUtcDay(): Date {
-  const n = new Date();
-  return new Date(
-    Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()),
-  );
-}
 
 export interface AISettings {
   id: string;
@@ -57,8 +51,16 @@ export class AiSettingsStore {
    *      feature (absent settings default to enabled), and
    *  (2) 429 AI_DAILY_LIMIT_REACHED once the tenant has used its configured
    *      daily_limit (default 100; <=0 means uncapped) of invocations today.
-   * The usage read fails OPEN — a counter-store error must never break a
-   * feature that is otherwise enabled and under budget.
+   *
+   * The daily unit is RESERVED here, before the provider call, by one guarded
+   * UPDATE (see ai-usage-meter.helper.ts). It used to be counted with a
+   * COUNT-then-call-then-INSERT sequence whose INSERT violated a live foreign
+   * key on every call, so the count never advanced and the cap never fired;
+   * the same sequence also let N concurrent callers pass one check-then-act
+   * window. A reservation that cannot be established fails CLOSED (503) — a
+   * counter-store outage must not silently remove the spend cap on a paid
+   * third-party API. An attempt that reserves a unit and then fails at the
+   * provider keeps that unit: an unbounded retry loop is not free.
    */
   async assertAllowed(
     tenantId: string,
@@ -96,20 +98,28 @@ export class AiSettingsStore {
     }
     const limit = settings?.daily_limit ?? 100;
     if (limit <= 0) return;
-    let used: number;
+    let reserved: boolean;
     try {
-      used = await this.prisma.resource_usage_logs.count({
-        where: {
-          tenant_id: tenant,
-          action: AI_USAGE_ACTION,
-          created_at: { gte: startOfUtcDay() },
-        },
-      });
+      reserved = await reserveDailyAiUnit(
+        this.prisma,
+        tenant,
+        limit,
+        utcDayKey(),
+      );
     } catch (e) {
-      this.logger.warn(`AI daily-limit count failed (fail-open): ${String(e)}`);
-      return;
+      // FAIL CLOSED: with no reservation the paid call is unmeterable, which is
+      // precisely the state that let the cap be bypassed indefinitely.
+      this.logger.error(
+        `AI daily-limit reservation FAILED for tenant ${tenant} ` +
+          `(feature=${feature}); denying the paid call: ${String(e)}`,
+      );
+      throw new ServiceUnavailableException({
+        code: 'AI_USAGE_METER_UNAVAILABLE',
+        message:
+          'AI usage metering is temporarily unavailable, so AI features are paused. Please try again shortly.',
+      });
     }
-    if (used >= limit) {
+    if (!reserved) {
       throw new HttpException(
         {
           code: 'AI_DAILY_LIMIT_REACHED',
@@ -121,9 +131,11 @@ export class AiSettingsStore {
   }
 
   /**
-   * Record one paid AI invocation for the tenant's daily counter. Best-effort:
-   * a write failure must never fail the already-served response, and the row
-   * carries no user_id (the cap is tenant-scoped, not per-user).
+   * Attribute one served invocation to its feature, for the tenant's daily
+   * breakdown. The billable unit itself was ALREADY reserved by assertAllowed
+   * before the provider was called — this must never increment `count` again or
+   * the tenant is charged twice for one call. Best-effort: a tally write
+   * failure must never fail the already-served response.
    */
   async recordInvocation(
     tenantId: string,
@@ -140,14 +152,7 @@ export class AiSettingsStore {
       return;
     }
     try {
-      await this.prisma.resource_usage_logs.create({
-        data: {
-          tenant_id: tenant,
-          resource_id: tenant,
-          action: AI_USAGE_ACTION,
-          metadata: { feature },
-        },
-      });
+      await tallyAiFeatureUse(this.prisma, tenant, feature, utcDayKey());
     } catch (e) {
       this.logger.warn(`AI usage record failed (ignored): ${String(e)}`);
     }

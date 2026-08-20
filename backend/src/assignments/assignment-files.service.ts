@@ -1,11 +1,14 @@
 import {
   Injectable,
   BadRequestException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { assertAssignmentMutator } from './assignment-tenant-guard';
 import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
+import { removeAttachmentStorageObject } from './assignment-file-object-delete.helper';
 
 /**
  * AssignmentFilesService — soft/hard-delete attachments and reminders bound to
@@ -13,10 +16,35 @@ import { assertSubmissionFileMutationAllowed } from './assignment-submission-acc
  *
  * - assignment_files / submission_files have no `deleted_at` -> hard delete.
  * - assignment_reminders has `deleted_at` -> soft delete.
+ *
+ * Attachment deletes destroy the STORAGE OBJECT before the metadata row: the
+ * upload path hands out a `getPublicUrl` link from the shared `uploads` bucket,
+ * so dropping only the row left the bytes serving at that already distributed
+ * URL. See removeAttachmentStorageObject for the ordering/fail-closed rationale.
  */
 @Injectable()
 export class AssignmentFilesService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(AssignmentFilesService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly supabase: SupabaseService,
+  ) {}
+
+  /** Purge the stored bytes; throws (row kept) if they could not be removed. */
+  private purgeObject(
+    path: string | null | undefined,
+    tenantId: string,
+    fileId: string,
+  ): Promise<void> {
+    return removeAttachmentStorageObject({
+      client: this.supabase.getClient(),
+      logger: this.logger,
+      path,
+      tenantId,
+      fileId,
+    });
+  }
 
   /** Resolve the caller's tenant from their user id (req.user.sub). */
   private async resolveTenantId(userId: string): Promise<string> {
@@ -49,7 +77,7 @@ export class AssignmentFilesService {
     const tenantId = await this.resolveTenantId(userId);
     const file = await this.prisma.assignment_files.findFirst({
       where: { id: fileId, tenant_id: tenantId },
-      select: { id: true, assignment_id: true },
+      select: { id: true, assignment_id: true, file_path: true },
     });
     if (!file) {
       throw new NotFoundException('Assignment file not found');
@@ -62,6 +90,8 @@ export class AssignmentFilesService {
       throw new NotFoundException('Assignment not found');
     }
     assertAssignmentMutator(assignment.created_by, userId, roles);
+    // Bytes first, row second — a public URL outlives the metadata row.
+    await this.purgeObject(file.file_path, tenantId, fileId);
     await this.prisma.assignment_files.deleteMany({
       where: { id: fileId, tenant_id: tenantId },
     });
@@ -86,7 +116,7 @@ export class AssignmentFilesService {
     const tenantId = await this.resolveTenantId(userId);
     const file = await this.prisma.submission_files.findFirst({
       where: { id: fileId, tenant_id: tenantId },
-      select: { id: true, submission_id: true },
+      select: { id: true, submission_id: true, file_path: true },
     });
     if (!file) {
       throw new NotFoundException('Submission file not found');
@@ -99,6 +129,8 @@ export class AssignmentFilesService {
       submissionId: file.submission_id,
     });
 
+    // Bytes first, row second — a public URL outlives the metadata row.
+    await this.purgeObject(file.file_path, tenantId, fileId);
     await this.prisma.submission_files.deleteMany({
       where: { id: fileId, tenant_id: tenantId },
     });

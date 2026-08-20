@@ -1,8 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { PlatformSystemController } from './platform-system.controller';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SaveApiKeysDto } from './dto/save-api-keys.dto';
+import { presentApiKeys } from './platform-settings-enforcement.helper';
 
 describe('PlatformSystemController', () => {
   let controller: PlatformSystemController;
@@ -71,6 +74,134 @@ describe('PlatformSystemController', () => {
       const keys = [{ name: 'k1', value: 'v1' }];
       await controller.saveApiKeys({ keys } as any);
       expect(platform.saveApiKeys).toHaveBeenCalledWith(keys);
+    });
+  });
+
+  /**
+   * F1010 OVER-REACH — GET /platform/api-keys stamps the server-computed
+   * `authenticates_requests` onto every item, and the portal round-trips that
+   * SAME array straight back to PUT /platform/api-keys: useCreateApiKey,
+   * useToggleApiKey and useDeleteApiKey in
+   * apps/portal/src/hooks/usePlatformSettings/api-keys.ts each rebuild the list
+   * from the GET response and call saveApiKeys(updatedKeys).
+   *
+   * The GLOBAL pipe (app-setup.ts) runs `whitelist: true` +
+   * `forbidNonWhitelisted: true`, so a server-computed field the request DTO
+   * does not declare 400s the WHOLE screen — add, disable and delete alike.
+   * These drive the real pipe over the real GET payload.
+   */
+  describe('api keys GET -> edit -> PUT round-trip (F1010 over-reach)', () => {
+    // Mirrors app-setup.ts exactly.
+    const globalPipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    const validateBody = (payload: unknown) =>
+      globalPipe.transform(payload, {
+        type: 'body',
+        metatype: SaveApiKeysDto,
+      }) as Promise<SaveApiKeysDto>;
+
+    /** Byte-for-byte what GET /platform/api-keys serves for two stored keys. */
+    const served = () =>
+      presentApiKeys([
+        {
+          id: 'k1',
+          name: 'CI',
+          key_prefix: 'bp_live_',
+          permissions: ['read'],
+          last_used_at: null,
+          created_at: '2026-01-01T00:00:00.000Z',
+          expires_at: null,
+          is_active: true,
+          usage_count: 3,
+        },
+        {
+          id: 'k2',
+          name: 'Reporting',
+          key_prefix: 'bp_live_',
+          permissions: ['read', 'write'],
+          last_used_at: '2026-02-02T00:00:00.000Z',
+          created_at: '2026-01-02T00:00:00.000Z',
+          expires_at: null,
+          is_active: true,
+          usage_count: 0,
+        },
+      ]);
+
+    it('fixture guard: the served payload really does carry the label', () => {
+      expect(served()[0].authenticates_requests).toBe(false);
+      expect(served()[1].authenticates_requests).toBe(false);
+    });
+
+    it('REGRESSION: ADD — the round-tripped list plus a new key is accepted', async () => {
+      const dto = await validateBody({
+        keys: [
+          ...served(),
+          {
+            id: 'k3',
+            name: 'New Key',
+            key_prefix: 'bp_new0...',
+            permissions: ['read'],
+            last_used_at: null,
+            created_at: '2026-03-03T00:00:00.000Z',
+            expires_at: null,
+            is_active: true,
+            usage_count: 0,
+          },
+        ],
+      });
+
+      await controller.saveApiKeys(dto);
+
+      expect(platform.saveApiKeys).toHaveBeenCalledTimes(1);
+      const forwarded = platform.saveApiKeys.mock.calls[0][0];
+      expect(forwarded).toHaveLength(3);
+      expect(forwarded.map((k: { id: string }) => k.id)).toEqual([
+        'k1',
+        'k2',
+        'k3',
+      ]);
+    });
+
+    it('REGRESSION: DISABLE — toggling is_active on a served key is accepted', async () => {
+      const toggled = served().map((k) =>
+        k.id === 'k1' ? { ...k, is_active: false } : k,
+      );
+
+      const dto = await validateBody({ keys: toggled });
+      await controller.saveApiKeys(dto);
+
+      const forwarded = platform.saveApiKeys.mock.calls[0][0];
+      expect(forwarded).toHaveLength(2);
+      expect(forwarded[0]).toMatchObject({ id: 'k1', is_active: false });
+      expect(forwarded[1]).toMatchObject({ id: 'k2', is_active: true });
+    });
+
+    it('REGRESSION: DELETE — filtering one served key out is accepted', async () => {
+      const remaining = served().filter((k) => k.id !== 'k1');
+
+      const dto = await validateBody({ keys: remaining });
+      await controller.saveApiKeys(dto);
+
+      const forwarded = platform.saveApiKeys.mock.calls[0][0];
+      expect(forwarded).toHaveLength(1);
+      expect(forwarded[0]).toMatchObject({ id: 'k2', name: 'Reporting' });
+    });
+
+    it('PRESERVATION: an undeclared field is still rejected (mass assignment)', async () => {
+      await expect(
+        validateBody({
+          keys: [{ name: 'CI', tenant_id: 'other-tenant', role: 'owner' }],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('PRESERVATION: a malformed item is still rejected', async () => {
+      await expect(validateBody({ keys: [{ name: 42 }] })).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 

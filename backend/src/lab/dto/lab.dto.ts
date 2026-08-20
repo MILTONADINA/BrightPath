@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsString,
   IsUUID,
@@ -10,6 +11,17 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { toCalendarDayIso } from './calendar-date.helper';
+
+/**
+ * F0914: every date field below maps to a `@db.Date` (calendar-day) column and
+ * is spread straight into Prisma by the controllers. `@IsDateString()` accepts
+ * the `YYYY-MM-DD` the date pickers submit, but Prisma rejects a date-only
+ * string ("premature end of input. Expected ISO-8601 DateTime"), so the request
+ * 400s with nothing written. Normalise to UTC midnight BEFORE validation; the
+ * transform never widens what `@IsDateString()` accepts.
+ */
+const CalendarDate = () => Transform(({ value }) => toCalendarDayIso(value));
 
 // ============ EQUIPMENT ============
 
@@ -54,6 +66,7 @@ export class CreateEquipmentDto {
 
   @ApiPropertyOptional({ description: 'Purchase date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   purchase_date?: string;
 
@@ -66,16 +79,19 @@ export class CreateEquipmentDto {
 
   @ApiPropertyOptional({ description: 'Warranty expiry date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   warranty_expiry?: string;
 
   @ApiPropertyOptional({ description: 'Last maintenance date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   last_maintenance?: string;
 
   @ApiPropertyOptional({ description: 'Next maintenance due date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   next_maintenance_due?: string;
 
@@ -146,6 +162,7 @@ export class CreateMaintenanceDto {
   type!: string;
 
   @ApiProperty({ description: 'Scheduled date' })
+  @CalendarDate()
   @IsDateString()
   scheduled_date!: string;
 
@@ -238,6 +255,7 @@ export class CreateChemicalDto {
 
   @ApiPropertyOptional({ description: 'Expiry date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   expiry_date?: string;
 
@@ -294,6 +312,7 @@ export class UpdateChemicalDto {
 
   @ApiPropertyOptional({ description: 'Expiry date' })
   @IsOptional()
+  @CalendarDate()
   @IsDateString()
   expiry_date?: string;
 

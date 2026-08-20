@@ -7,6 +7,7 @@ import {
   Req,
   HttpCode,
   HttpStatus,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -20,21 +21,47 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { assertCourseMaterialOwner } from '../academic/course-material-ownership.helper';
+import { removeMaterialStorageObject } from './lms-material-object-delete.helper';
 
 /**
  * LmsMaterialsController — write/management operations on course materials.
  *
  * Split out of LmsController to keep each controller within the project's
  * 150-line ceiling. Tenant is always resolved from the JWT, never the body.
+ *
+ * Both delete routes destroy the STORAGE OBJECT before dropping the row/pointer
+ * — uploads sit in the PUBLIC `uploads` bucket, so removing only the row left
+ * the bytes serving forever. See removeMaterialStorageObject for the rationale.
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LmsMaterialsController {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(LmsMaterialsController.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly supabase: SupabaseService,
+  ) {}
+
+  /** Purge the stored bytes; throws (row kept) if they could not be removed. */
+  private purgeObject(
+    fileUrl: string | null | undefined,
+    tenantId: string,
+    materialId: string,
+  ): Promise<void> {
+    return removeMaterialStorageObject({
+      client: this.supabase.getClient(),
+      logger: this.logger,
+      fileUrl,
+      tenantId,
+      materialId,
+    });
+  }
 
   /**
    * Resolve a course material owned by the caller's tenant or throw 404.
@@ -73,7 +100,14 @@ export class LmsMaterialsController {
     @Req() req: AuthenticatedRequest,
   ): Promise<{ id: string; deleted: true }> {
     const tenantId = req.user?.tenant_id ?? '';
-    await this.getOwnedMaterial(id, tenantId, req.user?.sub, req.userRoles);
+    const material = await this.getOwnedMaterial(
+      id,
+      tenantId,
+      req.user?.sub,
+      req.userRoles,
+    );
+    // Bytes first: once the row is gone nothing points at the public object.
+    await this.purgeObject(material.file_url, tenantId, id);
     await this.prisma.course_materials.deleteMany({
       where: { id, tenant_id: tenantId },
     });
@@ -97,7 +131,15 @@ export class LmsMaterialsController {
     @Req() req: AuthenticatedRequest,
   ): Promise<{ id: string; file_url: null }> {
     const tenantId = req.user?.tenant_id ?? '';
-    await this.getOwnedMaterial(id, tenantId, req.user?.sub, req.userRoles);
+    // Clearing file_url without purging is the same leak: pointer erased,
+    // public object still serving.
+    const material = await this.getOwnedMaterial(
+      id,
+      tenantId,
+      req.user?.sub,
+      req.userRoles,
+    );
+    await this.purgeObject(material.file_url, tenantId, id);
     await this.prisma.course_materials.update({
       where: { id },
       data: { file_url: null, updated_at: new Date() },

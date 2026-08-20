@@ -828,7 +828,13 @@ describe('EntitlementsService', () => {
       expect(
         mockPrismaService.tenant_subscription.updateMany,
       ).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1' },
+        // The status predicate is part of the write: a platform-imposed
+        // suspended/expired row must not be rewritten into access-granting
+        // 'cancelled' (see subscription-cancel.helper.spec.ts).
+        where: {
+          tenant_id: 'tenant-1',
+          status: { in: ['active', 'trial', 'trialing', 'past_due'] },
+        },
         data: expect.objectContaining({
           cancel_at_period_end: true,
         }),
@@ -839,6 +845,9 @@ describe('EntitlementsService', () => {
       mockPrismaService.tenant_subscription = {
         ...mockPrismaService.tenant_subscription,
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        // Nothing matched AND no row exists at all → 404 (a row that exists in
+        // a non-cancellable status is a 409 instead).
+        findUnique: jest.fn().mockResolvedValue(null),
       };
 
       await expect(service.cancelSubscription('tenant-no-sub')).rejects.toThrow(

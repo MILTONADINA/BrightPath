@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { APP_ROLES } from '../auth/app-roles';
 import { StaffService } from '../staff/staff.service';
+import { assignSchoolPrincipal } from './owner-principal-assign.helper';
 
 @Injectable()
 export class OwnerSchoolsService {
@@ -146,17 +147,13 @@ export class OwnerSchoolsService {
     });
   }
 
+  // Eligibility (active employment + the school's own organization + a principal
+  // designation) and the role grant run with the assignment in ONE transaction —
+  // see owner-principal-assign.helper.ts. Without them this recorded arbitrary
+  // same-tenant staff as principal, with no principal role: an inert principal.
   async assignPrincipal(schoolId: string, userId: string, tenantId: string) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
-    });
-    if (!staff) throw new NotFoundException('Staff member not found');
-    await this.prisma.schools.update({
-      where: { id: schoolId, tenant_id: tenantId },
-      data: { principal_id: staff.profile_id },
-    });
-    return { success: true, staffId: staff.id };
+    return assignSchoolPrincipal(this.prisma, schoolId, userId, tenantId);
   }
 
   async invitePrincipal(

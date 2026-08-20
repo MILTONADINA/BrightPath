@@ -37,6 +37,7 @@ describe('LmsMaterialsCreateService', () => {
   let service: LmsMaterialsCreateService;
   let prisma: any;
   let storage: { upload: jest.Mock; getPublicUrl: jest.Mock };
+  let storageFrom: jest.Mock;
   let supabase: any;
 
   beforeEach(async () => {
@@ -55,8 +56,9 @@ describe('LmsMaterialsCreateService', () => {
       upload: jest.fn(),
       getPublicUrl: jest.fn(),
     };
+    storageFrom = jest.fn().mockReturnValue(storage);
     supabase = {
-      getClient: () => ({ storage: { from: () => storage } }),
+      getClient: () => ({ storage: { from: storageFrom } }),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -257,6 +259,10 @@ describe('LmsMaterialsCreateService', () => {
       expect(path).toMatch(/^t1\/lms-materials\//);
       expect(path).toContain('my_file_.pdf');
       expect(out).toEqual({ url: 'https://cdn/x' });
+      // Literal, not the shared constant: the delete path asserts the same
+      // literal, so renaming the bucket on one side alone fails a spec instead
+      // of silently orphaning every uploaded object.
+      expect(storageFrom).toHaveBeenCalledWith('uploads');
     });
 
     it('sanitises a script-capable stored Content-Type (stored-XSS guard)', async () => {

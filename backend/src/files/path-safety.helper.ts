@@ -9,13 +9,29 @@ interface StorageListEntry {
 }
 
 /**
- * Resolve the ACTUAL stored object's MIME + size from the storage listing,
- * preferring real metadata over the client-declared values and falling back to
- * the client values only when storage omits them. Throws FILE_NOT_FOUND when
- * the listing came back empty (the upload never completed).
+ * Resolve the ACTUAL stored object's MIME + size from the storage listing.
  *
- * Returning the resolved pair (rather than trusting the client) is what lets
- * confirmUpload re-validate type/size against the real bytes.
+ * FAIL CLOSED — this function is the ONLY thing standing between a presigned
+ * upload and a registered file record, so "we could not check" must never read
+ * as "the check passed":
+ *
+ *  - `data: null` (supabase-js RESOLVES with `{ data: null, error }` on a
+ *    listing outage — it does not throw). Previously this fell through and the
+ *    client-declared MIME/size were substituted, so a listing outage registered
+ *    a live record for bytes we never proved exist, with type/size the client
+ *    chose. Now a retryable storage-verification error, distinct from
+ *    FILE_NOT_FOUND so the caller can tell "retry" from "you never uploaded it".
+ *  - no entry whose name EXACTLY equals `objectName`. `list()` is called with a
+ *    `search` filter, which is a substring match, so the previous
+ *    `?? fileList?.[0]` fallback could resolve a DIFFERENT object's metadata.
+ *    An empty array lands here too (the upload never completed).
+ *  - an entry without usable metadata. Trusting `clientMime`/`clientSize` at
+ *    this point defeats the entire purpose of the call: assertStoredObjectAllowed
+ *    would then re-validate the CLIENT's claims against the allow-list rather
+ *    than the real bytes, admitting a disallowed or oversized object.
+ *
+ * `clientMime`/`clientSize` are retained purely as diagnostics on the failure
+ * details — they are never authoritative.
  */
 export function resolveStoredObjectMeta(
   fileList: StorageListEntry[] | null | undefined,
@@ -23,7 +39,18 @@ export function resolveStoredObjectMeta(
   clientMime: string,
   clientSize: number,
 ): { resolvedMime: string; resolvedSize: number } {
-  if (fileList && fileList.length === 0) {
+  const claimed = { claimedMimeType: clientMime, claimedSize: clientSize };
+
+  if (!Array.isArray(fileList)) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'Could not verify the uploaded object in storage. Please retry the confirmation.',
+      { path: objectName, reason: 'storage-listing-unavailable', ...claimed },
+    );
+  }
+
+  const entry = fileList.find((f) => f.name === objectName);
+  if (!entry) {
     throw new DomainException(
       ErrorCode.FILE_NOT_FOUND,
       'File not found in storage. Ensure the upload completed successfully.',
@@ -31,12 +58,25 @@ export function resolveStoredObjectMeta(
     );
   }
 
-  const entry = fileList?.find((f) => f.name === objectName) ?? fileList?.[0];
-  const meta = entry?.metadata ?? undefined;
-  return {
-    resolvedMime: meta?.mimetype ?? clientMime ?? 'application/octet-stream',
-    resolvedSize: typeof meta?.size === 'number' ? meta.size : clientSize,
-  };
+  const meta = entry.metadata ?? undefined;
+  const mimetype = meta?.mimetype;
+  const size = meta?.size;
+  if (typeof mimetype !== 'string' || mimetype.length === 0) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'Could not verify the uploaded object in storage. Please retry the confirmation.',
+      { path: objectName, reason: 'storage-metadata-missing', ...claimed },
+    );
+  }
+  if (typeof size !== 'number' || !Number.isFinite(size)) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'Could not verify the uploaded object in storage. Please retry the confirmation.',
+      { path: objectName, reason: 'storage-metadata-missing', ...claimed },
+    );
+  }
+
+  return { resolvedMime: mimetype, resolvedSize: size };
 }
 
 /**

@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateFacultyDto } from './dto/faculty.dto';
 import { assertDeanInTenant } from './university-fk-guards';
+import { deleteFacultyLocked } from './university-faculty-delete.helper';
 
 @Injectable()
 export class UniversityFacultyService {
@@ -125,21 +126,12 @@ export class UniversityFacultyService {
     return this.mapFaculty(updated);
   }
 
+  // The department guard and the delete must run inside ONE transaction that
+  // holds the faculty locked — academic_departments.faculty_id is ON DELETE
+  // CASCADE, so an unlocked guard silently erases a concurrently created
+  // department. See university-faculty-delete.helper.ts.
   async deleteFaculty(tenantId: string, id: string) {
-    const faculty = await this.prisma.faculties.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: { academic_departments: { take: 1 } },
-    });
-    if (!faculty)
-      throw new NotFoundException(`Faculty with ID ${id} not found`);
-    if (faculty.academic_departments.length > 0)
-      throw new ConflictException(
-        'Cannot delete faculty with associated departments. Remove departments first.',
-      );
-    await this.prisma.faculties.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
-    return { success: true, message: 'Faculty deleted successfully' };
+    return deleteFacultyLocked(this.prisma, tenantId, id);
   }
   async getPotentialDeans(tenantId: string) {
     const staff = await this.prisma.staff.findMany({

@@ -43,26 +43,128 @@ export async function assertAlumniEventOrganizerInTenant(
   if (!found) throw new NotFoundException('Organizer not found');
 }
 
+/** Double-submit window for the contribution idempotency backstop. */
+const CONTRIBUTION_DUPLICATE_WINDOW_MS = 60_000;
+
+/**
+ * Every column POST /alumni/:alumniId/contributions can set: CreateContributionDto
+ * plus the two server-stamped scope columns. Anything else on the row takes a DB
+ * default that is therefore identical across two rows written by this route.
+ */
+const CONTRIBUTION_INPUT_COLUMNS: ReadonlySet<string> = new Set([
+  'tenant_id',
+  'alumni_id',
+  'contribution_type',
+  'description',
+  'amount',
+  'contribution_date',
+  'currency',
+  'purpose',
+  'payment_method',
+]);
+
+/**
+ * The calendar day the `contribution_date` DEFAULT (CURRENT_DATE) will stamp.
+ * Read from the DB inside the SAME transaction that does the insert, so it is
+ * the value the row will actually get (CURRENT_DATE is fixed for a transaction)
+ * and never a calendar day invented from a JS instant. Returns undefined when
+ * the DB cannot answer, which makes the caller fail closed (record the money).
+ */
+async function defaultContributionDate(
+  tx: Prisma.TransactionClient,
+): Promise<Date | undefined> {
+  const [row] = await tx.$queryRaw<Array<{ today: string }>>(
+    Prisma.sql`SELECT CURRENT_DATE::text AS today`,
+  );
+  const day = String(row?.today ?? '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day)
+    ? new Date(`${day}T00:00:00.000Z`)
+    : undefined;
+}
+
 /**
  * Idempotency backstop for addContribution: alumni_contributions has no
- * @@unique, so a double-submit would double-count a donation. Returns a
- * matching row recorded within the last ~60s on the natural key, else null.
- * transaction_reference is not in CreateContributionDto so it cannot
- * disambiguate here.
+ * @@unique, so a double-submit would double-count a donation.
+ *
+ * The key must cover EVERY client-supplied column. The previous key matched on
+ * (tenant, alumni, type, amount, contribution_date) only, so two genuinely
+ * DIFFERENT gifts recorded in the same minute collapsed into one — 100 KES then
+ * 100 USD, two differently-purposed gifts, two in-kind gifts whose amount is
+ * null — and the caller got the FIRST row back as if its own donation had been
+ * created. That is a lost financial record, so only a byte-identical resubmit
+ * may be treated as a duplicate.
+ *
+ * Returns null (= "cannot prove these are the same donation, so record it")
+ * when the payload carries a column outside the covered set or when the
+ * defaulted contribution_date cannot be resolved.
  */
-export function findRecentDuplicateContribution(
+async function recentDuplicateWhere(
+  tx: Prisma.TransactionClient,
+  data: Prisma.alumni_contributionsUncheckedCreateInput,
+): Promise<Prisma.alumni_contributionsWhereInput | null> {
+  for (const [column, value] of Object.entries(data)) {
+    if (value !== undefined && !CONTRIBUTION_INPUT_COLUMNS.has(column)) {
+      return null;
+    }
+  }
+  const contributionDate =
+    data.contribution_date ?? (await defaultContributionDate(tx));
+  if (contributionDate === undefined) return null;
+
+  return {
+    tenant_id: data.tenant_id,
+    alumni_id: data.alumni_id,
+    contribution_type: data.contribution_type,
+    // Required by the create input; a dropped filter here would over-match.
+    description: data.description,
+    amount: data.amount ?? null,
+    contribution_date: contributionDate,
+    currency: data.currency ?? null,
+    purpose: data.purpose ?? null,
+    payment_method: data.payment_method ?? null,
+    created_at: {
+      gte: new Date(Date.now() - CONTRIBUTION_DUPLICATE_WINDOW_MS),
+    },
+  };
+}
+
+/**
+ * Record a donation, with the duplicate check and the insert as ONE atomic step.
+ *
+ * Unlocked read-then-write let two retries of the same submit both find no
+ * duplicate and both insert, double-counting the donation. There is no @@unique
+ * on alumni_contributions to fall back on (and migrations lag production, so a
+ * constraint could not be assumed live even if declared), therefore the parent
+ * alumnus row is held FOR UPDATE across both statements: a second request for
+ * the same donor waits until the first has committed and then sees its row.
+ * The lock also re-checks tenant ownership under the lock.
+ */
+export async function addContributionIdempotently(
   prisma: PrismaService,
   data: Prisma.alumni_contributionsUncheckedCreateInput,
 ) {
-  return prisma.alumni_contributions.findFirst({
-    where: {
-      tenant_id: data.tenant_id,
-      alumni_id: data.alumni_id,
-      contribution_type: data.contribution_type,
-      amount: data.amount ?? null,
-      contribution_date: data.contribution_date,
-      created_at: { gte: new Date(Date.now() - 60_000) },
-    },
+  // 404 a foreign alumni_id before writing the contribution (cross-tenant FK).
+  const alumni = await prisma.alumni.findFirst({
+    where: { id: data.alumni_id, tenant_id: data.tenant_id },
+    select: { id: true },
+  });
+  if (!alumni) throw new NotFoundException('Alumni not found');
+
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT id FROM public.alumni
+      WHERE id = ${data.alumni_id}::uuid
+        AND tenant_id = ${data.tenant_id}::uuid
+      FOR UPDATE
+    `);
+    if (locked.length === 0) throw new NotFoundException('Alumni not found');
+
+    const where = await recentDuplicateWhere(tx, data);
+    const duplicate = where
+      ? await tx.alumni_contributions.findFirst({ where })
+      : null;
+    if (duplicate) return duplicate;
+    return tx.alumni_contributions.create({ data });
   });
 }
 

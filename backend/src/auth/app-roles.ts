@@ -333,9 +333,7 @@ export const ROLE_IMPLICATIONS: Readonly<
  * Order-stable (assigned roles first) and de-duplicated. Resolves chains via
  * a worklist so a future multi-level entry cannot silently half-apply.
  */
-export function expandRoleImplications(
-  roles: readonly AppRole[],
-): AppRole[] {
+export function expandRoleImplications(roles: readonly AppRole[]): AppRole[] {
   const expanded: AppRole[] = [];
   const seen = new Set<AppRole>();
   const queue: AppRole[] = [...roles];

@@ -740,6 +740,37 @@ describe('HodService', () => {
       );
     });
 
+    // F0870: the verification queue must drain OLDEST-first on both branches.
+    // Newest-first + a hard cap starved the overdue head of the queue forever.
+    it('reads the pending queue oldest-first on the school-wide branch', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        name: 'Mathematics',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      await service.findPendingGrades('dept-1', 'tenant-1');
+
+      const args = mockPrismaService.grades.findMany.mock.calls[0][0];
+      expect(args.orderBy).toEqual([{ created_at: 'asc' }, { id: 'asc' }]);
+      expect(args.take).toBe(100);
+    });
+
+    it('reads the pending queue oldest-first on the department branch', async () => {
+      const HOD = { userId: 'hod-user', roles: ['hod'] };
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findMany.mockResolvedValue([
+        { id: 'dept-1' },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      await service.findPendingGrades('dept-1', 'tenant-1', HOD);
+
+      const args = mockPrismaService.grades.findMany.mock.calls[0][0];
+      expect(args.orderBy).toEqual([{ created_at: 'asc' }, { id: 'asc' }]);
+    });
+
     it('forbids a HOD who heads no department from reading pending grades', async () => {
       const HOD = { userId: 'hod-user', roles: ['hod'] };
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });

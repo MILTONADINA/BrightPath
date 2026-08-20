@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
+  NotImplementedException,
 } from '@nestjs/common';
 import { MiscEnrollmentHistoryService } from './misc-enrollment-history.service';
 import { MiscBatchOperationsService } from './misc-batch-operations.service';
@@ -278,30 +279,26 @@ describe('MiscBatchOperationsService', () => {
     );
   });
 
-  it('create defaults records to an empty array when omitted', async () => {
-    prisma.batch_operations.create.mockResolvedValue({ id: 'b0' });
+  // F0955: creating a `pending` batch_operations row reported work as scheduled
+  // that nothing in the repository ever claims. No queued success without a
+  // runnable job — see misc-batch-operations.service.create.
+  it('create refuses a records-less batch instead of banking a no-op row', async () => {
+    await expect(
+      service.create('u1', { type: 'enrollment' } as never),
+    ).rejects.toBeInstanceOf(NotImplementedException);
 
-    await service.create('u1', { type: 'enrollment' } as never);
-
-    const data = prisma.batch_operations.create.mock.calls[0][0].data;
-    expect(data.total_records).toBe(0);
+    expect(prisma.batch_operations.create).not.toHaveBeenCalled();
   });
 
-  it('creates with derived totals and pending status', async () => {
-    prisma.batch_operations.create.mockResolvedValue({ id: 'b1' });
-    await service.create('u1', {
-      type: 'enrollment',
-      records: [{ a: 1 }, { b: 2 }],
-    });
-    expect(prisma.batch_operations.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        tenant_id: 't1',
-        operation_type: 'enrollment',
-        status: 'pending',
-        total_records: 2,
-        started_by: 'u1',
+  it('create refuses a populated batch instead of reporting it queued', async () => {
+    await expect(
+      service.create('u1', {
+        type: 'enrollment',
+        records: [{ a: 1 }, { b: 2 }],
       }),
-    });
+    ).rejects.toBeInstanceOf(NotImplementedException);
+
+    expect(prisma.batch_operations.create).not.toHaveBeenCalled();
   });
 
   it('cancel 404s when not found', async () => {

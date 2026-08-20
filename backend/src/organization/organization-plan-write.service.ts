@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { cancelTenantPlanGuarded } from './organization-plan-cancel.helper';
 
 /**
  * Caller-tenant subscription plan changes, backed by the existing
@@ -140,31 +141,17 @@ export class OrganizationPlanWriteService {
    * Schedule cancellation of the tenant's subscription at the end of the
    * current period. The reason is recorded against the tenant settings audit
    * trail via security_audit_log (best-effort).
+   *
+   * THE TWIN of the entitlements cancel hole: this used to read the row and
+   * then UPDATE on `tenant_id` alone, so a tenant self-cancel rewrote a
+   * platform-imposed `suspended` (whose current_period_end is deliberately left
+   * in the future) into the access-GRANTING `cancelled`. The status predicate
+   * now lives in the UPDATE itself — see organization-plan-cancel.helper.ts.
    */
   async cancelPlan(tenantId: string, userId: string, reason?: string) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
-    const existing = await this.prisma.tenant_subscription.findUnique({
-      where: { tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!existing) {
-      throw new NotFoundException('No active subscription for this tenant');
-    }
-
-    const updated = await this.prisma.tenant_subscription.update({
-      where: { tenant_id: tenantId },
-      data: {
-        // status='cancelled' so the lifecycle cron's graceful-expiry branch
-        // (status=CANCELLED + cancel_at_period_end + period_end<now) matches and
-        // the tenant is NOT run through the past_due dunning/suspend ladder. The
-        // SubscriptionGuard grants access until period_end (graceful window).
-        status: 'cancelled',
-        cancel_at_period_end: true,
-        cancelled_at: new Date(),
-        updated_at: new Date(),
-      },
-    });
+    const updated = await cancelTenantPlanGuarded(this.prisma, tenantId);
 
     try {
       await this.prisma.security_audit_log.create({

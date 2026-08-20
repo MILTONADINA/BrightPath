@@ -2,14 +2,22 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
   ForbiddenException,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { AssignmentFilesService } from './assignment-files.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
+
+/** Tenant-prefixed keys, exactly as assignment-file-uploads.service writes them. */
+const ASSIGNMENT_OBJECT = 't1/assignments/a1/uuid-notes.pdf';
+const SUBMISSION_OBJECT = 't1/submissions/sub1/uuid-answer.pdf';
 
 describe('AssignmentFilesService', () => {
   let service: AssignmentFilesService;
   let prisma: any;
+  let remove: jest.Mock;
+  let storageFrom: jest.Mock;
 
   beforeEach(async () => {
     prisma = {
@@ -22,10 +30,16 @@ describe('AssignmentFilesService', () => {
       assignment_reminders: { findFirst: jest.fn(), updateMany: jest.fn() },
       lms_assignments: { findFirst: jest.fn() },
     };
+    remove = jest.fn().mockResolvedValue({ error: null });
+    storageFrom = jest.fn().mockReturnValue({ remove });
+    const supabase = {
+      getClient: jest.fn().mockReturnValue({ storage: { from: storageFrom } }),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AssignmentFilesService,
         { provide: PrismaService, useValue: prisma },
+        { provide: SupabaseService, useValue: supabase },
       ],
     }).compile();
     service = module.get(AssignmentFilesService);
@@ -39,6 +53,7 @@ describe('AssignmentFilesService', () => {
       prisma.assignment_files.findFirst.mockResolvedValue({
         id: 'f1',
         assignment_id: 'a1',
+        file_path: ASSIGNMENT_OBJECT,
       });
       prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
       prisma.assignment_files.deleteMany.mockResolvedValue({ count: 1 });
@@ -47,7 +62,7 @@ describe('AssignmentFilesService', () => {
 
       expect(prisma.assignment_files.findFirst).toHaveBeenCalledWith({
         where: { id: 'f1', tenant_id: 't1' },
-        select: { id: true, assignment_id: true },
+        select: { id: true, assignment_id: true, file_path: true },
       });
       expect(prisma.lms_assignments.findFirst).toHaveBeenCalledWith({
         where: { id: 'a1', tenant_id: 't1' },
@@ -65,6 +80,7 @@ describe('AssignmentFilesService', () => {
       prisma.assignment_files.findFirst.mockResolvedValue({
         id: 'f1',
         assignment_id: 'a1',
+        file_path: ASSIGNMENT_OBJECT,
       });
       prisma.lms_assignments.findFirst.mockResolvedValue({
         created_by: 'owner-teacher',
@@ -80,6 +96,7 @@ describe('AssignmentFilesService', () => {
       prisma.assignment_files.findFirst.mockResolvedValue({
         id: 'f1',
         assignment_id: 'a1',
+        file_path: ASSIGNMENT_OBJECT,
       });
       prisma.lms_assignments.findFirst.mockResolvedValue({
         created_by: 'owner-teacher',
@@ -107,6 +124,7 @@ describe('AssignmentFilesService', () => {
       prisma.assignment_files.findFirst.mockResolvedValue({
         id: 'f1',
         assignment_id: 'a1',
+        file_path: ASSIGNMENT_OBJECT,
       });
       prisma.lms_assignments.findFirst.mockResolvedValue(null);
       await expect(
@@ -121,6 +139,83 @@ describe('AssignmentFilesService', () => {
         service.removeAssignmentFile('f1', 'u1'),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
+
+    // ====================================================================
+    // F0619 — "Deleting an attachment leaves its public storage object
+    // accessible". The upload path hands out a getPublicUrl link from the
+    // shared `uploads` bucket, so dropping only the Prisma row left the bytes
+    // serving forever at an already-distributed URL.
+    // ====================================================================
+
+    it('F0619-regression: destroys the stored object BEFORE deleting the assignment attachment row', async () => {
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+        file_path: ASSIGNMENT_OBJECT,
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
+      prisma.assignment_files.deleteMany.mockResolvedValue({ count: 1 });
+
+      await service.removeAssignmentFile('f1', 'u1');
+
+      expect(storageFrom).toHaveBeenCalledWith('uploads');
+      expect(remove).toHaveBeenCalledWith([ASSIGNMENT_OBJECT]);
+      // Ordering matters: row-then-bytes orphans a public object with no
+      // pointer left to find it.
+      expect(remove.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.assignment_files.deleteMany.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('F0619-regression: keeps the attachment row when storage removal fails (retryable, never "forget forever")', async () => {
+      // supabase-js RESOLVES with { error } and never throws.
+      remove.mockResolvedValue({ error: { message: 'bucket unavailable' } });
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+        file_path: ASSIGNMENT_OBJECT,
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
+
+      await expect(
+        service.removeAssignmentFile('f1', 'u1'),
+      ).rejects.toBeInstanceOf(InternalServerErrorException);
+      expect(remove).toHaveBeenCalledWith([ASSIGNMENT_OBJECT]);
+      expect(prisma.assignment_files.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('F0619-regression: refuses to remove a stored key outside the caller tenant', async () => {
+      // remove() now takes a DB-sourced path; a legacy/foreign key must never
+      // become a cross-tenant destruction primitive.
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+        file_path: 'other-tenant/assignments/a1/victim.pdf',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
+
+      await expect(
+        service.removeAssignmentFile('f1', 'u1'),
+      ).rejects.toBeInstanceOf(InternalServerErrorException);
+      expect(remove).not.toHaveBeenCalled();
+      expect(prisma.assignment_files.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('preserves deletion of a legacy row that never recorded a storage key', async () => {
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+        file_path: null,
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
+      prisma.assignment_files.deleteMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.removeAssignmentFile('f1', 'u1');
+
+      expect(result).toEqual({ id: 'f1', deleted: true });
+      expect(remove).not.toHaveBeenCalled();
+      expect(prisma.assignment_files.deleteMany).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('removeSubmissionFile (hard delete)', () => {
@@ -128,6 +223,7 @@ describe('AssignmentFilesService', () => {
       prisma.submission_files.findFirst.mockResolvedValue({
         id: 's1',
         submission_id: 'sub1',
+        file_path: SUBMISSION_OBJECT,
       });
       prisma.students.findFirst.mockResolvedValue(null);
       prisma.assignment_submissions.findFirst.mockResolvedValue({
@@ -173,6 +269,7 @@ describe('AssignmentFilesService', () => {
       prisma.submission_files.findFirst.mockResolvedValue({
         id: 's1',
         submission_id: 'sub1',
+        file_path: SUBMISSION_OBJECT,
       });
       prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
@@ -204,6 +301,7 @@ describe('AssignmentFilesService', () => {
       prisma.submission_files.findFirst.mockResolvedValue({
         id: 's1',
         submission_id: 'sub-other',
+        file_path: SUBMISSION_OBJECT,
       });
       prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
@@ -221,6 +319,7 @@ describe('AssignmentFilesService', () => {
       prisma.submission_files.findFirst.mockResolvedValue({
         id: 's1',
         submission_id: 'sub-gone',
+        file_path: SUBMISSION_OBJECT,
       });
       prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
       prisma.assignment_submissions.findFirst.mockResolvedValue(null);
@@ -235,6 +334,7 @@ describe('AssignmentFilesService', () => {
       prisma.submission_files.findFirst.mockResolvedValue({
         id: 'graded-file',
         submission_id: 'graded-submission',
+        file_path: SUBMISSION_OBJECT,
       });
       prisma.students.findFirst.mockResolvedValue({ id: 'student-graded' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
@@ -257,6 +357,7 @@ describe('AssignmentFilesService', () => {
       prisma.submission_files.findFirst.mockResolvedValue({
         id: 'returned-file',
         submission_id: 'returned-submission',
+        file_path: SUBMISSION_OBJECT,
       });
       prisma.students.findFirst.mockResolvedValue({ id: 'student-revising' });
       prisma.assignment_submissions.findFirst.mockResolvedValue({
@@ -282,6 +383,7 @@ describe('AssignmentFilesService', () => {
       prisma.submission_files.findFirst.mockResolvedValue({
         id: 'victim-file',
         submission_id: 'victim-submission',
+        file_path: SUBMISSION_OBJECT,
       });
       prisma.students.findFirst.mockResolvedValue(null);
       prisma.assignment_submissions.findFirst.mockResolvedValue({
@@ -306,6 +408,7 @@ describe('AssignmentFilesService', () => {
       prisma.submission_files.findFirst.mockResolvedValue({
         id: 'owner-file',
         submission_id: 'owner-submission',
+        file_path: SUBMISSION_OBJECT,
       });
       prisma.students.findFirst.mockResolvedValue(null);
       prisma.assignment_submissions.findFirst.mockResolvedValue({
@@ -335,6 +438,47 @@ describe('AssignmentFilesService', () => {
       await expect(
         service.removeSubmissionFile('s1', 'u1'),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.submission_files.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('F0619-regression: destroys the stored object BEFORE deleting the submission attachment row', async () => {
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 's1',
+        submission_id: 'sub1',
+        file_path: SUBMISSION_OBJECT,
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'stu1',
+        status: 'submitted',
+      });
+      prisma.submission_files.deleteMany.mockResolvedValue({ count: 1 });
+
+      await service.removeSubmissionFile('s1', 'u1');
+
+      expect(storageFrom).toHaveBeenCalledWith('uploads');
+      expect(remove).toHaveBeenCalledWith([SUBMISSION_OBJECT]);
+      expect(remove.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.submission_files.deleteMany.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('F0619-regression: keeps the submission attachment row when storage removal fails', async () => {
+      remove.mockResolvedValue({ error: { message: 'bucket unavailable' } });
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 's1',
+        submission_id: 'sub1',
+        file_path: SUBMISSION_OBJECT,
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'stu1',
+        status: 'submitted',
+      });
+
+      await expect(
+        service.removeSubmissionFile('s1', 'u1'),
+      ).rejects.toBeInstanceOf(InternalServerErrorException);
       expect(prisma.submission_files.deleteMany).not.toHaveBeenCalled();
     });
   });

@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ProfileRolePageQueryDto } from './dto/profile-role-page.dto';
 import { getProfilesWithRolesPage } from './users-profile-role-page.helper';
+import { getAllTenantProfilesWithRoles } from './users-profile-roles-complete.helper';
 
 /**
  * UsersProfileService — profile CRUD methods split from UsersService.
@@ -133,28 +134,19 @@ export class UsersProfileService {
     });
   }
 
-  async getProfilesWithRoles(tenantId: string) {
-    const profiles = await this.prisma.profiles.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { full_name: 'asc' },
-      take: 100,
-    });
-
-    const userRoles = await this.prisma.user_roles.findMany({
-      where: {
-        tenant_id: tenantId,
-        user_id: { in: profiles.map((p) => p.id) },
-      },
-      select: { user_id: true, role: true },
-      take: 500,
-    });
-
-    return profiles.map((profile) => ({
-      ...profile,
-      roles: userRoles
-        .filter((ur) => ur.user_id === profile.id)
-        .map((ur) => ({ role: ur.role })),
-    }));
+  /**
+   * Complete tenant profile+role snapshot.
+   *
+   * Was `take: 100` profiles + a SHARED `take: 500` across all of their
+   * user_roles rows, returned as a bare array with no completeness signal —
+   * so "send to all" silently skipped everyone past the 100th profile, and a
+   * profile whose roles fell off the aggregate cap came back with an
+   * incomplete role list that a replace-the-set write then persisted as the
+   * user's whole set. The sweep is bounded and fails closed (413) instead of
+   * truncating; slices come from GET /users/profiles-with-roles/page.
+   */
+  getProfilesWithRoles(tenantId: string) {
+    return getAllTenantProfilesWithRoles(this.prisma, tenantId);
   }
 
   getProfilesWithRolesPage(tenantId: string, query: ProfileRolePageQueryDto) {

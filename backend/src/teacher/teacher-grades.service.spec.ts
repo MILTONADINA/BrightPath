@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { TeacherGradesService } from './teacher-grades.service';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -443,5 +443,79 @@ describe('TeacherGradesService.getAssessmentRoster — object-level auth', () =>
         grade: undefined,
       },
     ]);
+  });
+});
+
+// F1088: CreateTeacherAssessmentDto (dto/create-teacher-assessment.dto.ts:57-63)
+// marks term_id @IsOptional, and TeacherAssessmentsService persists it as-is with
+// no default. getAssessmentRoster used to answer such an assessment with
+// `{ students: [], hasMore: false, nextCursor: null }` — indistinguishable from a
+// class with nobody enrolled — while saveGrades rejected the identical row.
+describe('TeacherGradesService.getAssessmentRoster — incomplete assessment (F1088)', () => {
+  function makeService(assessment: unknown) {
+    const prisma = {
+      assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
+      class_subjects: {
+        findFirst: jest.fn().mockResolvedValue({ class_section_id: 'sec1' }),
+      },
+      student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+      grades: { findMany: jest.fn().mockResolvedValue([]) },
+    } as any;
+    const ownership = {
+      assertCanImport: jest.fn().mockResolvedValue(undefined),
+    } as any;
+    return {
+      service: new TeacherGradesService(prisma, ownership, {
+        log: jest.fn(),
+      } as unknown as AuditService),
+      prisma,
+    };
+  }
+
+  it('rejects a term-less assessment instead of returning an empty roster', async () => {
+    const { service, prisma } = makeService({
+      class_section_id: 'cls1',
+      subject_id: 'subj1',
+      term_id: null,
+    });
+
+    await expect(service.getAssessmentRoster('a1', 't1')).rejects.toThrow(
+      new NotFoundException('Assessment missing required fields'),
+    );
+    expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects a class-less assessment instead of returning an empty roster', async () => {
+    const { service } = makeService({
+      class_section_id: null,
+      subject_id: 'subj1',
+      term_id: 'term1',
+    });
+
+    await expect(service.getAssessmentRoster('a1', 't1')).rejects.toThrow(
+      new NotFoundException('Assessment missing required fields'),
+    );
+  });
+
+  it('404s an assessment that does not exist in this tenant', async () => {
+    const { service } = makeService(null);
+
+    await expect(service.getAssessmentRoster('a1', 't1')).rejects.toThrow(
+      new NotFoundException('Assessment not found'),
+    );
+  });
+
+  it('still returns an empty roster for a COMPLETE assessment whose class is empty', async () => {
+    const { service, prisma } = makeService({
+      class_section_id: 'cls1',
+      subject_id: 'subj1',
+      term_id: 'term1',
+    });
+
+    const result = await service.getAssessmentRoster('a1', 't1');
+
+    expect(result).toEqual({ students: [], hasMore: false, nextCursor: null });
+    // A genuinely empty class is a real read, not a short-circuit.
+    expect(prisma.student_enrollments.findMany).toHaveBeenCalledTimes(1);
   });
 });

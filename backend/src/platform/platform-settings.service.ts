@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CacheService } from '../cache/cache.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  presentApiKeys,
+  presentRateLimitConfig,
+  presentRateLimitConfigs,
+  sanitiseApiKeysForStorage,
+} from './platform-settings-enforcement.helper';
 
 /**
  * Platform-global admin config (maintenance, rate-limit configs, API keys).
@@ -72,9 +78,21 @@ export class PlatformSettingsService {
     return { success: true };
   }
 
-  async getRateLimitConfigs() {
+  /** The stored array exactly as authored — the write path's source of truth. */
+  private async readRateLimitConfigs(): Promise<
+    Array<Record<string, unknown>>
+  > {
     const configs = await this.readSetting('ratelimits');
     return (configs as Array<Record<string, unknown>>) || [];
+  }
+
+  /**
+   * Nothing throttles requests from these rows — AppThrottlerGuard does, from
+   * env-configured tiers — so each returned item states `enforced: false`
+   * rather than let the editor infer a live limit from a successful save.
+   */
+  async getRateLimitConfigs() {
+    return presentRateLimitConfigs(await this.readRateLimitConfigs());
   }
 
   async saveRateLimitConfigs(configs: Array<Record<string, unknown>>) {
@@ -87,7 +105,7 @@ export class PlatformSettingsService {
    * matching item, and persist the whole array durably.
    */
   async updateRateLimitConfig(id: string, patch: Record<string, unknown>) {
-    const configs = await this.getRateLimitConfigs();
+    const configs = await this.readRateLimitConfigs();
     const idx = configs.findIndex((c) => c.id === id);
     if (idx === -1) {
       return null;
@@ -100,16 +118,29 @@ export class PlatformSettingsService {
     };
     configs[idx] = merged;
     await this.writeSetting('ratelimits', configs);
-    return merged;
+    return presentRateLimitConfig(merged);
   }
 
+  /**
+   * Secrets are stripped on the way out too: a plaintext `key` persisted by an
+   * earlier release must not be re-served, and the record states that it
+   * authenticates nothing.
+   */
   async getApiKeys() {
     const keys = await this.readSetting('apikeys');
-    return (keys as Array<Record<string, unknown>>) || [];
+    return presentApiKeys((keys as Array<Record<string, unknown>>) || []);
   }
 
+  /**
+   * SaveApiKeysDto permits a raw `key`, and persisting the submitted array
+   * verbatim wrote that plaintext credential into system_settings and the
+   * read-through cache. Only non-secret, administrator-AUTHORED metadata is
+   * stored: this is a replace-list endpoint fed by the GET response, so the
+   * server-computed enforcement label comes back on every save and is dropped
+   * here rather than frozen into the durable row.
+   */
   async saveApiKeys(keys: Array<Record<string, unknown>>) {
-    await this.writeSetting('apikeys', keys);
+    await this.writeSetting('apikeys', sanitiseApiKeysForStorage(keys));
     return { success: true };
   }
 }

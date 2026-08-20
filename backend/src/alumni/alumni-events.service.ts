@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
   assertAlumniEventOrganizerInTenant,
-  findRecentDuplicateContribution,
+  addContributionIdempotently,
   ALUMNI_DONOR_INCLUDE,
   EVENT_DETAIL_INCLUDE,
 } from './alumni-events-tenant-guard';
@@ -15,16 +15,10 @@ import { registerForEventTx } from './alumni-registration.helper';
 export class AlumniEventsService {
   constructor(private prisma: PrismaService) {}
 
+  // Tenant-scoped FK check, exact-payload duplicate check and the insert run as
+  // one FOR UPDATE-locked step — see addContributionIdempotently.
   async addContribution(data: Prisma.alumni_contributionsUncheckedCreateInput) {
-    // 404 a foreign alumni_id before writing the contribution (cross-tenant FK).
-    const alumni = await this.prisma.alumni.findFirst({
-      where: { id: data.alumni_id, tenant_id: data.tenant_id },
-      select: { id: true },
-    });
-    if (!alumni) throw new NotFoundException('Alumni not found');
-    const dup = await findRecentDuplicateContribution(this.prisma, data);
-    if (dup) return dup;
-    return this.prisma.alumni_contributions.create({ data });
+    return addContributionIdempotently(this.prisma, data);
   }
 
   async findContributions(

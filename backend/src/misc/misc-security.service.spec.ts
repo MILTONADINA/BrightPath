@@ -186,15 +186,17 @@ describe('MiscIpWhitelistService', () => {
     await expect(service.remove('u1', 'i1')).rejects.toThrow(NotFoundException);
   });
 
+  // F0956: the answer now carries enforced_on_requests, because nothing gates
+  // an incoming request on this list — see IP_WHITELIST_ENFORCEMENT.
   it('check returns isWhitelisted true on a match', async () => {
     prisma.ip_whitelist.findFirst.mockResolvedValueOnce({ id: 'i1' });
     const res = await service.check('u1', '1.2.3.4');
-    expect(res).toEqual({ isWhitelisted: true });
+    expect(res).toEqual({ isWhitelisted: true, enforced_on_requests: false });
   });
 
   it('check returns false on no match', async () => {
     prisma.ip_whitelist.findFirst.mockResolvedValueOnce(null);
     const res = await service.check('u1', '9.9.9.9');
-    expect(res).toEqual({ isWhitelisted: false });
+    expect(res).toEqual({ isWhitelisted: false, enforced_on_requests: false });
   });
 });

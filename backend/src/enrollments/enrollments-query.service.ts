@@ -1,6 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { findActiveYearEnrollment } from './enrollment-active-year-guard';
 
 @Injectable()
 export class EnrollmentsQueryService {
@@ -136,5 +141,52 @@ export class EnrollmentsQueryService {
         tenant_id: tenantId,
       },
     });
+  }
+
+  /**
+   * Duplicate guard for the SINGLE-CREATE path.
+   *
+   * `checkExisting` above is section-scoped, which is right for the transfer
+   * workflow (it looks up the transfer TARGET) but wrong as a create guard.
+   * The authoritative active natural key is (student_id, academic_year_id)
+   * with NO section — see enrollment-active-year-guard.ts for why neither DB
+   * constraint enforces it. ONE findFirst on that key, so the row the caller
+   * would duplicate is found in a single read:
+   *   - same section  -> return it, preserving the existing idempotent
+   *     retry / double-click / offline-replay semantics unchanged;
+   *   - other section -> 409. Moving a student between sections is the
+   *     explicit transfer workflow, not a second create.
+   *
+   * The key lives in that shared guard because create is not its only writer:
+   * the promotion writer reads the same key in batch form
+   * (listStudentsActiveInYear). One definition is the point — the half-fix
+   * this replaced closed create while promotion still guarded on (student,
+   * TARGET SECTION, year) and minted a second live row for a student already
+   * active elsewhere in the target year.
+   *
+   * This closes the sequential case. Two SIMULTANEOUS different-section
+   * creates can still both pass, because the partial unique index that would
+   * serialize them is section-scoped in the live schema; widening it is a
+   * migration, and until it is applied this guard must not be assumed atomic.
+   */
+  async checkExistingForCreate(
+    tenantId: string,
+    studentId: string,
+    classSectionId: string,
+    academicYearId: string,
+    status: string | string[] = ENROLLED_STATUSES,
+  ) {
+    const active = await findActiveYearEnrollment(
+      this.prisma,
+      tenantId,
+      studentId,
+      academicYearId,
+      status,
+    );
+    if (!active) return null;
+    if (active.class_section_id === classSectionId) return active;
+    throw new ConflictException(
+      'Student already has an active enrollment for this academic year',
+    );
   }
 }

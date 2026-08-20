@@ -8,7 +8,6 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
-  ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
 import {
@@ -27,6 +26,7 @@ import {
   subjectCreateData,
   subjectUpdateData,
 } from './subject-department-write.helper';
+import { deleteSubjectSafely } from './subject-delete-guard.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -116,27 +116,16 @@ export class SubjectsAdminController {
   ) {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new ForbiddenException('No tenant'); // R65: fail closed vs cross-tenant delete // prettier-ignore
-    const tenantScope = { tenant_id: tenantId };
-    // R9-10 sibling: subjects has no deleted_at (hard-delete only) and several
-    // child FKs (grades.subject_id, class_subjects.subject_id,
-    // subject_assignments.subject_id, timetable_entries, ...) are onDelete:
-    // Cascade. A bare deleteMany silently cascade-wipes every grade for the
-    // subject — defeating the grades soft-delete invariant — plus its class
-    // links and assignments. Block the delete when dependent records exist.
-    const dependentScope = { subject_id: id, ...tenantScope };
-    const [grades, classSubjects, subjectAssignments] = await Promise.all([
-      this.prisma.grades.count({ where: dependentScope }),
-      this.prisma.class_subjects.count({ where: dependentScope }),
-      this.prisma.subject_assignments.count({ where: dependentScope }),
-    ]);
-    const dependents = grades + classSubjects + subjectAssignments;
-    if (dependents > 0) {
-      throw new ConflictException(
-        `Cannot delete subject: ${dependents} dependent record(s) (grades, class assignments or subject assignments) reference it. Remove or reassign them first.`,
-      );
-    }
-    return this.prisma.subjects.deleteMany({
-      where: { id, ...tenantScope },
-    });
+    // F0530: `subjects` has no deleted_at, and the LIVE baseline DDL declares
+    // 14 of its 21 child FKs ON DELETE CASCADE — a bare deleteMany silently
+    // erases grades, course materials, timetable + exam-timetable entries,
+    // staff/class assignments, term grade summaries, discussion forums, online
+    // quizzes and LMS assignments, three of which cascade a second level into
+    // student submissions, quiz attempts and practical scores. The guard counts
+    // every cascade child from the live DDL (six have no Prisma model, so the
+    // counts are raw SQL), and runs inside one transaction holding the subject
+    // row locked, so a child committed mid-flight cannot slip past the count
+    // and be cascade-erased. See subject-delete-guard.helper.ts.
+    return deleteSubjectSafely(this.prisma, id, tenantId);
   }
 }

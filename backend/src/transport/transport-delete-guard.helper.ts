@@ -1,6 +1,12 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+/** Delegate surface the driver guard needs — satisfied by PrismaService or a tx. */
+type TransportGuardClient = Pick<
+  PrismaService,
+  'transport_trips' | 'driver_vehicle_assignments'
+>;
+
 /**
  * Shared cascade/SET-NULL guards for the transport module's hard deletes.
  *
@@ -158,6 +164,48 @@ export async function assertStopHasNoAssignments(
         `${active} active rider(s) to another stop first. The historical ` +
         `assignments are retained on purpose, so a stop that has ever been ` +
         `used cannot be deleted — there is no retire flag on route_stops yet.`,
+    );
+  }
+}
+
+/**
+ * Refuse to hard-delete a driver whose work is still referenced.
+ *
+ * deleteDriver had NO guard of any kind, and the two children fail in
+ * different ways, so both are counted:
+ *
+ *   transport_trips.driver_id            ON DELETE SET NULL
+ *   driver_vehicle_assignments.driver_id ON DELETE CASCADE
+ *
+ * The trip rows survive with driver_id silently nulled — the completed journey
+ * is still there but nobody can say who drove it, which is exactly the record
+ * an incident investigation needs. The vehicle assignments are erased outright.
+ * Neither raises an error, so the delete reported success either way.
+ *
+ * Counted tenant-scoped: both children carry the driver's own tenant_id, and
+ * Prisma runs as service_role and bypasses RLS, so the scope must be explicit.
+ */
+export async function assertDriverHasNoHistory(
+  prisma: TransportGuardClient,
+  driverId: string,
+  tenantId: string,
+): Promise<void> {
+  const [trips, assignments] = await Promise.all([
+    prisma.transport_trips.count({
+      where: { driver_id: driverId, tenant_id: tenantId },
+    }),
+    prisma.driver_vehicle_assignments.count({
+      where: { driver_id: driverId, tenant_id: tenantId },
+    }),
+  ]);
+
+  if (trips > 0 || assignments > 0) {
+    throw new ConflictException(
+      `Cannot delete driver: ${trips} trip record(s) and ${assignments} ` +
+        `vehicle assignment(s) reference them. Deleting the driver clears ` +
+        `driver_id on every trip (the journey survives with no driver) and ` +
+        `erases the vehicle assignments outright. Mark the driver inactive ` +
+        `instead so the history stays attributable.`,
     );
   }
 }

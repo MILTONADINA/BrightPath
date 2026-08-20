@@ -307,15 +307,48 @@ describe('AttendanceController', () => {
   });
 
   describe('getTeacherStats', () => {
-    it('should delegate teacher stats', async () => {
+    it('delegates when a privileged role asks for another teacher', async () => {
       mockAttendanceService.getTeacherStats = jest
         .fn()
         .mockResolvedValue({ classes: 3 });
-      await controller.getTeacherStats(req, 'teacher-1');
+      await controller.getTeacherStats(
+        { ...req, userRoles: ['principal'] } as never,
+        'teacher-1',
+      );
       expect(mockAttendanceService.getTeacherStats).toHaveBeenCalledWith(
         'u1',
         'teacher-1',
       );
+    });
+
+    it('delegates when a teacher asks for their OWN dashboard', async () => {
+      mockAttendanceService.getTeacherStats = jest
+        .fn()
+        .mockResolvedValue({ classes: 3 });
+      // attendance_records.marked_by holds the USER id, so self-scope compares
+      // against req.user.sub rather than a staff id.
+      await controller.getTeacherStats(
+        { ...req, userRoles: ['teacher'] } as never,
+        'u1',
+      );
+      expect(mockAttendanceService.getTeacherStats).toHaveBeenCalledWith(
+        'u1',
+        'u1',
+      );
+    });
+
+    it('REGRESSION: a plain teacher cannot read a colleague dashboard', async () => {
+      // @Roles admits TEACHER, and the raw path param went straight into the
+      // query — so any teacher could read any colleague's marked/unmarked
+      // session counts and attendance rate, and enumerate staff by probing ids.
+      mockAttendanceService.getTeacherStats = jest.fn();
+      expect(() =>
+        controller.getTeacherStats(
+          { ...req, userRoles: ['teacher'] } as never,
+          'someone-else',
+        ),
+      ).toThrow(/only view your own teacher attendance dashboard/);
+      expect(mockAttendanceService.getTeacherStats).not.toHaveBeenCalled();
     });
   });
 

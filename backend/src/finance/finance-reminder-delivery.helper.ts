@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { withRecomputedBalance } from '../financial/invoice-balance.helper';
 import { NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as nodemailer from 'nodemailer';
@@ -301,11 +302,20 @@ export async function sendResolvedInvoiceReminder(
       id: true,
       student_id: true,
       invoice_number: true,
-      balance: true,
+      // NOT the stored `balance` column. schema.prisma declares it
+      // @default(dbgenerated("(total_amount - amount_paid)")), which makes
+      // Prisma OMIT it from INSERTs — but the live column is
+      // is_generated = NEVER with no default, so nothing computes it and rows
+      // written without an explicit balance are NULL. This reminder then told a
+      // family their outstanding balance was "KES 0" and asked them to pay it.
+      // Derive from the ledger, exactly as every other invoice reader does.
+      total_amount: true,
+      amount_paid: true,
       currency: true,
     },
   });
   if (!invoice) throw new NotFoundException('Invoice not found');
+  const { balance: outstanding } = withRecomputedBalance(invoice);
   const { contacts, studentName } = await resolveInvoiceReminderContacts(
     prisma,
     tenantId,
@@ -348,7 +358,7 @@ export async function sendResolvedInvoiceReminder(
     subject: dto.subject ?? `Reminder: Invoice ${invoice.invoice_number}`,
     message:
       dto.message ??
-      `Reminder: Invoice ${invoice.invoice_number} for ${studentName} has an outstanding balance of ${invoice.currency ?? 'KES'} ${String(invoice.balance ?? 0)}.`,
+      `Reminder: Invoice ${invoice.invoice_number} for ${studentName} has an outstanding balance of ${invoice.currency ?? 'KES'} ${outstanding.toFixed(2)}.`,
   });
   let reportingPending = false;
   try {

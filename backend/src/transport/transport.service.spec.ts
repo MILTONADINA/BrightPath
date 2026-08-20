@@ -62,6 +62,9 @@ describe('TransportService', () => {
     fuel_logs: { count: jest.fn().mockResolvedValue(0) },
     transport_trips: { count: jest.fn().mockResolvedValue(0) },
     driver_vehicle_assignments: {
+      // deleteDriver now counts this child: its FK is ON DELETE CASCADE, so a
+      // bare delete erased every assignment with no error.
+      count: jest.fn().mockResolvedValue(0),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -579,6 +582,42 @@ describe('TransportService', () => {
   });
 
   describe('deleteDriver', () => {
+    it('REGRESSION: refuses to delete a driver who has trips or assignments', async () => {
+      // deleteDriver previously had NO dependency guard at all. Its children
+      // fail differently and silently: transport_trips.driver_id is
+      // ON DELETE SET NULL (the journey survives with nobody attached to it)
+      // and driver_vehicle_assignments.driver_id is ON DELETE CASCADE (erased).
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
+        id: 'driver-1',
+      });
+      mockPrismaService.transport_trips.count.mockResolvedValue(4);
+      mockPrismaService.driver_vehicle_assignments.count.mockResolvedValue(2);
+
+      await expect(
+        service.deleteDriver('driver-1', 'tenant-1'),
+      ).rejects.toThrow(/4 trip record\(s\) and 2 vehicle assignment\(s\)/);
+      expect(
+        mockPrismaService.transport_drivers.deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('REGRESSION: holds the driver locked across the dependency count', async () => {
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
+        id: 'driver-1',
+      });
+      mockPrismaService.transport_trips.count.mockResolvedValue(0);
+      mockPrismaService.driver_vehicle_assignments.count.mockResolvedValue(0);
+      mockPrismaService.transport_drivers.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.deleteDriver('driver-1', 'tenant-1');
+
+      const sql = JSON.stringify(mockPrismaService.$queryRaw.mock.calls[0][0]);
+      expect(sql).toMatch(/FOR UPDATE/);
+      expect(sql).toMatch(/public\.transport_drivers/);
+    });
+
     it('should delete a driver after verifying it exists', async () => {
       const driver = {
         id: 'd-1',

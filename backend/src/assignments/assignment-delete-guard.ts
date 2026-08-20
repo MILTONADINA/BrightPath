@@ -1,6 +1,12 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+/** Delegate surface these guards need — satisfied by PrismaService and a tx. */
+type AssignmentGuardClient = Pick<
+  PrismaService,
+  'assignment_submissions' | 'lms_assignments'
+>;
+
 /**
  * R20-02 cascade guard for the LMS assignment hard-delete.
  *
@@ -17,7 +23,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * backend-service god-file limit (mirrors assignment-tenant-guard.ts).
  */
 export async function assertAssignmentHasNoSubmissions(
-  prisma: PrismaService,
+  prisma: AssignmentGuardClient,
   assignmentId: string,
   tenantId: string,
 ): Promise<void> {
@@ -36,9 +42,20 @@ export async function assertAssignmentHasNoSubmissions(
   }
 }
 
-/** Database-backed final guard for a draft/submission racing the count. */
+/**
+ * Delete the assignment row.
+ *
+ * The P2003 branch below is NOT a "database-backed final guard", though it was
+ * described as one: assignment_submissions_assignment_id_fkey is
+ * ON DELETE CASCADE in the live DDL, so PostgreSQL never raises a foreign-key
+ * violation here — it deletes the submissions. The branch is unreachable, and
+ * believing it was a backstop is what left the count unlocked. The real
+ * protection is the caller holding the assignment locked FOR UPDATE across the
+ * count and the delete; the branch is kept only so that if the FK is ever
+ * changed to RESTRICT the failure is a 409 rather than a 500.
+ */
 export async function deleteAssignmentWithoutSubmissions(
-  prisma: PrismaService,
+  prisma: AssignmentGuardClient,
   assignmentId: string,
   tenantId: string,
 ) {

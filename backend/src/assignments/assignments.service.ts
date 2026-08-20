@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
 import {
@@ -143,7 +144,22 @@ export class AssignmentsService {
     roles?: string[],
   ) {
     await this.verifyOwnership(id, tenantId, userId, roles);
-    await assertAssignmentHasNoSubmissions(this.prisma, id, tenantId);
-    return deleteAssignmentWithoutSubmissions(this.prisma, id, tenantId);
+    // assignment_submissions.assignment_id is ON DELETE CASCADE, so a
+    // submission committed between the count and the delete was never counted
+    // and is then erased — with both requests reporting success. The P2003
+    // branch inside deleteAssignmentWithoutSubmissions cannot catch that: a
+    // cascade raises no foreign-key violation. Holding the assignment locked
+    // across both statements is the only thing that closes the window.
+    return deleteParentWithLockedGuard(
+      this.prisma,
+      'lms_assignments',
+      id,
+      tenantId,
+      () => new NotFoundException('Assignment not found'),
+      async (tx) => {
+        await assertAssignmentHasNoSubmissions(tx, id, tenantId);
+        return deleteAssignmentWithoutSubmissions(tx, id, tenantId);
+      },
+    );
   }
 }

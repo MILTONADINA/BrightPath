@@ -607,9 +607,13 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
           id: INVOICE,
           student_id: 'student-claim',
           invoice_number: 'INV-9',
-          // invoices.balance is @db.Decimal(15,2) — Prisma serialises it as a
-          // STRING, so the reminder body must interpolate it verbatim.
-          balance: '1500.00',
+          // The reminder derives the debt from the ledger rather than reading
+          // the stored `balance` column, which the live database never
+          // computes (is_generated = NEVER, no default) even though
+          // schema.prisma declares it dbgenerated. Decimals serialise as
+          // STRINGS, which is why the helper does Decimal math, not float math.
+          total_amount: '2000.00',
+          amount_paid: '500.00',
           currency: 'KES',
         }),
       },
@@ -646,6 +650,41 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
   afterEach(() => {
     process.env = { ...ORIGINAL_ENV };
     jest.clearAllMocks();
+  });
+
+  it('REGRESSION: quotes the LEDGER debt, not the unmaintained balance column', async () => {
+    // schema.prisma declares invoices.balance
+    // @default(dbgenerated("(total_amount - amount_paid)")), so Prisma omits it
+    // from INSERTs — but the live column is is_generated = NEVER with no
+    // default, so nothing ever computes it. Reading it told a family their
+    // outstanding balance was "KES 0" and asked them to pay that.
+    const invoke = jest.fn().mockResolvedValue({ data: { ok: true } });
+    const prisma = claimPrisma();
+    // create() is unmocked by default in claimPrisma; give it a claim row so
+    // the flow proceeds to delivery.
+    prisma.fee_reminder_logs.create.mockResolvedValue({
+      id: 'log-ledger',
+      status: 'pending',
+    });
+
+    await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke } } as never,
+      TENANT,
+      INVOICE,
+      { channel: 'sms' },
+      'idem-key-ledger-debt',
+    );
+
+    // The read must ask for the ledger columns and NOT the stored balance.
+    const select = prisma.invoices.findFirst.mock.calls[0][0].select;
+    expect(select.total_amount).toBe(true);
+    expect(select.amount_paid).toBe(true);
+    expect(select.balance).toBeUndefined();
+
+    // 2000.00 - 500.00, rendered with the currency.
+    const body = JSON.stringify(invoke.mock.calls[0] ?? []);
+    expect(body).toContain('KES 1500.00');
   });
 
   it('replays an already-sent dispatch claim without re-delivering', async () => {

@@ -339,16 +339,81 @@ describe('LibraryResourcesService', () => {
     });
   });
 
+  describe('publish / grantPermission object-level authorization', () => {
+    // The read predicate (buildResourceListWhere) grants read via
+    // is_published OR created_by OR an active resource_permissions grant. Both
+    // WRITE paths used to require only that the resource was in the caller's
+    // tenant, so any teacher could publish a colleague's draft tenant-wide, or
+    // mint themselves a grant on it — the read rule bypassing itself. Worse, a
+    // teacher holding only a `view` grant could re-grant at any level.
+    it('REGRESSION: a non-creator, non-manager cannot publish a colleague draft', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'someone-else',
+      });
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+
+      await expect(service.publish('res1', 'u1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.shared_resources.update).not.toHaveBeenCalled();
+    });
+
+    it('REGRESSION: a non-creator, non-manager cannot grant themselves access', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'someone-else',
+      });
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+
+      await expect(
+        service.grantPermission(
+          { resource_id: 'res1', access_level: 'view', user_id: 'u1' } as never,
+          'u1',
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses with 404, not 403, so ids cannot be probed', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'someone-else',
+      });
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+
+      await expect(service.publish('res1', 'u1')).rejects.toThrow(
+        'Shared resource not found',
+      );
+    });
+
+    it('PRESERVATION: a library manager may still publish what they did not create', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'someone-else',
+      });
+      prisma.user_roles.findMany.mockResolvedValue([{ role: 'principal' }]);
+      prisma.shared_resources.update.mockResolvedValue({ id: 'res1' });
+
+      await expect(service.publish('res1', 'u1')).resolves.toBeDefined();
+      expect(prisma.shared_resources.update).toHaveBeenCalled();
+    });
+  });
+
   describe('publish', () => {
     it('flips is_published and stamps published_at', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({ id: 'res1' });
+      // The CREATOR publishes their own resource — the legitimate case.
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+      });
       prisma.shared_resources.update.mockResolvedValue({ id: 'res1' });
 
       await service.publish('res1', 'u1');
 
       expect(prisma.shared_resources.findFirst).toHaveBeenCalledWith({
         where: { id: 'res1', tenant_id: 't1', deleted_at: null },
-        select: { id: true },
+        select: { id: true, created_by: true },
       });
       expect(prisma.shared_resources.update).toHaveBeenCalledWith({
         where: { id: 'res1' },
@@ -377,7 +442,10 @@ describe('LibraryResourcesService', () => {
 
   describe('grantPermission', () => {
     it('maps access_level to permission and stamps granted_by', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({ id: 'res1' });
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+      });
       prisma.resource_permissions.create.mockResolvedValue({ id: 'p1' });
 
       await service.grantPermission(
@@ -402,7 +470,10 @@ describe('LibraryResourcesService', () => {
     });
 
     it('defaults user_id and expires_at to null when omitted', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({ id: 'res1' });
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+      });
       prisma.resource_permissions.create.mockResolvedValue({ id: 'p2' });
 
       await service.grantPermission(
@@ -426,7 +497,10 @@ describe('LibraryResourcesService', () => {
     });
 
     it('refreshes expires_at on a duplicate grant instead of inserting (R85 idempotency upsert)', async () => {
-      prisma.shared_resources.findFirst.mockResolvedValue({ id: 'res1' });
+      prisma.shared_resources.findFirst.mockResolvedValue({
+        id: 'res1',
+        created_by: 'u1',
+      });
       prisma.resource_permissions.findFirst.mockResolvedValue({ id: 'perm1' });
       prisma.resource_permissions.update.mockResolvedValue({ id: 'perm1' });
 

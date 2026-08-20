@@ -197,3 +197,41 @@ export async function assertResourceReadable(
   }
   throw new NotFoundException('Shared resource not found');
 }
+
+/**
+ * Authorize a WRITE that changes who can read a shared resource.
+ *
+ * `publish` and `grantPermission` were gated on tenancy alone, which made the
+ * read predicate self-bypassable: a grant IS read access, so any teacher could
+ * mint themselves (or anyone) a grant on a colleague's unpublished draft, or
+ * publish it tenant-wide. A teacher holding only a `view` grant could escalate
+ * it to publish/administer, because nothing distinguished "can see this" from
+ * "can decide who sees this".
+ *
+ * Admits the CREATOR or a library manager, and deliberately NOT the grant
+ * branch that buildResourceListWhere uses for reads — otherwise a view-grantee
+ * can re-grant, which is the escalation itself. Throws the same 404 as a
+ * missing resource so an unauthorized caller cannot probe which ids exist.
+ */
+export async function assertResourceManageable(
+  prisma: PrismaService,
+  params: { resourceId: string; tenantId: string; userId: string },
+): Promise<void> {
+  const resource = await prisma.shared_resources.findFirst({
+    where: {
+      id: params.resourceId,
+      tenant_id: params.tenantId,
+      deleted_at: null,
+    },
+    select: { id: true, created_by: true },
+  });
+  if (!resource) throw new NotFoundException('Shared resource not found');
+
+  if (resource.created_by && resource.created_by === params.userId) return;
+
+  if (await isResourceLibraryManager(prisma, params.tenantId, params.userId)) {
+    return;
+  }
+
+  throw new NotFoundException('Shared resource not found');
+}

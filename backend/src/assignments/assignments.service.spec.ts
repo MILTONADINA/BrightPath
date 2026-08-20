@@ -12,6 +12,15 @@ describe('AssignmentsService', () => {
   let service: AssignmentsService;
 
   const mockPrismaService = {
+    // remove() now holds the assignment locked FOR UPDATE across the submission
+    // count: assignment_submissions.assignment_id is ON DELETE CASCADE, so an
+    // unlocked count let a submission be erased silently.
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'assignment-1' }]),
+    $transaction: jest.fn((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+        : Promise.all(arg as Promise<unknown>[]),
+    ),
     lms_assignments: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -879,6 +888,32 @@ describe('AssignmentsService', () => {
       await expect(service.remove('bad-id', 'tenant-1')).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    it('REGRESSION: locks the assignment across the submission count', async () => {
+      // The old code counted on this.prisma, then deleted on this.prisma, and
+      // relied on a P2003 catch as its "database-backed final guard". That
+      // branch is unreachable: assignment_submissions.assignment_id is
+      // ON DELETE CASCADE, so PostgreSQL erases the submissions rather than
+      // raising a foreign-key violation.
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'assignment-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+      mockPrismaService.lms_assignments.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.remove('assignment-1', 'tenant-1', 'user-1', ['admin']);
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(typeof mockPrismaService.$transaction.mock.calls[0][0]).toBe(
+        'function',
+      );
+      const sql = JSON.stringify(mockPrismaService.$queryRaw.mock.calls[0][0]);
+      expect(sql).toMatch(/FOR UPDATE/);
+      expect(sql).toMatch(/public\.lms_assignments/);
     });
 
     it('should scope deleteMany by tenant_id for safety', async () => {

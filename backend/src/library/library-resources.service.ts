@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import {
+  assertResourceManageable,
   assertResourceReadable,
   buildResourceListWhere,
 } from './library-resource-access.helper';
@@ -36,18 +37,6 @@ export class LibraryResourcesService {
       );
     }
     return profile.tenant_id;
-  }
-
-  /** Resolve a non-deleted shared resource owned by the tenant or throw 404. */
-  private async getOwnedResource(resourceId: string, tenantId: string) {
-    const resource = await this.prisma.shared_resources.findFirst({
-      where: { id: resourceId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!resource) {
-      throw new NotFoundException('Shared resource not found');
-    }
-    return resource;
   }
 
   /**
@@ -108,7 +97,13 @@ export class LibraryResourcesService {
   /** Flip is_published=true + stamp published_at for a shared resource. */
   async publish(resourceId: string, userId: string) {
     const tenantId = await this.resolveTenantId(userId);
-    await this.getOwnedResource(resourceId, tenantId);
+    // Publishing makes a draft readable by the whole tenant, so tenancy alone
+    // is not authorization — only the creator or a library manager may do it.
+    await assertResourceManageable(this.prisma, {
+      resourceId,
+      tenantId,
+      userId,
+    });
 
     return this.prisma.shared_resources.update({
       where: { id: resourceId },
@@ -123,7 +118,14 @@ export class LibraryResourcesService {
   /** Grant a tenant/user an access level on a shared resource. */
   async grantPermission(dto: GrantResourcePermissionDto, userId: string) {
     const tenantId = await this.resolveTenantId(userId);
-    await this.getOwnedResource(dto.resource_id, tenantId);
+    // A grant IS read access. Gating this on tenancy alone let any teacher mint
+    // themselves access to a colleague's draft, and let a view-grantee re-grant
+    // at a higher level — the read predicate bypassing itself.
+    await assertResourceManageable(this.prisma, {
+      resourceId: dto.resource_id,
+      tenantId,
+      userId,
+    });
 
     const expiresAt = dto.expires_at ? new Date(dto.expires_at) : null;
 

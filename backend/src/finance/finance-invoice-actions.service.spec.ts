@@ -64,7 +64,10 @@ describe('FinanceInvoiceActionsService', () => {
           id: 'inv-1',
           student_id: 's-1',
           invoice_number: 'INV-1',
-          balance: '100.00',
+          // Ledger fields: the reminder recomputes outstanding rather than
+          // trusting the unmaintained `balance` column.
+          total_amount: '100.00',
+          amount_paid: '0.00',
           currency: 'KES',
         }),
         update: jest.fn().mockResolvedValue({}),

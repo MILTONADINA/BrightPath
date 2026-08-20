@@ -16,6 +16,8 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AttendanceService } from './attendance.service';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { assertAttendanceTeacherScope } from './attendance-teacher-scope.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -107,10 +109,13 @@ export class AttendanceStatsController {
     description: 'Teacher attendance stats across their classes',
   })
   getTeacherStats(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('teacherId', ParseUUIDPipe) teacherId: string,
   ) {
-    return this.attendanceService.getTeacherStats(req.user!.sub, teacherId);
+    // @Roles says the caller is A teacher; it does not say this is THEIR
+    // dashboard. Without this a plain teacher could read any colleague's.
+    assertAttendanceTeacherScope(req.userRoles, req.user.sub, teacherId);
+    return this.attendanceService.getTeacherStats(req.user.sub, teacherId);
   }
 
   @Get('trends')

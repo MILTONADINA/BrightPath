@@ -2,7 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
-import { deleteVehicleLocked } from './transport-delete.helper';
+import {
+  deleteDriverLocked,
+  deleteVehicleLocked,
+} from './transport-delete.helper';
 import { assertDriverStaffInOrganization } from './transport-driver-staff.guard';
 import {
   buildVehicleWhere,
@@ -192,8 +195,6 @@ export class TransportFleetService {
 
   async deleteDriver(id: string, tenantId: string) {
     await this.findDriverById(id, tenantId);
-    return this.prisma.transport_drivers.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    return deleteDriverLocked(this.prisma, id, tenantId);
   }
 }

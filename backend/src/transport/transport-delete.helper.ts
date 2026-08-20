@@ -6,6 +6,7 @@ import {
   assertVehicleHasNoHistory,
   assertRouteHasNoAssignments,
   assertStopHasNoAssignments,
+  assertDriverHasNoHistory,
 } from './transport-delete-guard.helper';
 
 /**
@@ -108,6 +109,36 @@ export function deleteRouteStopLocked(
       await assertStopHasNoAssignments(guardClient(tx), id, tenantId);
       return tx.route_stops.deleteMany({
         where: { id, tenant_id: tenantId },
+      });
+    },
+  );
+}
+
+/**
+ * Locked hard-delete for a driver.
+ *
+ * deleteDriver used to be `findDriverById` then a bare `deleteMany` — no
+ * dependency count at all, so it never refused and never reported what it
+ * destroyed. Its two children fail differently and silently:
+ * driver_vehicle_assignments.driver_id is ON DELETE CASCADE (erased) and
+ * transport_trips.driver_id is ON DELETE SET NULL (the trip survives with no
+ * driver, which is precisely the record an incident review needs).
+ */
+export function deleteDriverLocked(
+  prisma: PrismaService,
+  driverId: string,
+  tenantId: string,
+): Promise<Prisma.BatchPayload> {
+  return deleteParentWithLockedGuard(
+    prisma,
+    'transport_drivers',
+    driverId,
+    tenantId,
+    () => new NotFoundException('Driver not found'),
+    async (tx) => {
+      await assertDriverHasNoHistory(tx, driverId, tenantId);
+      return tx.transport_drivers.deleteMany({
+        where: { id: driverId, tenant_id: tenantId },
       });
     },
   );

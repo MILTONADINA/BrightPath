@@ -1,5 +1,5 @@
 {
-  "round": 107,
+  "round": 108,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -661,5 +661,28 @@
     },
     "self_inflicted": 3,
     "trend": "confirmed per round: R105=14, R106=11, R107=8"
+  },
+  "round_108_result": {
+    "adjudicated": 8,
+    "confirmed": 6,
+    "refuted": 2,
+    "by_angle": {
+      "self-review": 1,
+      "dead-checks": 5,
+      "tenant-isolation": 0,
+      "money": 0,
+      "edge-writes": 0,
+      "destructive": 0,
+      "authz": 0
+    },
+    "all_fixed": true,
+    "commit": "12d63e99e",
+    "verified": {
+      "backend": 20382,
+      "portal": 21550,
+      "gates": "32/32 ALL PASS"
+    },
+    "trend": "R105=14, R106=11, R107=8, R108=6",
+    "note": "4 angles returned EMPTY (tenant-isolation, money, edge-writes, destructive, authz). Remaining findings are concentrated in dead checks."
   }
 }

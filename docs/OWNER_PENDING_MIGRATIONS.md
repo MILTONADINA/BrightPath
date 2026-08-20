@@ -3,7 +3,17 @@
 Migrations listed here are committed but **not applied**; the repository owner runs
 `supabase db push` after reviewing the target environment.
 
-> **Currently: nothing is pending.** Do not run `supabase db push` for R103 work.
+>  **Currently: 43 migrations are pending** (everything after the applied ledger
+> head `20260726140338`). Measured against
+> `supabase_migrations.schema_migrations` in the live project, not asserted.
+> The full list, with what each one does, is in
+> [OWNER_ACTIONS.md](OWNER_ACTIONS.md).
+>
+> The line that used to sit here said "nothing is pending". That was written
+> when the R103 pair was reverted and was never revisited; it stayed wrong for
+> 43 subsequent migrations. Do not trust a pending-count that is not measured.
+>
+> Still true: do **not** run `supabase db push` for R103 work — see below.
 
 ## Reverted: the R103 PostgREST/RLS lockdown
 

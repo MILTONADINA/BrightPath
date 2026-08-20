@@ -7,9 +7,23 @@
 # The root .gitignore exempts `apps/portal/.env.production` — it's
 # non-secret client config (backend URL, feature flags, PostHog host).
 # Real secrets live in the Vercel dashboard. Skip that one path.
+#
+# Same reasoning for apps/flutter/android/app/google-services.json, and
+# android/app/.gitignore already says so with an explicit `!google-services.json`
+# negation. That file is compiled into every APK we ship, so source secrecy buys
+# nothing; the real boundary is Firebase Security Rules plus API-key restriction
+# to the package name and release SHA-1. Blocking it here had a cost: the Google
+# Services Gradle plugin is applied unconditionally, so EVERY Android CI build
+# fails at :app:processDebugGoogleServices without it (verified on JDK 17 /
+# Gradle 8.14 — absent: exit 1, present: BUILD SUCCESSFUL).
+#
+# Scoped to that exact path on purpose: a google-services.json anywhere else,
+# and the iOS GoogleService-Info.plist, keystores and key.properties, all stay
+# blocked.
 # -------------------------------------------------------
 BLOCKED_FILES=$(git diff --cached --name-only \
   | grep -v -E '^apps/portal/\.env\.production$' \
+  | grep -v -E '^apps/flutter/android/app/google-services\.json$' \
   | grep -E \
   '\.env\.local$|\.env\.production$|\.env\.[^.]+\.local$|\.env\.[^.]+\.production$|\.env\.bak$|google-services\.json$|GoogleService-Info\.plist$|key\.properties$|\.keystore$|\.jks$' || true)
 

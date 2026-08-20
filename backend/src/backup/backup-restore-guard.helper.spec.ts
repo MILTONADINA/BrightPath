@@ -191,6 +191,31 @@ describe('backup-restore-guard.helper', () => {
   });
 
   describe('cascadeExposure', () => {
+    it('REGRESSION: exposes the LIVE cascade children schema.prisma omits', async () => {
+      // The two hand-written maps were derived from schema.prisma — the DESIRED
+      // schema, with 42 migrations unapplied — so eleven live ON DELETE CASCADE
+      // children of terms/subjects/academic_years were missing. A missing table
+      // is not merely uncounted: cascadeExposure skips it, so it never reaches
+      // `unverifiable` either, defeating this file's FAILS-CLOSED contract.
+      // student_report_cards and term_grade_summaries — a pupil's marks — were
+      // among them.
+      const exposed = cascadeExposure(['terms'], new Set());
+      expect(exposed).toContain('student_report_cards');
+      expect(exposed).toContain('term_grade_summaries');
+    });
+
+    it('exposes the model-less cascade children of subjects too', async () => {
+      const exposed = cascadeExposure(['subjects'], new Set());
+      for (const table of [
+        'class_subject_teachers',
+        'online_quizzes',
+        'practical_assessments',
+        'staff_class_assignments',
+      ]) {
+        expect(exposed).toContain(table);
+      }
+    });
+
     it('excludes tables the same restore re-creates or clears', () => {
       const exposed = cascadeExposure(['academic_years'], new Set(['terms']));
       expect(exposed).not.toContain('terms');

@@ -1,5 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  LIVE_CASCADE_CHILDREN,
+  assertSafeIdentifier,
+} from '../academic/live-cascade-children.helper';
 
 /**
  * Data-loss guards for backup restore.
@@ -148,9 +152,31 @@ export const RAW_CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
  * compile-time literals from this file only — never request data — because they
  * are interpolated as SQL identifiers.
  */
+/**
+ * Tables countable only by raw SQL, because no Prisma delegate can reach them.
+ *
+ * The hand-listed pair came from the forum work. The rest are derived from
+ * LIVE_CASCADE_CHILDREN, whose `hasPrismaModel: false` entries are exactly the
+ * model-less live cascade children — deriving them means a newly-modelled (or
+ * newly-cascading) table cannot silently become uncountable and therefore
+ * "unverifiable", which aborts every restore rather than protecting anything.
+ *
+ * assertSafeIdentifier is applied before interpolation: these names reach
+ * Prisma.raw, so a non-identifier must never get through, even though every
+ * value here is a compile-time literal from this repo.
+ */
 const RAW_COUNT_TABLE: Record<string, string> = {
   discussion_forums: 'public.discussion_forums',
   forum_posts: 'public.forum_posts',
+  ...Object.fromEntries(
+    Object.values(LIVE_CASCADE_CHILDREN)
+      .flat()
+      .filter((child) => !child.hasPrismaModel)
+      .map((child) => {
+        assertSafeIdentifier(child.table, 'cascade child table');
+        return [child.table, `public.${child.table}`];
+      }),
+  ),
 };
 
 type CountDelegate = {
@@ -203,6 +229,22 @@ export function cascadeExposure(
     const children = [
       ...(CASCADE_DESCENDANTS[parent] ?? []),
       ...(RAW_CASCADE_DESCENDANTS[parent] ?? []),
+      // UNION with the DDL-derived map, never a replacement.
+      //
+      // The two maps above were hand-written from schema.prisma, which is the
+      // DESIRED schema — 42 migrations are unapplied, so it disagrees with the
+      // live database. Eleven live ON DELETE CASCADE children of
+      // terms/subjects/academic_years were missing, and a missing table is not
+      // merely uncounted: cascadeExposure skips it entirely, so it is never
+      // pushed onto `unverifiable` either, defeating this file's own
+      // FAILS-CLOSED contract. student_report_cards and term_grade_summaries —
+      // a pupil's marks — were among them.
+      //
+      // LIVE_CASCADE_CHILDREN is re-derived from the applied DDL and has a
+      // drift test that fails when a new cascade appears. Unioning can only
+      // WIDEN what the guard refuses, so a stale hand-written entry can still
+      // block a restore, but a live cascade can no longer slip past unseen.
+      ...(LIVE_CASCADE_CHILDREN[parent] ?? []).map((child) => child.table),
     ];
     for (const child of children) {
       if (!handled.has(child)) exposed.add(child);

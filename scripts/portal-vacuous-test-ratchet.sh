@@ -19,12 +19,22 @@
 # unconditional (or `expect.hasAssertions()` / `expect(rows.length)
 # .toBeGreaterThan(0)` above the loop), then re-baseline.
 #
-# Two shapes are flagged:
+# Three shapes are flagged:
 #   no-assertion  — an it()/test() body with zero expect()/expectTypeOf()/
 #                   assert() calls at all.
-#   guarded-only  — an it()/test() body whose EVERY assertion sits inside an
-#                   if(...) / for / while / catch / .forEach(...)-style callback
-#                   whose subject the test never proved non-empty.
+#   tautology     — an it()/test() body whose every assertion compares a
+#                   constant with itself: expect(true).toBe(true),
+#                   expect(1).toBe(1), expect(2).toBeGreaterThan(1),
+#                   expect(document.body).toBeTruthy(), or a lone
+#                   expect.anything(). The assertion RUNS and still cannot fail,
+#                   so `--list` used to show these bodies as clean and the
+#                   suite counted them as coverage.
+#   guarded-only  — an it()/test() body whose every REAL assertion sits inside
+#                   an if(...) / for / while / catch / .forEach(...)-style
+#                   callback whose subject the test never proved non-empty.
+#                   Tautologies do not rescue such a body: a real assertion
+#                   behind an `if` plus an unconditional expect(true) is still
+#                   a test that cannot fail.
 #
 # if/else counts as guarded even though one branch always runs: in practice the
 # shape is "assert the thing, else assert expect(document.body).toBeTruthy()",
@@ -50,8 +60,8 @@ SCAN_ROOT="apps/portal/src"
 # The scan must cover the set vitest actually runs, and the parser must still
 # understand the tests inside it — otherwise a LOW vacuity count means "blind",
 # not "clean", and the ratchet dies quietly while reporting PASS (improved).
-# Both floors therefore sit JUST UNDER the measured values (2,313 files /
-# 21,221 parsed it()+test() blocks on 2026-08-20), the same shape as the
+# Both floors therefore sit JUST UNDER the measured values (2,315 files /
+# 21,249 parsed it()+test() blocks on 2026-08-20), the same shape as the
 # coverage ratchet. This is not theoretical: a parser regression that stopped
 # recognising long test bodies dropped the parse to 16,944 blocks and the count
 # to 125, and a loose 15,000 floor waved it through as "PASS (improved)".
@@ -355,6 +365,117 @@ def counted_for_runs(head):
     return start < end if op == '<' else start <= end
 
 
+# ----------------------------------------------------------- tautologies ----
+# An assertion that runs but cannot fail. `expect(true).toBe(true)` is the
+# canonical spelling; the portal also had `expect(document.body).toBeTruthy()`
+# (jsdom always has a body) and `expect(1).toBe(1)`. These are indistinguishable
+# from a passing test in every report, which is what makes them dangerous:
+# twelve of them sat in the suite, two of them the ONLY tests named for the
+# quota tenant guard and the 80% warning threshold.
+EXPECT_CALL = re.compile(r'expect\s*\(')
+
+# Modifiers that change the verdict but not the subject.
+MATCHER_MODIFIERS = {'not', 'resolves', 'rejects'}
+
+# Matchers that assert nothing beyond the subject itself.
+UNARY_SELF_EVIDENT = {
+    'toBeTruthy', 'toBeFalsy', 'toBeNull', 'toBeUndefined', 'toBeDefined',
+    'toBeNaN',
+}
+
+# Matchers whose verdict is fixed once BOTH sides are constants.
+BINARY_MATCHERS = {
+    'toBe', 'toEqual', 'toStrictEqual', 'toBeCloseTo', 'toHaveLength',
+    'toBeGreaterThan', 'toBeGreaterThanOrEqual', 'toBeLessThan',
+    'toBeLessThanOrEqual', 'toContain', 'toContainEqual',
+}
+
+# Written with \x27 / \x22 / \x60 escapes rather than raw quote characters:
+# this Python lives inside a $(cat <<'PY' ...) command substitution, and an
+# ODD number of raw quotes in the heredoc desynchronises the shell's scan for
+# the closing paren — the whole script then fails to parse.
+LITERAL_RE = re.compile(
+    r'^(?:true|false|null|undefined|NaN|Infinity'
+    r'|-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?'
+    r'|\x27(?:[^\x27\\]|\\.)*\x27'
+    r'|\x22(?:[^\x22\\]|\\.)*\x22'
+    r'|\x60[^\x60$\\]*\x60'
+    r'|\[\s*\]|\{\s*\})$',
+    re.I | re.S,
+)
+
+# Fixtures of the test ENVIRONMENT, not of the product: jsdom guarantees every
+# one of them, so asserting they exist tells you nothing about the code.
+ENV_CONSTANTS = {
+    'document', 'document.body', 'document.documentElement', 'document.head',
+    'window', 'window.document', 'globalThis', 'navigator', 'self',
+}
+
+ANYTHING_ONLY = re.compile(r'^expect\s*\.\s*anything\s*\(\s*\)$')
+
+
+def _is_constant(expr):
+    """True when the expression's value is fixed by the language or by jsdom."""
+    flat = re.sub(r'\s+', '', expr)
+    if not flat:
+        return False
+    if flat in ENV_CONSTANTS:
+        return True
+    if ANYTHING_ONLY.match(flat):
+        return True
+    return bool(LITERAL_RE.match(expr.strip()))
+
+
+def _is_literal(expr):
+    """Narrower: a value written out in full, no environment fixtures."""
+    flat = re.sub(r'\s+', '', expr)
+    if ANYTHING_ONLY.match(flat):
+        return True
+    return bool(LITERAL_RE.match(expr.strip()))
+
+
+def tautological(code, src, h):
+    """True when the expect() starting at `h` cannot fail whatever the product does.
+
+    `code` is the blanked source (safe for brace/paren matching); `src` is the
+    original at the SAME offsets, so string contents are read as written — a
+    differing pair of string literals is not treated as identical."""
+    m = EXPECT_CALL.match(code, h)
+    if not m:
+        return False                      # expectTypeOf / assert — leave alone
+    open_paren = m.end() - 1
+    close = match_pair(code, open_paren, '(', ')')
+    if close == -1:
+        return False
+    subject = src[open_paren + 1:close]
+    i = close + 1
+    while True:
+        k = skip_ws(code, i)
+        if k >= len(code) or code[k] != '.':
+            return False                  # bare expect(...) with no matcher
+        nm = IDENT.match(code, skip_ws(code, k + 1))
+        if not nm:
+            return False
+        name = nm.group(0)
+        i = nm.end()
+        if name in MATCHER_MODIFIERS:
+            continue                      # .not / .resolves / .rejects
+        k2 = skip_ws(code, i)
+        if k2 >= len(code) or code[k2] != '(':
+            return False
+        mclose = match_pair(code, k2, '(', ')')
+        if mclose == -1:
+            return False
+        arg = src[k2 + 1:mclose]
+        if name in UNARY_SELF_EVIDENT:
+            return arg.strip() == '' and _is_constant(subject)
+        if name in BINARY_MATCHERS:
+            if ANYTHING_ONLY.match(re.sub(r'\s+', '', arg)):
+                return True               # expect(x).toEqual(expect.anything())
+            return _is_constant(subject) and _is_literal(arg)
+        return False
+
+
 def guarded_regions(code, lo, hi):
     """Spans inside [lo,hi) where an assertion may never execute."""
     regions = []
@@ -426,15 +547,24 @@ def analyze(src, stats=None):
         if stats is not None:
             stats[0] += 1
         body = code[lo:hi]
-        if ASSERTION_COUNT.search(body):
-            continue
+        counted = ASSERTION_COUNT.search(body)
         hits = [m.start() for m in ASSERTION.finditer(code, lo, hi)]
         line = code.count('\n', 0, name_at) + 1
         if not hits:
+            if counted:
+                continue
             out.append((line, 'no-assertion'))
             continue
+        # expect.hasAssertions() proves an assertion RAN; it cannot prove the
+        # assertion meant anything, so it does not excuse a tautology.
+        real = [h for h in hits if not tautological(code, src, h)]
+        if not real:
+            out.append((line, 'tautology'))
+            continue
+        if counted:
+            continue
         regions = guarded_regions(code, lo, hi)
-        if all(any(a <= h < b for a, b in regions) for h in hits):
+        if all(any(a <= h < b for a, b in regions) for h in real):
             out.append((line, 'guarded-only'))
     return out
 
@@ -478,6 +608,31 @@ SELFTEST_FLAG = [
      " catch (e) { expect((e as Error).message).toBe('nope'); } });"),
     ("timeout argument after the callback does not hide the body",
      "it('slow', async () => { await load(); }, 10000);"),
+    # --- tautologies: the assertion runs and still cannot fail -------------
+    ("expect(true).toBe(true)",
+     "it('guard', () => { doThing(); expect(true).toBe(true); });"),
+    ("expect(1).toBe(1)", "it('n', () => { expect(1).toBe(1); });"),
+    ("identical string literals",
+     "it('s', () => { expect('ok').toBe('ok'); });"),
+    ("literal with a self-evident unary matcher",
+     "it('t', () => { expect(true).toBeTruthy(); });"),
+    ("undefined literal with toBeUndefined",
+     "it('u', () => { expect(undefined).toBeUndefined(); });"),
+    ("constant ordering comparison",
+     "it('gt', () => { expect(2).toBeGreaterThan(1); });"),
+    ("negated tautology",
+     "it('not', () => { expect(true).not.toBe(false); });"),
+    ("jsdom always has a body",
+     "it('dom', () => { render(<X/>); expect(document.body).toBeTruthy(); });"),
+    ("empty literals compared to themselves",
+     "it('arr', () => { expect([]).toEqual([]); });"),
+    ("expect.anything() asserts nothing about the value",
+     "it('any', () => { expect(result).toEqual(expect.anything()); });"),
+    ("several tautologies and nothing else",
+     "it('many', () => { expect(true).toBe(true); expect(1).toBe(1); });"),
+    ("a guarded real assertion is not rescued by an unconditional tautology",
+     "it('mixed', () => { if (u) { expect(u.id).toBe(1); }"
+     " expect(true).toBe(true); });"),
 ]
 
 SELFTEST_CLEAN = [
@@ -500,7 +655,7 @@ SELFTEST_CLEAN = [
     ("assertion inside waitFor still counts",
      "it('async', async () => { await waitFor(() => { expect(x).toBe(1); }); });"),
     ("string containing forEach does not confuse the lexer",
-     "it('str', () => { expect('a.forEach(x => 1)').toContain('forEach'); });"),
+     "it('str', () => { expect(render('a.forEach(x => 1)')).toContain('forEach'); });"),
     ("regex with a brace does not desync",
      "it('re', () => { expect(/^[{]/.test('{')).toBe(true); });"),
     ("it.each table", "it.each([[1], [2]])('case %i', (n) => { expect(n).toBeTruthy(); });"),
@@ -517,6 +672,24 @@ SELFTEST_CLEAN = [
      "it('t', () => { try { expect(f()).toBe(1); } catch (e) { log(e); } });"),
     ("timed test that does assert",
      "it('slow', async () => { expect(await load()).toBe(1); }, 10000);"),
+    # --- near-tautologies that DO test the product ------------------------
+    ("literal on the right, real value on the left",
+     "it('real', () => { expect(f()).toBe(true); });"),
+    ("literal on the left, real value on the right",
+     "it('real', () => { expect(true).toBe(f()); });"),
+    ("constant subject with a real argument",
+     "it('set', () => { expect(['a', 'b']).toContain(mode); });"),
+    ("a DOM global is only vacuous when nothing is read off it",
+     "it('text', () => { expect(document.body.textContent).toContain('Hi'); });"),
+    ("one tautology beside one real assertion",
+     "it('both', () => { expect(true).toBe(true); expect(f()).toBe(2); });"),
+    ("expect.anything() as one field of a real shape assertion",
+     "it('shape', () => { expect(spy).toHaveBeenCalledWith("
+     "expect.anything(), 'x'); });"),
+    ("expectTypeOf is a type assertion, not a value tautology",
+     "it('types', () => { expectTypeOf(x).toEqualTypeOf<string>(); });"),
+    ("template literal holding an interpolation is not a constant",
+     "it('tpl', () => { expect(label).toBe(\x60a${n}\x60); });"),
 ]
 
 

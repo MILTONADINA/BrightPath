@@ -4,7 +4,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import { authorizeBillingCaller } from "./billing-authorization.ts";
 import { classifyInvoiceEmailDelivery } from "./email-delivery-result.ts";
+import {
+  formatInvoiceMoney,
+  formatInvoiceTotal,
+  toInvoiceAmount,
+} from "./invoice-amounts.ts";
 
 /**
  * Escape HTML metacharacters before interpolating stored, admin-settable values
@@ -33,61 +39,39 @@ serve(async (req: Request) => {
   }
 
   try {
-    // SECURITY (R7-03): the previous code only checked for the PRESENCE of an
-    // Authorization header and then read subscription_invoices by the BODY id
-    // under the service-role key (which bypasses RLS). Any caller with any
-    // non-empty Authorization value could enumerate invoiceIds to read — and,
-    // via the `email` body field, mail out — any tenant's billing data
-    // (name, plan, amount, status). Validate the JWT, derive the caller's
-    // tenant, and scope the invoice lookup so a cross-tenant id 404s.
-    const caller = await resolveCallerTenant(req);
-    if ("error" in caller) {
-      return new Response(JSON.stringify({ error: caller.error }), {
-        status: caller.status,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
-    }
-    const tenantId = caller.tenantId;
-
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // SECURITY (R85-xx): resolveCallerTenant authenticates the JWT and scopes
-    // to the caller's OWN tenant, but performs NO role check. Reading and
-    // (worse) EMAILING OUT subscription-invoice billing data (amount, plan,
-    // status, tenant name/settings) is a platform-billing operation — the
-    // canonical REST read GET /finance/subscription-invoices is gated to
-    // @Roles(ADMIN, FINANCE, PLATFORM_ADMIN) and owner-billing to OWNER. Since
-    // this service-role function is deployed by directory (reachable regardless
-    // of portal wiring) and bypasses RLS, the role gate MUST be enforced here,
-    // BEFORE the invoice lookup. Fail closed: any plain tenant member
-    // (student/parent/teacher) gets 403. Roles live in the canonical
-    // `user_roles` table (profiles has NO `role` column), keyed by the JWT
-    // user.id + caller tenant — never trusted from the body.
-    const BILLING_ROLES = [
-      "admin",
-      "school_admin",
-      "principal",
-      "owner",
-      "finance",
-      "bursar",
-      "platform_admin",
-    ];
-    const { data: callerRoles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", caller.userId)
-      .eq("tenant_id", tenantId);
-    const hasBillingRole = (callerRoles ?? []).some((r) =>
-      BILLING_ROLES.includes(String(r.role).toLowerCase())
-    );
-    if (!hasBillingRole) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), {
-        status: 403,
+    // SECURITY (R7-03 + R85-xx): the original code only checked for the PRESENCE
+    // of an Authorization header and then read subscription_invoices by the BODY
+    // id under the service-role key (which bypasses RLS), so any caller with any
+    // non-empty Authorization value could enumerate invoiceIds to read — and,
+    // via the `email` body field, mail out — any tenant's billing data. Adding
+    // JWT validation fixed the identity half; it left NO role check, so any
+    // authenticated tenant member (student/parent/teacher) still reached the
+    // same data. authorizeBillingCaller performs the whole decision — verified
+    // identity, profile status, tenant, then the BILLING_ROLES gate over the
+    // canonical `user_roles` table — BEFORE the invoice lookup below, and fails
+    // closed (503) when the role read cannot be evaluated at all.
+    const authz = await authorizeBillingCaller({
+      resolveCaller: () => resolveCallerTenant(req),
+      fetchRoles: async (userId: string, callerTenantId: string) => {
+        const { data, error } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", userId)
+          .eq("tenant_id", callerTenantId);
+        return { data, error };
+      },
+    });
+    if (!authz.ok) {
+      return new Response(JSON.stringify({ error: authz.error }), {
+        status: authz.status,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
+    const tenantId = authz.tenantId;
 
     const body: InvoiceRequest = await req.json();
     const { invoiceId, email } = body;
@@ -183,6 +167,9 @@ interface SubscriptionInvoice {
   amount?: number | string;
   tax_amount?: number | string;
   total_amount?: number | string;
+  // 54-country platform: bill in the invoice's OWN ISO-4217 currency, never a
+  // hardcoded "$". Nullable in the schema with a 'USD' column default.
+  currency?: string | null;
   status?: string;
   due_date?: string;
   created_at: string;
@@ -246,19 +233,19 @@ function generateInvoiceHtml(invoice: SubscriptionInvoice): string {
       <tr>
         <td>Subscription - ${escapeHtml(invoice.description || "Monthly Plan")}</td>
         <td>${escapeHtml(invoice.billing_period || "Monthly")}</td>
-        <td style="text-align: right;">$${Number(invoice.amount || 0).toFixed(2)}</td>
+        <td style="text-align: right;">${formatInvoiceMoney(invoice.amount, invoice.currency)}</td>
       </tr>
     </tbody>
   </table>
-  
+
   <div class="total">
-    <p>Subtotal: $${Number(invoice.amount || 0).toFixed(2)}</p>
+    <p>Subtotal: ${formatInvoiceMoney(invoice.amount, invoice.currency)}</p>
     ${
-      Number(invoice.tax_amount || 0) > 0
-        ? `<p>Tax: $${Number(invoice.tax_amount).toFixed(2)}</p>`
+      toInvoiceAmount(invoice.tax_amount) > 0
+        ? `<p>Tax: ${formatInvoiceMoney(invoice.tax_amount, invoice.currency)}</p>`
         : ""
     }
-    <p>Total: $${Number(invoice.total_amount ?? invoice.amount ?? 0).toFixed(2)}</p>
+    <p>Total: ${formatInvoiceTotal(invoice.total_amount, invoice.amount, invoice.currency)}</p>
     <p style="color: ${invoice.status === "paid" ? "green" : "red"}">
       Status: ${(invoice.status || "pending").toUpperCase()}
     </p>

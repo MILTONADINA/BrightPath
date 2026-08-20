@@ -13,6 +13,7 @@ import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
 import { mapFeeStructureRow, mapFeeStructureRows, type RawFeeStructureListWireRow, type RawFeeStructureWireRow } from './fee-structure-row-mapper';
 import { fetchAllStudentInvoiceRows } from './student-invoice-pages';
 import { fetchInvoiceRows, type InvoiceListParams } from './invoice-list-pages';
+import { normalizeCurrencyCode } from '@/lib/fee-currency';
 export { fetchStudentStatement } from './student-statement';
 export { fetchStudentsForStatements } from './statement-students';
 
@@ -96,6 +97,7 @@ export async function deleteFeeStructure(id: string) {
  */
 export async function getFeeStats(_tenantId: string): Promise<FeeStats> {
     const { data } = await backendApi.get<{
+        currency?: string | null;
         totalInvoiced: number;
         totalCollected: number;
         totalPending: number;
@@ -109,6 +111,11 @@ export async function getFeeStats(_tenantId: string): Promise<FeeStats> {
     const totalCollected = data.totalCollected || 0;
 
     return {
+        // The backend scopes the aggregate to ONE currency and names it. Carry
+        // that unit through instead of dropping it: the caller cannot label a
+        // KES/NGN/USD ledger correctly from the numbers alone, and the old
+        // hardcoded "$" misstated every non-USD tenant's fees.
+        currency: normalizeCurrencyCode(data.currency),
         totalInvoiced,
         totalCollected,
         totalOutstanding: data.totalPending || 0,

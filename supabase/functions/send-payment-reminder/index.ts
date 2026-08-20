@@ -6,6 +6,15 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { buildManualPaymentReminderMessage } from "../_shared/fee-reminder-content.ts";
 import { deliveryOutcomeFromInvoke } from "../process-fee-reminders/delivery-result.ts";
 import { authorizeReminderCaller } from "./caller-authorization.ts";
+import {
+  buildChannelInvocation,
+  buildReminderLogPayload,
+  fetchReminderInvoice,
+  type InvoiceQueryClient,
+  isValidReminderChannel,
+  type LogInsertClient,
+  writeReminderLog,
+} from "./reminder-dispatch.ts";
 
 interface ReminderRequest {
   invoice_id: string;
@@ -115,42 +124,23 @@ serve(async (req: Request) => {
       });
     }
 
-    // Validate `channel` against the allowed set. `req.json()` is untyped at
-    // runtime, so a client can pass e.g. `channel: "push"`. If it fell through
-    // every if/else-if branch below, `result` stayed undefined and
-    // deliveryOutcomeFromInvoke({ data: null, error: null }) returns "delivered"
-    // — fabricating a "sent" fee_reminder_logs record and `success: true`
-    // without sending anything. Fail closed with 400.
-    const ALLOWED_CHANNELS = ["sms", "email", "whatsapp"];
-    if (!ALLOWED_CHANNELS.includes(channel)) {
+    // Validate `channel` against the allowed set (reminder-dispatch.ts). Fails
+    // closed with 400 so an unknown channel can never fall through every send
+    // branch and get logged as "delivered" without sending anything.
+    if (!isValidReminderChannel(channel)) {
       return new Response(JSON.stringify({ error: "Invalid channel" }), {
         status: 400,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
 
-    // Get invoice with student and parent info
-    const { data: invoice, error: invoiceError } = await supabase
-      .from("invoices")
-      .select(
-        `
-        id,
-        tenant_id,
-        student_id,
-        total_amount,
-        amount_paid,
-        currency,
-        due_date,
-        student:students(
-          first_name,
-          last_name,
-          profile:profiles(email, phone)
-        )
-      `
-      )
-      .eq("id", invoice_id)
-      .is("deleted_at", null)
-      .maybeSingle();
+    // Get invoice with student and parent info. The lookup filters soft-deleted
+    // invoices (reminder-dispatch.ts) — service-role bypasses RLS, so that
+    // filter is the only thing stopping a voided invoice from sending.
+    const { data: invoice, error: invoiceError } = await fetchReminderInvoice(
+      supabase as unknown as InvoiceQueryClient,
+      invoice_id,
+    );
 
     if (invoiceError || !invoice) {
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
@@ -190,63 +180,30 @@ serve(async (req: Request) => {
         dueDate: new Date(invoice.due_date).toLocaleDateString(),
       });
 
-    let result;
-
-    if (channel === "sms") {
-      const phone = invoice.student?.profile?.phone;
-      if (!phone) {
-        return new Response(
-          JSON.stringify({ error: "No phone number available" }),
-          {
-            status: 400,
-            headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-          }
-        );
-      }
-
-      result = await supabase.functions.invoke("send-sms", {
-        body: { phone_number: phone, message, tenant_id: invoice.tenant_id },
-        headers: { "x-idempotency-key": deliveryIdempotencyKey },
-      });
-    } else if (channel === "email") {
-      const email = invoice.student?.profile?.email;
-      if (!email) {
-        return new Response(JSON.stringify({ error: "No email available" }), {
-          status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        });
-      }
-
-      result = await supabase.functions.invoke("send-email", {
-        body: {
-          to: email,
-          subject: "School Fee Reminder",
-          text: message,
-        },
-        headers: { "x-idempotency-key": deliveryIdempotencyKey },
-      });
-    } else if (channel === "whatsapp") {
-      const phone = invoice.student?.profile?.phone;
-      if (!phone) {
-        return new Response(
-          JSON.stringify({ error: "No phone number available" }),
-          {
-            status: 400,
-            headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-          }
-        );
-      }
-
-      // send-whatsapp expects SendWhatsAppRequest { tenant_id, to, message }
-      // (send-whatsapp/index.ts:26-34). It derives the tenant from the caller
-      // for user JWTs but requires the body shape to match; passing the old
-      // { phone_number, message } left `to` undefined so the WhatsApp channel
-      // never delivered. tenant_id is already validated == userTenantId above.
-      result = await supabase.functions.invoke("send-whatsapp", {
-        body: { tenant_id: invoice.tenant_id, to: phone, message },
-        headers: { "x-idempotency-key": deliveryIdempotencyKey },
+    // Resolve the downstream function + request body for this channel
+    // (reminder-dispatch.ts). It owns the per-channel contact requirement and
+    // the exact provider body shapes — notably send-whatsapp's
+    // SendWhatsAppRequest { tenant_id, to, message }; the old
+    // { phone_number, message } left `to` undefined so WhatsApp never
+    // delivered. tenant_id is already validated == userTenantId above.
+    const invocation = buildChannelInvocation({
+      channel,
+      tenantId: invoice.tenant_id,
+      phone: invoice.student?.profile?.phone,
+      email: invoice.student?.profile?.email,
+      message,
+    });
+    if (!invocation.ok) {
+      return new Response(JSON.stringify({ error: invocation.error }), {
+        status: 400,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
+
+    const result = await supabase.functions.invoke(invocation.functionName, {
+      body: invocation.body,
+      headers: { "x-idempotency-key": deliveryIdempotencyKey },
+    });
 
     // R8-33: Determine delivery from the PROVIDER outcome, not just the invoke
     // transport error. send-sms / send-email return HTTP 200 with
@@ -263,29 +220,21 @@ serve(async (req: Request) => {
     }) === "delivered";
 
     // Log the reminder (best-effort — the audit write must never fail the send).
-    // R58: the Supabase query builder has no `.catch` (it returns { error }, it
-    // does not reject), so a `.catch(() => {})` is a synchronous TypeError that
-    // would short-circuit the success path into a 500 (and the insert would
-    // never fire). Await it and check { error } instead — mirrors the fix in
-    // bulk-import-execute/index.ts.
-    // The insert MUST match the real fee_reminder_logs column set
-    // (tenant_id, rule_id, invoice_id, student_id, guardian_id, channel,
-    // status, sent_at, created_at) — the table has NO `message` column, so
-    // including one made PostgREST reject the whole row (42703) and every
-    // manual reminder silently produced no audit record. Mirror the sibling
-    // process-fee-reminders insert shape.
-    const nowIso = new Date().toISOString();
-    const { error: logErr } = await supabase
-      .from("fee_reminder_logs")
-      .insert({
-        tenant_id: invoice.tenant_id,
-        invoice_id: invoice.id,
-        student_id: invoice.student_id,
+    // Payload shape and the awaited-builder write both live in
+    // reminder-dispatch.ts: the fee_reminder_logs table has no `message` column
+    // (a phantom key makes PostgREST reject the whole row, 42703), and the
+    // builder has no `.catch` (calling one is a synchronous TypeError that
+    // would turn every successful send into a 500).
+    const logErr = await writeReminderLog(
+      supabase as unknown as LogInsertClient,
+      buildReminderLogPayload({
+        tenantId: invoice.tenant_id,
+        invoiceId: invoice.id,
+        studentId: invoice.student_id,
         channel,
-        status: delivered ? "sent" : "failed",
-        sent_at: delivered ? nowIso : null,
-        created_at: nowIso,
-      });
+        delivered,
+      }),
+    );
     if (logErr) {
       console.warn("fee_reminder_logs insert failed:", logErr.message);
     }

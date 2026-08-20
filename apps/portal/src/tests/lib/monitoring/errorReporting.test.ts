@@ -126,12 +126,21 @@ describe('errorReporter.reportError', () => {
   });
 
   it('skips reporting when shouldIgnoreError returns true', async () => {
+    // Control: an error that is NOT ignored reaches the audit-trail endpoint.
+    mockShouldIgnore.mockReturnValue(false);
+    await errorReporter.reportError(new Error('real error'));
+    expect(mockPost).toHaveBeenCalledWith(
+      '/logs/errors',
+      expect.objectContaining({ message: 'real error' })
+    );
+
+    // Ignored (browser-extension) errors must return BEFORE any reporting,
+    // so nothing is written to the error log at all.
+    mockPost.mockClear();
     mockShouldIgnore.mockReturnValue(true);
     await errorReporter.reportError(new Error('extension error'));
-    // backendApi.post should not have been called because we skip early
-    // (it may still be called from logErrorToDatabase, but the error path is skipped)
-    // The key assertion is no throw
-    expect(true).toBe(true);
+    expect(mockShouldIgnore).toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('includes timestamp in context when provided', async () => {

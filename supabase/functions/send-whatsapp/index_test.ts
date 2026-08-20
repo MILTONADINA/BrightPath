@@ -10,7 +10,10 @@
 // must provide tenant context; ordinary user JWTs never reach this code.
 //
 // Run: deno test --allow-read supabase/functions/send-whatsapp/index_test.ts
-import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
+import {
+  assert,
+  assertEquals,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
 
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
@@ -46,11 +49,19 @@ Deno.test("R38-03: trusted service context scopes every provider operation", () 
     "the trusted service must supply tenant context",
   );
   // The privileged reads/writes (config load, log row, usage increment) must
-  // use the identity-derived tenantId, never the raw body tenant_id.
+  // use the identity-derived tenantId, never the raw body tenant_id. The
+  // increment now goes through meterAcceptedWhatsAppSends, which forwards the
+  // tenant it is handed straight into p_tenant_id (usage-metering.ts).
   assert(
     src.includes('.eq("id", tenantId)') &&
-      src.includes("p_tenant_id: tenantId"),
-    "config load + increment_usage must use the validated tenantId",
+      /meterAcceptedWhatsAppSends\(\s*supabase,\s*tenantId,/.test(src),
+    "config load + usage metering must use the validated tenantId",
+  );
+  assert(
+    /p_tenant_id:\s*tenantId,/.test(
+      Deno.readTextFileSync(new URL("./usage-metering.ts", import.meta.url)),
+    ),
+    "the meter must pass its validated tenant through to the RPC",
   );
   // The body-derived destructure must no longer pull tenant_id straight into
   // the privileged code path (it now comes from `body.tenant_id` only behind
@@ -116,8 +127,9 @@ Deno.test("resolves the country code from the tenant, never a hardcoded Kenya de
 
 Deno.test("meters via the canonical increment_usage_counter RPC, not the nonexistent increment_usage", () => {
   // The nonexistent `increment_usage` RPC (with p_key/p_amount) silently
-  // no-op'd, so WhatsApp usage never metered. The fix uses the canonical
-  // atomic RPC with calendar-month period + p_increment: recipients.length.
+  // no-op'd, so WhatsApp usage never metered. The fix routes metering through
+  // usage-metering.ts, which uses the canonical atomic RPC with a
+  // calendar-month period. Behavioural coverage: usage-metering_test.ts.
   assert(
     !src.includes('rpc("increment_usage"') &&
       !src.includes("p_amount:") &&
@@ -125,20 +137,46 @@ Deno.test("meters via the canonical increment_usage_counter RPC, not the nonexis
     "the broken increment_usage(p_key/p_amount) call must be removed",
   );
   assert(
-    src.includes('rpc(\n      "increment_usage_counter"') ||
-      src.includes('rpc("increment_usage_counter"'),
-    "usage must be metered via increment_usage_counter",
-  );
-  assert(
-    src.includes('p_counter_key: "whatsapp_messages"') &&
-      src.includes("p_increment: recipients.length") &&
-      src.includes("p_period_start: periodStart.toISOString()"),
-    "the RPC must pass the counter key, per-send increment, and period bounds",
+    src.includes('from "./usage-metering.ts"') &&
+      src.includes("meterAcceptedWhatsAppSends("),
+    "usage must be metered through the accepted-sends meter",
   );
   assert(
     src.includes("const { error: usageError }") &&
       src.includes("if (usageError)"),
     "the usage RPC error must be handled, not discarded",
+  );
+});
+
+Deno.test("bills for messages Meta ACCEPTED, never for recipients attempted", () => {
+  // The meter used to increment by `recipients.length`, so a school was charged
+  // for every send Meta rejected, every network failure, and every recipient
+  // skipped before dispatch. The counter now advances only inside the
+  // acceptance branch.
+  assert(
+    !/p_increment:\s*recipients\.length/.test(src) &&
+      !/meterAcceptedWhatsAppSends\([\s\S]{0,80}recipients\.length/.test(src),
+    "the usage increment must not be the attempted-recipient count",
+  );
+
+  const acceptGate = src.indexOf("if (whatsAppSendAccepted(response, result))");
+  assert(
+    acceptGate >= 0,
+    "acceptance must be decided by the shared Meta-response predicate",
+  );
+
+  // The single `acceptedSends += 1` must sit inside the acceptance branch —
+  // i.e. after the gate and before the `} else {` that handles rejections.
+  const rejectionBranch = src.indexOf("// Mark as failed", acceptGate);
+  const increment = src.indexOf("acceptedSends += 1", acceptGate);
+  assert(
+    increment > acceptGate && rejectionBranch > increment,
+    "the billable counter must only advance on an accepted send",
+  );
+  assertEquals(
+    src.split("acceptedSends += 1").length - 1,
+    1,
+    "exactly one site may advance the billable counter",
   );
 });
 

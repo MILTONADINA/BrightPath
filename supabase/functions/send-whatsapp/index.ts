@@ -37,6 +37,10 @@ import {
 import { buildWhatsAppLogRow } from "./delivery-log.ts";
 import { deliveryLogWriteConfirmed } from "./delivery-write-result.ts";
 import { callingCodeFor, formatPhoneNumber } from "./phone-format.ts";
+import {
+  meterAcceptedWhatsAppSends,
+  whatsAppSendAccepted,
+} from "./usage-metering.ts";
 
 interface SendWhatsAppRequest {
   tenant_id: string;
@@ -256,6 +260,11 @@ serve(async (req) => {
       });
     }
 
+    // Billable unit = messages Meta ACCEPTED, not recipients we attempted.
+    // Recipients skipped before dispatch (tracking-write failure), rejected by
+    // Meta, or lost to a network error are not billable — see usage-metering.ts.
+    let acceptedSends = 0;
+
     for (const { raw: recipient, phone: formattedPhone } of recipients) {
       // Generate external message ID for tracking
       const externalMessageId = `wa_${tenantId}_${Date.now()}_${
@@ -317,7 +326,10 @@ serve(async (req) => {
 
           const result = await response.json();
 
-          if (response.ok && result.messages?.[0]?.id) {
+          if (whatsAppSendAccepted(response, result)) {
+            // Meta queued this message: it is delivered work and therefore
+            // billable, even if the tracking-row update below fails.
+            acceptedSends += 1;
             // Update with actual WhatsApp message ID
             const mappingWrite = await supabase
               .from("communication_logs")
@@ -391,25 +403,14 @@ serve(async (req) => {
     // Track usage via the canonical atomic RPC (increment_usage does not exist;
     // the old call silently no-op'd and left WhatsApp metering broken). Mirror
     // ai-translate's calendar-month period + increment_usage_counter contract.
-    const now = new Date();
-    const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const periodEnd = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      0,
-      23,
-      59,
-      59,
-    );
-    const { error: usageError } = await supabase.rpc(
-      "increment_usage_counter",
-      {
-        p_tenant_id: tenantId,
-        p_counter_key: "whatsapp_messages",
-        p_period_start: periodStart.toISOString(),
-        p_period_end: periodEnd.toISOString(),
-        p_increment: recipients.length,
-      },
+    //
+    // The increment is `acceptedSends`, NOT recipients.length: billing a school
+    // for messages Meta rejected (or that never left this function) charges for
+    // undelivered work and can exhaust a paid quota with zero sent messages.
+    const { error: usageError } = await meterAcceptedWhatsAppSends(
+      supabase,
+      tenantId,
+      acceptedSends,
     );
     if (usageError) {
       console.error("Failed to increment WhatsApp usage counter:", usageError);

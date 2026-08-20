@@ -152,6 +152,8 @@ export interface CreateFeeStructureInput {
 }
 
 export interface FeeStats {
+    /** ISO-4217 unit of the money fields from /finance/stats; null = unit unknown, never guess a symbol. */
+    currency: string | null;
     totalInvoiced: number;
     totalCollected: number;
     totalOutstanding: number;

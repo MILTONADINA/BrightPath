@@ -459,12 +459,18 @@ Deno.test("wiring: index.ts gates on authorizeReminderCaller before reading the 
 
   const gateAt = handlerSource.indexOf("await authorizeReminderCaller({");
   const shortCircuitAt = handlerSource.indexOf("if (!authz.ok)", gateAt);
-  const invoiceAt = handlerSource.indexOf('.from("invoices")', shortCircuitAt);
+  // The invoice read and the fee_reminder_logs write live in
+  // reminder-dispatch.ts (so their own tests can exercise the real code); the
+  // handler reaches them through these calls.
+  const invoiceAt = handlerSource.indexOf(
+    "await fetchReminderInvoice(",
+    shortCircuitAt,
+  );
   const invokeAt = handlerSource.indexOf(
     "supabase.functions.invoke(",
     invoiceAt,
   );
-  const logAt = handlerSource.indexOf('.from("fee_reminder_logs")', invokeAt);
+  const logAt = handlerSource.indexOf("await writeReminderLog(", invokeAt);
 
   assert(gateAt >= 0, "authorizeReminderCaller must be called");
   assert(shortCircuitAt > gateAt, "a failed decision must short-circuit");

@@ -61,16 +61,23 @@ def fmb(s,i):
         c=s[i]; d+= 1 if c=='{' else -1 if c=='}' else 0; i+=1
     return i-1 if d==0 else -1
 v=[]
+scanned=0
 for r,_,fs in os.walk('backend/src'):
     for f in fs:
         if not f.endswith('.ts') or f.endswith(('.spec.ts','.test.ts')): continue
         p=os.path.join(r,f); c=open(p,encoding='utf-8',errors='replace').read()
+        scanned+=1
         for m in re.finditer(r'\.findMany\(\s*\{',c):
             be=fmb(c,m.end()-1)
             if be==-1: continue
             body=c[m.end()-1:be+1]
             if 'prisma-scan-allow-unbounded' in body: continue
             if not re.search(r'\btake\b\s*[:,}]',body): v.append(f"{p}:{c[:m.start()].count(chr(10))+1}")
+# A walk that finds nothing is not a pass — see require_files above.
+if scanned < 400:
+    print(f"FAIL: scanned only {scanned} backend source files (expected >= 400)")
+    print("      — the tree is missing or the pattern broke.")
+    raise SystemExit(1)
 print("FAIL:" if v else "PASS"); [print(" ",x) for x in v]
 sys.exit(1 if v else 0)
 PY
@@ -173,6 +180,10 @@ echo "     instead of silent."
 # handler. The previous pattern list matched only env-flag spellings, so a
 # short-circuited `if (false &&` / `if (0 &&` sailed through. Any always-false
 # conjunction in source is a mutation-test artefact, never real config.
+# A grep over a missing tree returns nothing, which reads as PASS. Count the
+# files first so an absent checkout fails loudly instead of certifying clean.
+MUT_SCANNED=$(find backend/src apps/portal/src -name "*.ts" -o -name "*.tsx" 2>/dev/null | wc -l | tr -d ' ')
+require_files "mutation-stub scan" "$MUT_SCANNED" 1000 || MUT_SKIP=1
 STUBS=$(grep -rnE 'INERT[-_]CHECK|__INERT|process\.env\.__|if \(false( |\)|&)|if \(0 &&|&& false\)|enforcement temporarily (gutted|disabled)|MUTATION[- ]TEST STUB|TEMPORARILY DISABLED FOR TEST' \
   backend/src apps/portal/src apps/flutter/lib supabase/functions 2>/dev/null \
   | grep -vE '\.spec\.|\.test\.|_test\.' || true)
@@ -356,6 +367,10 @@ hr; echo "[16] No credentials or unguarded auth seeding in supabase/migrations."
 # file had no environment guard. Nothing had ever read these files: no candidate
 # generator globs them, every semgrep rule is `languages: [ts]`, and
 # guard-invariants.mjs classifies .sql as a doc. This gate is that missing eye.
+# Same reasoning as require_files: a grep over a missing supabase/migrations
+# returns nothing and reads as "no credentials", certifying a tree it never saw.
+MIG_SCANNED=$(find supabase/migrations -name "*.sql" 2>/dev/null | wc -l | tr -d ' ')
+require_files "migration credential scan" "$MIG_SCANNED" 100 || true
 CRED_HITS=$(grep -rniE \
   "crypt\([\"'][^\"']+[\"']|password[[:space:]]*=[[:space:]]*[\"'][^\"']+[\"']|encrypted_password[[:space:]]*,?[[:space:]]*[\"'][^\"']{6,}[\"']" \
   supabase/migrations/ 2>/dev/null | grep -v "^\s*--" | grep -viE "justified:|gen_random_uuid|:'[a-z_]+'" || true)
@@ -659,6 +674,14 @@ else
     echo "($VACUOUS_CASES detector selftest cases green)"
   fi
 fi
+
+hr; echo "[35] Every tree-walking gate asserts it scanned something."
+# Enforced mechanically because fixing it by sweep failed three times: gates
+# 1/2/4, then 3 + the backend ratchet, then 5/10/16 — each pass covered the
+# reported instances rather than all of them. A find/grep over a missing tree
+# returns nothing, and nothing found reads as nothing wrong.
+node scripts/check-gate-floors.mjs
+[ $? -ne 0 ] && fail=1
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

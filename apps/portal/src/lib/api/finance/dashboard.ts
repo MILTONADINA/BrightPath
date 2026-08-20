@@ -17,6 +17,8 @@ export interface ReconciliationRecord {
 
 // Matches the backend GET /finance/summary (invoicesService.getStats) shape.
 export interface FinanceReportData {
+  /** ISO-4217 unit the aggregate is scoped to; null when the server named none. */
+  currency?: string | null;
   totalInvoiced: number;
   totalCollected: number;
   totalPending: number;

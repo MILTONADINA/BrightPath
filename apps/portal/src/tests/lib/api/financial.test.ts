@@ -663,6 +663,7 @@ describe('Financial API Service', () => {
     it('should return computed fee statistics', async () => {
       mockGet.mockResolvedValue({
         data: {
+          currency: 'KES',
           totalInvoiced: 10000,
           totalCollected: 7500,
           totalPending: 2500,
@@ -676,6 +677,7 @@ describe('Financial API Service', () => {
       const result = await getFeeStats('tenant1');
       expect(mockGet).toHaveBeenCalledWith('/finance/stats');
       expect(result).toEqual({
+        currency: 'KES',
         totalInvoiced: 10000,
         totalCollected: 7500,
         totalOutstanding: 2500,
@@ -685,6 +687,63 @@ describe('Financial API Service', () => {
         pendingInvoices: 10,
         overdueInvoices: 5,
       });
+    });
+
+    // Money is per-currency: the backend scopes /finance/stats to ONE currency
+    // and names it. Dropping that unit forces the UI to guess a symbol, which
+    // is how a KES ledger ended up labelled "$".
+    it('carries the backend currency through instead of dropping the unit', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          currency: 'NGN',
+          totalInvoiced: 10000,
+          totalCollected: 7500,
+          totalPending: 2500,
+          totalInvoices: 50,
+          paidCount: 35,
+          pendingCount: 10,
+          overdueCount: 5,
+        },
+      });
+
+      const result = await getFeeStats('tenant1');
+      expect(result.currency).toBe('NGN');
+    });
+
+    it('fails closed to a null unit when the server names no currency', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          totalInvoiced: 10000,
+          totalCollected: 7500,
+          totalPending: 2500,
+          totalInvoices: 50,
+          paidCount: 35,
+          pendingCount: 10,
+          overdueCount: 5,
+        },
+      });
+
+      const result = await getFeeStats('tenant1');
+      // Never invent a denomination — an unknown unit must stay unknown.
+      expect(result.currency).toBeNull();
+    });
+
+    it('rejects a malformed currency code rather than labelling money with it', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          currency: 'dollars',
+          totalInvoiced: 10000,
+          totalCollected: 7500,
+          totalPending: 2500,
+          totalInvoices: 50,
+          paidCount: 35,
+          pendingCount: 10,
+          overdueCount: 5,
+        },
+      });
+
+      const result = await getFeeStats('tenant1');
+      expect(result.currency).toBeNull();
     });
 
     it('should handle zero totalInvoiced with 0 collection rate', async () => {

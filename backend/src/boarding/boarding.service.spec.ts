@@ -1355,6 +1355,9 @@ describe('BoardingService', () => {
       (mockPrismaService.dormitory_rooms as any).findFirst = jest
         .fn()
         .mockResolvedValue(null);
+      // The room is now resolved by the FOR UPDATE lock inside the delete
+      // transaction, not by a preceding findFirst.
+      (mockPrismaService as any).$queryRaw.mockResolvedValueOnce([]);
 
       await expect(service.deleteRoom('bad', 'tenant-1')).rejects.toThrow(
         'Room not found',

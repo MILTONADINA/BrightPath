@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 import { Prisma } from '@prisma/client';
 import { DepartmentsCreateDepartmentDto } from './dto/create-department.dto';
 import { DepartmentsUpdateDepartmentDto } from './dto/update-department.dto';
@@ -156,12 +157,27 @@ export class DepartmentsService {
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId); // Verify existence + tenant scope
     // Block the hard delete when it would cascade-wipe org-structure state.
-    // justified: child FK is RESTRICT
-    await assertNoDepartmentDependents(this.prisma, id, tenantId);
-
-    return this.prisma.departments.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    //
+    // The `justified: child FK is RESTRICT` comment that used to sit here was
+    // factually WRONG, and it existed only to silence the cascade-race rule.
+    // All three children are ON DELETE CASCADE in the live DDL:
+    //   department_delegations_department_id_fkey  ... ON DELETE CASCADE
+    //   hod_assignments_department_id_fkey         ... ON DELETE CASCADE
+    //   staff_departments_department_id_fkey       ... ON DELETE CASCADE
+    // So an HOD assignment or staff posting committed between the count and the
+    // delete was never counted and was then erased, with both requests
+    // reporting success. Hold the department locked across both.
+    return deleteParentWithLockedGuard(
+      this.prisma,
+      'departments',
+      id,
+      tenantId,
+      () => new NotFoundException('Department not found'),
+      async (tx) => {
+        await assertNoDepartmentDependents(tx, id, tenantId);
+        return tx.departments.deleteMany({ where: { id, tenant_id: tenantId } });
+      },
+    );
   }
 
   async getStats(departmentId: string, tenantId: string) {

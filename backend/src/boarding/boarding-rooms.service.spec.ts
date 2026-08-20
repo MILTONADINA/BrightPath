@@ -7,6 +7,16 @@ describe('BoardingRoomsService', () => {
   let service: BoardingRoomsService;
 
   const mockPrismaService = {
+    // Dormitory and room deletes now hold the parent locked across the
+    // bed_allocations count: both child FKs are ON DELETE CASCADE, so an
+    // allocation committed mid-delete was uncounted and then erased.
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-row' }]),
+    $transaction: jest.fn((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+        : Promise.all(arg as Promise<unknown>[]),
+    ),
+
     dormitories: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -238,6 +248,45 @@ describe('BoardingRoomsService', () => {
       });
     });
 
+    it('REGRESSION: holds the dormitory locked across the allocation count', async () => {
+      // bed_allocations_dormitory_id_fkey is ON DELETE CASCADE, so an
+      // allocation committed between an unlocked count and the delete was never
+      // counted and was then erased — with both requests reporting success. A
+      // `justified: child FK is RESTRICT` comment used to assert the opposite,
+      // one line below a paragraph that correctly said Cascade.
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.dormitories.deleteMany.mockResolvedValue({ count: 1 });
+
+      await service.deleteDormitory('d1', 'tenant-1');
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(typeof mockPrismaService.$transaction.mock.calls[0][0]).toBe(
+        'function',
+      );
+      const sql = JSON.stringify(mockPrismaService.$queryRaw.mock.calls[0][0]);
+      expect(sql).toMatch(/FOR UPDATE/);
+      expect(sql).toMatch(/public\.dormitories/);
+    });
+
+    it('REGRESSION: holds the ROOM locked across its allocation count', async () => {
+      // Same cascade on bed_allocations.dormitory_room_id. The lock joins
+      // dormitory_rooms to dormitories because dormitory_rooms.tenant_id is
+      // null on legacy rows, so locking on (id, tenant_id) would 404 them.
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.dormitory_rooms.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.deleteRoom('r1', 'tenant-1');
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      const sql = JSON.stringify(mockPrismaService.$queryRaw.mock.calls[0][0]);
+      expect(sql).toMatch(/FOR UPDATE/);
+      expect(sql).toMatch(/dormitory_rooms/);
+      expect(sql).toMatch(/JOIN public\.dormitories/);
+    });
+
     it('deleteDormitory deletes after the ownership check and zero allocations', async () => {
       mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
       mockPrismaService.bed_allocations.count.mockResolvedValue(0);
@@ -379,7 +428,10 @@ describe('BoardingRoomsService', () => {
 
   describe('deleteRoom tenant isolation', () => {
     it('404s when the room is not in the caller tenant', async () => {
+      // Tenancy is now proven by the FOR UPDATE lock, which joins
+      // dormitory_rooms to dormitories — a foreign room locks nothing.
       mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(null);
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
 
       await expect(service.deleteRoom('r1', 'tenant-1')).rejects.toBeInstanceOf(
         NotFoundException,

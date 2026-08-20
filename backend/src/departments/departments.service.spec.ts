@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DepartmentsService } from './departments.service';
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('DepartmentsService', () => {
@@ -31,9 +32,22 @@ describe('DepartmentsService', () => {
     department_delegations: {
       count: jest.fn(),
     },
+    // The delete now runs inside deleteParentWithLockedGuard: it locks the
+    // department FOR UPDATE and runs the dependency count in the SAME
+    // transaction, because all three children are ON DELETE CASCADE (the
+    // comment that claimed RESTRICT was wrong). The tx client is this same mock
+    // so the per-delegate assertions below still apply.
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'dept-1' }]),
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
+    mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'dept-1' }]);
+    mockPrismaService.$transaction.mockImplementation((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+        : Promise.all(arg as Promise<unknown>[]),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DepartmentsService,
@@ -378,6 +392,38 @@ describe('DepartmentsService', () => {
       expect(mockPrismaService.departments.deleteMany).toHaveBeenCalledWith({
         where: { id: 'dept-1', tenant_id: 'tenant-1' },
       });
+    });
+
+    it('REGRESSION: locks the department and counts dependents in ONE transaction', async () => {
+      // All three children are ON DELETE CASCADE, so an HOD assignment or staff
+      // posting committed between an unlocked count and the delete was erased
+      // while both requests reported success. A `justified: child FK is
+      // RESTRICT` comment used to sit on this guard asserting the opposite.
+      mockPrismaService.departments.findFirst.mockResolvedValue({ id: 'dept-1' });
+      mockPrismaService.staff_departments.count.mockResolvedValue(0);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(0);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
+      mockPrismaService.departments.deleteMany.mockResolvedValue({ count: 1 });
+
+      await service.remove('dept-1', 'tenant-1');
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(typeof mockPrismaService.$transaction.mock.calls[0][0]).toBe(
+        'function',
+      );
+      const sql = JSON.stringify(mockPrismaService.$queryRaw.mock.calls[0][0]);
+      expect(sql).toMatch(/FOR UPDATE/);
+      expect(sql).toMatch(/public\.departments/);
+    });
+
+    it('404s when the department vanished before the lock was taken', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({ id: 'dept-1' });
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+
+      await expect(service.remove('dept-1', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockPrismaService.departments.deleteMany).not.toHaveBeenCalled();
     });
 
     it('blocks the delete with 409 when an active staff membership exists (R11-07)', async () => {

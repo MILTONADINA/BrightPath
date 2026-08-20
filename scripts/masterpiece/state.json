@@ -1,5 +1,5 @@
 {
-  "round": 109,
+  "round": 110,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -556,6 +556,11 @@
       "lesson": "a test that mocks the module under test can hide a live bug, not just fail to catch one",
       "detail": "production-logger's suite re-implemented redactSensitive in a vi.mock and asserted against THAT. The fake's key list was correct; the shipped one was not, so apiKey/consumerKey leaked in production while 24 tests passed. Fixing the fake test is what surfaced the leak. Treat 'test mocks its own module' as a HIGH severity smell, not a style issue.",
       "seen": 1
+    },
+    {
+      "lesson": "replacing a destructive operation must preserve its useful side effects",
+      "detail": "Swapping tenants.delete() for a status flag removed a CASCADE that was silently doing the access revocation. The replacement was safer AND weaker, and the comment asserting the flag was already enforced made it look complete. When removing a destructive path, enumerate what its destruction was accomplishing and re-implement each part deliberately.",
+      "seen": 1
     }
   ],
   "round_104_result": {
@@ -713,5 +718,29 @@
     "trend": "R105=14, R106=11, R107=8, R108=6, R109=7",
     "highlight": "a fake test (self-mock) was hiding a LIVE credential leak: apiKey/consumerKey never redacted, and raw args shipped to the error tracker",
     "self_inflicted": 0
+  },
+  "round_110_result": {
+    "adjudicated": 7,
+    "confirmed": 6,
+    "refuted": 1,
+    "by_angle": {
+      "self-review": 3,
+      "dead-checks": 3,
+      "tenant-isolation": 0,
+      "money": 0,
+      "edge-writes": 0,
+      "destructive": 0,
+      "authz": 0
+    },
+    "all_fixed": true,
+    "commit": "400ceb171",
+    "verified": {
+      "backend": 20398,
+      "portal": 21617,
+      "gates": "34/34 ALL PASS"
+    },
+    "trend": "R105=14, R106=11, R107=8, R108=6, R109=7, R110=6",
+    "self_inflicted": 3,
+    "note": "3 of 6 were regressions from R109 fixes: an inert tenant decommission and an Error-redaction bypass that leaked the Bearer token. Money/edge-writes/tenant-isolation/authz/destructive angles all returned ZERO."
   }
 }

@@ -1,5 +1,5 @@
 {
-  "round": 106,
+  "round": 107,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -546,6 +546,11 @@
       "lesson": "central verify catches what agent self-verification cannot",
       "detail": "Two agent-adjacent changes passed 20k tests and failed tsc, because ts-jest is transpile-only. Agents reported green honestly; only the central tsc run found it. Never accept an agent's green as the round's green.",
       "seen": 2
+    },
+    {
+      "lesson": "each round's fixes are the next round's highest-yield target",
+      "detail": "R106 found 2 defects in R105's fixes; R107 found 3 in R106's. The self-review angle is not optional and must always read the NEWEST commits. Convergence therefore depends on fixes that do not themselves need fixing \u2014 prefer the smallest change that closes the hole, verify claims about OTHER files by importing from them rather than restating, and check transaction/timeout budgets whenever I/O moves inside a lock.",
+      "seen": 1
     }
   ],
   "round_104_result": {
@@ -633,5 +638,28 @@
     },
     "self_inflicted": 2,
     "note": "both self-review findings were MY R105 fixes: a comment asserting another route admits the same roles (it did not), and a 2-column key correct for schema.prisma but wrong for the still-3-column live index"
+  },
+  "round_107_result": {
+    "adjudicated": 11,
+    "confirmed": 8,
+    "refuted": 3,
+    "by_angle": {
+      "self-review": 3,
+      "dead-checks": 3,
+      "tenant-isolation": 0,
+      "money": 0,
+      "edge-writes": 0,
+      "destructive": 1,
+      "authz": 1
+    },
+    "all_fixed": true,
+    "commit": "5d03c3b7e",
+    "verified": {
+      "backend": 20380,
+      "portal": 21442,
+      "gates": "32/32 ALL PASS"
+    },
+    "self_inflicted": 3,
+    "trend": "confirmed per round: R105=14, R106=11, R107=8"
   }
 }

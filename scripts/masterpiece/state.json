@@ -1,5 +1,5 @@
 {
-  "round": 112,
+  "round": 113,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -571,6 +571,11 @@
       "lesson": "fix the class mechanically after the second recurrence, not the third",
       "detail": "The 'a gate that scanned nothing is not a pass' rule was applied by hand three times over three different subsets (1/2/4, then 3+ratchet, then 5/10/16), each sweep covering only the reported instances. Gate [35] now parses the gate script and fails if any tree-walking gate lacks a floor. When the same defect class recurs twice, stop sweeping and write the check that enumerates it.",
       "seen": 1
+    },
+    {
+      "lesson": "a parallel write path must be diffed against its canonical sibling, not described",
+      "detail": "Two sync defects this round came from a comment CLAIMING parity with the REST path ('the online DELETE enforces no per-record ownership', 'mirror ClassesService.remove'). Both claims were false and both were load-bearing. When an offline/alternate path exists, open the canonical one and compare call for call \u2014 the description is not evidence, and sync-upsert already showed what parity looks like.",
+      "seen": 1
     }
   ],
   "round_104_result": {
@@ -800,5 +805,29 @@
     "trend": "R105=14, R106=11, R107=8, R108=6, R109=7, R110=6, R111=5, R112=8",
     "self_inflicted": 1,
     "note": "self-review found ZERO (2 refuted). New surface: EDGE tests that re-implement their subject \u2014 the portal/backend ratchets never covered supabase/functions. Extraction surfaced 2 extra live bugs (swallowed role-read outage -> silent 403; invoice PDFs emailed KES/NGN as USD)."
+  },
+  "round_113_result": {
+    "adjudicated": 10,
+    "confirmed": 6,
+    "refuted": 4,
+    "by_angle": {
+      "self-review": 0,
+      "dead-checks": 3,
+      "tenant-isolation": 0,
+      "money": 1,
+      "edge-writes": 0,
+      "destructive": 2,
+      "authz": 0
+    },
+    "all_fixed": true,
+    "commit": "df44009e4",
+    "verified": {
+      "portal": 21658,
+      "edge": 1349,
+      "gates": "36/36 ALL PASS"
+    },
+    "trend": "R105=14, R106=11, R107=8, R108=6, R109=7, R110=6, R111=5, R112=8, R113=6",
+    "self_inflicted": 1,
+    "critical": "sync DELETE of attendance_records skipped the class-ownership gate the REST DELETE enforces \u2014 any teacher could hard-delete another class's register, cascading attendance_entries, on trivially enumerable ids"
   }
 }

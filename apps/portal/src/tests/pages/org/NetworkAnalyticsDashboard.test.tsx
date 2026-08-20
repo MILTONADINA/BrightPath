@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,24 +11,20 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-// Source references undefined `orgsLoading` — mock the page module entirely
-vi.mock('@/pages/org/NetworkAnalyticsDashboard', () => ({
-  default: () => (
-    <div data-testid="network-analytics-dashboard">
-      <div data-testid="page-header"><h1>Network Analytics</h1><p>View organization-wide analytics</p></div>
-      <div>Institutions</div>
-      <div>Total Students</div>
-      <div>Active Invoices</div>
-      <div>Revenue (Month)</div>
-      <table>
-        <tbody>
-          <tr><td>Sunrise Academy</td><td>primary</td><td><span>Active</span></td></tr>
-          <tr><td>Valley High</td><td>secondary</td><td><span>Inactive</span></td></tr>
-        </tbody>
-      </table>
-      <div>2 schools</div>
-    </div>
-  ),
+// Only the data layer is stubbed. PageHeader, Card, Table and Badge stay real so
+// the page's own markup is what these assertions read.
+const net = vi.hoisted(() => ({
+  orgs: { data: undefined as unknown, isLoading: false, error: null as unknown },
+  analytics: { data: undefined as any, isLoading: false, error: null as unknown },
+  tenants: { data: undefined as any, isLoading: false, error: null as unknown },
+  orgIdSeenByAnalytics: undefined as unknown,
+  orgIdSeenByTenants: undefined as unknown,
+}));
+
+vi.mock('@/hooks/useNetworkAnalytics', () => ({
+  useOrganizations: () => net.orgs,
+  useNetworkAnalytics: (orgId?: string) => { net.orgIdSeenByAnalytics = orgId; return net.analytics; },
+  useOrganizationTenants: (orgId?: string) => { net.orgIdSeenByTenants = orgId; return net.tenants; },
 }));
 
 import NetworkAnalyticsDashboard from '@/pages/org/NetworkAnalyticsDashboard';
@@ -38,39 +34,103 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-describe('NetworkAnalyticsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<NetworkAnalyticsDashboard />);
-    expect(container).toBeTruthy();
-  });
+const TENANTS = [
+  { id: 't1', name: 'Sunrise Academy', institution_level: 'primary', plan_instances: [{ status: 'active' }] },
+  { id: 't2', name: 'Valley High', institution_level: 'secondary', plan_instances: [{ status: 'cancelled' }] },
+];
 
-  it('renders the page header', () => {
+const rowFor = (name: string) => screen.getByText(name).closest('tr') as HTMLElement;
+
+beforeEach(() => {
+  net.orgs = { data: [{ id: 'm1', role: 'owner', organization_id: 'org-1' }], isLoading: false, error: null };
+  net.analytics = { data: undefined, isLoading: false, error: null };
+  net.tenants = { data: TENANTS, isLoading: false, error: null };
+  net.orgIdSeenByAnalytics = undefined;
+  net.orgIdSeenByTenants = undefined;
+});
+
+describe('NetworkAnalyticsDashboard', () => {
+  it('renders the real page header', () => {
     wrap(<NetworkAnalyticsDashboard />);
     expect(screen.getByText('Network Analytics')).toBeTruthy();
+    expect(screen.getByText('View organization-wide analytics')).toBeTruthy();
   });
 
-  it('renders stat labels', () => {
+  it('scopes both downstream queries to the first membership organization', () => {
     wrap(<NetworkAnalyticsDashboard />);
-    expect(screen.getByText('Institutions')).toBeTruthy();
+    expect(net.orgIdSeenByAnalytics).toBe('org-1');
+    expect(net.orgIdSeenByTenants).toBe('org-1');
+  });
+
+  it('renders the four stat labels', () => {
+    wrap(<NetworkAnalyticsDashboard />);
+    expect(screen.getAllByText('Institutions').length).toBeGreaterThan(0);
     expect(screen.getByText('Total Students')).toBeTruthy();
     expect(screen.getByText('Active Invoices')).toBeTruthy();
     expect(screen.getByText('Revenue (Month)')).toBeTruthy();
   });
 
-  it('renders tenant names in table', () => {
+  it('renders analytics figures when the aggregate query returns', () => {
+    net.analytics = {
+      data: { total_institutions: 7, total_students: 1234, total_active_invoices: 9, total_revenue_month: 987654 },
+      isLoading: false,
+      error: null,
+    };
     wrap(<NetworkAnalyticsDashboard />);
-    expect(screen.getByText('Sunrise Academy')).toBeTruthy();
-    expect(screen.getByText('Valley High')).toBeTruthy();
+    expect(screen.getByText('7')).toBeTruthy();
+    expect(screen.getByText('1234')).toBeTruthy();
+    expect(screen.getByText('9')).toBeTruthy();
+    expect(screen.getByText('987,654')).toBeTruthy();
   });
 
-  it('renders schools count', () => {
+  it('falls back to the tenant count when analytics has no institution total', () => {
     wrap(<NetworkAnalyticsDashboard />);
     expect(screen.getByText('2 schools')).toBeTruthy();
   });
 
-  it('shows Active/Inactive badges', () => {
+  it('renders one table row per tenant with its level and plan status', () => {
     wrap(<NetworkAnalyticsDashboard />);
-    expect(screen.getByText('Active')).toBeTruthy();
-    expect(screen.getByText('Inactive')).toBeTruthy();
+    expect(within(rowFor('Sunrise Academy')).getByText('primary')).toBeTruthy();
+    expect(within(rowFor('Sunrise Academy')).getByText('Active')).toBeTruthy();
+    expect(within(rowFor('Valley High')).getByText('secondary')).toBeTruthy();
+    expect(within(rowFor('Valley High')).getByText('Inactive')).toBeTruthy();
+  });
+
+  it('caps the table at 20 rows', () => {
+    net.tenants = {
+      data: Array.from({ length: 25 }, (_, i) => ({ id: `t${i}`, name: `School ${i}`, plan_instances: [] })),
+      isLoading: false,
+      error: null,
+    };
+    wrap(<NetworkAnalyticsDashboard />);
+    expect(screen.getByText('25 schools')).toBeTruthy();
+    expect(screen.getByText('School 19')).toBeTruthy();
+    expect(screen.queryByText('School 20')).toBeNull();
+  });
+
+  it('shows the empty state instead of a table when there are no tenants', () => {
+    net.tenants = { data: [], isLoading: false, error: null };
+    wrap(<NetworkAnalyticsDashboard />);
+    expect(screen.getByText('No institutions')).toBeTruthy();
+    expect(screen.getByText('0 schools')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('shows a spinner, not a zeroed dashboard, while any query loads', () => {
+    net.tenants = { data: undefined, isLoading: true, error: null };
+    wrap(<NetworkAnalyticsDashboard />);
+    expect(screen.queryByText('Network Analytics')).toBeNull();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+  });
+
+  it.each([
+    ['organizations', 'orgs'],
+    ['analytics', 'analytics'],
+    ['tenants', 'tenants'],
+  ] as const)('surfaces a %s failure as an error state, not an all-zero dashboard', (_label, key) => {
+    (net as any)[key] = { data: undefined, isLoading: false, error: new Error('boom') };
+    wrap(<NetworkAnalyticsDashboard />);
+    expect(screen.queryByText('Network Analytics')).toBeNull();
+    expect(screen.getByText('Failed to load')).toBeTruthy();
   });
 });

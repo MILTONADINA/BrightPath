@@ -15,6 +15,7 @@ describe('PlatformTenantsService create/delete', () => {
       count: jest.Mock;
       create: jest.Mock;
       delete: jest.Mock;
+      update: jest.Mock;
     };
   };
 
@@ -22,6 +23,7 @@ describe('PlatformTenantsService create/delete', () => {
     prisma = {
       tenants: {
         findUnique: jest.fn(),
+        update: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
         create: jest.fn(),
@@ -88,13 +90,34 @@ describe('PlatformTenantsService create/delete', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('deletes a tenant by id', async () => {
-    prisma.tenants.delete.mockResolvedValue({ id: 'd-1' });
+  it('REGRESSION: DECOMMISSIONS a tenant instead of hard-deleting it', async () => {
+    // 325 tables carry ON DELETE CASCADE to tenants(id), so the old
+    // prisma.tenants.delete() erased an entire school — students, grades,
+    // payments, medical records — from one unconfirmed DELETE, with no
+    // dependant count and nothing to restore from (tenants has no deleted_at).
+    // This spec previously ASSERTED that behaviour, which is how it survived.
+    prisma.tenants.findUnique.mockResolvedValue({ id: 'd-1' });
+    prisma.tenants.update.mockResolvedValue({ id: 'd-1' });
+
     const res = await service.deleteTenant('d-1');
-    expect(prisma.tenants.delete).toHaveBeenCalledWith({
+
+    expect(prisma.tenants.delete).not.toHaveBeenCalled();
+    expect(prisma.tenants.update).toHaveBeenCalledWith({
       where: { id: 'd-1' },
+      data: expect.objectContaining({
+        status: 'decommissioned',
+        is_active: false,
+      }),
     });
-    expect(res).toEqual({ success: true, id: 'd-1' });
+    expect(res).toEqual({ success: true, id: 'd-1', decommissioned: true });
+  });
+
+  it('404s an unknown tenant rather than reporting a successful no-op', async () => {
+    prisma.tenants.findUnique.mockResolvedValue(null);
+    await expect(service.deleteTenant('nope')).rejects.toThrow(
+      'Tenant not found',
+    );
+    expect(prisma.tenants.update).not.toHaveBeenCalled();
   });
 
   it('cursor-paginates tenants and signals a multi-page first result', async () => {

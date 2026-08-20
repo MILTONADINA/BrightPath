@@ -55,6 +55,25 @@ describe('FinanceBankService', () => {
     prisma.payments.create.mockResolvedValue({ id: 'pay-1' });
   });
 
+  it('REGRESSION: stamps the payment with the INVOICE currency, not the KES default', async () => {
+    // Same omission as bank-transfer.service.ts — payments.currency defaults to
+    // KES, so a non-KES invoice was settled by a row claiming KES.
+    // This suite mocks the charge-context helper rather than Prisma directly.
+    resolveChargeContext.mockResolvedValue({
+      studentId: 'student-9',
+      balance: 800,
+      currency: 'ngn',
+    });
+
+    await service.bankInitiate('u1', dto as never);
+
+    expect(prisma.payments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ currency: 'NGN' }),
+      }),
+    );
+  });
+
   it('throws when the caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     await expect(service.bankInitiate('u1', dto)).rejects.toBeInstanceOf(

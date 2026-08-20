@@ -1,8 +1,9 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { format } from 'date-fns';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -17,52 +18,143 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-// Source references undefined `handleCreate` — mock the page module
-vi.mock('@/pages/jss/PracticalAssessments', () => ({
-  default: () => (
-    <div data-testid="practical-assessments">
-      <h1>Practical Assessments</h1>
-      <button>Create Assessment</button>
-      <div>Total Assessments</div>
-      <div>Subjects</div>
-      <div>Students Assessed</div>
-      <div>Assessment Records</div>
-    </div>
-  ),
+// Only the API layer is stubbed; the page, its react-query wiring and every UI
+// component are real. (`handleCreate`, which an earlier revision of this file
+// claimed was undefined, is defined on line 81 of the page.)
+const api = vi.hoisted(() => ({
+  assessments: [] as any[],
+  scores: [] as any[],
+  fetchAssessments: undefined as any,
+  fetchScores: undefined as any,
+  create: undefined as any,
+}));
+
+vi.mock('@/lib/api/institution', () => ({
+  fetchJSSPracticalAssessments: (...args: any[]) => api.fetchAssessments(...args),
+  fetchJSSPracticalScores: (...args: any[]) => api.fetchScores(...args),
+  createJSSPracticalAssessment: (...args: any[]) => api.create(...args),
 }));
 
 import PracticalAssessments from '@/pages/jss/PracticalAssessments';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+// A fresh client per render — a module-level one leaks cached rows between tests
+// and would let a broken query still show the previous test's data.
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter>{ui}</MemoryRouter>
+  </QueryClientProvider>
 );
 
-describe('PracticalAssessments', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PracticalAssessments />);
-    expect(container).toBeTruthy();
-  });
+const ASSESSMENTS = [
+  {
+    id: 'p1', assessment_name: 'Soil Testing', subject: 'Agriculture',
+    assessment_date: '2026-03-04', max_score: 40,
+    skills_assessed: ['sampling', 'ph reading', 'recording', 'analysis'],
+  },
+  {
+    id: 'p2', assessment_name: 'Bread Making', subject: 'Home Science',
+    assessment_date: '2026-03-11', max_score: 50, skills_assessed: ['kneading'],
+  },
+];
 
-  it('renders the page heading', () => {
+const statCard = (label: string) => {
+  const card = screen
+    .getAllByText(label)
+    .map((el) => el.closest('.MuiPaper-root'))
+    .find((el): el is HTMLElement => el !== null);
+  if (!card) throw new Error(`no stat card for ${label}`);
+  return card.textContent ?? '';
+};
+
+beforeEach(() => {
+  api.assessments = ASSESSMENTS;
+  api.scores = [];
+  api.fetchAssessments = vi.fn(async () => api.assessments);
+  api.fetchScores = vi.fn(async () => api.scores);
+  api.create = vi.fn(async () => ({ id: 'new' }));
+});
+
+describe('PracticalAssessments', () => {
+  it('renders the real page heading and create action', async () => {
     wrap(<PracticalAssessments />);
     expect(screen.getByText('Practical Assessments')).toBeTruthy();
-  });
-
-  it('renders Create Assessment button', () => {
-    wrap(<PracticalAssessments />);
+    expect(screen.getByText('CBC hands-on skills assessment for JSS')).toBeTruthy();
     expect(screen.getByText('Create Assessment')).toBeTruthy();
-  });
-
-  it('renders stat labels', () => {
-    wrap(<PracticalAssessments />);
-    expect(screen.getByText('Total Assessments')).toBeTruthy();
-    expect(screen.getByText('Subjects')).toBeTruthy();
-    expect(screen.getByText('Students Assessed')).toBeTruthy();
-  });
-
-  it('renders Assessment Records card title', () => {
-    wrap(<PracticalAssessments />);
     expect(screen.getByText('Assessment Records')).toBeTruthy();
+    await waitFor(() => expect(api.fetchAssessments).toHaveBeenCalledWith('t1'));
+  });
+
+  it('renders a row per assessment with subject, date, max score and skills', async () => {
+    wrap(<PracticalAssessments />);
+    const row = (await screen.findByText('Soil Testing')).closest('tr') as HTMLElement;
+    expect(within(row).getByText('Agriculture')).toBeTruthy();
+    // Computed the same way the page computes it, so the assertion is not
+    // pinned to the machine's timezone.
+    expect(within(row).getByText(format(new Date('2026-03-04'), 'MMM d, yyyy'))).toBeTruthy();
+    expect(within(row).getByText('40')).toBeTruthy();
+    // Only the first two skills are chips; the rest collapse into a +N badge.
+    expect(within(row).getByText('sampling')).toBeTruthy();
+    expect(within(row).getByText('ph reading')).toBeTruthy();
+    expect(within(row).queryByText('recording')).toBeNull();
+    expect(within(row).getByText('+2')).toBeTruthy();
+  });
+
+  it('derives the stat cards from the fetched assessments', async () => {
+    wrap(<PracticalAssessments />);
+    await screen.findByText('Soil Testing');
+    expect(statCard('Total Assessments')).toContain('2');
+    expect(statCard('This Term')).toContain('2');
+    // Two distinct subjects.
+    expect(statCard('Subjects')).toContain('2');
+    // No assessment selected yet, so no scores are loaded.
+    expect(statCard('Students Assessed')).toContain('0');
+  });
+
+  it('shows the empty state when the tenant has no assessments', async () => {
+    api.assessments = [];
+    wrap(<PracticalAssessments />);
+    expect(await screen.findByText('No assessments found. Create one to get started.')).toBeTruthy();
+    expect(screen.queryByText('Soil Testing')).toBeNull();
+  });
+
+  it('shows the loading line before the query resolves', () => {
+    let release: (v: any) => void = () => {};
+    api.fetchAssessments = vi.fn(() => new Promise((r) => { release = r; }));
+    wrap(<PracticalAssessments />);
+    expect(screen.getByText('Loading assessments...')).toBeTruthy();
+    release([]);
+  });
+
+  it('loads and shows student scores for the selected assessment', async () => {
+    api.scores = [
+      { id: 's1', score: 34, teacher_comments: 'Careful work', students: { first_name: 'Amina', last_name: 'Yusuf' } },
+      { id: 's2', score: 21, teacher_comments: null, students: { first_name: 'Baraka', last_name: 'Ochieng' } },
+    ];
+    wrap(<PracticalAssessments />);
+    const row = (await screen.findByText('Soil Testing')).closest('tr') as HTMLElement;
+    fireEvent.click(within(row).getByText('View Scores'));
+
+    await waitFor(() => expect(api.fetchScores).toHaveBeenCalledWith('t1', 'p1'));
+    expect(await screen.findByText('Amina Yusuf')).toBeTruthy();
+    // Score is shown against the selected assessment's own max.
+    expect(screen.getByText('34 / 40')).toBeTruthy();
+    expect(screen.getByText('Careful work')).toBeTruthy();
+    // A missing comment renders a dash, not blank.
+    const baraka = screen.getByText('Baraka Ochieng').closest('tr') as HTMLElement;
+    expect(within(baraka).getByText('-')).toBeTruthy();
+  });
+
+  it('does not query scores until an assessment is selected', async () => {
+    wrap(<PracticalAssessments />);
+    await screen.findByText('Soil Testing');
+    expect(api.fetchScores).not.toHaveBeenCalled();
+  });
+
+  it('reports "no scores recorded" for an assessment with none', async () => {
+    api.scores = [];
+    wrap(<PracticalAssessments />);
+    const row = (await screen.findByText('Bread Making')).closest('tr') as HTMLElement;
+    fireEvent.click(within(row).getByText('View Scores'));
+    expect(await screen.findByText('No scores recorded yet.')).toBeTruthy();
   });
 });

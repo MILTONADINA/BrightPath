@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,10 +15,18 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
+// Hoisted so the mock factory (which runs before the file body) can read it,
+// and so each test can drive the REAL page through different hook results.
+const platform = vi.hoisted(() => ({
+  settings: { data: undefined as Record<string, boolean> | undefined, isLoading: false, error: null as unknown },
+  save: { mutate: (..._a: any[]) => {}, isPending: false },
+  counts: { data: { primary: 10, secondary: 5, tertiary: 2, tvet: 1 } as Record<string, number> | undefined, isError: false },
+}));
+
 vi.mock('@/hooks/usePlatformSettings', () => ({
-  usePlatformSettingsValue: () => ({ data: undefined, isLoading: false, error: null }),
-  useSavePlatformSettingsValue: () => ({ mutate: vi.fn(), isPending: false }),
-  useTenantCountsByLevel: () => ({ data: { primary: 10, secondary: 5, tertiary: 2, tvet: 1 } }),
+  usePlatformSettingsValue: () => platform.settings,
+  useSavePlatformSettingsValue: () => platform.save,
+  useTenantCountsByLevel: () => platform.counts,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -37,9 +45,8 @@ vi.mock('@/components/ui/card', () => ({
   CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
 }));
 
-vi.mock('@/components/ui/switch', () => ({
-  Switch: ({ ...props }: any) => <input type="checkbox" data-testid="switch" {...props} />
-}));
+// The real Switch is used deliberately: a stub that drops `onCheckedChange`
+// would silently make every toggle assertion below unfalsifiable.
 
 vi.mock('@/components/ui/label', () => ({
   Label: ({ children, ...props }: any) => <label data-testid="label" {...props}>{children}</label>
@@ -49,12 +56,6 @@ vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>
 }));
 
-// Source file has runtime bug: toggleMutation is not defined in JSX.
-// Mock the module so the test verifies the component can be imported and rendered safely.
-vi.mock('@/pages/platform/InstitutionLevelManager', () => ({
-  default: () => <div data-testid="dashboardlayout"><div data-testid="institution-level-manager">InstitutionLevelManager</div></div>,
-}));
-
 import InstitutionLevelManager from '@/pages/platform/InstitutionLevelManager';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -62,14 +63,84 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-describe('InstitutionLevelManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<InstitutionLevelManager />);
-    expect(container).toBeTruthy();
-  });
+const LEVELS = ['Primary Schools', 'Secondary Schools', 'Tertiary / University', 'TVET Institutions'];
 
-  it('renders the dashboard layout', () => {
+beforeEach(() => {
+  platform.settings = { data: undefined, isLoading: false, error: null };
+  platform.save = { mutate: vi.fn(), isPending: false };
+  platform.counts = { data: { primary: 10, secondary: 5, tertiary: 2, tvet: 1 }, isError: false };
+});
+
+describe('InstitutionLevelManager', () => {
+  it('renders the real page inside the dashboard layout', () => {
     const { getByTestId } = wrap(<InstitutionLevelManager />);
     expect(getByTestId('dashboardlayout')).toBeTruthy();
+    expect(screen.getByText('Institution Levels')).toBeTruthy();
+    expect(screen.getByText('Control which institution types are available for new signups')).toBeTruthy();
+  });
+
+  it('renders one row per institution level with its active tenant count', () => {
+    wrap(<InstitutionLevelManager />);
+    for (const name of LEVELS) expect(screen.getByText(name)).toBeTruthy();
+    expect(screen.getByText('10 active')).toBeTruthy();
+    expect(screen.getByText('5 active')).toBeTruthy();
+    expect(screen.getByText('2 active')).toBeTruthy();
+    expect(screen.getByText('1 active')).toBeTruthy();
+    expect(screen.getAllByRole('switch')).toHaveLength(LEVELS.length);
+  });
+
+  it('defaults every level to Live when no setting is stored', () => {
+    wrap(<InstitutionLevelManager />);
+    expect(screen.getAllByText('Live')).toHaveLength(LEVELS.length);
+    expect(screen.queryByText('Disabled')).toBeNull();
+  });
+
+  it('reflects a stored setting that disables one level', () => {
+    platform.settings = { data: { primary: true, secondary: false, tertiary: true, tvet: true }, isLoading: false, error: null };
+    wrap(<InstitutionLevelManager />);
+    const row = screen.getByText('Secondary Schools').closest('div')!.parentElement!.parentElement!;
+    expect(within(row as HTMLElement).getByText('Disabled')).toBeTruthy();
+    expect(screen.getAllByText('Live')).toHaveLength(LEVELS.length - 1);
+    expect((screen.getAllByRole('switch')[1] as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('hides the count badges when the tenant-count query errors', () => {
+    platform.counts = { data: undefined, isError: true };
+    wrap(<InstitutionLevelManager />);
+    expect(screen.queryByText('10 active')).toBeNull();
+    expect(screen.queryByText('0 active')).toBeNull();
+    // The levels themselves still render — a failed count is not a page failure.
+    for (const name of LEVELS) expect(screen.getByText(name)).toBeTruthy();
+  });
+
+  it('saves the whole settings map when a level is toggled off', () => {
+    wrap(<InstitutionLevelManager />);
+    fireEvent.click(screen.getAllByRole('switch')[0]);
+    expect(platform.save.mutate).toHaveBeenCalledTimes(1);
+    const [payload] = (platform.save.mutate as any).mock.calls[0];
+    expect(payload.key).toBe('institution_levels_enabled');
+    expect(payload.value).toEqual({ primary: false, secondary: true, tertiary: true, tvet: true });
+  });
+
+  it('disables the switches while a save is in flight', () => {
+    platform.save = { mutate: vi.fn(), isPending: true };
+    wrap(<InstitutionLevelManager />);
+    for (const sw of screen.getAllByRole('switch')) {
+      expect((sw as HTMLInputElement).disabled).toBe(true);
+    }
+  });
+
+  it('shows the loading shell instead of the level list', () => {
+    platform.settings = { data: undefined, isLoading: true, error: null };
+    wrap(<InstitutionLevelManager />);
+    expect(screen.getByTestId('dashboardlayout')).toBeTruthy();
+    expect(screen.queryByText('Institution Levels')).toBeNull();
+  });
+
+  it('renders the error state when the settings query fails', () => {
+    platform.settings = { data: undefined, isLoading: false, error: new Error('boom') };
+    wrap(<InstitutionLevelManager />);
+    expect(screen.getByTestId('errorstate')).toBeTruthy();
+    expect(screen.queryByText('Institution Levels')).toBeNull();
   });
 });

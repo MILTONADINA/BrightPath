@@ -67,6 +67,27 @@ describe('BankTransferService', () => {
     notes: 'paid via mobile banking',
   };
 
+  it('REGRESSION: stamps the payment with the INVOICE currency, not the KES default', async () => {
+    // payments.currency is @default("KES"), so omitting it recorded a USD
+    // invoice's settlement as a KES payment. Reconciliation then sums two
+    // different currencies as if they were one.
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 'stu-1',
+      total_amount: 1000,
+      amount_paid: 0,
+      currency: 'USD',
+      status: 'sent',
+    });
+
+    await service.recordBankTransfer(U, dto, 1_700_000_000_000);
+
+    expect(prisma.payments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ currency: 'USD' }),
+      }),
+    );
+  });
+
   it('rejects a cross-tenant invoice (not found, no write)', async () => {
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
     await expect(

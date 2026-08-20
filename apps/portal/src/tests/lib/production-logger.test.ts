@@ -1,95 +1,57 @@
 /**
- * Tests for production-safe console wrapper (prodConsole)
+ * Tests for the production-safe console wrapper (prodConsole).
+ *
+ * These bind to the SHIPPED module (`apps/portal/src/lib/production-logger.ts`).
+ * The previous version of this file `vi.mock`-ed that exact specifier with a
+ * re-implemented redactor, so every assertion ran against an in-test copy and
+ * the real module had no coverage at all. The copies had already drifted: the
+ * fake lower-cased its SENSITIVE_KEYS, the shipped list did not, so the shipped
+ * redactor was leaking `apiKey`/`consumerKey` in plain text while this suite
+ * stayed green. Do not mock the module under test here.
+ *
+ * `isDevelopment`/`isProduction` are captured once at module-load time, so each
+ * mode is obtained through `loadLogger()`: stub the env flags, reset the module
+ * registry, then dynamic-import a fresh copy. That also gives every test a
+ * fresh module-level `globalErrorTracker` instead of leaking one across tests.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// We need to control import.meta.env flags.
-// The module reads DEV/PROD at module load time, so we test behavior
-// using spies on the underlying console methods.
+type ProductionLogger = typeof import('@/lib/production-logger');
 
-vi.mock('@/lib/production-logger', async () => {
-  // Provide a testable implementation with controllable env flags
-  const isDevelopment = true; // simulate dev mode
-  const isProduction = false;
+/** Load a fresh copy of the real module with DEV/PROD pinned to `mode`. */
+async function loadLogger(mode: 'development' | 'production'): Promise<ProductionLogger> {
+  vi.stubEnv('DEV', mode === 'development');
+  vi.stubEnv('PROD', mode === 'production');
+  vi.resetModules();
+  return import('@/lib/production-logger');
+}
 
-  const SENSITIVE_KEYS = [
-    'password', 'token', 'secret', 'apikey', 'api_key',
-    'consumerkey', 'consumer_key', 'consumersecret', 'consumer_secret',
-    'passkey', 'pin', 'otp', 'authorization',
-  ];
-
-  function redactSensitive(obj: unknown): unknown {
-    if (typeof obj !== 'object' || obj === null) return obj;
-    if (Array.isArray(obj)) return obj.map(redactSensitive);
-    const redacted: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
-      const keyLower = key.toLowerCase();
-      const isSensitive = SENSITIVE_KEYS.some((sk) => keyLower.includes(sk));
-      if (isSensitive) {
-        redacted[key] = '[REDACTED]';
-      } else if (typeof value === 'object') {
-        redacted[key] = redactSensitive(value);
-      } else {
-        redacted[key] = value;
-      }
-    }
-    return redacted;
-  }
-
-  let globalErrorTracker: { trackError: (...args: unknown[]) => void } | null = null;
-
+function spyOnConsole() {
   return {
-    registerErrorTracker: (tracker: { trackError: (...args: unknown[]) => void }) => {
-      globalErrorTracker = tracker;
-    },
-    prodConsole: {
-      log: (...args: unknown[]) => {
-        if (isDevelopment) console.log(...args.map(redactSensitive));
-      },
-      debug: (...args: unknown[]) => {
-        if (isDevelopment) console.debug(...args.map(redactSensitive));
-      },
-      warn: (...args: unknown[]) => {
-        console.warn(...(isProduction ? args.map(redactSensitive) : args));
-      },
-      error: (...args: unknown[]) => {
-        console.error(...(isProduction ? args.map(redactSensitive) : args));
-        const message = args.map((a) => a instanceof Error ? a.message : (typeof a === 'string' ? a : JSON.stringify(a))).join(' ');
-        if (globalErrorTracker) {
-          globalErrorTracker.trackError(args[0] as Error | string, { severity: 'error', full_log: message }, 'error');
-        }
-      },
-      info: (...args: unknown[]) => {
-        if (!isProduction) console.info(...args.map(redactSensitive));
-      },
-    },
+    log: vi.spyOn(console, 'log').mockImplementation(() => {}),
+    debug: vi.spyOn(console, 'debug').mockImplementation(() => {}),
+    warn: vi.spyOn(console, 'warn').mockImplementation(() => {}),
+    error: vi.spyOn(console, 'error').mockImplementation(() => {}),
+    info: vi.spyOn(console, 'info').mockImplementation(() => {}),
   };
-});
+}
 
-import { prodConsole, registerErrorTracker } from '@/lib/production-logger';
+type ConsoleSpies = ReturnType<typeof spyOnConsole>;
 
-describe('prodConsole (dev mode simulation)', () => {
-  let consoleSpy: {
-    log: ReturnType<typeof vi.spyOn>;
-    debug: ReturnType<typeof vi.spyOn>;
-    warn: ReturnType<typeof vi.spyOn>;
-    error: ReturnType<typeof vi.spyOn>;
-    info: ReturnType<typeof vi.spyOn>;
-  };
+describe('prodConsole — development mode', () => {
+  let consoleSpy: ConsoleSpies;
+  let prodConsole: ProductionLogger['prodConsole'];
+  let registerErrorTracker: ProductionLogger['registerErrorTracker'];
 
-  beforeEach(() => {
-    consoleSpy = {
-      log: vi.spyOn(console, 'log').mockImplementation(() => {}),
-      debug: vi.spyOn(console, 'debug').mockImplementation(() => {}),
-      warn: vi.spyOn(console, 'warn').mockImplementation(() => {}),
-      error: vi.spyOn(console, 'error').mockImplementation(() => {}),
-      info: vi.spyOn(console, 'info').mockImplementation(() => {}),
-    };
+  beforeEach(async () => {
+    consoleSpy = spyOnConsole();
+    ({ prodConsole, registerErrorTracker } = await loadLogger('development'));
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   describe('log', () => {
@@ -100,44 +62,87 @@ describe('prodConsole (dev mode simulation)', () => {
 
     it('redacts password fields', () => {
       prodConsole.log({ password: 'secret', user: 'alice' });
-      expect(consoleSpy.log).toHaveBeenCalledWith(
-        expect.objectContaining({ password: '[REDACTED]', user: 'alice' })
-      );
+      expect(consoleSpy.log).toHaveBeenCalledWith({ password: '[REDACTED]', user: 'alice' });
     });
 
     it('redacts token fields', () => {
       prodConsole.log({ token: 'jwt-token-abc', id: 1 });
-      expect(consoleSpy.log).toHaveBeenCalledWith(
-        expect.objectContaining({ token: '[REDACTED]' })
-      );
+      expect(consoleSpy.log).toHaveBeenCalledWith({ token: '[REDACTED]', id: 1 });
     });
 
-    it('redacts apiKey fields', () => {
+    it('redacts apiKey fields (camelCase key vs lower-cased match list)', () => {
       prodConsole.log({ apiKey: 'key-123', name: 'service' });
-      expect(consoleSpy.log).toHaveBeenCalledWith(
-        expect.objectContaining({ apiKey: '[REDACTED]' })
-      );
+      expect(consoleSpy.log).toHaveBeenCalledWith({ apiKey: '[REDACTED]', name: 'service' });
+    });
+
+    it('redacts snake_case api_key fields', () => {
+      prodConsole.log({ api_key: 'key-123' });
+      expect(consoleSpy.log).toHaveBeenCalledWith({ api_key: '[REDACTED]' });
+    });
+
+    it('redacts M-Pesa consumerKey / consumerSecret credentials', () => {
+      prodConsole.log({ consumerKey: 'mpesa-key', consumerSecret: 'mpesa-secret', env: 'sandbox' });
+      expect(consoleSpy.log).toHaveBeenCalledWith({
+        consumerKey: '[REDACTED]',
+        consumerSecret: '[REDACTED]',
+        env: 'sandbox',
+      });
+    });
+
+    it('redacts authorization headers', () => {
+      prodConsole.log({ authorization: 'Bearer xyz', method: 'GET' });
+      expect(consoleSpy.log).toHaveBeenCalledWith({ authorization: '[REDACTED]', method: 'GET' });
+    });
+
+    it('matches sensitive keys as substrings, case-insensitively', () => {
+      prodConsole.log({ userPassword: 'p', ACCESS_TOKEN: 't', refresh_token: 'r' });
+      expect(consoleSpy.log).toHaveBeenCalledWith({
+        userPassword: '[REDACTED]',
+        ACCESS_TOKEN: '[REDACTED]',
+        refresh_token: '[REDACTED]',
+      });
     });
 
     it('does not redact non-sensitive fields', () => {
       prodConsole.log({ userId: 'u-001', role: 'teacher' });
-      expect(consoleSpy.log).toHaveBeenCalledWith(
-        expect.objectContaining({ userId: 'u-001', role: 'teacher' })
-      );
+      expect(consoleSpy.log).toHaveBeenCalledWith({ userId: 'u-001', role: 'teacher' });
+    });
+
+    it('redacts nested objects', () => {
+      prodConsole.log({ request: { headers: { authorization: 'Bearer xyz' }, url: '/api' } });
+      expect(consoleSpy.log).toHaveBeenCalledWith({
+        request: { headers: { authorization: '[REDACTED]' }, url: '/api' },
+      });
+    });
+
+    it('redacts each element of an array', () => {
+      prodConsole.log([{ password: 'pass1' }, { password: 'pass2' }]);
+      expect(consoleSpy.log).toHaveBeenCalledWith([
+        { password: '[REDACTED]' },
+        { password: '[REDACTED]' },
+      ]);
+    });
+
+    it('passes primitive values through unchanged', () => {
+      prodConsole.log('plain string', 42, true);
+      expect(consoleSpy.log).toHaveBeenCalledWith('plain string', 42, true);
+    });
+
+    it('passes null through unchanged', () => {
+      prodConsole.log(null, { nested: null });
+      expect(consoleSpy.log).toHaveBeenCalledWith(null, { nested: null });
     });
   });
 
   describe('debug', () => {
     it('calls console.debug in dev mode', () => {
       prodConsole.debug('debug info', { value: 42 });
-      expect(consoleSpy.debug).toHaveBeenCalled();
+      expect(consoleSpy.debug).toHaveBeenCalledWith('debug info', { value: 42 });
     });
 
     it('redacts sensitive fields', () => {
       prodConsole.debug({ secret: 'my-secret', count: 10 });
-      expect(consoleSpy.debug).toHaveBeenCalledWith(
-        expect.objectContaining({ secret: '[REDACTED]' })
-      );
+      expect(consoleSpy.debug).toHaveBeenCalledWith({ secret: '[REDACTED]', count: 10 });
     });
   });
 
@@ -147,67 +152,175 @@ describe('prodConsole (dev mode simulation)', () => {
       expect(consoleSpy.warn).toHaveBeenCalledWith('Warning message');
     });
 
-    it('passes through args in dev mode without redaction', () => {
+    it('passes args through without redaction in dev mode', () => {
       prodConsole.warn({ password: 'secret' });
-      // In dev mode (isProduction=false), warn passes args through without redacting
       expect(consoleSpy.warn).toHaveBeenCalledWith({ password: 'secret' });
+    });
+
+    it('does not notify the error tracker in dev mode', () => {
+      const tracker = { trackError: vi.fn() };
+      registerErrorTracker(tracker);
+
+      prodConsole.warn('just a dev warning');
+      expect(tracker.trackError).not.toHaveBeenCalled();
     });
   });
 
   describe('error', () => {
-    it('calls console.error', () => {
+    it('calls console.error with unredacted args in dev mode', () => {
       prodConsole.error('Error occurred');
       expect(consoleSpy.error).toHaveBeenCalledWith('Error occurred');
     });
 
-    it('logs Error objects', () => {
+    it('logs Error objects as-is', () => {
       const err = new Error('Something failed');
       prodConsole.error(err);
       expect(consoleSpy.error).toHaveBeenCalledWith(err);
     });
 
-    it('notifies registered error tracker', () => {
-      const mockTracker = { trackError: vi.fn() };
-      registerErrorTracker(mockTracker);
+    it('notifies a registered error tracker', () => {
+      const tracker = { trackError: vi.fn() };
+      registerErrorTracker(tracker);
 
       prodConsole.error('Critical failure');
-      expect(mockTracker.trackError).toHaveBeenCalledWith(
+      expect(tracker.trackError).toHaveBeenCalledWith(
         'Critical failure',
-        expect.objectContaining({ severity: 'error' }),
+        { severity: 'error', full_log: 'Critical failure' },
         'error'
       );
     });
 
-    it('passes Error objects to tracker', () => {
-      const mockTracker = { trackError: vi.fn() };
-      registerErrorTracker(mockTracker);
+    it('passes Error objects to the tracker', () => {
+      const tracker = { trackError: vi.fn() };
+      registerErrorTracker(tracker);
 
       const err = new Error('DB connection lost');
       prodConsole.error(err);
-      expect(mockTracker.trackError).toHaveBeenCalledWith(
+      expect(tracker.trackError).toHaveBeenCalledWith(
         err,
-        expect.objectContaining({ severity: 'error' }),
+        { severity: 'error', full_log: 'DB connection lost' },
         'error'
       );
+    });
+
+    it('picks the Error out of mixed args rather than the leading string', () => {
+      const tracker = { trackError: vi.fn() };
+      registerErrorTracker(tracker);
+
+      const err = new Error('boom');
+      prodConsole.error('while saving attendance', err);
+      expect(tracker.trackError).toHaveBeenCalledWith(
+        err,
+        expect.objectContaining({ full_log: 'while saving attendance boom' }),
+        'error'
+      );
+    });
+
+    it('does not throw when no tracker is registered', () => {
+      expect(() => prodConsole.error('no tracker here')).not.toThrow();
+      expect(consoleSpy.error).toHaveBeenCalledWith('no tracker here');
     });
   });
 
   describe('info', () => {
     it('calls console.info in non-production mode', () => {
       prodConsole.info('Info message');
-      expect(consoleSpy.info).toHaveBeenCalled();
+      expect(consoleSpy.info).toHaveBeenCalledWith('Info message');
     });
 
     it('redacts sensitive fields', () => {
       prodConsole.info({ otp: '123456', operation: 'login' });
-      expect(consoleSpy.info).toHaveBeenCalledWith(
-        expect.objectContaining({ otp: '[REDACTED]' })
-      );
+      expect(consoleSpy.info).toHaveBeenCalledWith({ otp: '[REDACTED]', operation: 'login' });
     });
   });
 });
 
+describe('prodConsole — production mode', () => {
+  let consoleSpy: ConsoleSpies;
+  let prodConsole: ProductionLogger['prodConsole'];
+  let registerErrorTracker: ProductionLogger['registerErrorTracker'];
+
+  beforeEach(async () => {
+    consoleSpy = spyOnConsole();
+    ({ prodConsole, registerErrorTracker } = await loadLogger('production'));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  // Silence in production is what proves the real module is under test: a
+  // static test double could not change behaviour with the env flags.
+  it('log is silent in production', () => {
+    prodConsole.log('Hello, world', { password: 'secret' });
+    expect(consoleSpy.log).not.toHaveBeenCalled();
+  });
+
+  it('debug is silent in production', () => {
+    prodConsole.debug('debug info');
+    expect(consoleSpy.debug).not.toHaveBeenCalled();
+  });
+
+  it('info is silent in production', () => {
+    prodConsole.info('Info message');
+    expect(consoleSpy.info).not.toHaveBeenCalled();
+  });
+
+  it('warn still logs, but redacted', () => {
+    prodConsole.warn('payment failed', { consumerKey: 'mpesa-key', password: 'hunter2', code: 500 });
+    expect(consoleSpy.warn).toHaveBeenCalledWith('payment failed', {
+      consumerKey: '[REDACTED]',
+      password: '[REDACTED]',
+      code: 500,
+    });
+  });
+
+  it('warn notifies the error tracker at warning severity', () => {
+    const tracker = { trackError: vi.fn() };
+    registerErrorTracker(tracker);
+
+    prodConsole.warn('slow request');
+    expect(tracker.trackError).toHaveBeenCalledWith(
+      expect.any(String),
+      { severity: 'warning' },
+      'warning'
+    );
+  });
+
+  it('error still logs, but redacted', () => {
+    prodConsole.error({ apiKey: 'key-123', endpoint: '/api/pay' });
+    expect(consoleSpy.error).toHaveBeenCalledWith({ apiKey: '[REDACTED]', endpoint: '/api/pay' });
+  });
+
+  it('error notifies the error tracker at error severity', () => {
+    const tracker = { trackError: vi.fn() };
+    registerErrorTracker(tracker);
+
+    const err = new Error('gateway timeout');
+    prodConsole.error(err);
+    expect(tracker.trackError).toHaveBeenCalledWith(
+      err,
+      expect.objectContaining({ severity: 'error' }),
+      'error'
+    );
+  });
+});
+
 describe('registerErrorTracker', () => {
+  let prodConsole: ProductionLogger['prodConsole'];
+  let registerErrorTracker: ProductionLogger['registerErrorTracker'];
+
+  beforeEach(async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    ({ prodConsole, registerErrorTracker } = await loadLogger('development'));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
   it('is a function', () => {
     expect(typeof registerErrorTracker).toBe('function');
   });
@@ -216,41 +329,60 @@ describe('registerErrorTracker', () => {
     const tracker = { trackError: vi.fn() };
     expect(() => registerErrorTracker(tracker)).not.toThrow();
   });
+
+  it('replaces a previously registered tracker', () => {
+    const first = { trackError: vi.fn() };
+    const second = { trackError: vi.fn() };
+    registerErrorTracker(first);
+    registerErrorTracker(second);
+
+    prodConsole.error('only the latest tracker should see this');
+    expect(first.trackError).not.toHaveBeenCalled();
+    expect(second.trackError).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts each module load with no tracker registered', () => {
+    // Guards the fresh-import discipline above: a tracker leaked from a prior
+    // test would keep receiving events and quietly cross-contaminate suites.
+    const tracker = { trackError: vi.fn() };
+    prodConsole.error('before any registration');
+    registerErrorTracker(tracker);
+    expect(tracker.trackError).not.toHaveBeenCalled();
+  });
 });
 
-describe('redactSensitive behavior (via prodConsole)', () => {
-  beforeEach(() => {
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+describe('error-tracker payload redaction', () => {
+  it('REGRESSION: never ships raw credentials to the tracker', async () => {
+    // warn/error redacted the CONSOLE but built the tracker payload from the
+    // raw args, so a consumerKey scrubbed from stdout still reached analytics —
+    // a longer-lived, more widely-readable sink than the console it was
+    // protected from.
+    const { prodConsole, registerErrorTracker } = await loadLogger('production');
+    const trackError = vi.fn();
+    registerErrorTracker({ trackError });
+
+    prodConsole.warn('daraja failed', { consumerKey: 'CK-live-123', shortcode: '4001' });
+
+    const payload = JSON.stringify(trackError.mock.calls[0]);
+    expect(payload).not.toContain('CK-live-123');
+    expect(payload).toContain('[REDACTED]');
+    // Non-sensitive context must survive, or the payload is useless.
+    expect(payload).toContain('4001');
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+  it('REGRESSION: keeps the Error message and stack through redaction', async () => {
+    // redactSensitive used to flatten an Error to {} — its own properties are
+    // non-enumerable — destroying exactly what the error was logged for.
+    const { prodConsole, registerErrorTracker } = await loadLogger('production');
+    const trackError = vi.fn();
+    registerErrorTracker({ trackError });
 
-  it('redacts consumerKey', () => {
-    prodConsole.log({ consumerKey: 'mpesa-key', env: 'production' });
-    expect(console.log).toHaveBeenCalledWith(
-      expect.objectContaining({ consumerKey: '[REDACTED]' })
-    );
-  });
+    const boom = new Error('gateway exploded');
+    prodConsole.error(boom, { password: 'hunter2' });
 
-  it('redacts authorization', () => {
-    prodConsole.log({ authorization: 'Bearer xyz', method: 'GET' });
-    expect(console.log).toHaveBeenCalledWith(
-      expect.objectContaining({ authorization: '[REDACTED]' })
-    );
-  });
-
-  it('handles arrays by redacting each element', () => {
-    prodConsole.log([{ password: 'pass1' }, { password: 'pass2' }]);
-    expect(console.log).toHaveBeenCalledWith([
-      expect.objectContaining({ password: '[REDACTED]' }),
-      expect.objectContaining({ password: '[REDACTED]' }),
-    ]);
-  });
-
-  it('passes through primitive values unchanged', () => {
-    prodConsole.log('plain string', 42, true);
-    expect(console.log).toHaveBeenCalledWith('plain string', 42, true);
+    const [errorArg, context] = trackError.mock.calls[0];
+    expect(errorArg).toBeInstanceOf(Error);
+    expect((errorArg as Error).message).toBe('gateway exploded');
+    expect(JSON.stringify(context)).not.toContain('hunter2');
   });
 });

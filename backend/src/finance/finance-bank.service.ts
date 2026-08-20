@@ -83,6 +83,10 @@ export class FinanceBankService {
         invoice_id: invoiceId,
         student_id: ctx.studentId,
         amount: dto.amount,
+        // Same omission as bank-transfer.service.ts: payments.currency
+        // defaults to KES, so a non-KES invoice was settled by a row claiming
+        // KES. Carried from the invoice via the charge context.
+        currency: ctx.currency.toUpperCase(),
         payment_method: 'bank_transfer',
         payment_reference: ref,
         receipt_number: ref,

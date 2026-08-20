@@ -131,6 +131,13 @@ export class BankTransferService {
         // student_id is DERIVED from the tenant-scoped invoice, never the client.
         student_id: ctx.studentId,
         amount,
+        // Carried from the invoice, not defaulted. payments.currency is
+        // @default("KES"), so omitting it stamped every bank transfer as KES —
+        // a USD or NGN invoice would be settled by a payment row claiming a
+        // different currency, and reconciliation would sum them together.
+        // resolveChargeContext lowercases; payments.currency is VARCHAR(3) and
+        // the rest of finance compares uppercase ISO codes.
+        currency: ctx.currency.toUpperCase(),
         payment_method: 'bank_transfer',
         payment_reference: dto.payment_reference ?? null,
         // receipt_number is required + uniquely indexed per tenant; the payer's

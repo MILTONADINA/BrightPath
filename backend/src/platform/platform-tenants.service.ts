@@ -1,5 +1,6 @@
 import { Injectable, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { decommissionTenant } from './platform-tenant-decommission.helper';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { listPlatformTenantsPage } from './platform-tenants-pagination.helper';
 import { buildReactivationUpdateData } from './subscription-period.util';
@@ -59,9 +60,9 @@ export class PlatformTenantsService {
     });
   }
 
+  /** See platform-tenant-decommission.helper.ts for why this is not a delete. */
   async deleteTenant(id: string) {
-    await this.prisma.tenants.delete({ where: { id } });
-    return { success: true, id };
+    return decommissionTenant(this.prisma, id);
   }
 
   async getTenants(limit = 100, search?: string, after?: string) {

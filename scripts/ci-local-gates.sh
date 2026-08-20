@@ -565,5 +565,43 @@ else
   echo "PASS ($SEC_SPEC_PASSES/$SEC_SPEC_TESTS)"
 fi
 
+hr; echo "[33] Portal tests may not vi.mock the module under test."
+# Eight portal page suites did `vi.mock('@/pages/X', () => ({ default: stub }))`
+# and then asserted on that stub, so the page never rendered — three of them
+# carried a comment blaming a source bug that did not exist. A suite that
+# describes its own stub cannot fail, which is the same dead-check shape as an
+# unwired gate. Run the guard's own tests first (a scanner that always returns
+# an empty list would otherwise report PASS forever), then the live scan, and
+# require the scanned-file count so an empty walk cannot pass vacuously.
+SELF_MOCK_TEST_OUT=$(node --test --test-reporter=tap \
+  scripts/check-portal-self-mocks.test.mjs 2>&1)
+SELF_MOCK_TEST_STATUS=$?
+SELF_MOCK_TESTS=$(printf '%s\n' "$SELF_MOCK_TEST_OUT" \
+  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+SELF_MOCK_PASSES=$(printf '%s\n' "$SELF_MOCK_TEST_OUT" \
+  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+SELF_MOCK_TESTS=${SELF_MOCK_TESTS:-0}
+SELF_MOCK_PASSES=${SELF_MOCK_PASSES:-0}
+if [ "$SELF_MOCK_TEST_STATUS" -ne 0 ] \
+    || [ "$SELF_MOCK_TESTS" -lt 18 ] \
+    || [ "$SELF_MOCK_PASSES" -ne "$SELF_MOCK_TESTS" ]; then
+  echo "FAIL: self-mock guard regression tests (exit $SELF_MOCK_TEST_STATUS):"
+  printf '%s\n' "$SELF_MOCK_TEST_OUT"
+  fail=1
+else
+  SELF_MOCK_OUT=$(node scripts/check-portal-self-mocks.mjs 2>&1)
+  SELF_MOCK_STATUS=$?
+  SELF_MOCK_SCANNED=$(printf '%s\n' "$SELF_MOCK_OUT" \
+    | grep -oE 'portal test files scanned: [0-9]+' | tail -1 | grep -oE '[0-9]+$')
+  SELF_MOCK_SCANNED=${SELF_MOCK_SCANNED:-0}
+  if [ "$SELF_MOCK_STATUS" -ne 0 ] || [ "$SELF_MOCK_SCANNED" -lt 1500 ]; then
+    echo "FAIL: portal self-mock scan (exit $SELF_MOCK_STATUS, scanned $SELF_MOCK_SCANNED):"
+    printf '%s\n' "$SELF_MOCK_OUT"
+    fail=1
+  else
+    echo "PASS ($SELF_MOCK_PASSES/$SELF_MOCK_TESTS guard tests; $SELF_MOCK_SCANNED test files clean)"
+  fi
+fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

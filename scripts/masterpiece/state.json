@@ -1,5 +1,5 @@
 {
-  "round": 105,
+  "round": 106,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -536,6 +536,16 @@
       "lesson": "a sanctioned opt-out comment is a gate switch, so verify its claim",
       "detail": "`// justified: child FK is RESTRICT` disables the cascade-race semgrep rule. Three of five occurrences were factually FALSE against the live DDL \u2014 one sat two lines below a paragraph correctly stating the FK was CASCADE. Treat every opt-out comment as an assertion to be checked, not as documentation.",
       "seen": 1
+    },
+    {
+      "lesson": "a comment about another file is a claim, not documentation",
+      "detail": "'/academic/courses ... admits the same roles' was written into a portal comment and was false; EXAM_OFFICER was missing, breaking the exam timetable for the role it exists for. Nothing checks prose. When a fix depends on a fact about a DIFFERENT file, encode it as a test that derives from that file (the role list is now imported, not restated).",
+      "seen": 1
+    },
+    {
+      "lesson": "central verify catches what agent self-verification cannot",
+      "detail": "Two agent-adjacent changes passed 20k tests and failed tsc, because ts-jest is transpile-only. Agents reported green honestly; only the central tsc run found it. Never accept an agent's green as the round's green.",
+      "seen": 2
     }
   ],
   "round_104_result": {
@@ -591,5 +601,37 @@
       "receipt": "PASS+CURRENT head=a71161b49"
     },
     "theme": "gates and guards that could not fail; three false `justified:` comments"
+  },
+  "round_106_result": {
+    "adjudicated": 15,
+    "confirmed": 11,
+    "refuted": 4,
+    "by_angle": {
+      "self-review": 2,
+      "dead-checks": 5,
+      "tenant-isolation": 0,
+      "money": 2,
+      "edge-writes": 0,
+      "destructive": 1,
+      "authz": 1
+    },
+    "all_fixed": true,
+    "commits": [
+      "380e7ecdc",
+      "18bfdce4d"
+    ],
+    "verified": {
+      "backend": 20368,
+      "backend_integration": 108,
+      "portal": 21456,
+      "flutter": 2715,
+      "edge": 1301,
+      "gates": "32/32 ALL PASS",
+      "coverage": "99.36/99.07/99.04/82.98",
+      "receipt": "PASS+CURRENT head=18bfdce4d",
+      "semgrep_baseline": "tightened 39 -> 38"
+    },
+    "self_inflicted": 2,
+    "note": "both self-review findings were MY R105 fixes: a comment asserting another route admits the same roles (it did not), and a 2-column key correct for schema.prisma but wrong for the still-3-column live index"
   }
 }

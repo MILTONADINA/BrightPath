@@ -1,5 +1,5 @@
 {
-  "round": 108,
+  "round": 109,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -551,6 +551,11 @@
       "lesson": "each round's fixes are the next round's highest-yield target",
       "detail": "R106 found 2 defects in R105's fixes; R107 found 3 in R106's. The self-review angle is not optional and must always read the NEWEST commits. Convergence therefore depends on fixes that do not themselves need fixing \u2014 prefer the smallest change that closes the hole, verify claims about OTHER files by importing from them rather than restating, and check transaction/timeout budgets whenever I/O moves inside a lock.",
       "seen": 1
+    },
+    {
+      "lesson": "a test that mocks the module under test can hide a live bug, not just fail to catch one",
+      "detail": "production-logger's suite re-implemented redactSensitive in a vi.mock and asserted against THAT. The fake's key list was correct; the shipped one was not, so apiKey/consumerKey leaked in production while 24 tests passed. Fixing the fake test is what surfaced the leak. Treat 'test mocks its own module' as a HIGH severity smell, not a style issue.",
+      "seen": 1
     }
   ],
   "round_104_result": {
@@ -684,5 +689,29 @@
     },
     "trend": "R105=14, R106=11, R107=8, R108=6",
     "note": "4 angles returned EMPTY (tenant-isolation, money, edge-writes, destructive, authz). Remaining findings are concentrated in dead checks."
+  },
+  "round_109_result": {
+    "adjudicated": 10,
+    "confirmed": 7,
+    "refuted": 3,
+    "by_angle": {
+      "self-review": 0,
+      "dead-checks": 4,
+      "tenant-isolation": 0,
+      "money": 2,
+      "edge-writes": 0,
+      "destructive": 1,
+      "authz": 0
+    },
+    "all_fixed": true,
+    "commit": "d0a68d21f",
+    "verified": {
+      "backend": 20385,
+      "portal": 21614,
+      "gates": "33/33 ALL PASS"
+    },
+    "trend": "R105=14, R106=11, R107=8, R108=6, R109=7",
+    "highlight": "a fake test (self-mock) was hiding a LIVE credential leak: apiKey/consumerKey never redacted, and raw args shipped to the error tracker",
+    "self_inflicted": 0
   }
 }

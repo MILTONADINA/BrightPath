@@ -1,5 +1,5 @@
 {
-  "round": 111,
+  "round": 112,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -566,6 +566,11 @@
       "lesson": "when a guard reads two signals, every writer must set both",
       "detail": "assertTenantActive refuses on status OR is_active; the decommission set both but the reactivate route set only status, making a 'reversible' flag permanent. Whenever a check ORs several columns, enumerate every writer of each and confirm the inverse operation clears all of them. Same class as the gate hardening I applied to 3 of 5 gates and had to finish the next round.",
       "seen": 1
+    },
+    {
+      "lesson": "fix the class mechanically after the second recurrence, not the third",
+      "detail": "The 'a gate that scanned nothing is not a pass' rule was applied by hand three times over three different subsets (1/2/4, then 3+ratchet, then 5/10/16), each sweep covering only the reported instances. Gate [35] now parses the gate script and fails if any tree-walking gate lacks a floor. When the same defect class recurs twice, stop sweeping and write the check that enumerates it.",
+      "seen": 1
     }
   ],
   "round_104_result": {
@@ -770,5 +775,30 @@
     "trend": "R105=14, R106=11, R107=8, R108=6, R109=7, R110=6, R111=5",
     "self_inflicted": 3,
     "note": "refutation rate rose sharply (6 of 11 refuted, incl. 4 of 4 destructive) \u2014 the easy ground is exhausted and the verifier is rejecting more"
+  },
+  "round_112_result": {
+    "adjudicated": 11,
+    "confirmed": 8,
+    "refuted": 3,
+    "by_angle": {
+      "self-review": 0,
+      "dead-checks": 4,
+      "tenant-isolation": 0,
+      "money": 2,
+      "edge-writes": 1,
+      "destructive": 1,
+      "authz": 0
+    },
+    "all_fixed": true,
+    "commit": "681ac8438",
+    "verified": {
+      "backend": 20410,
+      "portal": 21650,
+      "edge": 1342,
+      "gates": "36/36 ALL PASS"
+    },
+    "trend": "R105=14, R106=11, R107=8, R108=6, R109=7, R110=6, R111=5, R112=8",
+    "self_inflicted": 1,
+    "note": "self-review found ZERO (2 refuted). New surface: EDGE tests that re-implement their subject \u2014 the portal/backend ratchets never covered supabase/functions. Extraction surfaced 2 extra live bugs (swallowed role-read outage -> silent 403; invoice PDFs emailed KES/NGN as USD)."
   }
 }

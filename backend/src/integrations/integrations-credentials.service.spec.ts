@@ -231,7 +231,17 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
     await service.saveCredentials('tenant-tag', 'sms', 'africas-talking', {
       apiKey: 'sms-key-tag',
     });
-    expect(prisma.integration_settings.upsert).toHaveBeenCalledTimes(1);
+    // Written to the GENERIC store (no existing row -> create), never routed to
+    // the payment-gateway table. Asserted on create/update rather than upsert
+    // because the save path is deliberately find-then-write: the unique
+    // constraint it would need for ON CONFLICT is still an unapplied migration.
+    expect(prisma.integration_settings.create).toHaveBeenCalledTimes(1);
+    expect(prisma.integration_settings.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        integration_type: 'sms',
+        provider: 'africas-talking',
+      }),
+    });
     expect(prisma.payment_gateway_settings.create).not.toHaveBeenCalled();
   });
 });

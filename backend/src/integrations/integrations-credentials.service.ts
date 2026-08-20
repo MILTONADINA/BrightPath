@@ -65,52 +65,45 @@ export class IntegrationsCredentialsService {
 
     const normalized = normalizeIntegrationCredentials(type, credentials);
     const encrypted = this.encryption.encrypt(JSON.stringify(normalized));
-    if (type === 'email') {
-      const existing = await this.prisma.integration_settings.findFirst({
-        where: { tenant_id: tenantId, integration_type: 'email' },
-        select: { id: true },
-      });
-      return existing
-        ? this.prisma.integration_settings.update({
-            where: { id: existing.id },
-            data: {
-              provider,
-              config_encrypted: encrypted,
-              is_active: true,
-              updated_at: new Date(),
-            },
-          })
-        : this.prisma.integration_settings.create({
-            data: {
-              tenant_id: tenantId,
-              integration_type: 'email',
-              provider,
-              config_encrypted: encrypted,
-              is_active: true,
-            },
-          });
-    }
-    return this.prisma.integration_settings.upsert({
-      where: {
-        tenant_id_integration_type_provider: {
-          tenant_id: tenantId,
-          integration_type: type,
-          provider,
-        },
-      },
-      update: {
-        config_encrypted: encrypted,
-        is_active: true,
-        updated_at: new Date(),
-      },
-      create: {
-        tenant_id: tenantId,
-        integration_type: type,
-        provider,
-        config_encrypted: encrypted,
-        is_active: true,
-      },
+    // The natural key is (tenant_id, integration_type): a tenant has ONE email
+    // integration, ONE SMS integration, and `provider` is a mutable ATTRIBUTE of
+    // it, not part of its identity. Keying on provider as well meant switching a
+    // tenant from one SMS provider to another created a SECOND row instead of
+    // updating the first, and getCredentials then returned whichever it found.
+    // 20260817025000_w008_single_integration_setting.sql is the authority: it
+    // de-duplicates on (tenant_id, integration_type), DROPS
+    // integration_settings_tenant_id_integration_type_provider_key and installs
+    // integration_settings_tenant_id_integration_type_key.
+    //
+    // Deliberately find-then-write rather than upsert(): that migration is still
+    // UNAPPLIED, and Prisma's upsert emits ON CONFLICT against a constraint this
+    // database does not have yet (42P10), which would fail every save until the
+    // owner applies it. This shape is correct both before and after. Email used
+    // to be special-cased for exactly this reason; every type now takes the same
+    // path, so there is no second implementation to drift.
+    const existing = await this.prisma.integration_settings.findFirst({
+      where: { tenant_id: tenantId, integration_type: type },
+      select: { id: true },
     });
+    return existing
+      ? this.prisma.integration_settings.update({
+          where: { id: existing.id },
+          data: {
+            provider,
+            config_encrypted: encrypted,
+            is_active: true,
+            updated_at: new Date(),
+          },
+        })
+      : this.prisma.integration_settings.create({
+          data: {
+            tenant_id: tenantId,
+            integration_type: type,
+            provider,
+            config_encrypted: encrypted,
+            is_active: true,
+          },
+        });
   }
 
   async getCredentials(tenantId: string, type: string, provider: string) {
@@ -128,10 +121,9 @@ export class IntegrationsCredentialsService {
     }
     const row = await this.prisma.integration_settings.findUnique({
       where: {
-        tenant_id_integration_type_provider: {
+        tenant_id_integration_type: {
           tenant_id: tenantId,
           integration_type: type,
-          provider,
         },
       },
     });

@@ -102,7 +102,8 @@ describe('IntegrationsService', () => {
   describe('constructor', () => {
     it('delegates encryption to the canonical EncryptionService', async () => {
       (mockPrismaService as any).integration_settings = {
-        upsert: jest.fn().mockResolvedValue({ id: 'canonical-delegate-tag' }),
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'canonical-delegate-tag' }),
       };
       await service.saveCredentials('t1', 'sms', 'provider-tag', {
         apiKey: 'key-tag',
@@ -118,9 +119,11 @@ describe('IntegrationsService', () => {
   // ===========================================================================
 
   describe('saveCredentials', () => {
-    it('should encrypt and upsert credentials', async () => {
+    it('encrypts and creates when the tenant has no row for that type', async () => {
       (mockPrismaService as any).integration_settings = {
-        upsert: jest.fn().mockResolvedValue({ id: 'is-1' }),
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'is-1' }),
+        update: jest.fn(),
         findUnique: jest.fn(),
       };
 
@@ -129,27 +132,59 @@ describe('IntegrationsService', () => {
       });
 
       expect(result).toEqual({ id: 'is-1' });
+      // Looked up by the NATURAL KEY (tenant_id, integration_type) — provider is
+      // an attribute. See 20260817025000_w008_single_integration_setting.sql.
       expect(
-        (mockPrismaService as any).integration_settings.upsert,
+        (mockPrismaService as any).integration_settings.findFirst,
       ).toHaveBeenCalledWith({
-        where: {
-          tenant_id_integration_type_provider: {
-            tenant_id: 't1',
-            integration_type: 'sms',
-            provider: 'safaricom',
-          },
-        },
-        update: expect.objectContaining({
-          config_encrypted: expect.any(String),
-          is_active: true,
-        }),
-        create: expect.objectContaining({
+        where: { tenant_id: 't1', integration_type: 'sms' },
+        select: { id: true },
+      });
+      expect(
+        (mockPrismaService as any).integration_settings.create,
+      ).toHaveBeenCalledWith({
+        data: expect.objectContaining({
           tenant_id: 't1',
           integration_type: 'sms',
           provider: 'safaricom',
           config_encrypted: expect.any(String),
           is_active: true,
         }),
+      });
+    });
+
+    it('REGRESSION: switching provider UPDATES the existing row, never adds a second', async () => {
+      // The old key was (tenant_id, integration_type, provider), so moving a
+      // tenant from safaricom to africastalking inserted a second SMS row and
+      // getCredentials then returned whichever one it happened to find.
+      (mockPrismaService as any).integration_settings = {
+        // Honours the WHERE deliberately. A mock that returns the row whatever
+        // it is asked cannot detect the regression this test is named after:
+        // re-adding `provider` to the key would still "find" the row here and
+        // the test would pass while production created a duplicate. This stands
+        // in for a database that holds one SMS row whose provider is safaricom.
+        findFirst: jest.fn().mockImplementation(({ where }: any) =>
+          where?.provider !== undefined && where.provider !== 'safaricom'
+            ? null
+            : { id: 'existing-sms-row' },
+        ),
+        create: jest.fn(),
+        update: jest.fn().mockResolvedValue({ id: 'existing-sms-row' }),
+        findUnique: jest.fn(),
+      };
+
+      await service.saveCredentials('t1', 'sms', 'africastalking', {
+        apiKey: 'key-123',
+      });
+
+      expect(
+        (mockPrismaService as any).integration_settings.create,
+      ).not.toHaveBeenCalled();
+      expect(
+        (mockPrismaService as any).integration_settings.update,
+      ).toHaveBeenCalledWith({
+        where: { id: 'existing-sms-row' },
+        data: expect.objectContaining({ provider: 'africastalking' }),
       });
     });
   });
@@ -159,8 +194,9 @@ describe('IntegrationsService', () => {
       // First save to get a valid encrypted value
       let savedEncrypted: string = '';
       (mockPrismaService as any).integration_settings = {
-        upsert: jest.fn().mockImplementation((args: any) => {
-          savedEncrypted = args.create.config_encrypted;
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockImplementation((args: any) => {
+          savedEncrypted = args.data.config_encrypted;
           return { id: 'is-1' };
         }),
         findUnique: jest.fn(),

@@ -1,146 +1,243 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+/**
+ * DuplicatePaymentDetector — money-safety behaviour.
+ *
+ * The component warns iff the duplicate lookup (`checkDuplicatePayment`,
+ * backend: GET /finance/payments/check-duplicate → payments.findFirst on
+ * tenant_id + payment_reference + payment_method) returns an existing payment
+ * row. Two failures matter and both are asserted here:
+ *   - a real duplicate is NOT surfaced (parent charged twice for one payment)
+ *   - a legitimate second payment IS flagged (false positive blocks a parent
+ *     who is deliberately paying again with a fresh reference)
+ *
+ * Only the API module is mocked. The real MUI Alert/Card/Button, the real
+ * router and the real date-fns render, so the warning branch is exercised
+ * as it ships.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, cleanup, waitFor, act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn() };
-});
-
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
-}));
-
 vi.mock('@/lib/api/financial', () => ({
-  checkDuplicatePayment: vi.fn().mockResolvedValue(null),
+  checkDuplicatePayment: vi.fn(),
 }));
 
-vi.mock('date-fns', () => ({
-  format: (_date: Date, _fmt: string) => 'April 1, 2026 at 10:00',
-}));
-
-vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, variant }: any) => (
-    <div role="alert" data-variant={variant}>{children}</div>
-  ),
-  AlertDescription: ({ children }: any) => <span>{children}</span>,
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children }: any) => <div data-testid="card">{children}</div>,
-  CardContent: ({ children }: any) => <div>{children}</div>,
-  CardHeader: ({ children }: any) => <div>{children}</div>,
-  CardTitle: ({ children }: any) => <div>{children}</div>,
-  CardDescription: ({ children }: any) => <div>{children}</div>,
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick }: any) => (
-    <button onClick={onClick}>{children}</button>
-  ),
-}));
-
-vi.mock('@mui/material/Box', () => ({
-  default: ({ children, component, ...props }: any) => {
-    const Tag = component || 'div';
-    return <Tag {...props}>{children}</Tag>;
-  },
-}));
-
-vi.mock('@mui/icons-material/OpenInNew', () => ({ default: () => <span data-testid="open-in-new" /> }));
-vi.mock('@mui/icons-material/Warning', () => ({ default: () => <span data-testid="warning-icon" /> }));
-
+import { checkDuplicatePayment } from '@/lib/api/financial';
 import { DuplicatePaymentDetector } from '@/components/fees/DuplicatePaymentDetector';
 
-const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const lookup = vi.mocked(checkDuplicatePayment);
 
-const wrap = (ui: React.ReactElement) =>
-  render(
-    <QueryClientProvider client={makeQc()}>
-      <MemoryRouter>{ui}</MemoryRouter>
-    </QueryClientProvider>
+/** Shape returned by GET /finance/payments/check-duplicate on a match. */
+const existingPayment = {
+  id: 'pay-existing',
+  invoice_id: 'inv-77',
+  amount: 5000,
+  transaction_id: 'MPESA-QWE123',
+  status: 'completed',
+  created_at: '2026-01-01T10:00:00Z',
+  invoices: {
+    id: 'inv-77',
+    invoice_number: 'INV-001',
+    students: { profiles: { full_name: 'Amina Yusuf' } },
+  },
+};
+
+function InvoiceProbe() {
+  const { id } = useParams();
+  return <div data-testid="invoice-page">invoice:{id}</div>;
+}
+
+function renderDetector(
+  props: React.ComponentProps<typeof DuplicatePaymentDetector>,
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/fees/record']}>
+        <Routes>
+          <Route
+            path="/fees/record"
+            element={<DuplicatePaymentDetector {...props} />}
+          />
+          <Route path="/invoice/:id" element={<InvoiceProbe />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
+  return {
+    ...view,
+    rerender: (next: React.ComponentProps<typeof DuplicatePaymentDetector>) =>
+      view.rerender(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={['/fees/record']}>
+            <Routes>
+              <Route
+                path="/fees/record"
+                element={<DuplicatePaymentDetector {...next} />}
+              />
+              <Route path="/invoice/:id" element={<InvoiceProbe />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      ),
+  };
+}
+
+/** Let the resolved lookup flush through react-query into a render. */
+async function settle() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
 
 describe('DuplicatePaymentDetector', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    lookup.mockReset();
   });
 
-  it('renders nothing when transactionId is empty', () => {
-    const { container } = wrap(
-      <DuplicatePaymentDetector transactionId="" paymentMethod="cash" />
-    );
-    expect(container.firstChild).toBeNull();
+  afterEach(() => {
+    cleanup();
   });
 
-  it('renders without crashing when transactionId is provided', () => {
-    const { container } = wrap(
-      <DuplicatePaymentDetector transactionId="TXN-123" paymentMethod="cash" />
-    );
-    expect(container).toBeTruthy();
-  });
+  describe('when the reference matches an existing payment', () => {
+    it('renders the duplicate warning with the existing payment details', async () => {
+      lookup.mockResolvedValue(existingPayment as never);
 
-  it('calls onDuplicateFound when duplicate exists', async () => {
-    const { checkDuplicatePayment } = await import('@/lib/api/financial');
-    const mockDuplicate = {
-      id: 'pay-existing',
-      invoice_id: 'inv-1',
-      amount: 5000,
-      status: 'completed',
-      created_at: '2026-01-01T10:00:00Z',
-      invoices: { invoice_number: 'INV-001', students: null },
-    };
-    vi.mocked(checkDuplicatePayment).mockResolvedValueOnce(mockDuplicate as any);
+      renderDetector({
+        transactionId: 'MPESA-QWE123',
+        paymentMethod: 'mpesa',
+      });
 
-    const onDuplicateFound = vi.fn();
-    wrap(
-      <DuplicatePaymentDetector
-        transactionId="TXN-DUP"
-        paymentMethod="mpesa"
-        onDuplicateFound={onDuplicateFound}
-      />
-    );
-    // just checking it mounts without errors
-    expect(true).toBe(true);
-  });
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('Duplicate Transaction ID Detected');
+      expect(alert.textContent).toContain('MPESA-QWE123');
+      expect(alert.textContent).toContain('already');
 
-  it('renders nothing when no duplicate found (null returned)', () => {
-    const { container } = wrap(
-      <DuplicatePaymentDetector transactionId="TXN-UNIQUE" paymentMethod="cash" />
-    );
-    // While loading or when no duplicate: nothing visible
-    expect(container).toBeTruthy();
-  });
+      // The details shown must come from the EXISTING payment row, so the
+      // cashier can tell it is the same money and not a new instalment.
+      expect(screen.getByText(`${(5000).toLocaleString()} KES`)).toBeTruthy();
+      expect(screen.getByText('completed')).toBeTruthy();
+      expect(screen.getByText('INV-001')).toBeTruthy();
+      expect(screen.getByText('Amina Yusuf')).toBeTruthy();
 
-  it('accepts onDuplicateFound callback prop', () => {
-    const onDuplicateFound = vi.fn();
-    const { container } = wrap(
-      <DuplicatePaymentDetector
-        transactionId="TXN-456"
-        paymentMethod="bank_transfer"
-        onDuplicateFound={onDuplicateFound}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
+      // Destructive severity: MUI maps variant="destructive" → severity="error".
+      expect(alert.className).toMatch(/Error/);
+    });
 
-  it('renders null while isLoading and transactionId set', () => {
-    const { container } = wrap(
-      <DuplicatePaymentDetector transactionId="TXN-789" paymentMethod="mpesa" />
-    );
-    // During loading, returns null
-    expect(container).toBeTruthy();
-  });
+    it('reports the existing payment id to the parent form exactly once', async () => {
+      lookup.mockResolvedValue(existingPayment as never);
+      const onDuplicateFound = vi.fn();
 
-  it('handles different payment methods without crashing', () => {
-    const methods = ['cash', 'mpesa', 'bank_transfer', 'airtel_money', 'mtn_momo'];
-    methods.forEach((method) => {
-      const { container } = wrap(
-        <DuplicatePaymentDetector transactionId="TXN-TEST" paymentMethod={method} />
+      const { rerender } = renderDetector({
+        transactionId: 'MPESA-QWE123',
+        paymentMethod: 'mpesa',
+        onDuplicateFound,
+      });
+
+      await waitFor(() =>
+        expect(onDuplicateFound).toHaveBeenCalledWith('pay-existing'),
       );
-      expect(container).toBeTruthy();
+
+      rerender({
+        transactionId: 'MPESA-QWE123',
+        paymentMethod: 'mpesa',
+        onDuplicateFound,
+      });
+      await settle();
+
+      expect(onDuplicateFound).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the existing payment’s invoice from the warning', async () => {
+      lookup.mockResolvedValue(existingPayment as never);
+      const user = userEvent.setup();
+
+      renderDetector({ transactionId: 'MPESA-QWE123', paymentMethod: 'mpesa' });
+
+      await screen.findByRole('alert');
+      await user.click(
+        screen.getByRole('button', { name: /view existing payment/i }),
+      );
+
+      expect(screen.getByTestId('invoice-page').textContent).toBe(
+        'invoice:inv-77',
+      );
+    });
+  });
+
+  describe('when the payment is legitimately new', () => {
+    it('does not flag a second payment carrying a fresh reference', async () => {
+      // A parent deliberately paying again: same student, same method, a new
+      // M-Pesa code — the backend finds no row. Flagging this blocks a valid
+      // payment, which is the more damaging failure of the two.
+      lookup.mockResolvedValue(null);
+      const onDuplicateFound = vi.fn();
+
+      const { container } = renderDetector({
+        transactionId: 'MPESA-ZXC999',
+        paymentMethod: 'mpesa',
+        onDuplicateFound,
+      });
+
+      await waitFor(() => expect(lookup).toHaveBeenCalledTimes(1));
+      await settle();
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByText(/Duplicate Transaction ID Detected/i)).toBeNull();
+      expect(onDuplicateFound).not.toHaveBeenCalled();
+      expect(container.textContent).toBe('');
+    });
+
+    it('does not warn while the reference field is still empty', async () => {
+      lookup.mockResolvedValue(existingPayment as never);
+      const onDuplicateFound = vi.fn();
+
+      const { container } = renderDetector({
+        transactionId: '',
+        paymentMethod: 'mpesa',
+        onDuplicateFound,
+      });
+      await settle();
+
+      expect(lookup).not.toHaveBeenCalled();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(onDuplicateFound).not.toHaveBeenCalled();
+      expect(container.textContent).toBe('');
+    });
+
+    it('does not warn before a payment method is chosen', async () => {
+      lookup.mockResolvedValue(existingPayment as never);
+
+      renderDetector({ transactionId: 'MPESA-QWE123', paymentMethod: '' });
+      await settle();
+
+      expect(lookup).not.toHaveBeenCalled();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+  });
+
+  describe('lookup key', () => {
+    it('matches on the reference AND the method, re-checking when the method changes', async () => {
+      // "CHQ-1001" under cheque and under bank transfer are different payments;
+      // the lookup must be re-issued rather than reusing the cached answer.
+      lookup.mockResolvedValue(null);
+
+      const { rerender } = renderDetector({
+        transactionId: 'CHQ-1001',
+        paymentMethod: 'mpesa',
+      });
+
+      await waitFor(() => expect(lookup).toHaveBeenCalledTimes(1));
+      expect(lookup).toHaveBeenLastCalledWith('CHQ-1001', 'mpesa');
+
+      rerender({ transactionId: 'CHQ-1001', paymentMethod: 'bank_transfer' });
+
+      await waitFor(() => expect(lookup).toHaveBeenCalledTimes(2));
+      expect(lookup).toHaveBeenLastCalledWith('CHQ-1001', 'bank_transfer');
     });
   });
 });

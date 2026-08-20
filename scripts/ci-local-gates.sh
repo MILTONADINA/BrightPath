@@ -8,13 +8,34 @@ cd "$(dirname "$0")/.."
 fail=0
 hr(){ echo "------------------------------------------------------------"; }
 
+# A god-file gate that finds NOTHING is indistinguishable from one whose tree
+# has vanished — `find missing/dir` prints an error to stderr and exits, and the
+# empty result reads as PASS. Every size gate below therefore asserts it saw a
+# plausible number of files first. Discovered when a frozen-copy run printed
+# PASS for gates [1]-[4] with "find: backend/src: No such file or directory".
+require_files() { # require_files <label> <count> <minimum>
+  if [ "$2" -lt "$3" ]; then
+    echo "FAIL: $1 scanned only $2 files (expected >= $3) — the tree is missing"
+    echo "      or the pattern broke, so an empty result is NOT a pass."
+    fail=1
+    return 1
+  fi
+  return 0
+}
+
 hr; echo "[1] Backend services <=200 lines"
+svc_count=$(find backend/src -name "*.service.ts" -not -name "*.spec.ts" | wc -l | tr -d ' ')
 over=$(find backend/src -name "*.service.ts" -not -name "*.spec.ts" -exec wc -l {} \; | awk '$1 > 200 {print}')
-if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
+if require_files "backend services" "$svc_count" 200; then
+  if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS ($svc_count files)"; fi
+fi
 
 hr; echo "[2] Backend controllers <=150 lines"
+ctl_count=$(find backend/src -name "*.controller.ts" -not -name "*.spec.ts" | wc -l | tr -d ' ')
 over=$(find backend/src -name "*.controller.ts" -not -name "*.spec.ts" -exec wc -l {} \; | awk '$1 > 150 {print}')
-if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
+if require_files "backend controllers" "$ctl_count" 100; then
+  if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS ($ctl_count files)"; fi
+fi
 
 hr; echo "[3] Portal files <=300 lines"
 skip_list="types/database.types.ts|integrations/supabase/types.ts|lib/rbac/roles.ts|lib/rbac-constants.ts|lib/i18n-error-messages.ts|lib/constants/countries.ts|types/database.ts|types/common.ts|types/models/index.ts|lib/features/featureRegistry.ts|lib/features/planMatrix.ts|lib/error-messages.ts|lib/templates/csv-templates.ts"
@@ -22,8 +43,11 @@ over=$(find apps/portal/src \( -name "*.ts" -o -name "*.tsx" \) ! -name "*.test.
 if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
 
 hr; echo "[4] Flutter lib <=200 lines"
+dart_count=$(find apps/flutter/lib -name "*.dart" ! -name "*.g.dart" ! -name "*.freezed.dart" ! -path "apps/flutter/lib/l10n/app_localizations*" | wc -l | tr -d ' ')
 over=$(find apps/flutter/lib -name "*.dart" ! -name "*.g.dart" ! -name "*.freezed.dart" ! -path "apps/flutter/lib/l10n/app_localizations*" -exec wc -l {} \; | awk '$1 > 200 {print}')
-if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
+if require_files "flutter lib" "$dart_count" 200; then
+  if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS ($dart_count files)"; fi
+fi
 
 hr; echo "[5] No unbounded findMany (honors prisma-scan-allow-unbounded marker)"
 python3 - <<'PY'
@@ -600,6 +624,36 @@ else
     fail=1
   else
     echo "PASS ($SELF_MOCK_PASSES/$SELF_MOCK_TESTS guard tests; $SELF_MOCK_SCANNED test files clean)"
+  fi
+fi
+
+hr; echo "[34] Portal vacuous-test ratchet. Gate [11] covers backend spec files"
+echo "     only, for one shape, so all 2,313 portal test files were ungated —"
+echo "     and portal vacuity looks different: an it() with zero assertions, or"
+echo "     one whose only expect() hides inside .forEach()/if() over something"
+echo "     never proved non-empty (queryAllBy* returns [], so the callback never"
+echo "     runs). Count may only go DOWN. List them with:"
+echo "       sh scripts/portal-vacuous-test-ratchet.sh --list"
+# Prove the detector can still fire BEFORE believing its number, and require
+# the fixture count: a ratchet whose detector was quietly gutted reports a
+# falling count and reads as progress.
+VACUOUS_SELFTEST=$(sh scripts/portal-vacuous-test-ratchet.sh --selftest 2>&1)
+VACUOUS_SELFTEST_STATUS=$?
+VACUOUS_CASES=$(printf '%s\n' "$VACUOUS_SELFTEST" \
+  | awk '/^selftest cases:/ {print $3 + $6}' | tail -1)
+VACUOUS_CASES=${VACUOUS_CASES:-0}
+if [ "$VACUOUS_SELFTEST_STATUS" -ne 0 ] || [ "$VACUOUS_CASES" -lt 30 ]; then
+  echo "FAIL: vacuity detector selftest (exit $VACUOUS_SELFTEST_STATUS, $VACUOUS_CASES cases):"
+  printf '%s\n' "$VACUOUS_SELFTEST"
+  fail=1
+else
+  VACUOUS_OUT=$(sh scripts/portal-vacuous-test-ratchet.sh 2>&1)
+  VACUOUS_STATUS=$?
+  printf '%s\n' "$VACUOUS_OUT"
+  if [ "$VACUOUS_STATUS" -ne 0 ]; then
+    fail=1
+  else
+    echo "($VACUOUS_CASES detector selftest cases green)"
   fi
 fi
 

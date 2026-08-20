@@ -386,3 +386,61 @@ describe('error-tracker payload redaction', () => {
     expect(JSON.stringify(context)).not.toContain('hunter2');
   });
 });
+
+describe('axios-shaped errors', () => {
+  /** Minimal stand-in for AxiosError: an Error subclass with OWN ENUMERABLE props. */
+  class FakeAxiosError extends Error {
+    config: { headers: Record<string, string> };
+    code: string;
+    constructor() {
+      super('Request failed with status code 401');
+      this.name = 'AxiosError';
+      this.code = 'ERR_BAD_REQUEST';
+      this.config = { headers: { Authorization: 'Bearer live.jwt.value' } };
+    }
+  }
+
+  it('REGRESSION: redacts the Bearer token on an axios error in production', async () => {
+    // An `instanceof Error` early-return used to skip redaction entirely. That
+    // is safe for a plain Error (no own enumerable props) and wrong for
+    // AxiosError, which carries config.headers.Authorization — the live
+    // Supabase token — as an own enumerable property.
+    const { prodConsole } = await loadLogger('production');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    prodConsole.error('request failed', new FakeAxiosError());
+
+    const printed = JSON.stringify(spy.mock.calls);
+    expect(printed).not.toContain('live.jwt.value');
+    expect(printed).toContain('[REDACTED]');
+    spy.mockRestore();
+  });
+
+  it('keeps the message, stack and prototype so the error is still diagnosable', async () => {
+    const { prodConsole } = await loadLogger('production');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const original = new FakeAxiosError();
+    prodConsole.error(original);
+
+    const logged = spy.mock.calls[0][0] as Error & { code?: string };
+    expect(logged).toBeInstanceOf(Error);
+    expect(logged.message).toBe('Request failed with status code 401');
+    expect(typeof logged.stack).toBe('string');
+    // Non-sensitive own properties survive — redaction must not blank the
+    // diagnostic context.
+    expect(logged.code).toBe('ERR_BAD_REQUEST');
+    spy.mockRestore();
+  });
+
+  it('still returns a plain Error untouched (no own enumerable properties)', async () => {
+    const { prodConsole } = await loadLogger('production');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const plain = new Error('plain boom');
+    prodConsole.error(plain);
+
+    expect(spy.mock.calls[0][0]).toBe(plain);
+    spy.mockRestore();
+  });
+});

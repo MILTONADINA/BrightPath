@@ -10,6 +10,13 @@ describe('SupabaseStrategy', () => {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       update: jest.fn(),
     },
+    // The strategy now refuses a decommissioned tenant (tenant-active.guard.ts);
+    // an active tenant is the default so existing cases are unaffected.
+    tenants: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ status: 'active', is_active: true }),
+    },
     tenant_security_settings: { findUnique: jest.fn() },
     user_sessions: {
       findMany: jest.fn().mockResolvedValue([]),
@@ -43,6 +50,25 @@ describe('SupabaseStrategy', () => {
 
   it('should be defined', () => {
     expect(strategy).toBeDefined();
+  });
+
+  it('REGRESSION: refuses a caller whose tenant has been decommissioned', async () => {
+    // The platform "remove this school" button flips tenants.status/is_active.
+    // Nothing read those columns, so a terminated school's staff, parents and
+    // students kept authenticating and reading and writing all of its data.
+    // This pins the WIRING — tenant-active.guard.spec.ts pins the rule itself.
+    mockPrisma.tenants.findUnique.mockResolvedValueOnce({
+      status: 'decommissioned',
+      is_active: false,
+    });
+
+    await expect(
+      strategy.validate({
+        sub: 'user-123',
+        email: 'test@example.com',
+        role: 'authenticated',
+      }),
+    ).rejects.toThrow(/no longer active/i);
   });
 
   it('should validate JWT token and return user with tenant_id', async () => {

@@ -162,6 +162,13 @@ describe('Auth flow integration (contract tests)', () => {
   beforeAll(async () => {
     mockPrisma = {
       $queryRaw: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+      // The strategy refuses a decommissioned tenant now
+      // (auth/tenant-active.guard.ts); these contract tests run as an active one.
+      tenants: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ status: 'active', is_active: true }),
+      },
       $executeRaw: jest.fn().mockResolvedValue(1),
       // The re-auth path claims its nonce inside prisma.$transaction(cb) so the
       // claim and the audit write cannot half-commit. Without $transaction here
@@ -507,6 +514,11 @@ describe('Auth rate limiting enforcement (isolated throttle limits)', () => {
   beforeAll(async () => {
     const prisma: Record<string, jest.Mock> = {
       $queryRaw: jest.fn().mockResolvedValue([]),
+      tenants: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ status: 'active', is_active: true }),
+      } as never,
       $executeRaw: jest.fn().mockResolvedValue(0),
       $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
         typeof cb === 'function'

@@ -12,10 +12,18 @@ import { PrismaService } from '../prisma/prisma.service';
  * deleted_at either. The service spec asserted that behaviour, which is how it
  * survived review.
  *
- * The live table exposes `status` and `is_active`, which is what the rest of
- * the platform already reads to decide whether a tenant is live. Flipping those
- * is reversible and keeps the financial and academic record intact — which is
- * what "remove this school" almost always means. A genuine purge, for a GDPR
+ * The live table exposes `status` and `is_active`. An earlier version of this
+ * comment claimed those were "what the rest of the platform already reads to
+ * decide whether a tenant is live" — they were not. NOTHING read either column,
+ * so this flip revoked nothing and every account in a terminated school kept
+ * working. The hard delete at least revoked access as a side effect, via
+ * profiles_tenant_id_fkey ON DELETE CASCADE, and replacing it with an
+ * unenforced flag removed that without putting anything in its place.
+ *
+ * They ARE enforced now: auth/tenant-active.guard.ts refuses authentication for
+ * a tenant in this state, wired into SupabaseStrategy.validate(). Flipping the
+ * flag is reversible and keeps the financial and academic record intact — which
+ * is what "remove this school" almost always means. A genuine purge, for a GDPR
  * erasure or a wound-down customer, is a deliberate evidenced operation and
  * does not belong behind the same button.
  */

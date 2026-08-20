@@ -139,6 +139,30 @@ describe('FinancePaymentsExtraService', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
+  it('REGRESSION: stamps createPending with the INVOICE currency, not the KES default', async () => {
+    // The third route with this omission. payments.currency is
+    // @default("KES"), so a non-KES invoice was settled by a payment row
+    // claiming KES and reconciliation summed two currencies as one.
+    prisma.payments.findFirst.mockResolvedValueOnce(null);
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 'stu-1',
+      currency: 'usd',
+    });
+    prisma.payments.create.mockResolvedValueOnce({ id: 'pay-1' });
+
+    await service.createPending(U, {
+      invoiceId: 'inv-1',
+      amount: 100,
+      paymentIntentId: 'pi_1',
+    });
+
+    expect(prisma.payments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ currency: 'USD' }),
+      }),
+    );
+  });
+
   it('reads degrade safely without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     expect(await service.findDuplicate(U, 'TXN-1')).toBeNull();

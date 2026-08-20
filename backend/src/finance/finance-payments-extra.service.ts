@@ -91,7 +91,7 @@ export class FinancePaymentsExtraService {
 
     const invoice = await this.prisma.invoices.findFirst({
       where: { id: dto.invoiceId, tenant_id: t, deleted_at: null },
-      select: { student_id: true },
+      select: { student_id: true, currency: true },
     });
     if (!invoice) throw new NotFoundException('Invoice not found');
 
@@ -101,6 +101,11 @@ export class FinancePaymentsExtraService {
         invoice_id: dto.invoiceId,
         student_id: invoice.student_id,
         amount: dto.amount,
+        // Third route with this omission (after both bank-transfer paths).
+        // payments.currency is @default("KES"), so a USD or NGN invoice was
+        // settled by a payment row claiming KES and reconciliation summed two
+        // currencies as one. Carried from the invoice, never defaulted.
+        currency: (invoice.currency ?? 'KES').toUpperCase(),
         payment_method: 'online',
         payment_reference: dto.paymentIntentId,
         receipt_number: dto.paymentIntentId,

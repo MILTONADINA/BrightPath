@@ -2,6 +2,7 @@ import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertTenantActive } from './tenant-active.guard';
 import {
   isSessionRevoked,
   recordUserSession,
@@ -154,6 +155,11 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
           'Account is not active. Please contact your administrator.',
         );
       }
+
+      // A decommissioned tenant must not authenticate. Without this the
+      // platform's "remove this school" button set a flag nothing read — see
+      // tenant-active.guard.ts.
+      await assertTenantActive(this.prisma, profile?.tenant_id);
 
       // Device-session revocation. "Sign out everywhere", the lockout path and
       // staff offboarding all deactivate user_sessions rows; without this check

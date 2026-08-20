@@ -1,9 +1,12 @@
 import {
+  Logger,
   Injectable,
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
+import { removeMaterialStorageObject } from '../lms/lms-material-object-delete.helper';
 import { AcademicCreateCourseMaterialDto } from './dto/course-material.dto';
 import { assertCourseMaterialOwner } from './course-material-ownership.helper';
 
@@ -13,7 +16,12 @@ import { assertCourseMaterialOwner } from './course-material-ownership.helper';
  */
 @Injectable()
 export class CourseMaterialsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(CourseMaterialsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly supabase: SupabaseService,
+  ) {}
 
   async create(
     dto: AcademicCreateCourseMaterialDto,
@@ -91,7 +99,7 @@ export class CourseMaterialsService {
   ) {
     const existing = await this.prisma.course_materials.findFirst({
       where: { id, tenant_id: tenantId },
-      select: { id: true, uploaded_by: true },
+      select: { id: true, uploaded_by: true, file_url: true },
     });
     if (!existing) {
       throw new NotFoundException('Course material not found');
@@ -99,6 +107,19 @@ export class CourseMaterialsService {
     // Object-level authz: a plain teacher may only delete a material THEY
     // uploaded (this is a HARD, irreversible delete). Privileged roles bypass.
     assertCourseMaterialOwner(existing.uploaded_by, userId, roles);
+    // Bytes FIRST, row second — the same order the LMS route uses on this very
+    // table (lms-materials.controller.ts). Dropping the row first orphans the
+    // object with nothing left pointing at it, so a "deleted" material stayed
+    // readable at its public URL forever. Purging first also fails closed: if
+    // the object cannot be removed this throws and the row survives, leaving a
+    // material that is still visible rather than one that is silently leaked.
+    await removeMaterialStorageObject({
+      client: this.supabase.getClient(),
+      logger: this.logger,
+      fileUrl: existing.file_url,
+      tenantId,
+      materialId: id,
+    });
     await this.prisma.course_materials.deleteMany({
       where: { id, tenant_id: tenantId },
     });

@@ -3,9 +3,16 @@ import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { CourseMaterialsWriteController } from './course-materials-write.controller';
 import { CourseMaterialsService } from './course-materials.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
+
+/** Storage double: remove() resolves, so the purge succeeds and the row drops. */
+const storageRemove = jest.fn().mockResolvedValue({ data: [{}], error: null });
+const mockSupabase = {
+  getClient: () => ({ storage: { from: () => ({ remove: storageRemove }) } }),
+};
 
 describe('CourseMaterialsWriteController + Service', () => {
   let controller: CourseMaterialsWriteController;
@@ -29,6 +36,10 @@ describe('CourseMaterialsWriteController + Service', () => {
       providers: [
         CourseMaterialsService,
         { provide: PrismaService, useValue: mockPrisma },
+        // remove() purges the stored object BEFORE dropping the row, so the
+        // service now needs a storage client. SupabaseModule is @Global() in
+        // the app; an isolated TestingModule must provide it explicitly.
+        { provide: SupabaseService, useValue: mockSupabase },
       ],
     })
       .overrideGuard(SupabaseGuard)

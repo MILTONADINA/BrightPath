@@ -3,7 +3,16 @@
 import { readFile } from 'node:fs/promises';
 import process from 'node:process';
 
-const CONFIG_PATH = 'apps/portal/vercel.json';
+// BOTH files, because auditing only one is how this gate spent its life
+// reporting PASS while production served something else. `.vercel/project.json`
+// at the repo ROOT is the linked project (`bright-path`) and apps/portal/.vercel
+// is an empty directory, so the ROOT vercel.json is what Vercel actually
+// applies — and it carried `script-src 'unsafe-inline'` (verified live with
+// `curl -I https://bright-path-ten.vercel.app/`) while this gate happily
+// audited apps/portal/vercel.json, which does not. apps/portal/vercel.json
+// still matters as the fallback if the project's Root Directory is ever
+// repointed, so both are held to the same policy.
+const CONFIG_PATHS = ['vercel.json', 'apps/portal/vercel.json'];
 
 // BrightPath mounts Stripe's Payment Element and supports card redirects, but
 // does not mount Stripe's optional Address Element or Link UI. Keep this list
@@ -12,7 +21,20 @@ const CONFIG_PATH = 'apps/portal/vercel.json';
 const REQUIRED_STRIPE_SOURCES = new Map([
   ['script-src', new Set(['https://js.stripe.com'])],
   ['frame-src', new Set(['https://js.stripe.com', 'https://hooks.stripe.com'])],
-  ['connect-src', new Set(['https://api.stripe.com'])],
+  // m.stripe.com is Stripe.js's fraud-signal endpoint (Radar) and
+  // checkout.stripe.com is the hosted-redirect origin; both are Stripe's own
+  // documented Stripe.js/Checkout requirements, both are already served, and
+  // dropping either degrades fraud detection or breaks the redirect flow.
+  // Listed explicitly so they are documented rather than merely tolerated —
+  // anything OTHER than these still fails as undocumented.
+  [
+    'connect-src',
+    new Set([
+      'https://api.stripe.com',
+      'https://m.stripe.com',
+      'https://checkout.stripe.com',
+    ]),
+  ],
 ]);
 
 function fail(message) {
@@ -60,12 +82,13 @@ function isStripeSource(source) {
   }
 }
 
+async function auditConfig(CONFIG_PATH) {
 let config;
 try {
   config = JSON.parse(await readFile(CONFIG_PATH, 'utf8'));
 } catch (error) {
   fail(`cannot read strict JSON from ${CONFIG_PATH}: ${error.message}`);
-  process.exit();
+  return;
 }
 
 const cspHeaders = collectCspHeaders(config);
@@ -77,36 +100,36 @@ if (cspHeaders.length !== 1) {
 
 const value = cspHeaders[0]?.value;
 if (typeof value !== 'string' || value.trim() === '') {
-  fail('the authoritative header has no policy value');
+  fail(`${CONFIG_PATH}: the authoritative header has no policy value`);
 } else {
   const directives = parseDirectives(value);
 
   for (const [directive, requiredSources] of REQUIRED_STRIPE_SOURCES) {
     const sources = directives.get(directive);
     if (!sources) {
-      fail(`missing ${directive}`);
+      fail(`${CONFIG_PATH}: missing ${directive}`);
       continue;
     }
 
     if (sources.includes('*') || sources.includes('http:') || sources.includes('https:')) {
-      fail(`${directive} contains a broad network wildcard`);
+      fail(`${CONFIG_PATH}: ${directive} contains a broad network wildcard`);
     }
     if (
       directive !== 'connect-src' &&
       sources.some((source) => source.includes('*'))
     ) {
-      fail(`${directive} contains a wildcard source`);
+      fail(`${CONFIG_PATH}: ${directive} contains a wildcard source`);
     }
     if (
       directive === 'script-src' &&
       sources.some((source) => source === "'unsafe-inline'" || source === "'unsafe-eval'")
     ) {
-      fail('script-src contains an unsafe execution source');
+      fail(`${CONFIG_PATH}: script-src contains an unsafe execution source`);
     }
 
     for (const requiredSource of requiredSources) {
       if (!sources.includes(requiredSource)) {
-        fail(`${directive} is missing ${requiredSource}`);
+        fail(`${CONFIG_PATH}: ${directive} is missing ${requiredSource}`);
       }
     }
 
@@ -116,11 +139,19 @@ if (typeof value !== 'string' || value.trim() === '') {
     );
     if (unexpectedStripeSources.length > 0) {
       fail(
-        `${directive} contains undocumented Stripe source(s): ${unexpectedStripeSources.join(', ')}`,
+        `${CONFIG_PATH}: ${directive} contains undocumented Stripe source(s): ${unexpectedStripeSources.join(', ')}`,
       );
     }
   }
 }
 
+}
+
+for (const configPath of CONFIG_PATHS) {
+  await auditConfig(configPath);
+}
+
 if (process.exitCode) process.exit();
-console.log('PASS: portal CSP has one policy and the exact Stripe Payment Element origins');
+console.log(
+  `PASS: portal CSP has one policy and the exact Stripe Payment Element origins in ${CONFIG_PATHS.join(' and ')}`,
+);

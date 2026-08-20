@@ -25,7 +25,17 @@ BASELINE_FILE="backend/.assertion-free-spec-baseline"
 
 COUNT=$(python3 - <<'PY'
 import os, re, sys
-pat = re.compile(r'catch\s*\((?:_\w*)?\)\s*\{\s*\}|catch\s*\{\s*\}')
+# Any binding, and a body that is empty OR contains nothing but comments.
+# The previous pattern required BOTH an underscore-prefixed binding and a
+# strictly whitespace-only body, so `catch (err) {}` and — far more common —
+# `catch (_) { /* expected to throw */ }` were invisible. 52 real
+# assertion-free blocks hid behind that, and the counter could be driven DOWN
+# simply by adding a comment to one.
+pat = re.compile(
+    r'catch\s*(?:\([^)]*\))?\s*\{\s*'
+    r'(?://[^\n]*\s*|/\*(?:[^*]|\*(?!/))*\*/\s*)*'
+    r'\}'
+)
 n = 0
 for root, _dirs, files in os.walk('backend/src'):
     for f in files:

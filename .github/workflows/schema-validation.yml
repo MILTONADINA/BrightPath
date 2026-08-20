@@ -64,13 +64,37 @@ jobs:
   advisor-gate:
     name: Supabase advisor regression gate
     runs-on: ubuntu-latest
-    # Only runs when SUPABASE_ACCESS_TOKEN is configured. Skipped on
-    # forks / unconfigured runners so contributors don't see false
-    # failures.
-    if: ${{ vars.SUPABASE_PROJECT_REF != '' }}
+    # Skipped ONLY for forks, which cannot read secrets. On this repository the
+    # gate must run and must fail loudly when it cannot.
+    #
+    # It previously read `if: vars.SUPABASE_PROJECT_REF != ''`. That repository
+    # variable has never existed (`gh api repos/:owner/:repo/actions/variables`
+    # returns total_count 0), so the condition was false on every trigger and
+    # the job was silently skipped — a skipped job fails nothing and blocks no
+    # required check, so the advisor regression gate has never once run while
+    # the board reported it fine. The old comment also named
+    # SUPABASE_ACCESS_TOKEN, a secret, while the condition tested a variable, so
+    # following the comment would not have switched it on either.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Require advisor gate configuration
+        env:
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          missing=0
+          if [ -z "$PROJECT_REF" ]; then
+            echo "::error::SUPABASE_PROJECT_REF repository VARIABLE is unset - the advisor regression gate cannot run"
+            missing=1
+          fi
+          if [ -z "$ACCESS_TOKEN" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN repository SECRET is unset - the advisor regression gate cannot run"
+            missing=1
+          fi
+          [ "$missing" -eq 0 ] || exit 1
 
       - name: Setup Node.js
         uses: actions/setup-node@v7

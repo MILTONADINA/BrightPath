@@ -11,88 +11,83 @@ import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 
 describe('DTO Coverage — Transform decorators & validators', () => {
-  // comm-messages.dto (lines 30, 37)
-  it('should transform limit/offset in ListMessagesQueryDto', async () => {
-    const mod = await import('./communication/dto/comm-messages.dto');
-    const DtoClass = (mod as any).ListMessagesQueryDto;
-    if (DtoClass) {
-      const dto = plainToInstance(DtoClass, { limit: '10', offset: '5' });
-      const errors = await validate(dto);
-      expect(errors).toHaveLength(0);
-      expect(dto.limit).toBe(10);
-      expect(dto.offset).toBe(5);
-    }
+  // comm-messages.dto — the string -> number @Transform on page/limit.
+  //
+  // This test used to name `ListMessagesQueryDto`, which this module has never
+  // exported (the class is CommMessagesQueryDto), and guard the body with
+  // `if (DtoClass)`. So it asserted nothing and passed, for as long as it has
+  // existed. Naming the real class and asserting the export is what turns a
+  // rename into a failure instead of a silent skip.
+  it('parses page/limit query strings into numbers in CommMessagesQueryDto', async () => {
+    const { CommMessagesQueryDto } = await import(
+      './communication/dto/comm-messages.dto'
+    );
+    expect(typeof CommMessagesQueryDto).toBe('function');
+
+    const dto = plainToInstance(CommMessagesQueryDto, {
+      page: '3',
+      limit: '10',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+    // Query strings arrive as strings; @IsInt would reject them without the
+    // @Transform, so these two assertions ARE the decorator's contract.
+    expect(dto.page).toBe(3);
+    expect(dto.limit).toBe(10);
+
+    // And the bounds still apply after transforming.
+    const tooBig = plainToInstance(CommMessagesQueryDto, { limit: '5000' });
+    expect((await validate(tooBig)).map((e) => e.property)).toContain('limit');
   });
 
-  // comm-announcements.dto (line 37)
-  it('should validate comm-announcements DTO', async () => {
-    const mod = await import('./communication/dto/comm-announcements.dto');
-    const classes = Object.values(mod).filter((v) => typeof v === 'function');
-    for (const Cls of classes) {
-      const dto = plainToInstance(Cls as any, { title: 'T', content: 'C' });
-      await validate(dto);
-    }
-    expect(true).toBe(true);
+  /**
+   * These used to import a DTO, call validate(), and throw the result away —
+   * five of them asserted NOTHING at all and two ended in
+   * expect(true).toBe(true). They existed to execute decorator lines so the
+   * 99/99/99/80 coverage gate would clear, which means part of that gate was
+   * being met by tests that could not fail.
+   *
+   * One of them was worse than useless: it read `CreateInvoiceDto`, which this
+   * module has never exported (the class is CreateInvoiceWithItemsDto), and
+   * guarded the whole body behind `if (Cls)`. The body never ran once.
+   *
+   * Each now asserts a real contract: the class is exported under the name we
+   * think it has, and an EMPTY payload is rejected by its validators. Naming
+   * the class is what makes a rename fail here instead of silently skipping.
+   */
+  it.each([
+    ['comm-announcements.dto', './communication/dto/comm-announcements.dto', 'CommCreateAnnouncementDto'],
+    ['exams.dto', './exams/dto/exams.dto', 'CreateExamSessionDto'],
+    ['create-invoice.dto', './finance/dto/create-invoice.dto', 'CreateInvoiceWithItemsDto'],
+    ['grades-misc.dto', './grades/dto/grades-misc.dto', 'GradeEntryDto'],
+    ['create-medical-record.dto', './medical-records/dto/create-medical-record.dto', 'CreateMedicalRecordDto'],
+    ['transport.dto', './transport/dto/transport.dto', 'CreateVehicleDto'],
+  ])('%s rejects an empty payload', async (_label, path, exportName) => {
+    const mod = (await import(path)) as Record<string, unknown>;
+    const Cls = mod[exportName];
+    // A missing export must FAIL here — the old `if (Cls)` turned exactly this
+    // condition into a silent skip.
+    expect(typeof Cls).toBe('function');
+
+    const errors = await validate(
+      plainToInstance(Cls as new () => object, {}) as object,
+    );
+    expect(errors.length).toBeGreaterThan(0);
+    for (const error of errors) expect(typeof error.property).toBe('string');
   });
 
-  // exams.dto (line 155)
-  it('should validate exams DTO', async () => {
-    const mod = await import('./exams/dto/exams.dto');
-    for (const [, Cls] of Object.entries(mod)) {
-      if (typeof Cls === 'function') {
-        const dto = plainToInstance(Cls as any, {});
-        await validate(dto);
-        break;
-      }
-    }
-  });
-
-  // finance/dto/create-invoice.dto (line 101)
-  it('should validate CreateInvoiceDto', async () => {
-    const mod = await import('./finance/dto/create-invoice.dto');
-    const Cls = (mod as any).CreateInvoiceDto;
-    if (Cls) {
-      const dto = plainToInstance(Cls, {
-        student_id: '550e8400-e29b-41d4-a716-446655440000',
-        due_date: '2026-12-31',
-        line_items: [{ description: 'Fee', amount: 100 }],
-      });
-      await validate(dto);
-    }
-  });
-
-  // grades-misc.dto (line 39)
-  it('should validate grades-misc DTO', async () => {
-    const mod = await import('./grades/dto/grades-misc.dto');
-    for (const [, Cls] of Object.entries(mod)) {
-      if (typeof Cls === 'function') {
-        await validate(plainToInstance(Cls as any, {}));
-        break;
-      }
-    }
-  });
-
-  // medical-records dto (line 87)
-  it('should validate CreateMedicalRecordDto', async () => {
-    const mod = await import('./medical-records/dto/create-medical-record.dto');
-    const Cls = (mod as any).CreateMedicalRecordDto;
-    if (Cls) {
-      const dto = plainToInstance(Cls, {
-        student_id: '550e8400-e29b-41d4-a716-446655440000',
-      });
-      await validate(dto);
-    }
-  });
-
-  // transport.dto (line 416)
-  it('should validate transport DTOs', async () => {
-    const mod = await import('./transport/dto/transport.dto');
-    for (const [, Cls] of Object.entries(mod)) {
-      if (typeof Cls === 'function') {
-        await validate(plainToInstance(Cls as any, {}));
-        break;
-      }
-    }
+  it('comm-announcements accepts a well-formed announcement', async () => {
+    const { CommCreateAnnouncementDto } = await import(
+      './communication/dto/comm-announcements.dto'
+    );
+    const dto = plainToInstance(CommCreateAnnouncementDto, {
+      title: 'Term begins',
+      content: 'School resumes on Monday.',
+    });
+    const errors = await validate(dto);
+    // The positive case matters: a DTO that rejects EVERYTHING would satisfy
+    // the negative assertion above while being completely broken.
+    expect(errors.map((e) => e.property)).not.toContain('title');
+    expect(errors.map((e) => e.property)).not.toContain('content');
   });
 });
 
@@ -300,9 +295,22 @@ describe('CreateAttendanceRecordDto validation', () => {
 // 7. Prisma Service constructor coverage
 // ============================================================================
 describe('PrismaService constructor', () => {
-  it('should be instantiable', () => {
-    // The constructor creates a PrismaClient with adapter
-    // This is covered when any test module uses PrismaService
-    expect(true).toBe(true);
+  // Was `expect(true).toBe(true)` with a comment explaining that the real
+  // coverage comes from elsewhere — a test that cannot fail, kept because it
+  // executed a line. Assert the contract the rest of the codebase relies on
+  // instead: PrismaService is an injectable Nest lifecycle participant that
+  // exposes the delegates and the transaction/raw APIs every guard uses.
+  it('exposes the lifecycle hooks and query surface the guards depend on', async () => {
+    const { PrismaService } = await import('./prisma/prisma.service');
+
+    expect(typeof PrismaService).toBe('function');
+    expect(typeof PrismaService.prototype.onModuleInit).toBe('function');
+    // The cascade guards are built on these three; losing any of them turns a
+    // locked delete guard into an unlocked one.
+    for (const method of ['$transaction', '$queryRaw', '$executeRaw']) {
+      expect(typeof (PrismaService.prototype as Record<string, unknown>)[method]).toBe(
+        'function',
+      );
+    }
   });
 });

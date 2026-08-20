@@ -144,28 +144,66 @@ function parseDdl(chunks: string[]): {
   };
 
   for (const sql of chunks) {
-    // ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY (...) REFERENCES ...
+    // ALTER TABLE ... ADD CONSTRAINT / DROP CONSTRAINT, replayed in SOURCE
+    // ORDER.
+    //
+    // These used to be two independent passes — every ADD, then every DROP — so
+    // within a chunk a DROP always won regardless of where it appeared. The
+    // applied migrations are concatenated into ONE chunk by
+    // scripts/vendor-applied-ddl.mjs, and the repo's own idiom is
+    // `DROP CONSTRAINT IF EXISTS x;` immediately followed by
+    // `ADD CONSTRAINT x ... ON DELETE CASCADE;` — a drop-then-re-add. Two
+    // passes deleted the re-added edge, silently losing three real cascades
+    // (profiles.organization_id, user_invitations_v2.organization_id,
+    // departments.organization_id). A guard derived from a parser that drops
+    // edges under-counts exactly where it matters.
     const alter =
       /ALTER TABLE\s+(?:ONLY\s+)?(?:"?public"?\.)?"?(\w+)"?\s+ADD CONSTRAINT\s+"?(\w+)"?\s+FOREIGN KEY\s*\(([^)]+)\)\s*REFERENCES\s+(?:"?public"?\.)?"?(\w+)"?\s*\(\s*"?(\w+)"?\s*\)([^;]*)/gi;
-    let m: RegExpExecArray | null;
-    while ((m = alter.exec(sql))) {
-      const edge: FkEdge = {
-        child: m[1],
-        constraint: m[2],
-        fkColumn: m[3].replace(/"/g, '').trim(),
-        parent: m[4],
-        parentColumn: m[5],
-        onDelete: (ON_DELETE.exec(m[6])?.[1] ?? 'NO ACTION').toUpperCase(),
-      };
-      edges.set(key(edge), edge);
-    }
-
-    // ALTER TABLE ... DROP CONSTRAINT — a later migration can remove a cascade.
     const drop =
       /ALTER TABLE\s+(?:IF EXISTS\s+)?(?:ONLY\s+)?(?:"?public"?\.)?"?(\w+)"?\s+DROP CONSTRAINT\s+(?:IF EXISTS\s+)?"?(\w+)"?/gi;
+
+    type Statement =
+      | { at: number; kind: 'add'; edge: FkEdge }
+      | { at: number; kind: 'drop'; child: string; constraint: string };
+    const statements: Statement[] = [];
+
+    let m: RegExpExecArray | null;
+    while ((m = alter.exec(sql))) {
+      statements.push({
+        at: m.index,
+        kind: 'add',
+        edge: {
+          child: m[1],
+          constraint: m[2],
+          fkColumn: m[3].replace(/"/g, '').trim(),
+          parent: m[4],
+          parentColumn: m[5],
+          onDelete: (ON_DELETE.exec(m[6])?.[1] ?? 'NO ACTION').toUpperCase(),
+        },
+      });
+    }
     while ((m = drop.exec(sql))) {
+      statements.push({
+        at: m.index,
+        kind: 'drop',
+        child: m[1],
+        constraint: m[2],
+      });
+    }
+
+    statements.sort((a, b) => a.at - b.at);
+    for (const statement of statements) {
+      if (statement.kind === 'add') {
+        edges.set(key(statement.edge), statement.edge);
+        continue;
+      }
       for (const [k, edge] of edges) {
-        if (edge.child === m[1] && edge.constraint === m[2]) edges.delete(k);
+        if (
+          edge.child === statement.child &&
+          edge.constraint === statement.constraint
+        ) {
+          edges.delete(k);
+        }
       }
     }
 
@@ -298,7 +336,10 @@ describe('live-cascade-children.helper — DDL drift test', () => {
   });
 
   it('parsed a real DDL, not an empty match set (guards a vacuous regex)', () => {
-    expect(LIVE_EDGES.size).toBeGreaterThanOrEqual(900);
+    // Raised from 900 after fixing the drop-then-re-add ordering bug: the
+    // two-pass parser silently lost three real cascades, and a floor low
+    // enough to pass either way would not have noticed.
+    expect(LIVE_EDGES.size).toBeGreaterThanOrEqual(967);
     expect(LIVE_COLUMNS.size).toBeGreaterThanOrEqual(300);
     // The parser must read delete RULES, not just names.
     const rules = new Set([...LIVE_EDGES.values()].map((e) => e.onDelete));
@@ -544,6 +585,33 @@ describe('live-cascade-children.helper — the map describes the live tables hon
     ].sort();
     expect(unresolved).toEqual([]);
   });
+});
+
+it('REGRESSION: a DROP then re-ADD in the SAME chunk keeps the re-added edge', () => {
+  // The repo's own idiom, and the applied migrations are concatenated into a
+  // single chunk. Two independent passes (all ADDs, then all DROPs) deleted
+  // the edge that the re-ADD had just installed.
+  const { edges } = parseDdl([
+    'ALTER TABLE ONLY "public"."term_grade_archive" DROP CONSTRAINT IF EXISTS "term_grade_archive_term_id_fkey";\n' +
+      'ALTER TABLE ONLY "public"."term_grade_archive" ADD CONSTRAINT "term_grade_archive_term_id_fkey" ' +
+      'FOREIGN KEY ("term_id") REFERENCES "public"."terms"("id") ON DELETE CASCADE ON UPDATE NO ACTION;',
+  ]);
+  const edge = [...edges.values()].find(
+    (e) => e.child === 'term_grade_archive' && e.parent === 'terms',
+  );
+  expect(edge?.onDelete).toBe('CASCADE');
+});
+
+it('a DROP AFTER an ADD still removes the edge', () => {
+  // The other direction must keep working: source order decides.
+  const { edges } = parseDdl([
+    'ALTER TABLE ONLY "public"."term_grade_archive" ADD CONSTRAINT "term_grade_archive_term_id_fkey" ' +
+      'FOREIGN KEY ("term_id") REFERENCES "public"."terms"("id") ON DELETE CASCADE ON UPDATE NO ACTION;\n' +
+      'ALTER TABLE ONLY "public"."term_grade_archive" DROP CONSTRAINT "term_grade_archive_term_id_fkey";',
+  ]);
+  expect(
+    [...edges.values()].find((e) => e.child === 'term_grade_archive'),
+  ).toBeUndefined();
 });
 
 // ── countLiveCascadeChildren ────────────────────────────────────────────────

@@ -291,6 +291,28 @@ supabase functions deploy \
 
 ---
 
+## 5b. Turn the API-probing e2e security checks back on
+
+`apps/portal/e2e/security.spec.ts` probes the API for auth-bypass and
+tenant-isolation. Nothing in CI serves that API, so every probe takes
+`require-api.ts`'s honest "NOT VERIFIED" path and skips.
+
+Starting the backend inside the e2e job was tried and reverted: booting it needs
+`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+`SUPABASE_JWT_SECRET`, `ENCRYPTION_KEY` and `FRONTEND_URL` — the Joi gate at
+`app.module.ts:113` rejects the process before Nest starts — and this repository
+has **zero** Actions secrets configured (`gh api repos/:owner/:repo/actions/variables`
+and the workflows contain no `secrets.*` references). That left a required gate
+that could never go green, which is worse than a visible skip.
+
+**Action:** add those six as repository secrets, then re-add to the `e2e` job in
+`.github/workflows/ci-comprehensive.yml` a step that builds and starts the
+backend with them, and set `E2E_REQUIRE_API: 'true'` on the test step so an
+unreachable API fails instead of skipping. Both halves go back together — the
+flag without a served API just blocks every merge.
+
+---
+
 ## 6. Still open by decision, not by oversight
 
 - **PostgREST blanket grant** (`20260420140000_grant_postgrest_access.sql:43`) —

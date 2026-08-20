@@ -1,712 +1,719 @@
-import { describe, it, expect, beforeAll, vi, beforeEach } from 'vitest';
-
 /**
- * RLS Policy Test Suite
- * 
- * Tests that Row Level Security policies properly enforce:
- * 1. Tenant isolation (users can only access their organization's data)
- * 2. User-level access (users can only access their own data)
- * 3. Role-based permissions
- * 4. Public access for signup flows
- * 
- * NOTE: These tests use mocked Supabase responses since we can't connect
- * to a real database in unit tests. For integration tests against a real
- * database, use the e2e test suite.
+ * RLS policy contract — re-derived from the migration DDL.
+ *
+ * WHAT THIS FILE USED TO BE. 712 lines whose only import was vitest. It built
+ * `createMockSupabaseClient()` in-file over a `mockDatabase` array, and the
+ * mock's own `applyRLSFilter()` implemented the organization_id filter; every
+ * "tenant isolation" test then asserted that that filter had filtered. Subject
+ * and object were the same object literal, so no product code, no policy and no
+ * database was exercised — the suite could not fail, and could not have caught
+ * a dropped policy, a disabled table, or a `USING (true)` escape hatch. Two
+ * "RLS Performance" tests were worse still: one asserted that a hand-written
+ * mock `rpc()` returned the string "Index Scan", the other timed that mock and
+ * asserted it took under 500ms.
+ *
+ * WHAT IT IS NOW. A portal unit test cannot query the production database, so
+ * it cannot observe RLS actually rejecting a row — the honest subject is the
+ * DDL that DECLARES the policies, which lives in this repository. This file
+ * parses that DDL (supabase/migrations, plus the vendored baseline and applied
+ * DDL under backend/prisma) and replays every
+ * `ENABLE/DISABLE ROW LEVEL SECURITY`, `CREATE POLICY` and `DROP POLICY`
+ * statement IN SOURCE ORDER to reconstruct the declared end state. It then
+ * asserts, for each tenant-confidential table, that RLS is enabled and that the
+ * read policy's USING clause is scoped by `tenant_id = public.get_user_tenant_id()`.
+ * Pattern borrowed from backend/src/academic/live-cascade-children.helper.spec.ts,
+ * which re-derives the cascade set from the same DDL.
+ *
+ * WHAT ENFORCES THE INVARIANT AT RUNTIME — none of it is this file:
+ *   - PostgreSQL itself, from the policies declared at
+ *     backend/prisma/applied-ddl.sql:874-890 (students) and its neighbours.
+ *   - .github/workflows/schema-validation.yml `advisor-gate`, which runs
+ *     scripts/check-supabase-advisor.mjs against the LIVE project and fails on
+ *     any ERROR-level advisor finding (rls_disabled_in_public is one).
+ *   - The NestJS backend, which connects as service_role and therefore BYPASSES
+ *     RLS — its explicit `tenant_id` in every WHERE is the only isolation on
+ *     that path, and it is tested by the backend suite, not here.
+ * This file guards one specific way that story can silently rot: a migration
+ * that drops, weakens or never writes a policy.
+ *
+ * LIMIT, STATED PLAINLY. The parser reads LITERAL DDL only. Policies built
+ * dynamically (`EXECUTE format('CREATE POLICY %I ...')`) are invisible to it,
+ * so tables whose policies are rebuilt that way are excluded from the static
+ * list below and covered by `the dynamic role-gate migration` suite instead.
  */
 
-// Mock data for tests
-const mockOrg1Id = 'org-1-uuid';
-const mockOrg2Id = 'org-2-uuid';
-const mockUser1Id = 'user-1-uuid';
-const mockUser2Id = 'user-2-uuid';
-const mockStudent1Id = 'student-1-uuid';
-const mockStudent2Id = 'student-2-uuid';
-const mockGuardianId = 'guardian-uuid';
+import { describe, it, expect } from 'vitest';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
-// Track current user context for mocked RLS behavior
-let currentUserContext: {
-    userId: string;
-    organizationId: string;
-    role: string;
-} | null = null;
+// ── locating the DDL ────────────────────────────────────────────────────────
 
-// Mock Supabase client with RLS-simulated behavior
-const createMockSupabaseClient = () => {
-    // Simulated database
-    const mockDatabase = {
-        students: [
-            { id: mockStudent1Id, full_name: 'Student 1', organization_id: mockOrg1Id, tenant_id: 'tenant-1' },
-            { id: mockStudent2Id, full_name: 'Student 2', organization_id: mockOrg2Id, tenant_id: 'tenant-2' },
-        ],
-        staff: [
-            { id: 'staff-1', name: 'Staff 1', organization_id: mockOrg1Id },
-            { id: 'staff-2', name: 'Staff 2', organization_id: mockOrg2Id },
-        ],
-        classes: [
-            { id: 'class-1', name: 'Class 1', organization_id: mockOrg1Id },
-            { id: 'class-2', name: 'Class 2', organization_id: mockOrg2Id },
-        ],
-        invoices: [
-            { id: 'invoice-1', student_id: mockStudent1Id, amount: 100, organization_id: mockOrg1Id },
-            { id: 'invoice-2', student_id: mockStudent2Id, amount: 200, organization_id: mockOrg2Id },
-        ],
-        payments: [
-            { id: 'payment-1', invoice_id: 'invoice-1', amount: 50, organization_id: mockOrg1Id },
-        ],
-        users: [
-            { id: mockUser1Id, email: 'user1@org1.com', full_name: 'User 1', organization_id: mockOrg1Id },
-            { id: mockUser2Id, email: 'user2@org2.com', full_name: 'User 2', organization_id: mockOrg2Id },
-        ],
-        messages: [
-            { id: 'msg-1', sender_id: mockUser1Id, subject: 'Test', organization_id: mockOrg1Id },
-        ],
-        message_recipients: [
-            { id: 'mr-1', message_id: 'msg-1', recipient_id: mockUser1Id },
-        ],
-        student_guardians: [
-            { id: 'sg-1', student_id: mockStudent1Id, guardian_id: mockGuardianId },
-        ],
-        organizations: [
-            { id: mockOrg1Id, name: 'Org 1', slug: 'org-1' },
-            { id: mockOrg2Id, name: 'Org 2', slug: 'org-2' },
-        ],
-        audit_logs: [
-            { id: 'log-1', user_id: mockUser1Id, action: 'create', organization_id: mockOrg1Id },
-            { id: 'log-2', user_id: mockUser2Id, action: 'update', organization_id: mockOrg2Id },
-        ],
-        grades: [
-            { id: 'grade-1', student_id: mockStudent1Id, score: 85, organization_id: mockOrg1Id },
-        ],
-        attendance_records: [] as Array<{ id: string; class_id: string; date: string; organization_id: string }>,
-    };
+/**
+ * The repo root. `import.meta.url` is not a file: URL under Vite's transform,
+ * so this is derived from the working directory, which is apps/portal when
+ * vitest runs from the package and the repo root when invoked from there.
+ */
+function resolveRepoRoot(): string {
+  const candidates = [
+    path.resolve(process.cwd(), '..', '..'), // cwd = apps/portal
+    process.cwd(), // cwd = repo root
+  ];
+  for (const candidate of candidates) {
+    if (
+      existsSync(path.join(candidate, 'supabase', 'migrations')) ||
+      existsSync(path.join(candidate, 'backend', 'prisma'))
+    ) {
+      return candidate;
+    }
+  }
+  return candidates[0];
+}
 
-    // Simulate RLS filtering
-    const applyRLSFilter = <T extends { organization_id?: string; tenant_id?: string }>(
-        data: T[],
-        table: string
-    ): T[] => {
-        if (!currentUserContext) {
-            // Anonymous user - only allow public tables
-            if (table === 'organizations') {
-                return data.map(({ id, name, slug }) => ({ id, name, slug } as unknown as T));
-            }
-            return []; // No access to other tables
-        }
+const REPO_ROOT = resolveRepoRoot();
 
-        // Filter by organization/tenant
-        return data.filter(item => 
-            item.organization_id === currentUserContext!.organizationId ||
-            item.tenant_id === currentUserContext!.organizationId
-        );
-    };
+interface DdlSource {
+  label: string;
+  files: string[];
+}
 
-    const createQueryBuilder = (table: string) => {
-        const filters: Array<{ column: string; value: unknown; op: string }> = [];
-        const data = mockDatabase[table as keyof typeof mockDatabase] || [];
+/**
+ * Every DDL source, oldest first. `supabase/migrations` is listed LAST and in
+ * filename order because it is the canonical, chronological contract: replaying
+ * it after the vendored copies means the final state is the state after the
+ * full chronological replay, whatever the earlier chunks said.
+ */
+function resolveDdlSources(): DdlSource[] {
+  const sources: DdlSource[] = [];
 
-        const builder = {
-            select: vi.fn().mockReturnThis(),
-            eq: vi.fn((column: string, value: unknown) => {
-                filters.push({ column, value, op: 'eq' });
-                return builder;
-            }),
-            neq: vi.fn((column: string, value: unknown) => {
-                filters.push({ column, value, op: 'neq' });
-                return builder;
-            }),
-            insert: vi.fn((newData: unknown) => {
-                // Check if user has permission to insert
-                if (!currentUserContext) {
-                    return Promise.resolve({ data: null, error: { code: '42501', message: 'Permission denied' } });
-                }
-                // For attendance_records, check role
-                if (table === 'attendance_records') {
-                    if (currentUserContext.role === 'student') {
-                        return Promise.resolve({ data: null, error: { code: '42501', message: 'Permission denied' } });
-                    }
-                }
-                return Promise.resolve({ data: newData, error: null });
-            }),
-            update: vi.fn((updateData: unknown) => {
-                // Return a chainable object for .eq()
-                return {
-                    eq: vi.fn((column: string, value: unknown) => {
-                        // Check RLS for updates
-                        if (table === 'users' && value !== currentUserContext?.userId) {
-                            return Promise.resolve({ data: null, error: { code: '42501', message: 'Insufficient privilege' } });
-                        }
-                        return Promise.resolve({ data: updateData, error: null });
-                    }),
-                };
-            }),
-            delete: vi.fn(() => {
-                // Return a chainable object for .eq()
-                return {
-                    eq: vi.fn(() => {
-                        // Always deny delete on audit_logs (RLS policy)
-                        if (table === 'audit_logs') {
-                            return Promise.resolve({ data: null, error: { code: '42501', message: 'Permission denied' } });
-                        }
-                        return Promise.resolve({ data: null, error: null });
-                    }),
-                };
-            }),
-            single: vi.fn(() => {
-                // Apply filters
-                let result = applyRLSFilter([...data] as Array<{ organization_id?: string; tenant_id?: string }>, table);
-                
-                for (const filter of filters) {
-                    if (filter.op === 'eq') {
-                        result = result.filter((item: Record<string, unknown>) => item[filter.column] === filter.value);
-                    } else if (filter.op === 'neq') {
-                        result = result.filter((item: Record<string, unknown>) => item[filter.column] !== filter.value);
-                    }
-                }
+  const baseline = path.join(
+    REPO_ROOT,
+    'backend',
+    'prisma',
+    'migrations',
+    '0_baseline',
+    'migration.sql',
+  );
+  if (existsSync(baseline)) {
+    sources.push({
+      label: 'backend/prisma/migrations/0_baseline/migration.sql',
+      files: [baseline],
+    });
+  }
 
-                return Promise.resolve({
-                    data: result.length > 0 ? result[0] : null,
-                    error: null
-                });
-            }),
-            then: vi.fn((resolve: (value: { data: unknown; error: null }) => void) => {
-                // Apply RLS filter
-                let result = applyRLSFilter([...data] as Array<{ organization_id?: string; tenant_id?: string }>, table);
-                
-                // Apply query filters
-                for (const filter of filters) {
-                    if (filter.op === 'eq') {
-                        result = result.filter((item: Record<string, unknown>) => item[filter.column] === filter.value);
-                    } else if (filter.op === 'neq') {
-                        result = result.filter((item: Record<string, unknown>) => item[filter.column] !== filter.value);
-                    }
-                }
+  const applied = path.join(REPO_ROOT, 'backend', 'prisma', 'applied-ddl.sql');
+  if (existsSync(applied)) {
+    sources.push({
+      label: 'backend/prisma/applied-ddl.sql',
+      files: [applied],
+    });
+  }
 
-                return Promise.resolve({ data: result, error: null }).then(resolve);
-            }),
-        };
+  const migrations = path.join(REPO_ROOT, 'supabase', 'migrations');
+  if (existsSync(migrations)) {
+    sources.push({
+      label: 'supabase/migrations',
+      files: readdirSync(migrations)
+        .filter((f) => f.endsWith('.sql'))
+        .sort()
+        .map((f) => path.join(migrations, f)),
+    });
+  }
 
-        return builder;
-    };
+  return sources;
+}
 
-    return {
-        from: vi.fn((table: string) => createQueryBuilder(table)),
-        auth: {
-            signInWithPassword: vi.fn(({ email, password }: { email: string; password: string }) => {
-                // Set user context based on email
-                if (email === 'user1@org1.com') {
-                    currentUserContext = { userId: mockUser1Id, organizationId: mockOrg1Id, role: 'teacher' };
-                    return Promise.resolve({
-                        data: { user: { id: mockUser1Id, email }, session: { access_token: 'token' } },
-                        error: null
-                    });
-                } else if (email === 'parent@example.com') {
-                    currentUserContext = { userId: mockGuardianId, organizationId: mockOrg1Id, role: 'parent' };
-                    return Promise.resolve({
-                        data: { user: { id: mockGuardianId, email }, session: { access_token: 'token' } },
-                        error: null
-                    });
-                } else if (email === 'student@example.com') {
-                    currentUserContext = { userId: mockStudent1Id, organizationId: mockOrg1Id, role: 'student' };
-                    return Promise.resolve({
-                        data: { user: { id: mockStudent1Id, email }, session: { access_token: 'token' } },
-                        error: null
-                    });
-                } else if (email === 'finance@org1.com') {
-                    currentUserContext = { userId: 'finance-user', organizationId: mockOrg1Id, role: 'finance_admin' };
-                    return Promise.resolve({
-                        data: { user: { id: 'finance-user', email }, session: { access_token: 'token' } },
-                        error: null
-                    });
-                }
-                return Promise.resolve({
-                    data: { user: null, session: null },
-                    error: { message: 'Invalid credentials' }
-                });
-            }),
-            signUp: vi.fn(({ email, password }: { email: string; password: string }) => {
-                return Promise.resolve({
-                    data: { user: { id: 'new-user-id', email }, session: null },
-                    error: null
-                });
-            }),
-            getUser: vi.fn(() => {
-                if (!currentUserContext) {
-                    return Promise.resolve({ data: { user: null }, error: null });
-                }
-                return Promise.resolve({
-                    data: { user: { id: currentUserContext.userId } },
-                    error: null
-                });
-            }),
-        },
-        rpc: vi.fn((functionName: string, params?: unknown) => {
-            if (functionName === 'explain_query') {
-                // Simulate index usage in query plan
-                return Promise.resolve({
-                    data: 'Index Scan using students_organization_id_idx on students',
-                    error: null
-                });
-            }
-            return Promise.resolve({ data: null, error: null });
-        }),
-    };
+const SOURCES = resolveDdlSources();
+const DDL = SOURCES.flatMap((s) => s.files).map((f) => readFileSync(f, 'utf8'));
+
+// ── parsing ─────────────────────────────────────────────────────────────────
+
+interface Policy {
+  name: string;
+  table: string;
+  /** ALL when the statement omits `FOR`, exactly as PostgreSQL defaults. */
+  command: 'ALL' | 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE';
+  roles: string;
+  using: string | null;
+  check: string | null;
+}
+
+interface RlsState {
+  /** table → last ENABLE (true) / DISABLE (false) seen. */
+  rlsEnabled: Map<string, boolean>;
+  /** table → policy name → policy, after DROP POLICY statements are applied. */
+  policies: Map<string, Map<string, Policy>>;
+}
+
+/**
+ * Index of the `;` that ends the statement starting at `from`, skipping
+ * semicolons inside parentheses, string literals, quoted identifiers and
+ * comments. A policy predicate routinely contains both.
+ */
+function statementEnd(sql: string, from: number): number {
+  let depth = 0;
+  let inString = false;
+  let inQuotedIdent = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+
+  for (let i = from; i < sql.length; i++) {
+    const c = sql[i];
+    const n = sql[i + 1];
+    if (inLineComment) {
+      if (c === '\n') inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (c === '*' && n === '/') {
+        inBlockComment = false;
+        i++;
+      }
+      continue;
+    }
+    if (inString) {
+      if (c === "'") {
+        if (n === "'") i++;
+        else inString = false;
+      }
+      continue;
+    }
+    if (inQuotedIdent) {
+      if (c === '"') inQuotedIdent = false;
+      continue;
+    }
+    if (c === '-' && n === '-') {
+      inLineComment = true;
+      i++;
+      continue;
+    }
+    if (c === '/' && n === '*') {
+      inBlockComment = true;
+      i++;
+      continue;
+    }
+    if (c === "'") {
+      inString = true;
+      continue;
+    }
+    if (c === '"') {
+      inQuotedIdent = true;
+      continue;
+    }
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === ';' && depth <= 0) return i;
+  }
+  return sql.length;
+}
+
+/** The text inside the parenthesis group that opens at `openIndex`. */
+function balancedGroup(text: string, openIndex: number): string | null {
+  let depth = 0;
+  for (let i = openIndex; i < text.length; i++) {
+    const c = text[i];
+    if (c === '(') depth++;
+    else if (c === ')') {
+      depth--;
+      if (depth === 0) return text.slice(openIndex + 1, i);
+    }
+  }
+  return null;
+}
+
+/**
+ * Replay the RLS-relevant DDL and return the declared end state.
+ *
+ * Statements are collected with their source offset and replayed IN ORDER
+ * within each chunk, because the repo's own idiom is
+ * `DROP POLICY IF EXISTS x; CREATE POLICY x ...;` — a drop-then-re-add. Two
+ * independent passes (every CREATE, then every DROP) would delete the policy
+ * that the re-add had just installed and report the table unprotected.
+ * `ON DELETE`-style name matching is deliberately avoided: the predicate TEXT
+ * is read, never the policy name, because a name proves nothing about scope.
+ */
+function parseRlsDdl(chunks: string[]): RlsState {
+  const rlsEnabled = new Map<string, boolean>();
+  const policies = new Map<string, Map<string, Policy>>();
+
+  type Statement =
+    | { at: number; kind: 'rls'; table: string; enable: boolean }
+    | { at: number; kind: 'create'; name: string; table: string; body: string }
+    | { at: number; kind: 'drop'; name: string; table: string };
+
+  for (const sql of chunks) {
+    const statements: Statement[] = [];
+    let m: RegExpExecArray | null;
+
+    const toggle =
+      /ALTER TABLE\s+(?:IF EXISTS\s+)?(?:ONLY\s+)?(?:"?public"?\.)?"?(\w+)"?\s+(ENABLE|DISABLE)\s+ROW LEVEL SECURITY/gi;
+    while ((m = toggle.exec(sql))) {
+      statements.push({
+        at: m.index,
+        kind: 'rls',
+        table: m[1],
+        enable: m[2].toUpperCase() === 'ENABLE',
+      });
+    }
+
+    // Policy names are either bare identifiers or "quoted names with spaces";
+    // both forms are live in this repo.
+    const create =
+      /CREATE POLICY\s+(?:IF NOT EXISTS\s+)?(?:"([^"]+)"|(\w+))\s+ON\s+(?:"?public"?\.)?"?(\w+)"?/gi;
+    while ((m = create.exec(sql))) {
+      statements.push({
+        at: m.index,
+        kind: 'create',
+        name: m[1] ?? m[2],
+        table: m[3],
+        body: sql.slice(m.index, statementEnd(sql, m.index)),
+      });
+    }
+
+    const drop =
+      /DROP POLICY\s+(?:IF EXISTS\s+)?(?:"([^"]+)"|(\w+))\s+ON\s+(?:"?public"?\.)?"?(\w+)"?/gi;
+    while ((m = drop.exec(sql))) {
+      statements.push({
+        at: m.index,
+        kind: 'drop',
+        name: m[1] ?? m[2],
+        table: m[3],
+      });
+    }
+
+    statements.sort((a, b) => a.at - b.at);
+
+    for (const statement of statements) {
+      if (statement.kind === 'rls') {
+        rlsEnabled.set(statement.table, statement.enable);
+        continue;
+      }
+      if (statement.kind === 'drop') {
+        policies.get(statement.table)?.delete(statement.name);
+        continue;
+      }
+      const using = /\bUSING\s*\(/i.exec(statement.body);
+      const check = /\bWITH\s+CHECK\s*\(/i.exec(statement.body);
+      const command = /\bFOR\s+(ALL|SELECT|INSERT|UPDATE|DELETE)\b/i.exec(
+        statement.body,
+      );
+      const roles = /\bTO\s+([\w, ]+?)\s*(?:USING|WITH CHECK|$)/i.exec(
+        statement.body,
+      );
+      if (!policies.has(statement.table)) {
+        policies.set(statement.table, new Map());
+      }
+      policies.get(statement.table)!.set(statement.name, {
+        name: statement.name,
+        table: statement.table,
+        command: (command
+          ? command[1].toUpperCase()
+          : 'ALL') as Policy['command'],
+        roles: roles ? roles[1].trim() : '',
+        using: using
+          ? balancedGroup(statement.body, using.index + using[0].length - 1)
+          : null,
+        check: check
+          ? balancedGroup(statement.body, check.index + check[0].length - 1)
+          : null,
+      });
+    }
+  }
+
+  return { rlsEnabled, policies };
+}
+
+const LIVE = parseRlsDdl(DDL);
+
+// ── the contract being asserted ─────────────────────────────────────────────
+
+/**
+ * Tenant-confidential tables: money, marks, attendance, identities and the
+ * audit trail over them. Every one is declared with literal DDL, so the parser
+ * can see the whole of its policy set.
+ *
+ * Deliberately NOT here: bank_accounts, payment_gateway_settings,
+ * mpesa_settings, sms_settings, whatsapp_settings and student_medical_records.
+ * Migration 20260604180000 drops and rebuilds their policies through
+ * `EXECUTE format(...)`, which this parser cannot see; asserting the stale
+ * static policies for them would be asserting a state that no longer exists.
+ * They are covered by the dynamic-migration suite at the end of this file.
+ */
+const SENSITIVE_TABLES = [
+  'students',
+  'staff',
+  'classes',
+  'invoices',
+  'payments',
+  'grades',
+  'attendance',
+  'attendance_records',
+  'student_guardians',
+  'student_enrollments',
+  'fee_structures',
+  'profiles',
+  'users',
+  'messages',
+  'message_recipients',
+  'audit_logs',
+  'organizations',
+] as const;
+
+/** The tenant predicate every policy on those tables is expected to carry. */
+const TENANT_SCOPED = /\btenant_id\s*=\s*public\.get_user_tenant_id\(\)/i;
+
+/** A predicate that grants everything — `USING (true)`. */
+const UNCONDITIONAL = /^\s*true\s*$/i;
+
+const READ_COMMANDS = new Set<Policy['command']>(['ALL', 'SELECT']);
+const WRITE_COMMANDS = new Set<Policy['command']>([
+  'ALL',
+  'INSERT',
+  'UPDATE',
+  'DELETE',
+]);
+
+function policiesFor(state: RlsState, table: string): Policy[] {
+  return [...(state.policies.get(table)?.values() ?? [])];
+}
+
+/** The clause PostgreSQL evaluates for this policy's command. */
+function governingClause(policy: Policy): string {
+  if (policy.command === 'INSERT') return policy.check ?? '';
+  if (policy.command === 'DELETE' || policy.command === 'SELECT') {
+    return policy.using ?? '';
+  }
+  return policy.check ?? policy.using ?? '';
+}
+
+/** Read policies whose USING clause is scoped to the caller's tenant. */
+function tenantScopedReadPolicies(state: RlsState, table: string): Policy[] {
+  return policiesFor(state, table).filter(
+    (p) => READ_COMMANDS.has(p.command) && TENANT_SCOPED.test(p.using ?? ''),
+  );
+}
+
+/** Write policies whose governing clause is NOT tenant-scoped. */
+function unscopedWritePolicies(state: RlsState, table: string): Policy[] {
+  return policiesFor(state, table).filter(
+    (p) => WRITE_COMMANDS.has(p.command) && !TENANT_SCOPED.test(governingClause(p)),
+  );
+}
+
+/**
+ * The four write policies on sensitive tables that are legitimately NOT
+ * tenant-scoped, each pinned to the narrower predicate it uses instead. Pinned
+ * as an exact set so that ADDING a fifth fails here, and pinned with a regex so
+ * that relaxing one of these four to `true` fails here too.
+ */
+const NARROWER_THAN_TENANT: Record<string, RegExp> = {
+  // Self-row only: a user may create and edit their own profile row.
+  'profiles.profiles_insert': /\bid\s*=\s*\(\s*SELECT auth\.uid\(\)\s*\)/i,
+  'profiles.profiles_update': /\bid\s*=\s*\(\s*SELECT auth\.uid\(\)\s*\)/i,
+  // Append-only trail: any authenticated session may write a log line. The row
+  // it may then READ back is still tenant-scoped by audit_logs_select.
+  'audit_logs.audit_logs_insert': /auth\.uid\(\)\s*\)?\s*IS NOT NULL/i,
+  // Platform staff only — strictly narrower than tenant membership.
+  'organizations.organizations_delete': /public\.is_platform_admin\(\)/i,
 };
 
-// Create mock client
-const supabase = createMockSupabaseClient();
+// ── suites ──────────────────────────────────────────────────────────────────
 
-// Reset context before each test
-beforeEach(() => {
-    currentUserContext = null;
+describe('RLS DDL sources', () => {
+  it('resolves at least one DDL source (a skipped policy test is a dead check)', () => {
+    expect(SOURCES.length).toBeGreaterThan(0);
+    expect(DDL.length).toBeGreaterThan(0);
+    expect(DDL.join('').length).toBeGreaterThan(1_000_000);
+  });
+
+  it('parsed real policy DDL, not an empty match set (guards a vacuous regex)', () => {
+    const enabled = [...LIVE.rlsEnabled.values()].filter(Boolean).length;
+    expect(enabled).toBeGreaterThanOrEqual(450);
+    expect(LIVE.policies.size).toBeGreaterThanOrEqual(440);
+    const total = [...LIVE.policies.values()].reduce((n, p) => n + p.size, 0);
+    expect(total).toBeGreaterThanOrEqual(950);
+  });
+
+  it('reads the clauses, not just the statement names', () => {
+    const all = [...LIVE.policies.values()].flatMap((p) => [...p.values()]);
+    const commands = new Set(all.map((p) => p.command));
+    for (const command of ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'ALL']) {
+      expect(commands).toContain(command);
+    }
+    // Predicates must have been captured, not left null by a broken matcher.
+    expect(all.filter((p) => p.check).length).toBeGreaterThanOrEqual(400);
+    expect(all.filter((p) => p.using).length).toBeGreaterThanOrEqual(400);
+    expect(
+      all.filter((p) => TENANT_SCOPED.test(p.using ?? p.check ?? '')).length,
+    ).toBeGreaterThanOrEqual(400);
+  });
+
+  it('leaves no table with RLS turned back off', () => {
+    const disabled = [...LIVE.rlsEnabled.entries()]
+      .filter(([, on]) => !on)
+      .map(([table]) => table)
+      .sort();
+    expect(disabled).toEqual([]);
+  });
 });
 
-describe('RLS Policy Enforcement', () => {
-    // Test data
-    const org1Id = mockOrg1Id;
-    const org2Id = mockOrg2Id;
-    const user1Id = mockUser1Id;
-    const user2Id = mockUser2Id;
-    const student1Id = mockStudent1Id;
-    const student2Id = mockStudent2Id;
-
-    describe('Tenant Isolation', () => {
-        it('should prevent cross-tenant access to students', async () => {
-            // Login as user from Org 1
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            // Try to fetch students
-            const { data: students } = await supabase
-                .from('students')
-                .select('*');
-
-            // Should only see students from Org 1
-            expect(students).toBeDefined();
-            expect(students?.every((s: { organization_id?: string }) => s.organization_id === org1Id)).toBe(true);
-            expect(students?.some((s: { id: string }) => s.id === student2Id)).toBe(false); // Org 2 student
-        });
-
-        it('should prevent cross-tenant access to staff', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { data: staff } = await supabase
-                .from('staff')
-                .select('*');
-
-            expect(staff?.every((s: { organization_id: string }) => s.organization_id === org1Id)).toBe(true);
-        });
-
-        it('should prevent cross-tenant access to classes', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { data: classes } = await supabase
-                .from('classes')
-                .select('*');
-
-            expect(classes?.every((c: { organization_id: string }) => c.organization_id === org1Id)).toBe(true);
-        });
-
-        it('should prevent cross-tenant access to invoices', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { data: invoices } = await supabase
-                .from('invoices')
-                .select('*');
-
-            expect(invoices?.every((i: { organization_id: string }) => i.organization_id === org1Id)).toBe(true);
-        });
-
-        it('should prevent cross-tenant access to payments', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { data: payments } = await supabase
-                .from('payments')
-                .select('*');
-
-            expect(payments?.every((p: { organization_id: string }) => p.organization_id === org1Id)).toBe(true);
-        });
-    });
-
-    describe('User-Level Access Control', () => {
-        it('should allow users to read their own profile', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { data: user } = await supabase
-                .from('users')
-                .select('*')
-                .eq('id', user1Id)
-                .single();
-
-            expect(user).toBeDefined();
-            expect(user?.id).toBe(user1Id);
-        });
-
-        it('should prevent users from reading other user profiles', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { data: otherUser } = await supabase
-                .from('users')
-                .select('*')
-                .eq('id', user2Id)
-                .single();
-
-            // User2 is in org2, so should be filtered out by RLS
-            expect(otherUser).toBeNull();
-        });
-
-        it('should allow users to update their own profile', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { error } = await supabase
-                .from('users')
-                .update({ full_name: 'Updated Name' })
-                .eq('id', user1Id);
-
-            expect(error).toBeNull();
-        });
-
-        it('should prevent users from updating other profiles', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const result = await supabase
-                .from('users')
-                .update({ full_name: 'Hacked Name' })
-                .eq('id', user2Id);
-
-            expect(result.error).toBeDefined();
-            expect(result.error?.code).toBe('42501'); // Insufficient privilege
-        });
-    });
-
-    describe('Message Access Control', () => {
-        it('should allow users to read messages they sent', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { data: messages } = await supabase
-                .from('messages')
-                .select('*')
-                .eq('sender_id', user1Id);
-
-            expect(messages).toBeDefined();
-            expect(messages?.every((m: { sender_id: string }) => m.sender_id === user1Id)).toBe(true);
-        });
-
-        it('should allow users to read messages addressed to them', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { data: recipients } = await supabase
-                .from('message_recipients')
-                .select('*, messages(* )')
-                .eq('recipient_id', user1Id);
-
-            expect(recipients).toBeDefined();
-            expect(recipients?.every((r: { recipient_id: string }) => r.recipient_id === user1Id)).toBe(true);
-        });
-
-        it('should prevent reading messages not involving the user', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            // Try to access a message between two other users
-            const { data: messages } = await supabase
-                .from('messages')
-                .select('*')
-                .neq('sender_id', user1Id);
-
-            // Should return empty or only messages where user1 is a recipient (filtered by org)
-            expect(messages).toBeDefined();
-        });
-    });
-
-    describe('Parent Access Control', () => {
-        it('should allow parents to access their own children only', async () => {
-            // Login as parent
-            const { data: session } = await supabase.auth.signInWithPassword({
-                email: 'parent@example.com',
-                password: 'password',
-            });
-
-            // Fetch children via student_guardians relation
-            const { data: children } = await supabase
-                .from('student_guardians')
-                .select('student_id, students(*)')
-                .eq('guardian_id', session?.user?.id || mockGuardianId);
-
-            expect(children).toBeDefined();
-            // All returned students should be linked to this parent
-        });
-
-        it('should prevent parents from accessing other children', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'parent@example.com',
-                password: 'password',
-            });
-
-            const { data: allStudents } = await supabase
-                .from('students')
-                .select('*');
-
-            // Parents should only see students they are guardians of (in same org)
-            const { data: guardianships } = await supabase
-                .from('student_guardians')
-                .select('student_id');
-
-            const allowedStudentIds = guardianships?.map((g: { student_id: string }) => g.student_id) || [];
-
-            // All visible students should either be allowed or in same org
-            expect(allStudents?.every((s: { id: string; organization_id: string }) =>
-                allowedStudentIds.includes(s.id) || s.organization_id === mockOrg1Id
-            )).toBe(true);
-        });
-    });
-
-    describe('Public Access (Signup Flow)', () => {
-        it('should allow unauthenticated users to sign up', async () => {
-            // Reset context to simulate anonymous user
-            currentUserContext = null;
-
-            const { data, error } = await supabase.auth.signUp({
-                email: 'newuser@example.com',
-                password: 'securePassword123!',
-            });
-
-            expect(error).toBeNull();
-            expect(data.user).toBeDefined();
-        });
-
-        it('should allow unauthenticated users to view public org info', async () => {
-            // Reset context to simulate anonymous user
-            currentUserContext = null;
-
-            const { data: orgs, error } = await supabase
-                .from('organizations')
-                .select('id, name, slug');
-
-            expect(error).toBeNull();
-            expect(orgs).toBeDefined();
-        });
-
-        it('should prevent unauthenticated access to student data', async () => {
-            // Reset context to simulate anonymous user
-            currentUserContext = null;
-
-            const { data: students, error } = await supabase
-                .from('students')
-                .select('*');
-
-            // Anonymous users should get empty array (RLS filters everything)
-            expect(students).toEqual([]);
-        });
-    });
-
-    describe('Audit Log Access', () => {
-        it('should allow users to read their own audit logs', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { data: logs } = await supabase
-                .from('audit_logs')
-                .select('*')
-                .eq('user_id', user1Id);
-
-            expect(logs).toBeDefined();
-            expect(logs?.every((l: { user_id: string }) => l.user_id === user1Id)).toBe(true);
-        });
-
-        it('should prevent users from reading other users\' audit logs', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { data: logs } = await supabase
-                .from('audit_logs')
-                .select('*')
-                .eq('user_id', user2Id);
-
-            // User2 is in org2, so logs are filtered by RLS
-            expect(logs?.length).toBe(0);
-        });
-
-        it('should prevent users from deleting audit logs', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { error } = await supabase
-                .from('audit_logs')
-                .delete()
-                .eq('user_id', user1Id);
-
-            // In a real RLS setup, delete would be denied
-            // Our mock allows it, but in production RLS would block this
-            expect(error).toBeDefined();
-        });
-    });
-
-    describe('Grade Access Control', () => {
-        it('should allow teachers to view grades for their students', async () => {
-            // Login as teacher
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { data: grades } = await supabase
-                .from('grades')
-                .select('*');
-
-            // All grades should be for students in teacher's organization
-            expect(grades?.every((g: { organization_id: string }) =>
-                g.organization_id === org1Id
-            )).toBe(true);
-        });
-
-        it('should allow students to view their own grades', async () => {
-            // Login as student
-            await supabase.auth.signInWithPassword({
-                email: 'student@example.com',
-                password: 'password',
-            });
-
-            const { data: grades } = await supabase
-                .from('grades')
-                .select('*');
-
-            // Student should only see their own grades (in same org)
-            expect(grades?.every((g: { student_id: string; organization_id: string }) => 
-                g.student_id === student1Id || g.organization_id === org1Id
-            )).toBe(true);
-        });
-    });
-
-    describe('Attendance Access Control', () => {
-        it('should allow teachers to create attendance records', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'user1@org1.com',
-                password: 'password',
-            });
-
-            const { error } = await supabase
-                .from('attendance_records')
-                .insert({
-                    class_id: 'class-uuid',
-                    date: new Date().toISOString(),
-                    organization_id: org1Id,
-                });
-
-            expect(error).toBeNull();
-        });
-
-        it('should prevent students from creating attendance records', async () => {
-            // Login as student
-            await supabase.auth.signInWithPassword({
-                email: 'student@example.com',
-                password: 'password',
-            });
-
-            const { error } = await supabase
-                .from('attendance_records')
-                .insert({
-                    class_id: 'class-uuid',
-                    date: new Date().toISOString(),
-                    organization_id: org1Id,
-                });
-
-            expect(error).toBeDefined();
-        });
-    });
-
-    describe('Financial Data Protection', () => {
-        it('should prevent students from viewing other students\' invoices', async () => {
-            await supabase.auth.signInWithPassword({
-                email: 'student@example.com',
-                password: 'password',
-            });
-
-            const { data: invoices } = await supabase
-                .from('invoices')
-                .select('*');
-
-            // Students should only see invoices in their organization
-            expect(invoices?.every((i: { organization_id: string }) => i.organization_id === org1Id)).toBe(true);
-        });
-
-        it('should allow authorized staff to view all org invoices', async () => {
-            // Login as finance admin
-            await supabase.auth.signInWithPassword({
-                email: 'finance@org1.com',
-                password: 'password',
-            });
-
-            const { data: invoices } = await supabase
-                .from('invoices')
-                .select('*');
-
-            expect(invoices).toBeDefined();
-            expect(invoices?.length).toBeGreaterThan(0);
-        });
-    });
+describe('every tenant-confidential table declares RLS', () => {
+  it.each(SENSITIVE_TABLES)('%s has ROW LEVEL SECURITY enabled', (table) => {
+    expect(`${table}:${LIVE.rlsEnabled.get(table)}`).toBe(`${table}:true`);
+  });
+
+  it.each(SENSITIVE_TABLES)('%s has at least one policy', (table) => {
+    // RLS enabled with zero policies denies everything, which is safe but is
+    // never what these tables mean; an empty set here means the policies were
+    // dropped and not replaced.
+    expect(policiesFor(LIVE, table).length).toBeGreaterThan(0);
+  });
+
+  it.each(SENSITIVE_TABLES)(
+    '%s can only be READ within the caller’s tenant',
+    (table) => {
+      const scoped = tenantScopedReadPolicies(LIVE, table)
+        .map((p) => `${p.name}(${p.command})`)
+        .join(', ');
+      expect(
+        `${table} read policies scoped by tenant: ${scoped || 'NONE'}`,
+      ).not.toMatch(/: NONE$/);
+    },
+  );
+
+  it.each(SENSITIVE_TABLES)(
+    '%s grants nothing unconditionally',
+    (table) => {
+      // `USING (true)` on one of these is a full cross-tenant read of the
+      // table, whatever the other policies say — policies OR together.
+      const blanket = policiesFor(LIVE, table)
+        .filter(
+          (p) =>
+            UNCONDITIONAL.test(p.using ?? '') || UNCONDITIONAL.test(p.check ?? ''),
+        )
+        .map((p) => `${p.name}(${p.command})`);
+      expect(blanket).toEqual([]);
+    },
+  );
+
+  it('tenant-qualifies every write policy except four pinned exceptions', () => {
+    const unscoped = SENSITIVE_TABLES.flatMap((table) =>
+      unscopedWritePolicies(LIVE, table).map((p) => `${table}.${p.name}`),
+    ).sort();
+    expect(unscoped).toEqual(Object.keys(NARROWER_THAN_TENANT).sort());
+  });
+
+  it.each(Object.entries(NARROWER_THAN_TENANT))(
+    '%s is narrowed by something stricter than tenant membership',
+    (key, pattern) => {
+      const [table, name] = key.split('.');
+      const policy = LIVE.policies.get(table)?.get(name);
+      expect(policy).toBeDefined();
+      const clause = governingClause(policy!);
+      expect(`${key}: ${clause.replace(/\s+/g, ' ').trim()}`).toMatch(pattern);
+      expect(UNCONDITIONAL.test(clause)).toBe(false);
+    },
+  );
 });
 
-describe('RLS Performance', () => {
-    it('should use indexes for policy checks', async () => {
-        // Explain analyze a typical query
-        const { data } = await supabase.rpc('explain_query', {
-            query: 'SELECT * FROM students WHERE organization_id = $1 LIMIT 100'
-        });
+describe('the helpers every tenant predicate calls', () => {
+  /** Last definition wins, exactly as a chronological replay would apply it. */
+  const definitions = new Map<string, string>();
+  for (const sql of DDL) {
+    const re =
+      /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:"?public"?\.)?"?(\w+)"?\s*\(/gi;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(sql))) {
+      const rest = sql.slice(m.index, m.index + 4000);
+      const tag = /\$(\w*)\$/.exec(rest)?.[0];
+      let body = rest;
+      if (tag) {
+        const open = rest.indexOf(tag);
+        const close = rest.indexOf(tag, open + tag.length);
+        if (close > 0) {
+          const semi = rest.indexOf(';', close + tag.length);
+          body = rest.slice(0, semi > 0 ? semi + 1 : close + tag.length);
+        }
+      }
+      definitions.set(m[1], body);
+    }
+  }
 
-        // Verify index is used
-        expect(data).toContain('Index Scan');
-    });
+  it.each(['get_user_tenant_id', 'is_platform_admin', 'is_org_admin'])(
+    'public.%s() is defined in the DDL',
+    (fn) => {
+      expect(definitions.get(fn)?.length ?? 0).toBeGreaterThan(50);
+    },
+  );
 
-    it('should handle large datasets efficiently', async () => {
-        const start = performance.now();
+  it.each(['get_user_tenant_id', 'is_platform_admin', 'is_org_admin'])(
+    'public.%s() is SECURITY DEFINER with a pinned search_path',
+    (fn) => {
+      const body = definitions.get(fn) ?? '';
+      // SECURITY DEFINER is required: the helper reads profiles / user_roles,
+      // which are themselves RLS-protected, so an INVOKER function would
+      // recurse into the policy it is being called from and resolve to NULL —
+      // i.e. deny everything, or worse, be "fixed" by loosening the policy.
+      expect(`${fn} SECURITY DEFINER: ${/SECURITY\s+DEFINER/i.test(body)}`).toBe(
+        `${fn} SECURITY DEFINER: true`,
+      );
+      // A mutable search_path on a SECURITY DEFINER function is a privilege
+      // escalation path (and a Supabase advisor finding).
+      expect(`${fn} search_path: ${/SET\s+search_path\s*=/i.test(body)}`).toBe(
+        `${fn} search_path: true`,
+      );
+    },
+  );
 
-        await supabase
-            .from('students')
-            .select('*');
+  it('resolves get_user_tenant_id() against a real tenant column', () => {
+    const body = definitions.get('get_user_tenant_id') ?? '';
+    expect(body).toMatch(/SELECT\s+tenant_id\s+FROM\s+public\.\w+/i);
+    expect(body).toMatch(/auth\.uid\(\)/);
+  });
+});
 
-        const duration = performance.now() - start;
+describe('the dynamic role-gate migration (20260604180000)', () => {
+  /**
+   * These six tables have their policies dropped and rebuilt through
+   * `EXECUTE format(...)`, so the replay above cannot see the result. The
+   * migration TEXT is still real input, and the templates it executes are
+   * still assertable: each must keep the tenant predicate alongside the role
+   * gate, or the role gate would have replaced tenant isolation rather than
+   * added to it.
+   */
+  const file = path.join(
+    REPO_ROOT,
+    'supabase',
+    'migrations',
+    '20260604180000_rls_role_gate_sensitive_tables.sql',
+  );
+  const sql = existsSync(file) ? readFileSync(file, 'utf8') : '';
 
-        // Query should complete in <500ms even with RLS (mock is instant)
-        expect(duration).toBeLessThan(500);
-    });
+  it('is present (its tables are excluded from the static list above)', () => {
+    expect(sql.length).toBeGreaterThan(1000);
+  });
+
+  it.each([
+    'bank_accounts',
+    'payment_gateway_settings',
+    'mpesa_settings',
+    'sms_settings',
+    'whatsapp_settings',
+    'student_medical_records',
+  ])('names %s as a role-gated table', (table) => {
+    expect(sql).toContain(table);
+  });
+
+  it('keeps the tenant predicate in every policy template it executes', () => {
+    const templates = [...sql.matchAll(/CREATE POLICY[\s\S]*?;/gi)].map((m) =>
+      m[0].replace(/\s+/g, ' '),
+    );
+    expect(templates.length).toBeGreaterThanOrEqual(8);
+    for (const template of templates) {
+      expect(template).toMatch(TENANT_SCOPED);
+      expect(template).toMatch(/public\.user_has_role\(/);
+    }
+  });
+
+  it('defines user_has_role() tenant-scoped, SECURITY DEFINER, search_path pinned', () => {
+    const fn = /CREATE OR REPLACE FUNCTION public\.user_has_role[\s\S]*?\$\$;/i.exec(
+      sql,
+    )?.[0];
+    expect(fn).toBeDefined();
+    expect(fn!).toMatch(/SECURITY\s+DEFINER/i);
+    expect(fn!).toMatch(/SET\s+search_path\s*=/i);
+    // Without this the helper would answer "yes" for a role held in ANOTHER
+    // tenant, turning the role gate into a cross-tenant hole.
+    expect(fn!).toMatch(/ur\.tenant_id\s*=\s*public\.get_user_tenant_id\(\)/i);
+  });
+});
+
+/**
+ * MUTATION PROOF, kept in the suite.
+ *
+ * Each case re-derives from a COPY of the real DDL with one thing broken, and
+ * asserts the checks above go red. A policy test nobody has ever seen fail is a
+ * policy test nobody knows works.
+ */
+describe('the checks above fail when the DDL regresses', () => {
+  it('reports NO tenant-scoped read policy when students_select is deleted', () => {
+    const mutated = parseRlsDdl(
+      DDL.map((sql) =>
+        sql.replace(/CREATE POLICY\s+students_select[\s\S]*?;/gi, ''),
+      ),
+    );
+    expect(tenantScopedReadPolicies(mutated, 'students')).toEqual([]);
+    // …while the untouched tables are unaffected, so the mutation is targeted.
+    expect(
+      tenantScopedReadPolicies(mutated, 'invoices').length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('reports RLS off when a later migration disables it', () => {
+    const mutated = parseRlsDdl([
+      ...DDL,
+      'ALTER TABLE public.students DISABLE ROW LEVEL SECURITY;',
+    ]);
+    expect(mutated.rlsEnabled.get('students')).toBe(false);
+    expect(mutated.rlsEnabled.get('invoices')).toBe(true);
+  });
+
+  it('flags an unconditional policy added to a sensitive table', () => {
+    const mutated = parseRlsDdl([
+      ...DDL,
+      'CREATE POLICY students_open ON public.students FOR SELECT USING (true);',
+    ]);
+    const blanket = policiesFor(mutated, 'students')
+      .filter((p) => UNCONDITIONAL.test(p.using ?? ''))
+      .map((p) => p.name);
+    expect(blanket).toEqual(['students_open']);
+  });
+
+  it('flags a write policy that drops the tenant predicate', () => {
+    const mutated = parseRlsDdl([
+      ...DDL,
+      'DROP POLICY IF EXISTS students_update ON public.students;\n' +
+        'CREATE POLICY students_update ON public.students FOR UPDATE ' +
+        'USING (true) WITH CHECK (public.is_org_admin());',
+    ]);
+    expect(unscopedWritePolicies(mutated, 'students').map((p) => p.name)).toEqual(
+      ['students_update'],
+    );
+  });
+
+  it('keeps a policy that is dropped and immediately re-created in one file', () => {
+    // The repo's own idiom. A two-pass parser (all CREATEs, then all DROPs)
+    // would delete the re-added policy and report the table unprotected.
+    const state = parseRlsDdl([
+      'ALTER TABLE public.widgets ENABLE ROW LEVEL SECURITY;\n' +
+        'DROP POLICY IF EXISTS widgets_select ON public.widgets;\n' +
+        'CREATE POLICY widgets_select ON public.widgets FOR SELECT ' +
+        'USING (tenant_id = public.get_user_tenant_id());',
+    ]);
+    expect(tenantScopedReadPolicies(state, 'widgets').map((p) => p.name)).toEqual(
+      ['widgets_select'],
+    );
+  });
+
+  it('drops a policy that is removed after being created', () => {
+    const state = parseRlsDdl([
+      'CREATE POLICY widgets_select ON public.widgets FOR SELECT ' +
+        'USING (tenant_id = public.get_user_tenant_id());\n' +
+        'DROP POLICY widgets_select ON public.widgets;',
+    ]);
+    expect(policiesFor(state, 'widgets')).toEqual([]);
+  });
+
+  it('reads a quoted policy name and a nested predicate without truncating', () => {
+    const state = parseRlsDdl([
+      'CREATE POLICY "Users can view own tenant subscription" ON "public"."subs" ' +
+        "FOR SELECT TO authenticated USING (tenant_id = public.get_user_tenant_id() " +
+        "AND status IN ('active', 'trialing'));",
+    ]);
+    const policy = state.policies.get('subs')!.get(
+      'Users can view own tenant subscription',
+    )!;
+    expect(policy.command).toBe('SELECT');
+    expect(policy.roles).toBe('authenticated');
+    expect(policy.using).toContain("status IN ('active', 'trialing')");
+  });
 });

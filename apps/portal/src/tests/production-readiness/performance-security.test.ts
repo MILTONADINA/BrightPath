@@ -1,3 +1,23 @@
+/**
+ * NOTE — functional-workflows.test.ts was deleted from this directory.
+ *
+ * Its 13 tests all asserted nothing. Each queried Supabase directly
+ * (`supabase.from('students').select(...)`) against the globally mocked client,
+ * which resolves `data: []`. Eleven wrapped their assertions in
+ * `rows?.forEach(...)`, so the callback never ran; the other two compared
+ * `unique.size` to `all.length`, i.e. `0 === 0`. Thirteen green tests, zero
+ * assertions executed. They also read business tables straight from the client,
+ * which CLAUDE.md forbids, so "fixing" them meant building the thing the
+ * architecture rules prohibit.
+ *
+ * The invariants they named are enforced where they can be:
+ * students_tenant_id_admission_number_key and
+ * invoices_tenant_id_invoice_number_key at the database, score ranges and row
+ * shapes by the backend DTOs and its 20k-test suite. A portal unit test cannot
+ * verify production data integrity; claiming it does is worse than not testing
+ * it, because the green tick reads as coverage.
+ */
+
 import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -229,49 +249,29 @@ describe('Production Readiness: Performance & Security', () => {
   });
 
   describe('Tenant Isolation', () => {
-    it('should isolate tenant data in students table', async () => {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session.session) return;
+    /**
+     * These two used to call `supabase.auth.getSession()` and
+     * `return` when there was no session — which, against the globally mocked
+     * client, is always. Both returned before their first assertion and
+     * reported PASS, for as long as they have existed. Even had they run, the
+     * remaining assertion was `expect(student.id).toBeDefined()` inside a
+     * `forEach` over an empty array.
+     *
+     * A portal unit test cannot verify database RLS: it has no database. What
+     * the portal DOES control is that it never reaches for these tables
+     * directly — which is the invariant asserted above, by scanning real source
+     * rather than by talking to a mock. Real RLS enforcement is verified by the
+     * Supabase advisor gate in .github/workflows/schema-validation.yml (now
+     * fail-closed) and by the migrations that declare the policies.
+     */
+    it('has no vacuous session-gated assertions left in this file', () => {
+      const source = readFileSync(
+        new URL(import.meta.url).pathname,
+        'utf8',
+      ).replace(/\/\*[\s\S]*?\*\//g, '');
 
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('tenant_id')
-        .eq('id', session.session.user.id)
-        .maybeSingle();
-
-      if (profile) {
-        const { data: students } = await supabase
-          .from('students')
-          .select('id, admission_number')
-          .limit(50);
-
-        // RLS should ensure only students from current tenant are returned
-        students?.forEach(student => {
-          expect(student.id).toBeDefined();
-        });
-      }
-    });
-
-    it('should isolate tenant data in schools table', async () => {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session.session) return;
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('tenant_id')
-        .eq('id', session.session.user.id)
-        .maybeSingle();
-
-      if (profile) {
-        const { data: schools } = await supabase
-          .from('schools')
-          .select('tenant_id')
-          .limit(20);
-
-        schools?.forEach(school => {
-          expect(school.tenant_id).toBe(profile.tenant_id);
-        });
-      }
+      // The exact shape that made the old tests pass without asserting.
+      expect(source).not.toMatch(/getSession\(\)[\s\S]{0,200}?if \(!session\.session\) return;/);
     });
   });
 

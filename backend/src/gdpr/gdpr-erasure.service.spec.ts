@@ -88,6 +88,24 @@ describe('GdprErasureService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
+  it('REGRESSION: refuses to erase a user who is not in the caller tenant', async () => {
+    // The subject id comes from the request body and the route only authorizes
+    // the CALLER. For a user with no roles anywhere, eraseIdentityAccess takes
+    // the GLOBAL branch — profile anonymized, status disabled, auth sessions
+    // destroyed — so any tenant admin could permanently destroy an account
+    // belonging to nobody they administer.
+    prisma.user_roles.findFirst.mockResolvedValue(null);
+    prisma.profiles.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.requestDataErasure('outsider-user', null, tenantId),
+    ).rejects.toThrow('User not found in this tenant');
+
+    // Nothing may be written before membership is established.
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
+  });
+
   it('anonymizes the students row itself (child + guardian PII) inside the erasure transaction', async () => {
     const result = await service.requestDataErasure('u1', 'GDPR', tenantId);
 
@@ -191,6 +209,9 @@ describe('GdprErasureService', () => {
 
   it('preserves a shared profile and only revokes the selected tenant grant', async () => {
     prisma.user_roles.count.mockResolvedValueOnce(1);
+    // First findFirst is the membership guard (subject belongs to this tenant);
+    // the second is the survivor lookup that decides the reassigned tenant.
+    prisma.user_roles.findFirst.mockResolvedValueOnce({ id: 'membership-tag' });
     prisma.user_roles.findFirst.mockResolvedValueOnce({
       tenant_id: 'surviving-tenant-tag',
       organization_id: 'surviving-school-tag',

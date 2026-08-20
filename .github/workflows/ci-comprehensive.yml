@@ -331,6 +331,29 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright browsers
         run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
+      - name: Start the backend the security probes target
+        # The security/tenant-isolation specs probe API_URL (default
+        # http://localhost:3000/api/v1) and, until now, NOTHING in CI served it.
+        # Every probe took the requireApi() "not verified" path — and one of
+        # them did a bare `continue`, so it asserted nothing at all and still
+        # reported PASS, on this very job. Serving the API is what turns those
+        # specs from decoration into a check.
+        run: |
+          pnpm --filter backend build
+          node backend/dist/main.js &
+          echo $! > /tmp/backend.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/api/v1/health >/dev/null 2>&1; then
+              echo "backend up after ${i}s"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::backend did not become healthy in 60s"
+          exit 1
+        env:
+          NODE_ENV: test
+          PORT: '3000'
+
       - name: Run E2E tests (one retry for live-service flakiness)
         run: |
           # E2E hits the live Supabase project; a single retry absorbs
@@ -343,12 +366,20 @@ jobs:
         env:
           CI: true
           NODE_ENV: test
+          # With the API served above, a probe that cannot reach it is a REAL
+          # failure, not a reason to skip. require-api.ts throws when this is
+          # set instead of annotating "NOT VERIFIED" and passing.
+          E2E_REQUIRE_API: 'true'
           VITE_SUPABASE_URL: https://goyccjlekcczyyjipcqx.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdveWNjamxla2Njenl5amlwY3F4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQyODA4NjksImV4cCI6MjA3OTg1Njg2OX0.VUTUL5R57_MhxMjifYa842LncU_s7HFMrZFUd27W0eQ
           VITE_SUPABASE_PROJECT_ID: goyccjlekcczyyjipcqx
           VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_ENABLE_PWA: "false"
           VITE_ENV: test
+
+      - name: Stop the backend
+        if: always()
+        run: kill "$(cat /tmp/backend.pid)" 2>/dev/null || true
       - name: Upload E2E report
         if: always()
         uses: actions/upload-artifact@v4

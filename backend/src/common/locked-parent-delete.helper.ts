@@ -29,16 +29,28 @@ export async function deleteParentWithLockedGuard<T>(
   tenantId: string,
   notFound: () => Error,
   guardThenDelete: (tx: Prisma.TransactionClient) => Promise<T>,
+  /**
+   * Interactive-transaction budget in ms. Prisma's default is 5s, which is
+   * ample for count-then-delete but NOT for a guard that also has to talk to
+   * object storage before the row may go (assignments purge their attachments
+   * inside this lock so a storage failure rolls the delete back). Callers that
+   * do external I/O pass a larger, explicit budget rather than silently
+   * relying on the default and timing out mid-delete.
+   */
+  timeoutMs?: number,
 ): Promise<T> {
-  return prisma.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+  return prisma.$transaction(
+    async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
       SELECT id FROM ${Prisma.raw(`public.${table}`)}
       WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
       FOR UPDATE
     `);
-    // A row that vanished (or belongs to another tenant) must 404 rather than
-    // report a successful no-op delete.
-    if (locked.length === 0) throw notFound();
-    return guardThenDelete(tx);
-  });
+      // A row that vanished (or belongs to another tenant) must 404 rather than
+      // report a successful no-op delete.
+      if (locked.length === 0) throw notFound();
+      return guardThenDelete(tx);
+    },
+    timeoutMs ? { timeout: timeoutMs } : undefined,
+  );
 }

@@ -179,6 +179,8 @@ export class AssignmentsService {
         });
         return deleteAssignmentWithoutSubmissions(tx, id, tenantId);
       },
+      // Storage round-trips happen inside this lock; 5s is not enough headroom.
+      30_000,
     );
   }
 }

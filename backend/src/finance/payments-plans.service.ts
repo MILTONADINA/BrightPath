@@ -105,6 +105,19 @@ export class PaymentsPlansService {
         throw new NotFoundException(`Student ${data.studentId} not found`);
       }
 
+      // Resolve the invoice BEFORE the idempotency lookup: the link is part of
+      // the plan's identity. Matching on everything except invoice_id would
+      // hand back a plan attached to a different invoice (or to none) and
+      // silently discard the caller's link — the request would look like it
+      // succeeded while installments still credited nothing.
+      const linkedInvoiceId = await resolvePlanInvoiceId(
+        tx,
+        tenantId,
+        data.studentId,
+        data.invoiceId,
+        data.currency,
+      );
+
       // Currency is part of the natural key: reusing a KES plan for a later USD
       // request returns the wrong monetary obligation and installment currency.
       const existing = await tx.payment_plans.findFirst({
@@ -116,19 +129,13 @@ export class PaymentsPlansService {
           installments_count: data.installmentsCount,
           frequency: data.frequency,
           start_date: startDate,
+          invoice_id: linkedInvoiceId,
           status: 'active',
           deleted_at: null,
         },
         orderBy: { created_at: 'desc' },
       });
       if (existing) return existing;
-
-      const linkedInvoiceId = await resolvePlanInvoiceId(
-        tx,
-        tenantId,
-        data.studentId,
-        data.invoiceId,
-      );
 
       const plan = await tx.payment_plans.create({
         data: {

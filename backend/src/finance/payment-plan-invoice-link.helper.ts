@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -22,6 +22,7 @@ export async function resolvePlanInvoiceId(
   tenantId: string,
   studentId: string,
   invoiceId: string | undefined,
+  planCurrency: string,
 ): Promise<string | null> {
   if (!invoiceId) return null;
 
@@ -32,12 +33,28 @@ export async function resolvePlanInvoiceId(
       student_id: studentId,
       deleted_at: null,
     },
-    select: { id: true },
+    select: { id: true, currency: true },
   });
   if (!invoice) {
     throw new NotFoundException(
       `Invoice ${invoiceId} not found for this student`,
     );
   }
+
+  // Reject the mismatch HERE, at link time, with a message the caller can act
+  // on. The settlement path also compares these two currencies and throws, but
+  // by then the plan and all its installments exist: every settlement attempt
+  // would fail identically and the plan could never be closed. Refusing the
+  // link is the difference between a rejected request and a stranded plan.
+  const invoiceCurrency = (invoice.currency ?? 'KES').toUpperCase();
+  const planned = planCurrency.toUpperCase();
+  if (invoiceCurrency !== planned) {
+    throw new BadRequestException(
+      `Payment plan currency ${planned} does not match invoice ` +
+        `${invoiceId} currency ${invoiceCurrency}; the plan could never be ` +
+        `settled against it.`,
+    );
+  }
+
   return invoice.id;
 }

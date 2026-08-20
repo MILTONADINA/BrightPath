@@ -91,4 +91,33 @@ describe('purgeAssignmentAttachments', () => {
     expect(remove).not.toHaveBeenCalled();
     expect(deleteMany).toHaveBeenCalled();
   });
+
+  it('REGRESSION: refuses a pathological attachment count instead of blowing the transaction budget', async () => {
+    // The purge runs inside the assignment's row lock. An unbounded run of
+    // storage round-trips would exceed the interactive-transaction budget and
+    // roll the delete back AFTER destroying some objects.
+    const many = Array.from({ length: 101 }, (_, i) => ({
+      id: `f${i}`,
+      file_path: `tenant-1/f${i}.pdf`,
+    }));
+    const prisma = {
+      assignment_files: {
+        findMany: jest.fn().mockResolvedValue(many),
+        deleteMany: jest.fn(),
+      },
+    } as never;
+    const client = {
+      storage: { from: () => ({ remove: jest.fn() }) },
+    } as never;
+
+    await expect(
+      purgeAssignmentAttachments({
+        prisma,
+        client,
+        logger: { warn: jest.fn(), error: jest.fn() } as never,
+        assignmentId: 'a1',
+        tenantId: 'tenant-1',
+      }),
+    ).rejects.toThrow(/more than the 100 that can be purged/);
+  });
 });

@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { ConflictException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AttachmentStorageClient,
@@ -53,6 +53,9 @@ export interface PurgeAssignmentAttachmentsArgs {
  * a batched remove() would either skip that check or destroy the safe keys in
  * the same call as a rejected one.
  */
+/** Attachments one delete may purge while holding the assignment's row lock. */
+const MAX_PURGEABLE_ATTACHMENTS = 100;
+
 export async function purgeAssignmentAttachments(
   args: PurgeAssignmentAttachmentsArgs,
 ): Promise<number> {
@@ -68,6 +71,19 @@ export async function purgeAssignmentAttachments(
     where: { assignment_id: assignmentId, tenant_id: tenantId },
     select: { id: true, file_path: true },
   });
+
+  // The purge runs inside the delete's row lock, so the work has to be
+  // bounded — an unbounded run of network calls would blow the transaction
+  // budget and roll the delete back after destroying some objects. In practice
+  // an assignment carries a handful of attachments; this refuses the pathological
+  // case with something the caller can act on instead of a timeout.
+  if (files.length > MAX_PURGEABLE_ATTACHMENTS) {
+    throw new ConflictException(
+      `Cannot delete assignment: it carries ${files.length} attachments, more ` +
+        `than the ${MAX_PURGEABLE_ATTACHMENTS} that can be purged in one ` +
+        `transaction. Remove some attachments first.`,
+    );
+  }
 
   for (const file of files) {
     await removeAttachmentStorageObject({

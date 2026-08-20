@@ -56,6 +56,14 @@ jobs:
           pnpm --filter @brightpath/portal lint
           pnpm --filter @brightpath/portal typecheck
           pnpm --filter @brightpath/portal test
+          # NOTE: this run does NOT verify the API-probing security specs.
+          # Nothing here serves API_URL and E2E_REQUIRE_API is unset, so those
+          # probes take require-api.ts's "NOT VERIFIED" path and skip. They ARE
+          # verified, fail-closed, in ci-comprehensive.yml's `e2e` job, which
+          # starts the backend and sets E2E_REQUIRE_API=true, and which blocks
+          # main pushes — i.e. before anything reaches this workflow. Adding a
+          # second backend here would duplicate that; if this ever becomes the
+          # only path to production, it must gain the same two steps.
           pnpm --filter @brightpath/portal test:e2e
 
       - name: Build application

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertErasureSubjectInTenant } from './gdpr-erasure-subject.guard';
 import { anonymizeStudentRecords } from './gdpr-student-erasure.helper';
 import { eraseIdentityAccess } from './gdpr-identity-erasure.helper';
 import { revokeStructuredConsents } from './gdpr-consent-erasure.helper';
@@ -8,11 +9,10 @@ import { revokeStructuredConsents } from './gdpr-consent-erasure.helper';
 // for Q-10. The export side stays in GdprDataService since data
 // portability is a different right with different requirements.
 //
-// Erasure cascades through: profile (anonymize PII, set
-// status='erased'), the students row itself (anonymize child +
-// guardian PII, tombstone), enrollments (status='withdrawn'), notifications
-// (delete), medical records (null out clinical fields), consents
-// (mark granted=false with revoked timestamp). Every run leaves an
+// Erasure cascades through: profile (anonymize PII, status='erased'), the
+// students row (anonymize child + guardian PII, tombstone), enrollments
+// (withdrawn), notifications (delete), medical records (null clinical fields)
+// and consents (granted=false + revoked timestamp). Every run leaves an
 // audit-event row.
 
 @Injectable()
@@ -24,6 +24,8 @@ export class GdprErasureService {
     reason: string | null,
     tenantId: string,
   ) {
+    await assertErasureSubjectInTenant(this.prisma, userId, tenantId);
+
     const anonymizedHash = createHash('sha256')
       .update(userId + Date.now())
       .digest('hex')
@@ -47,12 +49,10 @@ export class GdprErasureService {
       scope: 'tenant' as 'tenant' | 'global',
     };
 
-    // R4-10: the ~8 PII writes below MUST be all-or-nothing. Running them as
-    // independent statements meant a mid-flow failure left residual PII (e.g.
-    // medical rows deleted but the profile still un-anonymized) while we still
-    // logged 'completed'. Wrap every mutation in one interactive transaction so
-    // a partial failure rolls the whole erasure back, and only log the
-    // completion audit event AFTER the transaction commits.
+    // R4-10: the ~8 PII writes below MUST be all-or-nothing — independent
+    // statements left residual PII (medical rows gone, profile still
+    // un-anonymized) while we logged 'completed'. One interactive transaction;
+    // the completion audit event is logged only after it commits.
     await this.prisma.$transaction(async (tx) => {
       const identity = await eraseIdentityAccess(
         tx,

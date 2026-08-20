@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { softDeleteClassCascade } from '../classes/class-soft-delete.helper';
 import { pullOfflineTable, pullOfflineTombstones } from './sync-pull.util';
 import { softDeleteStudentCascade } from '../students/student-soft-delete.helper';
 
@@ -117,8 +118,20 @@ export class SyncHelperService {
         // class_subjects / timetable_entries (via class_sections) the
         // soft-deactivate preserves. classes has no deleted_at; is_active IS its
         // domain soft-delete flag.
-        await this.prisma
-          .$executeRaw`UPDATE classes SET is_active = false, updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        // Use the SAME cascade the REST path uses. The comment above claimed
+        // parity with ClassesService.remove(), but that method calls
+        // softDeleteClassCascade, which also deactivates the class's sections —
+        // reads filter class_sections.is_active, so flipping only the parent
+        // left the "deleted" class still live through an orphaned active
+        // section. An offline delete and an online delete must not leave the
+        // tenant in two different states.
+        {
+          const owned = await this.prisma.classes.findFirst({
+            where: { id, tenant_id: tenantId },
+            select: { id: true },
+          });
+          if (owned) await softDeleteClassCascade(this.prisma, id, tenantId);
+        }
         break;
     }
   }

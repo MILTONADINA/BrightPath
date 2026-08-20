@@ -72,7 +72,16 @@ for r,_,fs in os.walk('backend/src'):
             if be==-1: continue
             body=c[m.end()-1:be+1]
             if 'prisma-scan-allow-unbounded' in body: continue
-            if not re.search(r'\btake\b\s*[:,}]',body): v.append(f"{p}:{c[:m.start()].count(chr(10))+1}")
+            # The take must cap THIS query, not a nested relation. A
+            # `take` inside include/select bounds the child rows per parent
+            # while the parent set stays unbounded — which read as a pass.
+            depth=0; top_take=False
+            for tok in re.finditer(r'[{}]|\btake\b', body):
+                t=tok.group(0)
+                if t=='{': depth+=1
+                elif t=='}': depth-=1
+                elif depth==1: top_take=True
+            if not top_take: v.append(f"{p}:{c[:m.start()].count(chr(10))+1}")
 # A walk that finds nothing is not a pass — see require_files above.
 if scanned < 400:
     print(f"FAIL: scanned only {scanned} backend source files (expected >= 400)")

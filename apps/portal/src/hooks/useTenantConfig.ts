@@ -6,6 +6,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import * as tenantApi from "@/lib/api/tenant";
+// `@/lib/utils.formatCurrency` — not `@/lib/payments/currency` — is the portal's
+// code→symbol authority: every other `pages/finance` screen formats money with
+// it (FinanceDashboard, BillingDashboard, Reconciliation, BankAccounts, …, and
+// `lib/fee-currency.ts` builds on it), while `lib/payments/currency` is imported
+// by a single page and its `Currency` union rejects codes `tenants.currency`
+// legitimately holds (RWF, EUR, …). Reading the symbol back from it keeps this
+// hook from forking a seventh symbol table.
+import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
 
 export interface CurrencyConfig {
   code: string;
@@ -91,6 +99,67 @@ const DEFAULT_CONFIG: TenantConfig = {
   },
 };
 
+const ISO_CURRENCY_CODE = /^[A-Z]{3}$/;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Read the rendered symbol back out of the canonical money formatter. */
+function symbolForCode(code: string): string {
+  // Drop digits, any space (incl. NBSP/narrow NBSP), bidi format marks and
+  // group/decimal separators — whatever survives is the currency sign.
+  const symbol = formatMoneyByCode(0, code).replace(/[\p{N}\p{Zs}\p{Cf}.,]/gu, "");
+  return symbol || code;
+}
+
+function currencyFromCode(code: string): CurrencyConfig {
+  if (code === DEFAULT_CONFIG.currency.code) return DEFAULT_CONFIG.currency;
+  return {
+    ...DEFAULT_CONFIG.currency,
+    code,
+    symbol: symbolForCode(code),
+    name: code,
+  };
+}
+
+function asIsoCode(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const code = value.trim().toUpperCase();
+  return ISO_CURRENCY_CODE.test(code) ? code : null;
+}
+
+/**
+ * `GET /organization/config/detailed` returns the tenant's localization columns
+ * FLAT, and `currency` is an ISO-4217 code STRING ("NGN") because
+ * `tenants.currency` is `String @db.VarChar(3)` (backend/prisma/schema.prisma) —
+ * it is not a `CurrencyConfig` object. Spreading that string over the Kenyan
+ * default yielded `{ ...KES, 0: "N", 1: "G", 2: "N" }`: `symbol` stayed "KSh",
+ * so every tenant's money was labelled in Kenyan shillings. Convert the code
+ * into a `CurrencyConfig` here, at the boundary, once — not at each display site.
+ * An explicit object (should a tenant ever persist one under `settings.config`)
+ * still wins field-by-field over the code-derived defaults.
+ */
+function normalizeCurrency(raw: unknown): CurrencyConfig {
+  const directCode = asIsoCode(raw);
+  if (directCode) return currencyFromCode(directCode);
+  if (isPlainObject(raw)) {
+    const nestedCode = asIsoCode(raw.code);
+    const base = nestedCode ? currencyFromCode(nestedCode) : DEFAULT_CONFIG.currency;
+    return { ...base, ...(raw as Partial<CurrencyConfig>) };
+  }
+  return DEFAULT_CONFIG.currency;
+}
+
+/**
+ * Same hazard as `currency`: the flat payload can carry a scalar where a nested
+ * object is expected, and spreading a scalar injects index keys instead of
+ * failing. Only merge when the value really is an object.
+ */
+function mergeSection<T>(defaults: T, raw: unknown): T {
+  return isPlainObject(raw) ? { ...defaults, ...(raw as Partial<T>) } : defaults;
+}
+
 export function useTenantConfig() {
   const { data: config, isLoading } = useQuery({
     queryKey: ["tenant-config"],
@@ -108,14 +177,15 @@ export function useTenantConfig() {
           return DEFAULT_CONFIG;
         }
 
-        // Merge with defaults to ensure all fields present
+        // Normalize the wire shape into TenantConfig, filling any gap with the
+        // defaults. Never blind-spread: the payload is flat and scalar-valued.
         const tenantConfig = configData as Record<string, unknown>;
         return {
-          currency: { ...DEFAULT_CONFIG.currency, ...(tenantConfig.currency as object) },
-          phone: { ...DEFAULT_CONFIG.phone, ...(tenantConfig.phone as object) },
-          locale: { ...DEFAULT_CONFIG.locale, ...(tenantConfig.locale as object) },
-          grading: { ...DEFAULT_CONFIG.grading, ...(tenantConfig.grading as object) },
-        };
+          currency: normalizeCurrency(tenantConfig.currency),
+          phone: mergeSection(DEFAULT_CONFIG.phone, tenantConfig.phone),
+          locale: mergeSection(DEFAULT_CONFIG.locale, tenantConfig.locale),
+          grading: mergeSection(DEFAULT_CONFIG.grading, tenantConfig.grading),
+        } satisfies TenantConfig;
       } catch {
         // Use prodConsole for production safety
         const { prodConsole } = await import("@/lib/production-logger");

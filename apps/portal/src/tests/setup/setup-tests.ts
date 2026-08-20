@@ -1427,8 +1427,6 @@ global.fetch = vi.fn((url: string | URL | Request, options?: RequestInit) => {
   if (urlString.includes('/functions/v1/')) {
     const headers = options?.headers as Record<string, string> || {};
     const hasStripeSignature = headers['stripe-signature'];
-    const hasWebhookSignature = headers['x-webhook-signature'];
-    const hasWebhookTimestamp = headers['x-webhook-timestamp'];
 
     // Stripe webhook validation
     if (urlString.includes('stripe-webhook')) {
@@ -1447,56 +1445,15 @@ global.fetch = vi.fn((url: string | URL | Request, options?: RequestInit) => {
       }
     }
 
-    // HMAC webhook validation
-    if (urlString.includes('process-') || urlString.includes('cleanup-') || urlString.includes('send-event-')) {
-      if (!hasWebhookSignature) {
-        return Promise.resolve(new Response(
-          JSON.stringify({ error: 'Missing x-webhook-signature' }),
-          { status: 401, headers: { 'Content-Type': 'application/json' } }
-        ));
-      }
-
-      if (!hasWebhookTimestamp) {
-        return Promise.resolve(new Response(
-          JSON.stringify({ error: 'Missing x-webhook-timestamp' }),
-          { status: 401, headers: { 'Content-Type': 'application/json' } }
-        ));
-      }
-
-      // Validate timestamp is numeric
-      const timestamp = Number(hasWebhookTimestamp);
-      if (isNaN(timestamp)) {
-        return Promise.resolve(new Response(
-          JSON.stringify({ error: 'Invalid timestamp format' }),
-          { status: 401, headers: { 'Content-Type': 'application/json' } }
-        ));
-      }
-
-      // Check for timestamps too old (>5 minutes)
-      const now = Math.floor(Date.now() / 1000);
-      if (timestamp < now - 300) {
-        return Promise.resolve(new Response(
-          JSON.stringify({ error: 'Timestamp expired or too old' }),
-          { status: 401, headers: { 'Content-Type': 'application/json' } }
-        ));
-      }
-
-      // Check for timestamps in the future
-      if (timestamp > now + 60) { // Allow 1 minute clock skew
-        return Promise.resolve(new Response(
-          JSON.stringify({ error: 'Timestamp expired or in the future' }),
-          { status: 401, headers: { 'Content-Type': 'application/json' } }
-        ));
-      }
-
-      // Validate signature (invalid signatures should return 401)
-      if (hasWebhookSignature === 'invalid_signature_value' || hasWebhookSignature === 'invalid_signature') {
-        return Promise.resolve(new Response(
-          JSON.stringify({ error: 'Invalid signature' }),
-          { status: 401, headers: { 'Content-Type': 'application/json' } }
-        ));
-      }
-    }
+    // NOTE: there is deliberately NO HMAC branch here. A jsdom test cannot
+    // exercise a deployed edge function, so any "HMAC validation" implemented in
+    // this stub would only ever assert against itself. The former branch keyed
+    // off x-webhook-signature / x-webhook-timestamp, headers no edge function has
+    // ever read (process-notifications/index.ts reads x-signature / x-timestamp),
+    // so the portal suite that asserted it passed while the real wiring was
+    // untested. The HMAC boundary is covered where it actually runs:
+    // supabase/functions/process-notifications/hmac-auth_test.ts (the primitive)
+    // and index-auth_test.ts (the handler wiring).
 
     // Mock successful webhook response
     return Promise.resolve(new Response(

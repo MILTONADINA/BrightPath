@@ -32,6 +32,8 @@ export class MessagesReadService {
     if (conversationIds.length === 0) return [];
 
     const conversations = await this.prisma.conversations.findMany({
+      // prisma-scan-allow-unbounded: bounded by in:conversationIds, itself
+      // capped at take: 100 above; a take here would drop joined conversations.
       where: {
         id: { in: conversationIds },
         tenant_id: tenantId,

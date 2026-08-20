@@ -1,235 +1,191 @@
-import { describe, it, expect } from "vitest";
+/**
+ * Session hardening contract — exercised against the REAL module.
+ *
+ * WHAT THIS FILE USED TO BE. ~230 lines whose only import was vitest. Three
+ * top-level suites — "Type Guards", "Impersonation Audit", "Session
+ * Management" — each defined its subject inline and then asserted that the
+ * inline definition behaved as written:
+ *
+ *   it("should parse mobile user agent", () => {
+ *     const parseUserAgent = (ua: string) => { ...20 lines of regex... };
+ *     expect(parseUserAgent("...iPhone...").device).toBe("mobile");
+ *   });
+ *
+ * Subject and object were the same closure, so no product code was loaded. The
+ * suite could not have caught a regression in any shipped file, and its inline
+ * copies had already drifted from the real ones (the inline browser matcher had
+ * no Edge branch at all, so it "proved" an ordering rule the real module
+ * implements and the copy did not).
+ *
+ * WHAT IT IS NOW. The only one of those three subjects with a real portal
+ * module and NO existing test is `src/hooks/session-management-helpers.ts`
+ * (`DEFAULT_SESSION_SETTINGS` + `parseUserAgent`), which backs the Active
+ * Sessions security page and the session-policy settings form. This file now
+ * imports and exercises that module.
+ *
+ * WHERE THE DROPPED SUITES ARE REALLY COVERED — none of it was here:
+ *   - "Type Guards" -> the real guards live in src/lib/type-guards.ts and
+ *     src/lib/typeGuards/primitives.ts and are tested, against the real
+ *     exports, in src/tests/lib/type-guards.test.ts and
+ *     src/tests/lib/typeGuards.test.ts.
+ *   - "Impersonation Audit" -> src/hooks/useImpersonationAudit.ts, tested
+ *     against the real hook in src/tests/hooks/useImpersonationAudit.test.ts.
+ *     The audit rows themselves are written server-side.
+ *   - The session timeout values are ADVISORY on this surface. Actual session
+ *     expiry is enforced by Supabase Auth (JWT `exp`) and by the backend, not
+ *     by anything a jsdom test can observe; what this file guards is that the
+ *     portal keeps proposing the hardened defaults rather than silently
+ *     loosening them.
+ */
 
-describe("Type Guards", () => {
-  describe("Primitive Guards", () => {
-    it("should validate string type", () => {
-      const isString = (value: unknown): value is string =>
-        typeof value === "string";
+import { describe, it, expect } from 'vitest';
+import {
+  DEFAULT_SESSION_SETTINGS,
+  parseUserAgent,
+} from '@/hooks/session-management-helpers';
 
-      expect(isString("hello")).toBe(true);
-      expect(isString("")).toBe(true);
-      expect(isString(123)).toBe(false);
-      expect(isString(null)).toBe(false);
-    });
-
-    it("should validate number type", () => {
-      const isNumber = (value: unknown): value is number =>
-        typeof value === "number" && !isNaN(value);
-
-      expect(isNumber(123)).toBe(true);
-      expect(isNumber(0)).toBe(true);
-      expect(isNumber(-5.5)).toBe(true);
-      expect(isNumber(NaN)).toBe(false);
-      expect(isNumber("123")).toBe(false);
-    });
-
-    it("should validate boolean type", () => {
-      const isBoolean = (value: unknown): value is boolean =>
-        typeof value === "boolean";
-
-      expect(isBoolean(true)).toBe(true);
-      expect(isBoolean(false)).toBe(true);
-      expect(isBoolean(1)).toBe(false);
-      expect(isBoolean("true")).toBe(false);
-    });
-  });
-
-  describe("UUID Validation", () => {
-    it("should validate proper UUID format", () => {
-      const UUID_REGEX =
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-      const isUUID = (value: unknown): value is string =>
-        typeof value === "string" && UUID_REGEX.test(value);
-
-      expect(isUUID("123e4567-e89b-12d3-a456-426614174000")).toBe(true);
-      expect(isUUID("550e8400-e29b-41d4-a716-446655440000")).toBe(true);
-      expect(isUUID("not-a-uuid")).toBe(false);
-      expect(isUUID("")).toBe(false);
-      expect(isUUID(null)).toBe(false);
-    });
-  });
-
-  describe("Email Validation", () => {
-    it("should validate email format", () => {
-      const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      const isEmail = (value: unknown): value is string =>
-        typeof value === "string" && EMAIL_REGEX.test(value);
-
-      expect(isEmail("user@example.com")).toBe(true);
-      expect(isEmail("user.name@school.edu.ke")).toBe(true);
-      expect(isEmail("invalid")).toBe(false);
-      expect(isEmail("no@domain")).toBe(false);
-      expect(isEmail("")).toBe(false);
+describe('session hardening defaults', () => {
+  it('ships the hardened timeout policy the settings form seeds from', () => {
+    // Pinned values, not a self-referential re-read: loosening any of these in
+    // the module (a longer idle window, more concurrent sessions) fails here.
+    expect(DEFAULT_SESSION_SETTINGS).toEqual({
+      idle_timeout_minutes: 30,
+      absolute_timeout_hours: 24,
+      remember_me_days: 30,
+      max_concurrent_sessions: 5,
+      require_2fa_after_days: 7,
+      enforcement: { session_policy: false },
     });
   });
 
-  describe("Object Validation", () => {
-    it("should validate object type", () => {
-      const isObject = (value: unknown): value is Record<string, unknown> =>
-        typeof value === "object" && value !== null && !Array.isArray(value);
-
-      expect(isObject({})).toBe(true);
-      expect(isObject({ key: "value" })).toBe(true);
-      expect(isObject([])).toBe(false);
-      expect(isObject(null)).toBe(false);
-      expect(isObject("string")).toBe(false);
-    });
+  it('keeps the idle window inside the range the settings UI accepts (5..120)', () => {
+    expect(DEFAULT_SESSION_SETTINGS.idle_timeout_minutes).toBeGreaterThanOrEqual(5);
+    expect(DEFAULT_SESSION_SETTINGS.idle_timeout_minutes).toBeLessThanOrEqual(120);
   });
 
-  describe("Array Validation", () => {
-    it("should validate array type", () => {
-      const isArray = (value: unknown): value is unknown[] =>
-        Array.isArray(value);
+  it('keeps the absolute window inside the range the settings UI accepts (1..168h)', () => {
+    expect(DEFAULT_SESSION_SETTINGS.absolute_timeout_hours).toBeGreaterThanOrEqual(1);
+    expect(DEFAULT_SESSION_SETTINGS.absolute_timeout_hours).toBeLessThanOrEqual(168);
+  });
 
-      expect(isArray([])).toBe(true);
-      expect(isArray([1, 2, 3])).toBe(true);
-      expect(isArray({})).toBe(false);
-      expect(isArray("array")).toBe(false);
-    });
-
-    it("should validate typed arrays", () => {
-      const isStringArray = (value: unknown): value is string[] =>
-        Array.isArray(value) && value.every((item) => typeof item === "string");
-
-      expect(isStringArray(["a", "b", "c"])).toBe(true);
-      expect(isStringArray([])).toBe(true);
-      expect(isStringArray([1, 2, 3])).toBe(false);
-      expect(isStringArray(["a", 1, "c"])).toBe(false);
-    });
+  it('declares session policy UNENFORCED so the UI cannot claim a guarantee the backend does not make', () => {
+    // R-audit: `enforcement.session_policy` drives a "not enforced" banner on
+    // the settings page. Flipping it to true without a backend that honours the
+    // policy would make the portal lie to the admin.
+    expect(DEFAULT_SESSION_SETTINGS.enforcement?.session_policy).toBe(false);
   });
 });
 
-describe("Impersonation Audit", () => {
-  describe("Session Tracking", () => {
-    it("should identify active sessions", () => {
-      const sessions = [
-        { id: "1", ended_at: null },
-        { id: "2", ended_at: "2025-12-08T12:00:00Z" },
-        { id: "3", ended_at: null },
-      ];
-
-      const activeSessions = sessions.filter((s) => s.ended_at === null);
-      expect(activeSessions).toHaveLength(2);
+describe('parseUserAgent — device attribution for the Active Sessions list', () => {
+  it('fails closed on a missing user agent instead of guessing "desktop"', () => {
+    // A session row with no user_agent must render as unknown, not as a
+    // confident-looking "desktop / Chrome" that an admin would trust.
+    expect(parseUserAgent(undefined)).toEqual({
+      device: 'unknown',
+      browser: 'Unknown',
+      os: 'Unknown',
     });
-
-    it("should calculate session duration", () => {
-      const session = {
-        started_at: "2025-12-08T10:00:00Z",
-        ended_at: "2025-12-08T10:30:00Z",
-      };
-
-      const start = new Date(session.started_at).getTime();
-      const end = new Date(session.ended_at).getTime();
-      const durationMinutes = (end - start) / 1000 / 60;
-
-      expect(durationMinutes).toBe(30);
-    });
-
-    it("should count by impersonator", () => {
-      const logs = [
-        { impersonator_id: "admin1" },
-        { impersonator_id: "admin1" },
-        { impersonator_id: "admin2" },
-        { impersonator_id: "admin1" },
-      ];
-
-      const counts = logs.reduce((acc, l) => {
-        acc[l.impersonator_id] = (acc[l.impersonator_id] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>);
-
-      expect(counts["admin1"]).toBe(3);
-      expect(counts["admin2"]).toBe(1);
+    expect(parseUserAgent('')).toEqual({
+      device: 'unknown',
+      browser: 'Unknown',
+      os: 'Unknown',
     });
   });
 
-  describe("Permission Checks", () => {
-    it("should restrict to admin roles", () => {
-      const canViewAudit = (role: string) =>
-        ["super_admin", "admin"].includes(role);
-
-      expect(canViewAudit("super_admin")).toBe(true);
-      expect(canViewAudit("admin")).toBe(true);
-      expect(canViewAudit("teacher")).toBe(false);
-      expect(canViewAudit("parent")).toBe(false);
-    });
-  });
-});
-
-describe("Session Management", () => {
-  describe("Device Detection", () => {
-    it("should parse mobile user agent", () => {
-      const parseUserAgent = (ua: string) => {
-        let device = "desktop";
-        if (/mobile/i.test(ua)) device = "mobile";
-        else if (/tablet|ipad/i.test(ua)) device = "tablet";
-        return { device };
-      };
-
-      expect(
-        parseUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS) Mobile/15E148")
-          .device
-      ).toBe("mobile");
-      expect(parseUserAgent("Mozilla/5.0 (iPad; CPU OS 14_0)").device).toBe(
-        "tablet"
-      );
-      expect(
-        parseUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)").device
-      ).toBe("desktop");
-    });
-
-    it("should parse browser from user agent", () => {
-      const parseBrowser = (ua: string) => {
-        if (/chrome/i.test(ua)) return "Chrome";
-        if (/firefox/i.test(ua)) return "Firefox";
-        if (/safari/i.test(ua)) return "Safari";
-        return "Unknown";
-      };
-
-      expect(parseBrowser("Chrome/96.0.4664.110")).toBe("Chrome");
-      expect(parseBrowser("Firefox/95.0")).toBe("Firefox");
+  it('classifies a desktop Chrome-on-Windows session', () => {
+    const ua =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+    expect(parseUserAgent(ua)).toEqual({
+      device: 'desktop',
+      browser: 'Chrome',
+      os: 'Windows',
     });
   });
 
-  describe("Session Settings", () => {
-    it("should have default timeout values", () => {
-      const defaults = {
-        idle_timeout_minutes: 30,
-        absolute_timeout_hours: 24,
-        remember_me_days: 30,
-        max_concurrent_sessions: 5,
-      };
-
-      expect(defaults.idle_timeout_minutes).toBe(30);
-      expect(defaults.max_concurrent_sessions).toBe(5);
-    });
-
-    it("should validate timeout ranges", () => {
-      const isValidIdleTimeout = (minutes: number) =>
-        minutes >= 5 && minutes <= 120;
-      const isValidAbsoluteTimeout = (hours: number) =>
-        hours >= 1 && hours <= 168;
-
-      expect(isValidIdleTimeout(30)).toBe(true);
-      expect(isValidIdleTimeout(3)).toBe(false);
-      expect(isValidAbsoluteTimeout(24)).toBe(true);
-      expect(isValidAbsoluteTimeout(200)).toBe(false);
+  it('classifies a Safari-on-macOS session (Safari is not reported as Chrome)', () => {
+    const ua =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
+    expect(parseUserAgent(ua)).toEqual({
+      device: 'desktop',
+      browser: 'Safari',
+      os: 'macOS',
     });
   });
 
-  describe("Session Actions", () => {
-    it("should mark session as revoked", () => {
-      let session = { id: "1", revoked: false };
-      session = { ...session, revoked: true };
-
-      expect(session.revoked).toBe(true);
+  it('classifies a Firefox-on-Linux desktop session', () => {
+    const ua = 'Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0';
+    expect(parseUserAgent(ua)).toEqual({
+      device: 'desktop',
+      browser: 'Firefox',
+      os: 'Linux',
     });
+  });
 
-    it("should track last activity", () => {
-      const now = new Date();
-      const session = { last_activity_at: now.toISOString() };
+  it('prefers Edge over Chrome when the UA contains BOTH tokens', () => {
+    // Load-bearing ordering rule. Every Chromium-Edge UA also carries
+    // "Chrome/..."; a matcher that tested /chrome/i first would mislabel every
+    // Edge session as Chrome, and an admin hunting a rogue session would be
+    // looking at the wrong browser.
+    const ua =
+      'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/64.0.3282.140 Safari/537.36 Edge/17.17134';
+    expect(ua).toMatch(/chrome/i); // the UA really does contain both
+    expect(parseUserAgent(ua).browser).toBe('Edge');
+  });
 
-      expect(session.last_activity_at).toBeTruthy();
+  it('prefers Chrome over Safari when the UA contains BOTH tokens', () => {
+    // Same shape: desktop Chrome UAs end in "Safari/537.36".
+    const ua =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+    expect(ua).toMatch(/safari/i);
+    expect(parseUserAgent(ua).browser).toBe('Chrome');
+  });
+
+  it('prefers Android over Linux when the UA contains BOTH tokens', () => {
+    // Android UAs are "(Linux; Android 13; ...)". Testing /linux/i first would
+    // report every phone session as a Linux desktop.
+    const ua =
+      'Mozilla/5.0 (Linux; Android 13; SM-A035F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+    expect(ua).toMatch(/linux/i);
+    expect(parseUserAgent(ua)).toEqual({
+      device: 'mobile',
+      browser: 'Chrome',
+      os: 'Android',
+    });
+  });
+
+  it('classifies an Android tablet UA as tablet, not desktop', () => {
+    const ua = 'Mozilla/5.0 (Android 13; Tablet; rv:121.0) Gecko/121.0 Firefox/121.0';
+    expect(parseUserAgent(ua)).toEqual({
+      device: 'tablet',
+      browser: 'Firefox',
+      os: 'Android',
+    });
+  });
+
+  it('classifies an iPad UA as tablet', () => {
+    // Only `device` is asserted here. The OS matcher tests /macintosh|mac os/i
+    // before /iphone|ipad/i, and every iOS UA carries the literal
+    // "like Mac OS X", so iPad/iPhone sessions currently report os "macOS".
+    // That is a separate defect in src/hooks/session-management-helpers.ts and
+    // is deliberately NOT frozen into an assertion here.
+    const ua =
+      'Mozilla/5.0 (iPad; CPU OS 14_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.1.1 Safari/604.1';
+    expect(parseUserAgent(ua).device).toBe('tablet');
+  });
+
+  it('classifies an iPhone UA as mobile', () => {
+    const ua =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+    expect(parseUserAgent(ua).device).toBe('mobile');
+    expect(parseUserAgent(ua).browser).toBe('Safari');
+  });
+
+  it('falls back to Unknown for a browser it cannot identify, rather than a wrong name', () => {
+    const ua = 'curl/8.4.0';
+    expect(parseUserAgent(ua)).toEqual({
+      device: 'desktop',
+      browser: 'Unknown',
+      os: 'Unknown',
     });
   });
 });

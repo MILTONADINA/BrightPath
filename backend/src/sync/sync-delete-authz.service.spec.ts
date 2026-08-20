@@ -115,11 +115,41 @@ describe('SyncDeleteAuthzService', () => {
       ).resolves.toBeUndefined();
     });
 
-    it('allows ADMIN/TEACHER to delete an in-tenant attendance record', async () => {
-      prisma.attendance_records.findFirst.mockResolvedValue({ id: 'a1' });
+    it('allows an ADMIN to delete an in-tenant attendance record', async () => {
+      prisma.attendance_records.findFirst.mockResolvedValue({
+        id: 'a1',
+        class_id: 'c1',
+      });
+      await expect(
+        service.assertCanDelete('attendance_records', 'a1', T, ME, ['admin']),
+      ).resolves.toBeUndefined();
+    });
+
+    it('CRITICAL REGRESSION: a teacher cannot delete another class register', async () => {
+      // This branch fell through to a tenant-only check on the premise that
+      // "the online DELETE enforces no per-record ownership". It does —
+      // removeRecord() calls assertAttendanceRecordMutable, which ends in
+      // assertCanMarkClass — and the sync UPSERT path already mirrored it. So
+      // any teacher could hard-delete another class's register over /sync,
+      // cascading attendance_entries with it. Neither table has deleted_at, and
+      // GET /attendance/records lists tenant-wide with no class filter, so the
+      // ids were trivially enumerable.
+      prisma.attendance_records.findFirst.mockResolvedValue({
+        id: 'a1',
+        class_id: 'not-my-class',
+      });
+      // assertCanMarkClass consults staff + classes + class_sections; this
+      // teacher matches none of them.
+      prisma.staff.findFirst.mockResolvedValue({ id: 'st-9' });
+      prisma.classes.findFirst.mockResolvedValue(null);
+      prisma.class_sections = {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
       await expect(
         service.assertCanDelete('attendance_records', 'a1', T, ME, ['teacher']),
-      ).resolves.toBeUndefined();
+      ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
 

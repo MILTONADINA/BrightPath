@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertRowInTenant } from './sync-tenant-scope.helper';
+import { assertAttendanceRecordMutable } from '../attendance/attendance-record-authz.helper';
 import { SyncableTable } from './sync-helper.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -98,41 +100,29 @@ export class SyncDeleteAuthzService {
         return this.assertGrade(id, tenantId, userId, roles);
       case 'security_rounds':
         return this.assertSecurityRound(id, tenantId, userId, roles);
+      case 'attendance_records':
+        // The comment that used to sit below claimed the online DELETE has no
+        // per-record ownership. It does: attendance-records.service.ts
+        // removeRecord() calls this same helper, which ends in
+        // assertCanMarkClass ("You can only mark attendance for a class you are
+        // assigned to"). The sync UPSERT path already mirrors it
+        // (sync-upsert.runners.ts). Only this DELETE branch fell through to a
+        // tenant-only check — so any teacher could hard-delete another class's
+        // register, cascading attendance_entries away with it. There is no
+        // deleted_at on either table, and the ids are trivially enumerable via
+        // GET /attendance/records, which lists tenant-wide with no class filter.
+        return assertAttendanceRecordMutable(
+          this.prisma,
+          id,
+          tenantId,
+          userId,
+          roles,
+        );
       default:
-        // attendance_records | students | classes | clinic_visits: the online
-        // DELETE enforces no per-record ownership, only tenant scope.
-        return this.assertInTenant(table, id, tenantId);
+        // students | classes | clinic_visits: the online DELETE enforces no
+        // per-record ownership, only tenant scope.
+        return assertRowInTenant(this.prisma, table, id, tenantId);
     }
-  }
-
-  /** Tenant-scope a row whose REST DELETE has no per-record ownership. */
-  private async assertInTenant(
-    table: SyncableTable,
-    id: string,
-    tenantId: string,
-  ): Promise<void> {
-    const where = { id, tenant_id: tenantId };
-    const found =
-      table === 'attendance_records'
-        ? await this.prisma.attendance_records.findFirst({
-            where,
-            select: { id: true },
-          })
-        : table === 'students'
-          ? await this.prisma.students.findFirst({
-              where,
-              select: { id: true },
-            })
-          : table === 'classes'
-            ? await this.prisma.classes.findFirst({
-                where,
-                select: { id: true },
-              })
-            : await this.prisma.clinic_visits.findFirst({
-                where,
-                select: { id: true },
-              });
-    if (!found) throw new NotFoundException('Record not found');
   }
 
   /** grades: privileged roles bypass; a plain teacher only their own entries. */

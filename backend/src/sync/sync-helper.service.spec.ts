@@ -24,6 +24,12 @@ describe('SyncHelperService', () => {
       transport_assignments: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      // the class cascade deactivates the class and its sections in one tx
+      classes: {
+        update: jest.fn().mockResolvedValue({ id: 'id-1' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      class_sections: { updateMany: jest.fn().mockResolvedValue({ count: 2 }) },
     };
     prisma = {
       $queryRaw: jest.fn(),
@@ -31,6 +37,8 @@ describe('SyncHelperService', () => {
       $transaction: jest.fn().mockImplementation(async (cb: any) => cb(tx)),
       // ownership pre-check for the student cascade (tenant-scoped)
       students: { findFirst: jest.fn().mockResolvedValue({ id: 'id-1' }) },
+      // same pre-check for the class cascade
+      classes: { findFirst: jest.fn().mockResolvedValue({ id: 'id-1' }) },
       // startOfTenantLocalDay resolves the tenant timezone
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
@@ -160,11 +168,15 @@ describe('SyncHelperService', () => {
   });
 
   describe('softDeleteSafe', () => {
-    // students no longer goes through $executeRaw at all — it delegates to the
-    // canonical REST cascade (softDeleteStudentCascade). The raw-SQL contract
-    // below applies to every OTHER syncable table.
+    // students and classes no longer go through $executeRaw at all — each
+    // delegates to its canonical REST cascade (softDeleteStudentCascade /
+    // softDeleteClassCascade), so an offline delete and an online delete leave
+    // the tenant in the same state. The raw-SQL contract below applies to every
+    // OTHER syncable table.
     it.each(
-      ALLOWED_SYNC_TABLES.filter((t) => t !== 'students').map((t) => [t]),
+      ALLOWED_SYNC_TABLES.filter(
+        (t) => t !== 'students' && t !== 'classes',
+      ).map((t) => [t]),
     )('issues exactly one $executeRaw for %s', async (table) => {
       await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');
       expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
@@ -268,14 +280,31 @@ describe('SyncHelperService', () => {
     // classes is soft-DEACTIVATED (is_active=false), mirroring the REST path
     // ClassesService.remove() — NEVER a hard DELETE (which would FK-500 on
     // attendance.class_id and cascade away child history).
-    it('soft-deactivates classes via UPDATE ... is_active = false', async () => {
+    it('REGRESSION: soft-deletes a class through the SAME cascade the REST path uses', async () => {
+      // This used to be a bare `UPDATE classes SET is_active = false`, with a
+      // comment claiming parity with ClassesService.remove(). That method calls
+      // softDeleteClassCascade, which also deactivates the class's SECTIONS —
+      // and reads filter class_sections.is_active, so flipping only the parent
+      // left the "deleted" class still live through an orphaned active section.
+      // An offline delete and an online delete must not leave two states.
+      prisma.classes.findFirst.mockResolvedValue({ id: 'id-1' });
+
       await service.softDeleteSafe('classes', 'id-1', 't-1');
-      const sql = sqlOf(prisma.$executeRaw);
-      expect(sql).toMatch(/UPDATE\s+classes/i);
-      expect(sql).toMatch(/is_active\s*=\s*false/i);
-      expect(sql).not.toMatch(/DELETE FROM classes/i);
-      // tenant isolation: scoped by tenant_id
-      expect(sql).toMatch(/tenant_id/i);
+
+      expect(prisma.classes.findFirst).toHaveBeenCalledWith({
+        where: { id: 'id-1', tenant_id: 't-1' },
+        select: { id: true },
+      });
+      // The cascade runs in a transaction and touches class_sections too.
+      expect(prisma.$transaction).toHaveBeenCalled();
+    });
+
+    it('does not touch a class belonging to another tenant', async () => {
+      prisma.classes.findFirst.mockResolvedValue(null);
+
+      await service.softDeleteSafe('classes', 'id-1', 't-1');
+
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
     it('forwards prisma errors from $executeRaw', async () => {

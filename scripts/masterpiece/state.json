@@ -1,5 +1,5 @@
 {
-  "round": 104,
+  "round": 105,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -526,6 +526,16 @@
       "lesson": "never run two heavy suites concurrently",
       "detail": "Portal vitest launched alongside the canonical Docker verification reported 2 FAILED test files (30s timeouts) and a 50,000s transform time. Re-run in isolation: the same two files pass in 717ms, and the full suite is 2313/2313. Contention manufactures failures that look exactly like real ones \u2014 serialize, then re-run any failure alone BEFORE recording it as a finding.",
       "seen": 2
+    },
+    {
+      "lesson": "read Test Suites, not just Tests",
+      "detail": "A spec that fails to COMPILE reports `Tests: N passed` with only a separate `Test Suites: 1 failed` line. An unescaped apostrophe in a test title silently removed 28 tests from the run and the summary still said 'passed'. Always assert on the Test Suites line too.",
+      "seen": 1
+    },
+    {
+      "lesson": "a sanctioned opt-out comment is a gate switch, so verify its claim",
+      "detail": "`// justified: child FK is RESTRICT` disables the cascade-race semgrep rule. Three of five occurrences were factually FALSE against the live DDL \u2014 one sat two lines below a paragraph correctly stating the FK was CASCADE. Treat every opt-out comment as an assertion to be checked, not as documentation.",
+      "seen": 1
     }
   ],
   "round_104_result": {
@@ -549,5 +559,37 @@
       "weak_mutation:assertNoProgramDependents (kills 10)"
     ],
     "theme": "dead checks: three verification mechanisms were structurally unable to fail"
+  },
+  "round_105_result": {
+    "detection": "7 angles, adversarial verify, refute-by-default",
+    "adjudicated": 15,
+    "confirmed": 14,
+    "refuted": 1,
+    "by_angle": {
+      "self-review": 3,
+      "dead-checks": 4,
+      "tenant-isolation": 0,
+      "money": 1,
+      "edge-writes": 0,
+      "destructive": 5,
+      "authz": 1
+    },
+    "all_fixed": true,
+    "commits": [
+      "48f05752b",
+      "64a03462f",
+      "9927efb81",
+      "a71161b49"
+    ],
+    "verified": {
+      "backend": 20323,
+      "portal": 21454,
+      "flutter": 2715,
+      "edge": 1301,
+      "gates": "31/31 ALL PASS",
+      "coverage": "99.35/99.07/99.03/82.97",
+      "receipt": "PASS+CURRENT head=a71161b49"
+    },
+    "theme": "gates and guards that could not fail; three false `justified:` comments"
   }
 }

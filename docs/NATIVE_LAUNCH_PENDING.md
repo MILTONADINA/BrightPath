@@ -196,3 +196,44 @@ second factor. The portal redirects those users to `/security/mfa` to enrol, and
 the enrolment endpoints plus own-profile read are exempt so nobody is locked out
 of becoming compliant. Worth confirming which tenants have `require_mfa = true`
 before deploying, since for them this changes from a no-op to a real gate.
+
+---
+
+## iOS push notifications are inert — `GoogleService-Info.plist` is missing
+
+`apps/flutter/ios/Runner/GoogleService-Info.plist` does not exist anywhere in
+the repo or on disk, and `PushNotificationService.initialize()` calls
+`Firebase.initializeApp()` with no `options:`, so it resolves configuration
+purely from that native file.
+
+This does **not** crash. The init is wrapped in a try/catch that logs and
+returns, deliberately, because push is treated as optional:
+
+```
+[PushNotificationService] Firebase init failed — push notifications disabled.
+```
+
+The consequence is quiet rather than loud: on iOS, no device token is ever
+registered, so **every push notification the platform sends to an iOS user is
+silently dropped** — grade releases, messages, approvals, fee reminders. The
+app looks healthy. Android is unaffected (its `google-services.json` is now
+tracked).
+
+**Owner action** (cannot be done for you — the file is generated per-app in the
+Firebase console):
+
+1. Firebase console → project `brghtpath-e1f46` → add/select the iOS app with
+   bundle id matching `apps/flutter/ios/Runner.xcodeproj` (`PRODUCT_BUNDLE_IDENTIFIER`).
+2. Download `GoogleService-Info.plist`.
+3. Place it at `apps/flutter/ios/Runner/GoogleService-Info.plist` and add it to
+   the Runner target in Xcode (it must be a bundle resource, not just on disk).
+4. Upload the APNs auth key (.p8) to Firebase → Cloud Messaging, or iOS pushes
+   still will not deliver even with the plist present.
+5. To commit it, the pre-commit guard must be told it is allowed — it currently
+   blocks `GoogleService-Info.plist` by name, and that block was deliberately
+   left in place. Decide the same way as for Android: track it (it ships inside
+   the IPA) or inject it in CI from a secret.
+
+Verification once done: a debug build should no longer log the line above, and
+`POST /notifications/device-token` should receive a token with
+`platform: "ios"`.

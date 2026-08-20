@@ -221,6 +221,8 @@ export interface DuplicatePaymentResult {
   id: string;
   invoice_id: string | null;
   amount: number;
+  /** The payment's own currency; the warning used to print "KES" regardless. */
+  currency?: string | null;
   transaction_id: string | null;
   status: string;
   created_at: string;

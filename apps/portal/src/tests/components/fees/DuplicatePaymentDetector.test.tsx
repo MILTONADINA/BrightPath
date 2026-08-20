@@ -25,6 +25,7 @@ vi.mock('@/lib/api/financial', () => ({
 }));
 
 import { checkDuplicatePayment } from '@/lib/api/financial';
+import { formatCurrency } from '@/lib/utils';
 import { DuplicatePaymentDetector } from '@/components/fees/DuplicatePaymentDetector';
 
 const lookup = vi.mocked(checkDuplicatePayment);
@@ -34,6 +35,7 @@ const existingPayment = {
   id: 'pay-existing',
   invoice_id: 'inv-77',
   amount: 5000,
+  currency: 'KES',
   transaction_id: 'MPESA-QWE123',
   status: 'completed',
   created_at: '2026-01-01T10:00:00Z',
@@ -119,7 +121,9 @@ describe('DuplicatePaymentDetector', () => {
 
       // The details shown must come from the EXISTING payment row, so the
       // cashier can tell it is the same money and not a new instalment.
-      expect(screen.getByText(`${(5000).toLocaleString()} KES`)).toBeTruthy();
+      expect(
+        screen.getByText(formatCurrency(5000, 'KES')),
+      ).toBeTruthy();
       expect(screen.getByText('completed')).toBeTruthy();
       expect(screen.getByText('INV-001')).toBeTruthy();
       expect(screen.getByText('Amina Yusuf')).toBeTruthy();
@@ -241,3 +245,31 @@ describe('DuplicatePaymentDetector', () => {
     });
   });
 });
+
+  describe('currency', () => {
+    it('REGRESSION: renders the payment currency, not a hardcoded KES', async () => {
+      // The warning printed "<amount> KES" for every payment. A bursar in Lagos
+      // deciding whether to pay again was shown their NGN payment as shillings,
+      // at exactly the moment the number has to be trustworthy.
+      lookup.mockResolvedValue({ ...existingPayment, currency: 'NGN' } as never);
+
+      renderDetector({
+        transactionId: 'MPESA-QWE123',
+        paymentMethod: 'mpesa',
+      });
+
+      expect(await screen.findByText(formatCurrency(5000, 'NGN'))).toBeTruthy();
+      expect(screen.queryByText(/KSh|Ksh/)).toBeNull();
+    });
+
+    it('falls back to KES when the row carries no currency', async () => {
+      lookup.mockResolvedValue({ ...existingPayment, currency: null } as never);
+
+      renderDetector({
+        transactionId: 'MPESA-QWE123',
+        paymentMethod: 'mpesa',
+      });
+
+      expect(await screen.findByText(formatCurrency(5000, 'KES'))).toBeTruthy();
+    });
+  });

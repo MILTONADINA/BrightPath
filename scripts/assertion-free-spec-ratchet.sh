@@ -37,6 +37,7 @@ pat = re.compile(
     r'\}'
 )
 n = 0
+files_scanned = 0
 for root, _dirs, files in os.walk('backend/src'):
     for f in files:
         if not f.endswith('.spec.ts'):
@@ -46,7 +47,18 @@ for root, _dirs, files in os.walk('backend/src'):
             c = open(p, encoding='utf-8', errors='replace').read()
         except OSError:
             continue
+        files_scanned += 1
         n += len(pat.findall(c))
+
+# A walk that finds nothing is indistinguishable from a clean tree: an empty
+# result would print 0, read as a massive improvement, and invite --update to
+# freeze the blind spot. The repo has well over a thousand backend spec files.
+if files_scanned < 800:
+    sys.stderr.write(
+        f'FAIL: scanned only {files_scanned} backend spec files (expected >= 800) — '
+        'the tree is missing or the pattern broke; an empty result is NOT a pass.\n'
+    )
+    sys.exit(1)
 print(n)
 PY
 )

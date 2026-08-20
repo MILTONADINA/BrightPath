@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { defaultMpesaAmount, resolveMpesaAmount } from "./mpesa-amount";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -27,7 +28,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
   const { t } = useTranslation('payments');
   const [formData, setFormData] = useState({
     phone_number: "",
-    amount: balance?.toString() || ""
+    amount: defaultMpesaAmount(balance)
   });
   const [lastPaymentId, setLastPaymentId] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<unknown>(null);
@@ -92,17 +93,16 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
       phone = "254" + phone;
     }
 
-    // Validate amount
-    const amount = parseFloat(formData.amount);
-    if (isNaN(amount) || amount <= 0) {
+    // Whole KES only — see mpesa-amount.ts. The endpoint is @IsInt() @Min(1).
+    const amount = resolveMpesaAmount(formData.amount, balance, (description) => {
       setPaymentError(new Error(t('mpesa.error.invalid_amount_format')));
       toast({
         title: t('mpesa.error.invalid_amount_title'),
-        description: t('mpesa.error.invalid_amount_description'),
+        description,
         variant: "destructive",
       });
-      return;
-    }
+    });
+    if (amount === null) return;
 
     setPaymentError(null);
 
@@ -110,7 +110,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
       const result = await initiateMpesaMutation.mutateAsync({
         invoiceId: invoice.id,
         phoneNumber: phone,
-        amount: parseFloat(formData.amount),
+        amount,
       });
 
       if (result?.paymentId) {
@@ -159,7 +159,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
 
   const handleClose = () => {
     setLastPaymentId(null);
-    setFormData({ phone_number: "", amount: balance?.toString() || "" });
+    setFormData({ phone_number: "", amount: defaultMpesaAmount(balance) });
     onOpenChange(false);
   };
 
@@ -225,7 +225,9 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
                   aria-label="Amount"
                   data-testid="amount-input"
                   type="number"
-                  placeholder="0.00"
+                  step="1"
+                  min="1"
+                  placeholder="0"
                   value={formData.amount}
                   onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                 />

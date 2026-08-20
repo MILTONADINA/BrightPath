@@ -22,8 +22,11 @@ import { PrismaService } from '../prisma/prisma.service';
  *
  * They ARE enforced now: auth/tenant-active.guard.ts refuses authentication for
  * a tenant in this state, wired into SupabaseStrategy.validate(). Flipping the
- * flag is reversible and keeps the financial and academic record intact — which
- * is what "remove this school" almost always means. A genuine purge, for a GDPR
+ * flag is reversible — PATCH /platform/tenants/:id with {status:'active'}
+ * clears BOTH columns, because updateTenant derives is_active from status; an
+ * earlier version wrote status alone and left the tenant permanently locked
+ * out — and keeps the financial and academic record intact, which is what
+ * "remove this school" almost always means. A genuine purge, for a GDPR
  * erasure or a wound-down customer, is a deliberate evidenced operation and
  * does not belong behind the same button.
  */

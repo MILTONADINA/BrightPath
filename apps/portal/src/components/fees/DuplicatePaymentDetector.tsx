@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
+import { formatCurrency } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 
 interface DuplicatePaymentDetectorProps {
@@ -88,7 +89,10 @@ export function DuplicatePaymentDetector({
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Box component="span" sx={{ color: 'text.secondary' }}>Amount:</Box>
               <Box component="span" sx={{ fontWeight: 500 }}>
-                {existingPayment.amount.toLocaleString()} KES
+                {formatCurrency(
+                  existingPayment.amount,
+                  existingPayment.currency ?? "KES",
+                )}
               </Box>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>

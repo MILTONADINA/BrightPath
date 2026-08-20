@@ -90,6 +90,42 @@ describe('PlatformTenantsService create/delete', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it('REGRESSION: reactivating a tenant clears is_active, not just status', async () => {
+    // assertTenantActive refuses on EITHER signal and the decommission write
+    // sets both, but PATCH wrote status alone and UpdateTenantDto has no
+    // is_active field — so nothing could ever clear the flag and a
+    // "reversible" decommission locked out an entire school permanently,
+    // recoverable only by direct SQL.
+    prisma.tenants.update.mockResolvedValue({ id: 't-1' });
+
+    await service.updateTenant('t-1', { status: 'active' });
+
+    expect(prisma.tenants.update).toHaveBeenCalledWith({
+      where: { id: 't-1' },
+      data: expect.objectContaining({ status: 'active', is_active: true }),
+    });
+  });
+
+  it('keeps is_active false when the status is itself an inactive one', async () => {
+    prisma.tenants.update.mockResolvedValue({ id: 't-1' });
+
+    await service.updateTenant('t-1', { status: 'suspended' });
+
+    expect(prisma.tenants.update).toHaveBeenCalledWith({
+      where: { id: 't-1' },
+      data: expect.objectContaining({ status: 'suspended', is_active: false }),
+    });
+  });
+
+  it('does not touch is_active when the caller is not changing status', async () => {
+    prisma.tenants.update.mockResolvedValue({ id: 't-1' });
+
+    await service.updateTenant('t-1', { name: 'Renamed' });
+
+    const data = prisma.tenants.update.mock.calls.at(-1)![0].data;
+    expect(data).not.toHaveProperty('is_active');
+  });
+
   it('REGRESSION: DECOMMISSIONS a tenant instead of hard-deleting it', async () => {
     // 325 tables carry ON DELETE CASCADE to tenants(id), so the old
     // prisma.tenants.delete() erased an entire school — students, grades,

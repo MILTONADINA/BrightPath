@@ -1,0 +1,86 @@
+import { Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  AttachmentStorageClient,
+  removeAttachmentStorageObject,
+} from './assignment-file-object-delete.helper';
+
+/** Delegate surface this purge needs — satisfied by PrismaService and a tx. */
+type AssignmentAttachmentClient = Pick<PrismaService, 'assignment_files'>;
+
+export interface PurgeAssignmentAttachmentsArgs {
+  /** Prisma client OR an open transaction client — pass the tx to fail closed. */
+  prisma: AssignmentAttachmentClient;
+  client: AttachmentStorageClient;
+  logger: Logger;
+  assignmentId: string;
+  /** Caller's tenant — every read, delete and storage key is scoped to it. */
+  tenantId: string;
+}
+
+/**
+ * Destroy every attachment belonging to an assignment: storage bytes first,
+ * metadata rows second.
+ *
+ * Why the assignment hard-delete has to do this itself.
+ * `assignment_files.assignment_id` carries NO foreign key. The baseline DDL
+ * (prisma/migrations/0_baseline/migration.sql) constrains only
+ * `assignment_files_tenant_id_fkey` and `assignment_files_uploaded_by_fkey`;
+ * there is nothing pointing at `lms_assignments`, and the Prisma model declares
+ * no relation either. So deleting the assignment neither cascades to the
+ * attachments nor is restricted by them — the rows are simply left behind
+ * pointing at a parent that no longer exists.
+ *
+ * That orphan state is terminal. The only API that can delete an attachment,
+ * AssignmentFilesService.removeAssignmentFile, looks the parent assignment up
+ * and throws 404 when it is missing, so an orphaned row can never be deleted
+ * again. Its object lives in the shared public `uploads` bucket and was handed
+ * out as a getPublicUrl link at upload time, which makes those bytes both
+ * permanently unpurgeable and permanently retrievable by anyone holding the URL.
+ *
+ * Ordering and failure semantics match the course-materials precedent
+ * (CourseMaterialsService.remove) and removeAttachmentStorageObject's contract:
+ * bytes first so a mid-way failure leaves a row still pointing at the object
+ * (visible and retryable) rather than an unreachable object, and fail closed so
+ * "we could not remove the bytes" never reads as "the attachment is gone".
+ *
+ * Callers pass the OPEN TRANSACTION client. A throw from the storage purge then
+ * rolls the whole delete back, so the assignment row, the attachment rows and
+ * any surviving objects stay consistent and the operator can retry.
+ *
+ * Objects are removed one at a time because removeAttachmentStorageObject
+ * re-validates each stored key against the tenant prefix before destroying it;
+ * a batched remove() would either skip that check or destroy the safe keys in
+ * the same call as a rejected one.
+ */
+export async function purgeAssignmentAttachments(
+  args: PurgeAssignmentAttachmentsArgs,
+): Promise<number> {
+  const { prisma, client, logger, assignmentId, tenantId } = args;
+
+  const files = await prisma.assignment_files.findMany({
+    // prisma-scan-allow-unbounded: must return EVERY attachment on the
+    // assignment being deleted. A `take` would leave the remainder's objects in
+    // the bucket with their rows gone — precisely the orphaning this purge
+    // exists to prevent, and unrecoverable afterwards because
+    // removeAssignmentFile 404s once the parent assignment is gone. Bounded in
+    // practice by what one teacher attached to one assignment.
+    where: { assignment_id: assignmentId, tenant_id: tenantId },
+    select: { id: true, file_path: true },
+  });
+
+  for (const file of files) {
+    await removeAttachmentStorageObject({
+      client,
+      logger,
+      path: file.file_path,
+      tenantId,
+      fileId: file.id,
+    });
+  }
+
+  const { count } = await prisma.assignment_files.deleteMany({
+    where: { assignment_id: assignmentId, tenant_id: tenantId },
+  });
+  return count;
+}

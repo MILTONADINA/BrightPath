@@ -19,7 +19,7 @@ import {
 import { Request } from 'express';
 import { TvetService } from './tvet.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
-import { ownerContext } from './tvet-attachments.helpers';
+import { routeOwnerContext } from './tvet-logbook-owner-context.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -53,7 +53,7 @@ export class TvetLogbookController {
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.tvetService.addLogbookEntry(
       { ...dto, attachment_id: attachmentId, tenant_id: tenantId },
-      ownerContext(req),
+      routeOwnerContext(req),
     );
   }
 
@@ -79,7 +79,7 @@ export class TvetLogbookController {
     @Body() dto: UpdateLogbookEntryDto,
     @Req() req: Request,
   ) {
-    return this.tvetService.updateLogbookEntry(id, dto, ownerContext(req));
+    return this.tvetService.updateLogbookEntry(id, dto, routeOwnerContext(req));
   }
 
   @Post('logbook/:id/approve')

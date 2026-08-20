@@ -113,7 +113,16 @@ test.describe('CSRF Protection', () => {
         failOnStatusCode: false,
       }).catch(() => null);
 
-      if (!response) continue;
+      // A bare `continue` used to sit here. Nothing listens on API_URL in any
+      // CI job — playwright.config only starts the Vite server on 8080 and no
+      // workflow sets API_URL — so all four probes fell straight through
+      // without ever reaching their expect(), and Playwright reported this
+      // auth-bypass test as PASSED on the production-deploy path. Route it
+      // through the same guard every other API probe in this file uses: an
+      // unreachable API is reported as NOT VERIFIED, or fails outright under
+      // E2E_REQUIRE_API. If the first probe cannot reach the API none of the
+      // others can either, so abandoning the whole test is the honest result.
+      if (!requireApi(response, test.info().title)) return;
 
       expect(
         [401, 403],
@@ -421,10 +430,17 @@ test.describe('Security Headers via Browser', () => {
     // Content-Type must not be missing (prevents MIME sniffing)
     expect(headers['content-type'] ?? '').toBeTruthy();
 
-    // X-Content-Type-Options should be set
-    const xContentType = headers['x-content-type-options'] ?? '';
-    if (xContentType) {
-      expect(xContentType.toLowerCase()).toContain('nosniff');
-    }
+    // X-Content-Type-Options must be PRESENT, then must say nosniff. The old
+    // form only checked the value `if (xContentType)`, which meant deleting
+    // the header outright — the one regression this test exists to catch —
+    // left it green. Both the Vite dev middleware (vite.config.ts
+    // security-headers plugin) and vercel.json set this header, so its
+    // absence is a real defect rather than an environment quirk.
+    const xContentType = headers['x-content-type-options'];
+    expect(
+      xContentType,
+      'X-Content-Type-Options is missing — responses can be MIME-sniffed',
+    ).toBeTruthy();
+    expect((xContentType ?? '').toLowerCase()).toContain('nosniff');
   });
 });

@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, it } from 'node:test';
+
+/**
+ * Static guard over e2e/security.spec.ts.
+ *
+ * Playwright specs cannot be executed in a plain unit run — they need a
+ * browser and a served app — so nothing at unit level could previously tell
+ * whether the security suite still *asserted* anything. That gap is how the
+ * CSRF/auth-bypass test came to `continue` past every unreachable-API probe:
+ * it reported PASS on the production-deploy path having executed zero
+ * expect() calls, and no cheap check existed to notice.
+ *
+ * These assertions read the spec as text and enforce the two shapes that make
+ * its results trustworthy:
+ *
+ *  1. Every test that probes the API with `.catch(() => null)` routes the
+ *     result through requireApi() BEFORE it asserts, so an unreachable API
+ *     produces NOT VERIFIED (or a hard failure under E2E_REQUIRE_API) rather
+ *     than a silent green.
+ *  2. Header checks assert the header EXISTS before checking its value, so
+ *     deleting a security header cannot leave the test passing.
+ */
+
+const specPath = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'security.spec.ts',
+);
+/**
+ * Analyse code, not prose. The spec's own comments quote the very patterns
+ * these checks look for ("never reaching their expect()", "the old form only
+ * checked `if (xContentType)`"), so leaving comments in the text under
+ * analysis makes the guard fire on explanations of the bug rather than on the
+ * bug. Block comments go entirely; only whole-line `//` comments are removed,
+ * because a trailing-`//` rule would also chew through the `https://` and
+ * `;//` payload strings this suite deliberately contains.
+ */
+function withoutComments(text: string): string {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('//'))
+    .join('\n');
+}
+
+const source = withoutComments(readFileSync(specPath, 'utf8'));
+
+/** Split the spec into one chunk per `test(...)` declaration. */
+function testBlocks(): { title: string; body: string }[] {
+  const starts = [...source.matchAll(/^\s*test\(\s*[`'"]([^`'"]*)/gm)];
+  return starts.map((match, index) => {
+    const from = match.index ?? 0;
+    const to = starts[index + 1]?.index ?? source.length;
+    return { title: match[1], body: source.slice(from, to) };
+  });
+}
+
+/** Blocks that reach for the backend and tolerate it being down. */
+function apiProbeBlocks(): { title: string; body: string }[] {
+  return testBlocks().filter((block) => block.body.includes('.catch(() => null)'));
+}
+
+describe('security.spec.ts asserts what it claims to assert', () => {
+  it('finds the API-probing tests it is meant to guard', () => {
+    // A rename or refactor that empties this list would make every assertion
+    // below vacuously true — the exact failure mode being guarded against.
+    assert.ok(
+      apiProbeBlocks().length >= 5,
+      `expected at least 5 API-probing tests in ${specPath}, found ${apiProbeBlocks().length}`,
+    );
+  });
+
+  it('never skips an unreachable-API probe with a bare continue/return', () => {
+    // `if (!response) continue;` inside the CSRF endpoint loop skipped all
+    // four auth-bypass assertions whenever API_URL was closed, which is the
+    // default in CI.
+    const bareGuard = /if\s*\(\s*!\s*response\s*\)\s*(?:\{[^}]*\})?\s*(?:continue|return)\s*;/;
+    assert.equal(
+      bareGuard.test(source),
+      false,
+      'an unreachable API is being swallowed by a bare continue/return; use requireApi() so the result reads NOT VERIFIED',
+    );
+  });
+
+  it('guards every API probe with requireApi before it asserts', () => {
+    for (const { title, body } of apiProbeBlocks()) {
+      const guardAt = body.indexOf('requireApi(');
+      assert.notEqual(
+        guardAt,
+        -1,
+        `"${title}" probes the API but never calls requireApi() — it will report PASS with no assertion when the API is down`,
+      );
+
+      const firstAssertion = body.indexOf('expect(');
+      if (firstAssertion !== -1) {
+        assert.ok(
+          guardAt < firstAssertion,
+          `"${title}" asserts before its requireApi() guard runs`,
+        );
+      }
+    }
+  });
+
+  it('requires the X-Content-Type-Options header to exist, not merely to be correct when present', () => {
+    const block = testBlocks().find((candidate) =>
+      candidate.body.includes("headers['x-content-type-options']"),
+    );
+    assert.ok(block, 'no test reads the x-content-type-options header any more');
+
+    assert.equal(
+      /if\s*\(\s*xContentType\s*\)/.test(block.body),
+      false,
+      'the nosniff assertion is conditional on the header being present, so removing the header cannot fail the test',
+    );
+    assert.match(
+      block.body,
+      /x-content-type-options[\s\S]{0,400}?toBeTruthy\(\)/,
+      'the test must assert the header exists before checking that it says nosniff',
+    );
+  });
+});

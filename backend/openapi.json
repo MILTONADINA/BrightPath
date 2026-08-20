@@ -58986,6 +58986,10 @@
             "type": "string",
             "description": "Student ID"
           },
+          "invoiceId": {
+            "type": "string",
+            "description": "Invoice this plan settles; installments credit it as they are paid"
+          },
           "totalAmount": {
             "type": "number",
             "description": "Total amount for the plan",
@@ -59013,7 +59017,8 @@
           },
           "currency": {
             "type": "string",
-            "description": "Currency code (e.g. KES, USD, NGN)"
+            "description": "ISO 4217 currency code — 3 letters (e.g. KES, USD, NGN)",
+            "example": "KES"
           }
         },
         "required": [

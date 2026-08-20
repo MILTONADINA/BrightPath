@@ -437,6 +437,116 @@ else:
                 "flutter-ci.yml: failing Flutter coverage tests return success"
             )
 
+# `flutter test --coverage` writes an lcov record only for libraries some test
+# imported, so a file nothing imports is absent from lcov.info and the 90% floor
+# divides by a denominator that shrinks as untested code lands. The workflow
+# closes that by generating a test which imports every library under lib/; these
+# guards run that generator against a fixture tree and check it really covers
+# the whole surface.
+coverage_surface_name = "Generate the coverage surface (real denominator)"
+coverage_surface = indented_block(
+    flutter_ci, f"      - name: {coverage_surface_name}", 6
+)
+coverage_surface_script = run_script(coverage_surface)
+if not coverage_surface_script:
+    failures.append(
+        "flutter-ci.yml: nothing loads every lib/ library before the coverage "
+        "run, so untested files stay out of lcov.info and the coverage floor "
+        "cannot fail when untested code is added"
+    )
+else:
+    if "continue-on-error:" in coverage_surface or masks_failure(
+        coverage_surface_script
+    ):
+        failures.append(
+            "flutter-ci.yml: coverage surface generation must fail closed"
+        )
+    if flutter_ci.index(f"- name: {coverage_surface_name}") > flutter_ci.index(
+        "- name: Test with coverage"
+    ):
+        failures.append(
+            "flutter-ci.yml: the coverage surface must be generated before the "
+            "coverage run, or the generated test never executes"
+        )
+
+    with tempfile.TemporaryDirectory(
+        prefix="brightpath-coverage-surface-"
+    ) as temp:
+        fixture = Path(temp) / "app"
+        (fixture / "lib" / "nested").mkdir(parents=True)
+        (fixture / "lib" / "split").mkdir(parents=True)
+        (fixture / "test").mkdir()
+        (fixture / "pubspec.yaml").write_text("name: brightpath\n")
+        # Imported by a test today.
+        (fixture / "lib" / "covered.dart").write_text("int one() => 1;\n")
+        # The regression: a library no test mentions.
+        (fixture / "lib" / "nested" / "untested.dart").write_text(
+            "int two() => 2;\n"
+        )
+        # A part file cannot be imported; it loads with its owning library.
+        (fixture / "lib" / "split" / "owner.dart").write_text(
+            "part 'piece.dart';\n\nint three() => 3;\n"
+        )
+        (fixture / "lib" / "split" / "piece.dart").write_text(
+            "part of 'owner.dart';\n\nint four() => 4;\n"
+        )
+        result = subprocess.run(
+            ["/bin/bash", "-c", coverage_surface_script],
+            cwd=fixture,
+            capture_output=True,
+            text=True,
+        )
+        generated = sorted((fixture / "test").glob("*_test.dart"))
+        if result.returncode != 0 or not generated:
+            failures.append(
+                "flutter-ci.yml: coverage surface generator produced no test "
+                f"file (exit {result.returncode}): {result.stderr.strip()}"
+            )
+        else:
+            body = generated[0].read_text()
+            imported = set(
+                re.findall(
+                    r"^import 'package:brightpath/([^']+)'", body, re.MULTILINE
+                )
+            )
+            expected_imports = {
+                "covered.dart",
+                "nested/untested.dart",
+                "split/owner.dart",
+            }
+            if imported != expected_imports:
+                failures.append(
+                    "flutter-ci.yml: coverage surface imports "
+                    f"{sorted(imported)} but every non-part library under lib/ "
+                    f"must be loaded: {sorted(expected_imports)}"
+                )
+            if "void main()" not in body or "test(" not in body:
+                failures.append(
+                    "flutter-ci.yml: the generated coverage surface is not a "
+                    "runnable test, so flutter test never loads those libraries"
+                )
+
+    # A generator that silently emits nothing would restore the original hole,
+    # so an empty surface has to be an error rather than a green step.
+    with tempfile.TemporaryDirectory(
+        prefix="brightpath-coverage-surface-empty-"
+    ) as temp:
+        empty = Path(temp) / "app"
+        (empty / "lib").mkdir(parents=True)
+        (empty / "test").mkdir()
+        (empty / "pubspec.yaml").write_text("name: brightpath\n")
+        result = subprocess.run(
+            ["/bin/bash", "-c", coverage_surface_script],
+            cwd=empty,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                "flutter-ci.yml: coverage surface generator reports success "
+                "with no library imported"
+            )
+
 release_bundle_name = "Build App Bundle (the format Play actually requires)"
 require_failing_flutter_step(
     "flutter-ci.yml",

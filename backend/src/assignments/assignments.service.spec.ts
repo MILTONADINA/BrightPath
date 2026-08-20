@@ -3,10 +3,13 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { AssignmentsService } from './assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 
 describe('AssignmentsService', () => {
   let service: AssignmentsService;
@@ -45,11 +48,24 @@ describe('AssignmentsService', () => {
     assignment_submissions: {
       count: jest.fn(),
     },
+    // The assignment hard-delete purges its attachments (bytes then rows):
+    // assignment_files.assignment_id has no FK, so nothing else ever would.
+    assignment_files: {
+      findMany: jest.fn(),
+      deleteMany: jest.fn(),
+    },
     // R10-06: create/update FK-validate course/class/subject against the
     // caller tenant via assertAssignmentRefsInTenant.
     courses: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
     subjects: { findFirst: jest.fn() },
+  };
+
+  // Storage double for the `uploads` bucket the attachment objects live in.
+  const storageRemove = jest.fn();
+  const storageFrom = jest.fn();
+  const mockSupabaseService = {
+    getClient: jest.fn(() => ({ storage: { from: storageFrom } })),
   };
 
   // Re-arm the FK-tenant guard happy path: every referenced FK is owned by the
@@ -67,6 +83,13 @@ describe('AssignmentsService', () => {
     // R20-02: default to no submitted/graded dependents so the delete
     // happy-path proceeds; the guard test overrides this to a positive count.
     mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+    // Attachment purge happy path: no attachments, storage remove succeeds.
+    mockPrismaService.assignment_files.findMany.mockResolvedValue([]);
+    mockPrismaService.assignment_files.deleteMany.mockResolvedValue({
+      count: 0,
+    });
+    storageRemove.mockResolvedValue({ error: null });
+    storageFrom.mockReturnValue({ remove: storageRemove });
   };
 
   beforeEach(async () => {
@@ -74,6 +97,7 @@ describe('AssignmentsService', () => {
       providers: [
         AssignmentsService,
         { provide: PrismaService, useValue: mockPrismaService },
+        { provide: SupabaseService, useValue: mockSupabaseService },
       ],
     }).compile();
 
@@ -1031,6 +1055,178 @@ describe('AssignmentsService', () => {
       await expect(service.remove('a-1', 'tenant-1')).rejects.toBeInstanceOf(
         ConflictException,
       );
+    });
+
+    // ---- attachment purge on the assignment hard-delete ----
+    //
+    // assignment_files.assignment_id carries NO foreign key (baseline DDL
+    // constrains only tenant_id and uploaded_by), so deleting the assignment
+    // used to leave the attachment rows behind untouched. Nothing can delete
+    // them afterwards — removeAssignmentFile() looks the parent assignment up
+    // and 404s — so their objects in the public `uploads` bucket stayed
+    // retrievable at their already-distributed getPublicUrl links forever.
+    describe('attachment purge', () => {
+      const ATTACHMENTS = [
+        { id: 'file-1', file_path: 'tenant-1/assignments/a-1/brief.pdf' },
+        { id: 'file-2', file_path: 'tenant-1/assignments/a-1/rubric.pdf' },
+      ];
+
+      let errorSpy: jest.SpyInstance;
+      let logSpy: jest.SpyInstance;
+      let warnSpy: jest.SpyInstance;
+
+      beforeEach(() => {
+        mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+          id: 'a-1',
+          tenant_id: 'tenant-1',
+        });
+        mockPrismaService.lms_assignments.deleteMany.mockResolvedValue({
+          count: 1,
+        });
+        mockPrismaService.assignment_files.findMany.mockResolvedValue(
+          ATTACHMENTS,
+        );
+        mockPrismaService.assignment_files.deleteMany.mockResolvedValue({
+          count: 2,
+        });
+        errorSpy = jest
+          .spyOn(Logger.prototype, 'error')
+          .mockImplementation(() => undefined);
+        logSpy = jest
+          .spyOn(Logger.prototype, 'log')
+          .mockImplementation(() => undefined);
+        warnSpy = jest
+          .spyOn(Logger.prototype, 'warn')
+          .mockImplementation(() => undefined);
+      });
+
+      afterEach(() => {
+        jest.restoreAllMocks();
+      });
+
+      it('REGRESSION: destroys every attachment object before dropping the assignment row', async () => {
+        await service.remove('a-1', 'tenant-1');
+
+        expect(storageFrom).toHaveBeenCalledWith('uploads');
+        expect(storageRemove).toHaveBeenCalledTimes(2);
+        expect(storageRemove).toHaveBeenNthCalledWith(1, [
+          ATTACHMENTS[0].file_path,
+        ]);
+        expect(storageRemove).toHaveBeenNthCalledWith(2, [
+          ATTACHMENTS[1].file_path,
+        ]);
+        // Bytes first, row second — a failure after the row delete would leave
+        // an object nothing points at any more.
+        expect(storageRemove.mock.invocationCallOrder[1]).toBeLessThan(
+          mockPrismaService.lms_assignments.deleteMany.mock
+            .invocationCallOrder[0],
+        );
+        expect(logSpy).toHaveBeenCalled();
+        expect(warnSpy).not.toHaveBeenCalled();
+      });
+
+      it('REGRESSION: deletes the orphan-prone attachment rows, tenant-scoped', async () => {
+        await service.remove('a-1', 'tenant-1');
+
+        expect(
+          mockPrismaService.assignment_files.findMany,
+        ).toHaveBeenCalledWith({
+          where: { assignment_id: 'a-1', tenant_id: 'tenant-1' },
+          select: { id: true, file_path: true },
+        });
+        expect(
+          mockPrismaService.assignment_files.deleteMany,
+        ).toHaveBeenCalledWith({
+          where: { assignment_id: 'a-1', tenant_id: 'tenant-1' },
+        });
+        // The row delete must land after the bytes are gone.
+        expect(
+          mockPrismaService.assignment_files.deleteMany.mock
+            .invocationCallOrder[0],
+        ).toBeGreaterThan(storageRemove.mock.invocationCallOrder[1]);
+      });
+
+      it('REGRESSION: purges inside the FOR UPDATE lock, after the submission guard', async () => {
+        await service.remove('a-1', 'tenant-1');
+
+        const lockOrder =
+          mockPrismaService.$queryRaw.mock.invocationCallOrder[0];
+        const guardOrder =
+          mockPrismaService.assignment_submissions.count.mock
+            .invocationCallOrder[0];
+        const findOrder =
+          mockPrismaService.assignment_files.findMany.mock
+            .invocationCallOrder[0];
+        expect(findOrder).toBeGreaterThan(lockOrder);
+        expect(findOrder).toBeGreaterThan(guardOrder);
+      });
+
+      it('REGRESSION: fails closed — a storage outage aborts the whole delete', async () => {
+        // supabase-js RESOLVES with { error } and never throws; an unchecked
+        // remove() is exactly how the bytes outlived the metadata.
+        storageRemove.mockResolvedValueOnce({
+          error: { message: 'bucket unavailable' },
+        });
+
+        await expect(service.remove('a-1', 'tenant-1')).rejects.toBeInstanceOf(
+          InternalServerErrorException,
+        );
+        expect(
+          mockPrismaService.assignment_files.deleteMany,
+        ).not.toHaveBeenCalled();
+        expect(
+          mockPrismaService.lms_assignments.deleteMany,
+        ).not.toHaveBeenCalled();
+        expect(errorSpy).toHaveBeenCalledWith(
+          expect.stringContaining('ATTACHMENT_PURGE_FAILED'),
+        );
+      });
+
+      it('REGRESSION: refuses a stored key outside the caller tenant and deletes nothing', async () => {
+        mockPrismaService.assignment_files.findMany.mockResolvedValue([
+          { id: 'file-x', file_path: 'tenant-2/assignments/a-1/victim.pdf' },
+        ]);
+
+        await expect(service.remove('a-1', 'tenant-1')).rejects.toBeInstanceOf(
+          InternalServerErrorException,
+        );
+        expect(storageRemove).not.toHaveBeenCalled();
+        expect(
+          mockPrismaService.lms_assignments.deleteMany,
+        ).not.toHaveBeenCalled();
+      });
+
+      it('404s without purging when the row vanishes between the ownership check and the lock', async () => {
+        // verifyOwnership reads outside the transaction, so a concurrent delete
+        // can land before FOR UPDATE takes hold. Destroying the attachment
+        // bytes for an assignment somebody else already removed would be
+        // unrecoverable, so nothing may be purged on this path.
+        mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
+
+        await expect(service.remove('a-1', 'tenant-1')).rejects.toBeInstanceOf(
+          NotFoundException,
+        );
+        expect(
+          mockPrismaService.assignment_files.findMany,
+        ).not.toHaveBeenCalled();
+        expect(storageRemove).not.toHaveBeenCalled();
+        expect(
+          mockPrismaService.lms_assignments.deleteMany,
+        ).not.toHaveBeenCalled();
+      });
+
+      it('deletes an assignment that has no attachments without touching storage', async () => {
+        mockPrismaService.assignment_files.findMany.mockResolvedValue([]);
+        mockPrismaService.assignment_files.deleteMany.mockResolvedValue({
+          count: 0,
+        });
+
+        const result = await service.remove('a-1', 'tenant-1');
+
+        expect(result.count).toBe(1);
+        expect(storageRemove).not.toHaveBeenCalled();
+        expect(mockPrismaService.lms_assignments.deleteMany).toHaveBeenCalled();
+      });
     });
   });
 

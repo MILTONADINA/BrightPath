@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolvePlanInvoiceId } from './payment-plan-invoice-link.helper';
 import { toDateOnly } from '../counseling/counseling.helpers';
 import { reconcileCompletedPaymentPlans } from './payment-plan-status-reconciliation.helper';
 
@@ -46,7 +47,7 @@ export class PaymentsPlansService {
       installments: p.installments_count,
       frequency: p.frequency,
       status: p.status,
-      payment_schedule: [] as Array<{ due_date: string; amount: number }>,
+      payment_schedule: [] as Array<{ due_date: string; amount: number }>, // justified: response shape only; amounts are formatted at the edge, never summed here
     }));
   }
 
@@ -59,6 +60,8 @@ export class PaymentsPlansService {
       frequency: string;
       startDate: string;
       currency: string;
+      /** Invoice this plan pays down; installments credit it as they settle. */
+      invoiceId?: string;
     },
   ) {
     // Cross-tenant FK-on-create guard: studentId is client-supplied (the
@@ -120,9 +123,19 @@ export class PaymentsPlansService {
       });
       if (existing) return existing;
 
+      const linkedInvoiceId = await resolvePlanInvoiceId(
+        tx,
+        tenantId,
+        data.studentId,
+        data.invoiceId,
+      );
+
       const plan = await tx.payment_plans.create({
         data: {
           tenant_id: tenantId,
+          // Without this the settlement path's credit branch is unreachable:
+          // installments record a payment but never reduce the invoice.
+          invoice_id: linkedInvoiceId,
           student_id: data.studentId,
           total_amount: data.totalAmount,
           installments_count: data.installmentsCount,

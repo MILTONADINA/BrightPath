@@ -208,7 +208,10 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
     });
     const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
     const legacy = `${iv.toString('hex')}:${cipher.getAuthTag().toString('hex')}:${encrypted.toString('hex')}`;
-    prisma.integration_settings.findUnique.mockResolvedValueOnce({
+    // getCredentials resolves provider-first then falls back, both via
+    // findFirst — the LIVE unique index is still 3 columns while schema.prisma
+    // declares 2, so a findUnique on the 2-column key would be ambiguous.
+    prisma.integration_settings.findFirst.mockResolvedValueOnce({
       id: 'legacy-row-tag',
       config_encrypted: legacy,
     });

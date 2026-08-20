@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
@@ -15,10 +16,16 @@ import {
 } from './assignment-delete-guard';
 import { assertMaxScoreNotBelowGradedSubmissions } from './assignment-max-score-guard';
 import { findAssignmentById, listAssignments } from './assignment-read.helper';
+import { purgeAssignmentAttachments } from './assignment-attachments-purge.helper';
 
 @Injectable()
 export class AssignmentsService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(AssignmentsService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private readonly supabase: SupabaseService,
+  ) {}
 
   async create(
     createAssignmentDto: CreateAssignmentDto,
@@ -158,6 +165,18 @@ export class AssignmentsService {
       () => new NotFoundException('Assignment not found'),
       async (tx) => {
         await assertAssignmentHasNoSubmissions(tx, id, tenantId);
+        // assignment_files.assignment_id has NO foreign key at all, so the
+        // attachment rows neither cascade nor block — they are just orphaned,
+        // and removeAssignmentFile() 404s once the parent is gone, leaving
+        // their public `uploads` objects unpurgeable forever. Purge inside the
+        // lock so a storage failure rolls the whole delete back.
+        await purgeAssignmentAttachments({
+          prisma: tx,
+          client: this.supabase.getClient(),
+          logger: this.logger,
+          assignmentId: id,
+          tenantId,
+        });
         return deleteAssignmentWithoutSubmissions(tx, id, tenantId);
       },
     );

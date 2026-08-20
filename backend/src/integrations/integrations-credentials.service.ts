@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
+import { findIntegrationSetting } from './integration-settings-key.helper';
 import { EncryptionService } from '../common/encryption.service';
 import {
   findOrMigrateMpesaGatewayRow,
@@ -65,26 +66,19 @@ export class IntegrationsCredentialsService {
 
     const normalized = normalizeIntegrationCredentials(type, credentials);
     const encrypted = this.encryption.encrypt(JSON.stringify(normalized));
-    // The natural key is (tenant_id, integration_type): a tenant has ONE email
-    // integration, ONE SMS integration, and `provider` is a mutable ATTRIBUTE of
-    // it, not part of its identity. Keying on provider as well meant switching a
-    // tenant from one SMS provider to another created a SECOND row instead of
-    // updating the first, and getCredentials then returned whichever it found.
-    // 20260817025000_w008_single_integration_setting.sql is the authority: it
-    // de-duplicates on (tenant_id, integration_type), DROPS
-    // integration_settings_tenant_id_integration_type_provider_key and installs
-    // integration_settings_tenant_id_integration_type_key.
-    //
-    // Deliberately find-then-write rather than upsert(): that migration is still
-    // UNAPPLIED, and Prisma's upsert emits ON CONFLICT against a constraint this
-    // database does not have yet (42P10), which would fail every save until the
-    // owner applies it. This shape is correct both before and after. Email used
-    // to be special-cased for exactly this reason; every type now takes the same
-    // path, so there is no second implementation to drift.
-    const existing = await this.prisma.integration_settings.findFirst({
-      where: { tenant_id: tenantId, integration_type: type },
-      select: { id: true },
-    });
+    // The natural key, the two-key reality, and why this is find-then-write
+    // rather than upsert() are all explained in
+    // integration-settings-key.helper.ts. Short version: a tenant has ONE
+    // integration per type and `provider` is a mutable attribute of it, but the
+    // live unique index is still three columns, so the lookup has to satisfy
+    // both shapes.
+    const existing = await findIntegrationSetting<{ id: string }>(
+      this.prisma,
+      tenantId,
+      type,
+      provider,
+      true,
+    );
     return existing
       ? this.prisma.integration_settings.update({
           where: { id: existing.id },
@@ -119,14 +113,11 @@ export class IntegrationsCredentialsService {
           )
         : null;
     }
-    const row = await this.prisma.integration_settings.findUnique({
-      where: {
-        tenant_id_integration_type: {
-          tenant_id: tenantId,
-          integration_type: type,
-        },
-      },
-    });
+    // Same two-key resolution as the write path above.
+    const row = await findIntegrationSetting<{
+      id: string;
+      config_encrypted: string | null;
+    }>(this.prisma, tenantId, type, provider);
     if (!row?.config_encrypted) return null;
     try {
       let plaintext: string;

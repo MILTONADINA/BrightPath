@@ -8,6 +8,7 @@ import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
 import { TvetService } from './tvet.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
+import { isStudentOnlyCaller } from './tvet-attachments.helpers';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -479,6 +480,80 @@ describe('TvetController', () => {
         expect.anything(),
         { userId: 'user-1', userRoles: [], tenantId: 'tenant-1' },
       );
+    });
+  });
+
+  // The self-ownership context must be built from the roles that AUTHORIZED
+  // this route, not from every role the caller happens to hold. The service
+  // side decides "is this a student writing their own logbook?" with
+  // isStudentOnlyCaller, which reads the whole set as staff the moment one
+  // staff-tier role appears — so passing req.userRoles let any trainee who also
+  // holds an unrelated staff role waive the check entirely.
+  describe('logbook self-ownership scope (multi-role caller)', () => {
+    // A trainee who also works the library counter. `librarian` is staff-tier
+    // (hierarchy 50) and has nothing to do with industrial attachments.
+    const traineeLibrarian = (authorizedRoles: string[]) =>
+      ({
+        user: { tenant_id: 'tenant-1', sub: 'trainee-u' },
+        userRoles: ['student', 'librarian'],
+        authorizedRoles,
+      }) as unknown as Request;
+
+    it('addLogbookEntry keeps a STUDENT+LIBRARIAN caller student-scoped', () => {
+      controller.addLogbookEntry(
+        'classmate-att',
+        {} as any,
+        traineeLibrarian(['student']),
+      );
+
+      const ctx = mockTvetService.addLogbookEntry.mock.calls[0][1];
+      // The consequence that matters: the service-side self-check must still
+      // see a student-only caller, or the trainee can post logbook entries onto
+      // a classmate's attachment.
+      expect(isStudentOnlyCaller(ctx.userRoles)).toBe(true);
+      expect(ctx.userRoles).toEqual(['student']);
+    });
+
+    it('updateLogbookEntry keeps a STUDENT+LIBRARIAN caller student-scoped', () => {
+      controller.updateLogbookEntry(
+        'lb1',
+        {} as any,
+        traineeLibrarian(['student']),
+      );
+
+      const ctx = mockTvetService.updateLogbookEntry.mock.calls[0][2];
+      expect(isStudentOnlyCaller(ctx.userRoles)).toBe(true);
+      expect(ctx.userRoles).toEqual(['student']);
+    });
+
+    it('still grants staff access when TEACHER authorized the route', () => {
+      controller.addLogbookEntry(
+        'any-att',
+        {} as any,
+        {
+          user: { tenant_id: 'tenant-1', sub: 'teacher-u' },
+          userRoles: ['student', 'teacher'],
+          authorizedRoles: ['student', 'teacher'],
+        } as unknown as Request,
+      );
+
+      const ctx = mockTvetService.addLogbookEntry.mock.calls[0][1];
+      expect(ctx.userRoles).toEqual(['student', 'teacher']);
+      expect(isStudentOnlyCaller(ctx.userRoles)).toBe(false);
+    });
+
+    it('falls back to the assigned set when RolesGuard attached none', () => {
+      controller.updateLogbookEntry(
+        'lb1',
+        {} as any,
+        {
+          user: { tenant_id: 'tenant-1', sub: 'u-1' },
+          userRoles: ['student'],
+        } as unknown as Request,
+      );
+
+      const ctx = mockTvetService.updateLogbookEntry.mock.calls[0][2];
+      expect(ctx.userRoles).toEqual(['student']);
     });
   });
 

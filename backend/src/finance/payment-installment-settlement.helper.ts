@@ -22,6 +22,34 @@ const installmentSelect = {
   payment_id: true,
 } as const;
 
+const ISO_4217_SHAPE = /^[A-Z]{3}$/;
+
+/**
+ * Resolve the currency to stamp on the settlement payment row.
+ *
+ * payment_plans.currency is an unbounded TEXT column but payments.currency is
+ * VARCHAR(3), so any longer value that made it onto a plan row turns the
+ * settlement INSERT into a driver-level 22001 (string data right truncation).
+ * That surfaces as a 500 and repeats on every retry, so the plan can never be
+ * settled again.
+ *
+ * Recover the cases that are genuinely recoverable — surrounding whitespace and
+ * lower case both denote the same currency — and reject anything else with an
+ * actionable 400 that names the offending value. We deliberately do NOT
+ * truncate to three characters or substitute the 'KES' default for a non-empty
+ * value: either would silently relabel real money on a receipt.
+ */
+function settlementCurrency(planCurrency: string | null | undefined): string {
+  const normalized = (planCurrency ?? '').trim().toUpperCase();
+  if (!normalized) return 'KES';
+  if (!ISO_4217_SHAPE.test(normalized)) {
+    throw new BadRequestException(
+      `Payment plan currency "${planCurrency}" is not a 3-letter ISO 4217 code`,
+    );
+  }
+  return normalized;
+}
+
 /**
  * Settle one installment while holding the parent plan's row lock.
  *
@@ -80,6 +108,11 @@ export async function settlePaymentInstallment(
 
     let settled = installment;
     if (!installment.payment_id) {
+      // Resolved inside the write branch only: an already-settled installment
+      // being retried must still be able to close out its plan below, even if
+      // the plan carries a currency this path would refuse to write.
+      const currency = settlementCurrency(plan.currency);
+
       if (plan.invoice_id) {
         const invoice = await tx.invoices.findFirst({
           where: {
@@ -93,10 +126,7 @@ export async function settlePaymentInstallment(
         if (!invoice) {
           throw new NotFoundException(`Invoice ${plan.invoice_id} not found`);
         }
-        if (
-          (invoice.currency ?? 'KES').toUpperCase() !==
-          (plan.currency || 'KES').toUpperCase()
-        ) {
+        if ((invoice.currency ?? 'KES').toUpperCase() !== currency) {
           throw new BadRequestException(
             'Payment plan currency does not match its invoice currency',
           );
@@ -111,7 +141,7 @@ export async function settlePaymentInstallment(
           student_id: plan.student_id,
           invoice_id: plan.invoice_id,
           amount: installment.amount,
-          currency: plan.currency || 'KES',
+          currency,
           payment_method: 'manual_installment',
           payment_reference: `installment:${installment.id}`,
           payment_date: paidDate,

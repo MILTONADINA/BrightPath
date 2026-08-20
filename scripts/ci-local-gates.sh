@@ -538,5 +538,32 @@ else
 fi
 rm -f "$DDL_TMP"
 
+hr; echo "[32] Auth-bypass e2e spec still asserts (static guard)."
+# R106: the auth-bypass loop in apps/portal/e2e/security.spec.ts did
+# `if (!response) continue` when the API was unreachable, so all four probes
+# skipped their expect() and Playwright reported PASS — on the production
+# deploy path. The spec cannot run here (needs Chromium + a server), so a
+# static check guards its shape. Requiring all four branches means deleting an
+# assertion cannot turn this green. Wired here because the check shipped
+# orphaned, which is the same dead-check shape it was written to prevent.
+SEC_SPEC_OUT=$(node --test --test-reporter=tap \
+  apps/portal/e2e/security-spec-assertions.check.ts 2>&1)
+SEC_SPEC_STATUS=$?
+SEC_SPEC_TESTS=$(printf '%s\n' "$SEC_SPEC_OUT" \
+  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+SEC_SPEC_PASSES=$(printf '%s\n' "$SEC_SPEC_OUT" \
+  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+SEC_SPEC_TESTS=${SEC_SPEC_TESTS:-0}
+SEC_SPEC_PASSES=${SEC_SPEC_PASSES:-0}
+if [ "$SEC_SPEC_STATUS" -ne 0 ] \
+    || [ "$SEC_SPEC_TESTS" -lt 4 ] \
+    || [ "$SEC_SPEC_PASSES" -ne "$SEC_SPEC_TESTS" ]; then
+  echo "FAIL: auth-bypass e2e static guard (exit $SEC_SPEC_STATUS):"
+  printf '%s\n' "$SEC_SPEC_OUT"
+  fail=1
+else
+  echo "PASS ($SEC_SPEC_PASSES/$SEC_SPEC_TESTS)"
+fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

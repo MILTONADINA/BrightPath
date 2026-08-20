@@ -49,6 +49,12 @@ export class AcademicCoursesController {
   }
 
   @Get('courses')
+  // EXAM_OFFICER is here because the exam timetable's Course picker reads this
+  // route, and exam_officer is a role the timetable exists for: it can reach
+  // /exam/timetable in the portal and SLOT_ROLES admits it on the write
+  // endpoints. Without it the picker 403s and the officer sees an empty
+  // dropdown on a screen they are authorized to use. Read-only, tenant-scoped,
+  // and strictly narrower than the exam data they already manage.
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
@@ -56,6 +62,7 @@ export class AcademicCoursesController {
     UserRole.HOD,
     UserRole.STUDENT,
     UserRole.OWNER,
+    UserRole.EXAM_OFFICER,
   )
   @ApiOperation({ summary: 'List all courses for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of courses' })
@@ -64,6 +71,8 @@ export class AcademicCoursesController {
   }
 
   @Get('courses/:id')
+  // Same reasoning as the list route above: the timetable edit path resolves a
+  // single course, so denying it here would break editing an existing slot.
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
@@ -71,6 +80,7 @@ export class AcademicCoursesController {
     UserRole.HOD,
     UserRole.STUDENT,
     UserRole.OWNER,
+    UserRole.EXAM_OFFICER,
   )
   @ApiOperation({ summary: 'Get a single course by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })

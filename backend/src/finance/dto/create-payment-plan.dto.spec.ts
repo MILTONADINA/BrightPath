@@ -85,3 +85,51 @@ describe('CreatePaymentPlanDto.frequency @IsIn', () => {
     expect(await freqErrors(123)).toBe(true);
   });
 });
+
+/**
+ * Regression guard: currency used to allow up to 10 characters, but the
+ * settlement path copies the plan's currency into payments.currency, which is
+ * VARCHAR(3). A 4-to-10 character code was accepted here, stored on the
+ * unbounded TEXT plan column, and then blew up every settlement INSERT — the
+ * plan became permanently unsettleable. Constrain the shape at the boundary.
+ */
+describe('CreatePaymentPlanDto.currency ISO 4217 shape', () => {
+  const UUID = '11111111-2222-4333-8444-555555555555';
+
+  async function currencyDto(currency: unknown) {
+    const dto = plainToInstance(CreatePaymentPlanDto, {
+      studentId: UUID,
+      totalAmount: 12000,
+      installmentsCount: 12,
+      frequency: 'monthly',
+      startDate: '2026-03-01',
+      currency,
+    });
+    const errors = await validate(dto);
+    return { dto, failed: errors.some((e) => e.property === 'currency') };
+  }
+
+  it.each(['KES', 'USD', 'NGN', 'ZAR', 'GHS', 'XOF'])(
+    'accepts the ISO code %s',
+    async (code) => {
+      expect((await currencyDto(code)).failed).toBe(false);
+    },
+  );
+
+  it.each(['KENYAN SHILLING', 'SHILLING', 'KESX', 'KE', '', 'K3S', 'US$'])(
+    'rejects the unstorable currency %s',
+    async (code) => {
+      expect((await currencyDto(code)).failed).toBe(true);
+    },
+  );
+
+  it('rejects a non-string currency', async () => {
+    expect((await currencyDto(123)).failed).toBe(true);
+  });
+
+  it('normalizes padded lower-case input instead of 400ing on it', async () => {
+    const { dto, failed } = await currencyDto('  kes ');
+    expect(failed).toBe(false);
+    expect(dto.currency).toBe('KES');
+  });
+});

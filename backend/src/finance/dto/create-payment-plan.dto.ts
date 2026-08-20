@@ -1,5 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
+  IsOptional,
   IsUUID,
   IsNumber,
   IsInt,
@@ -8,7 +10,7 @@ import {
   IsDateString,
   Min,
   Max,
-  MaxLength,
+  Matches,
 } from 'class-validator';
 
 const PAYMENT_PLAN_FREQUENCIES = ['monthly', 'weekly', 'termly'] as const;
@@ -17,6 +19,24 @@ export class CreatePaymentPlanDto {
   @ApiProperty({ description: 'Student ID' })
   @IsUUID('4')
   studentId!: string;
+
+  /**
+   * Invoice this plan pays down, if any.
+   *
+   * payment_plans.invoice_id has always existed and the settlement path has
+   * always had a `if (plan.invoice_id) creditRequired(...)` branch — but no
+   * code ever WROTE the column, so that branch was dead and settling an
+   * installment recorded a payments row while the invoice balance never moved.
+   * Optional because a plan may legitimately be a standalone arrangement not
+   * tied to a single invoice.
+   */
+  @ApiPropertyOptional({
+    description:
+      'Invoice this plan settles; installments credit it as they are paid',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  invoiceId?: string;
 
   // F-074: cap and constrain decimal places. totalAmount feeds
   // Math.round(totalAmount * 100) installment cents-math; an unbounded or
@@ -61,8 +81,24 @@ export class CreatePaymentPlanDto {
   @IsDateString()
   startDate!: string;
 
-  @ApiProperty({ description: 'Currency code (e.g. KES, USD, NGN)' })
+  // payment_plans.currency is an unbounded TEXT column, but the payments row
+  // written when an installment is settled stores it in a VARCHAR(3). The old
+  // MaxLength(10) therefore let a 4-to-10 character value through, onto the
+  // plan, and then into a settlement INSERT that failed with a string-data
+  // right-truncation error on every attempt — permanently blocking that plan.
+  // Constrain to the ISO 4217 shape here, where the value enters the system.
+  // The transform keeps lower-case or padded client input working rather than
+  // turning a cosmetic difference into a 400.
+  @ApiProperty({
+    description: 'ISO 4217 currency code — 3 letters (e.g. KES, USD, NGN)',
+    example: 'KES',
+  })
   @IsString()
-  @MaxLength(10)
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @Matches(/^[A-Z]{3}$/, {
+    message: 'currency must be a 3-letter ISO 4217 code',
+  })
   currency!: string;
 }

@@ -1,10 +1,81 @@
 import { describe, it, expect } from 'vitest';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { supabase } from '@/integrations/supabase/client';
 
 /**
  * Stage 11-12: Performance & Security Testing
  * Tests system performance, data integrity, and security measures
  */
+
+/**
+ * Tables whose rows are tenant-confidential: money, marks, and the identities
+ * they belong to. Row Level Security in Postgres is the last line of defence
+ * for these, but the portal's own responsibility is the first one — never
+ * reach them through the Supabase client, because that path carries only the
+ * caller's anon/user JWT and bypasses every guard the NestJS API applies.
+ */
+const SENSITIVE_TABLES = [
+  'mpesa_settings',
+  'payments',
+  'invoices',
+  'grades',
+  'students',
+] as const;
+
+/**
+ * apps/portal/src on disk. `import.meta.url` is not a file: URL under Vite's
+ * transform, so the root is derived from the working directory instead — which
+ * is apps/portal when vitest runs from the package, and the repo root when it
+ * is invoked from there. readdirSync throws loudly if neither resolves.
+ */
+function resolvePortalSrc(): string {
+  const fromPackage = path.resolve(process.cwd(), 'src');
+  const fromRepoRoot = path.resolve(process.cwd(), 'apps/portal/src');
+  return existsSync(fromPackage) ? fromPackage : fromRepoRoot;
+}
+const PORTAL_SRC = resolvePortalSrc();
+
+/**
+ * `tests` holds suites that legitimately drive a mocked client;
+ * `integrations/supabase` is generated and off-limits per CLAUDE.md rule 4.
+ */
+const SKIPPED_DIR_NAMES = new Set(['tests', 'node_modules', '__snapshots__']);
+const GENERATED_SUPABASE_DIR = path.join('integrations', 'supabase');
+
+function collectPortalSourceFiles(dir: string, acc: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (!SKIPPED_DIR_NAMES.has(entry.name)) collectPortalSourceFiles(full, acc);
+      continue;
+    }
+    if (!/\.tsx?$/.test(entry.name)) continue;
+    if (/\.(test|spec)\.tsx?$/.test(entry.name)) continue;
+    if (full.includes(GENERATED_SUPABASE_DIR)) continue;
+    acc.push(full);
+  }
+  return acc;
+}
+
+/**
+ * Doc comments in caseTransformer.ts and types/models illustrate the old
+ * direct-Supabase style. They ship no code, so they must not be flagged.
+ */
+function stripComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+}
+
+/**
+ * Matches `.from('payments')` on any receiver, not just an identifier literally
+ * named `supabase` — aliasing the client into a local variable is the obvious
+ * way this rule would otherwise be sidestepped.
+ */
+const DIRECT_TABLE_ACCESS = new RegExp(
+  String.raw`\.from\(\s*['"\`](?:${SENSITIVE_TABLES.join('|')})['"\`]`,
+);
 
 describe('Production Readiness: Performance & Security', () => {
   describe('Query Performance', () => {
@@ -96,26 +167,37 @@ describe('Production Readiness: Performance & Security', () => {
   });
 
   describe('Security Measures', () => {
-    it('should enforce RLS on all sensitive tables', async () => {
-      const sensitiveTables = [
-        'mpesa_settings',
-        'payments',
-        'invoices',
-        'grades',
-        'students',
-      ];
+    // This replaced a test called "should enforce RLS on all sensitive tables".
+    // That one queried the Supabase client — which every portal suite replaces
+    // with a mock in src/tests/setup/setup-tests.ts — and then asserted
+    // `expect(true).toBe(true)` only when the mock happened to return nothing.
+    // It touched no database and had no failing path, so it read as RLS
+    // coverage while proving nothing. Database enforcement is verified against
+    // a real database (Supabase advisors / scripts/audit-rls-policies.sql), not
+    // from a jsdom unit test. What a portal unit test CAN prove is the half of
+    // the guarantee the portal actually owns: sensitive tables are reached only
+    // through the NestJS API, so no client-side code path can depend on RLS
+    // alone. Scans real source on disk, so it fails the moment someone adds a
+    // direct query.
+    it('never reads sensitive tables through the Supabase client in portal source', () => {
+      const files = collectPortalSourceFiles(PORTAL_SRC);
 
-      for (const table of sensitiveTables) {
-        const { data, error } = await supabase
-          .from(table as string)
-          .select('*')
-          .limit(1);
+      // Vacuity guards: a wrong root path or an over-eager skip list would
+      // otherwise make this pass by scanning nothing at all.
+      expect(SENSITIVE_TABLES.length).toBeGreaterThan(0);
+      expect(files.length).toBeGreaterThan(500);
 
-        // Without proper authentication/authorization, should fail
-        if (!data || data.length === 0) {
-          expect(true).toBe(true); // RLS is working
-        }
+      const violations: string[] = [];
+      for (const file of files) {
+        const lines = stripComments(readFileSync(file, 'utf8')).split('\n');
+        lines.forEach((line, index) => {
+          if (!DIRECT_TABLE_ACCESS.test(line)) return;
+          const relative = path.relative(PORTAL_SRC, file);
+          violations.push(`${relative}:${index + 1}: ${line.trim()}`);
+        });
       }
+
+      expect(violations).toEqual([]);
     });
 
     it('should not expose sensitive data in responses', async () => {

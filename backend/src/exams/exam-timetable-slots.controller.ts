@@ -28,6 +28,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { EXAM_TIMETABLE_SLOT_ROLES } from './exam-timetable-slot-roles';
 import {
   CreateExamSlotDto,
   ListExamSlotsQueryDto,
@@ -36,16 +37,9 @@ import {
   UpdateExamSlotDto,
 } from './dto/exam-timetable-slots.dto';
 
-const SLOT_ROLES = [
-  UserRole.ADMIN,
-  UserRole.TEACHER,
-  UserRole.EXAM_OFFICER,
-  UserRole.PRINCIPAL,
-] as const;
-
 // Student-facing prep reads: staff + the students/parents who sit the tests.
 const PRACTICE_READ_ROLES = [
-  ...SLOT_ROLES,
+  ...EXAM_TIMETABLE_SLOT_ROLES,
   UserRole.STUDENT,
   UserRole.PARENT,
 ] as const;
@@ -69,7 +63,7 @@ export class ExamTimetableSlotsController {
 
   // ---- Term-scoped exam slots ----
   @Get('timetable/slots')
-  @Roles(...SLOT_ROLES)
+  @Roles(...EXAM_TIMETABLE_SLOT_ROLES)
   @ApiOperation({ summary: 'List term-scoped exam timetable slots' })
   @ApiResponse({ status: 200, description: 'Slots returned' })
   listSlots(@Query() query: ListExamSlotsQueryDto, @Req() req: Request) {
@@ -77,7 +71,7 @@ export class ExamTimetableSlotsController {
   }
 
   @Post('timetable/slots')
-  @Roles(...SLOT_ROLES)
+  @Roles(...EXAM_TIMETABLE_SLOT_ROLES)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a term-scoped exam timetable slot' })
   @ApiResponse({ status: 201, description: 'Slot created' })
@@ -87,7 +81,7 @@ export class ExamTimetableSlotsController {
   }
 
   @Patch('timetable/slots/:slotId')
-  @Roles(...SLOT_ROLES)
+  @Roles(...EXAM_TIMETABLE_SLOT_ROLES)
   @ApiOperation({ summary: 'Update a term-scoped exam timetable slot' })
   @ApiParam({ name: 'slotId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Slot updated' })
@@ -101,7 +95,7 @@ export class ExamTimetableSlotsController {
   }
 
   @Delete('timetable/slots/:slotId')
-  @Roles(...SLOT_ROLES)
+  @Roles(...EXAM_TIMETABLE_SLOT_ROLES)
   @ApiOperation({ summary: 'Soft-delete a term-scoped exam timetable slot' })
   @ApiParam({ name: 'slotId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Slot deleted' })

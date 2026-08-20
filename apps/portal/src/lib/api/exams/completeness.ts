@@ -159,9 +159,13 @@ export async function fetchCurrentTermForExams(_tenantId: string): Promise<Curre
  * and before that validation existed the insert failed on the FK. The exam
  * timetable could not be saved at all.
  *
- * `/academic/courses` is the tenant-scoped courses list and admits the same
- * roles. The completeness filters that genuinely want subjects still call the
- * subjects route directly.
+ * `/academic/courses` is the tenant-scoped courses list. It did NOT originally
+ * admit EXAM_OFFICER — an earlier version of this comment claimed it "admits the
+ * same roles", which was simply wrong and would have left exam officers, the
+ * role this screen exists for, staring at an empty dropdown. EXAM_OFFICER was
+ * added to that route (read-only) rather than reverting this repoint, because
+ * the FK genuinely points at `courses`. The completeness filters that really do
+ * want subjects still call the subjects route directly.
  */
 export async function fetchCoursesForExams(_tenantId: string): Promise<CourseOption[]> {
     const response = await backendApi.get('/academic/courses');

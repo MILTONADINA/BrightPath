@@ -521,6 +521,33 @@
       "lesson": "reachability must be PROVEN by the auditor, and it has three failure shapes",
       "round": "cov",
       "detail": "Measured: a file-scoped sweep without a reachability requirement was 31% confirmed; adding 'name the route and the capability before reporting' took it to 88% on an independently-sampled 16. The two survivors show the residual shapes: (1) a component that is MOUNTED but whose open control no active capability grants, and (2) a branch behind a COMPILE-TIME flag that production builds do not set (ENABLE_CERT_PINNING). Neither is caught by an import graph. A defect in code that cannot execute is a config/dead-code finding, not a user-facing bug."
+    },
+    {
+      "lesson": "never run two heavy suites concurrently",
+      "detail": "Portal vitest launched alongside the canonical Docker verification reported 2 FAILED test files (30s timeouts) and a 50,000s transform time. Re-run in isolation: the same two files pass in 717ms, and the full suite is 2313/2313. Contention manufactures failures that look exactly like real ones \u2014 serialize, then re-run any failure alone BEFORE recording it as a finding.",
+      "seen": 2
     }
-  ]
+  ],
+  "round_104_result": {
+    "commits": [
+      "9986deaa0",
+      "0050d18c8",
+      "f9ee7bc6f"
+    ],
+    "verified": {
+      "backend_unit": 20305,
+      "backend_integration": 108,
+      "portal": 21453,
+      "edge": 1301,
+      "flutter": 2715,
+      "gates": "31/31 PASS x2",
+      "coverage": "99.36/99.07/99.06/82.95",
+      "canonical_receipt": "PASS+CURRENT head=f9ee7bc6f"
+    },
+    "closed_flags": [
+      "weak_mutation:deleteTermSafely (kills 17)",
+      "weak_mutation:assertNoProgramDependents (kills 10)"
+    ],
+    "theme": "dead checks: three verification mechanisms were structurally unable to fail"
+  }
 }

@@ -94,38 +94,33 @@ describe('InstitutionPrimaryHomeworkService', () => {
     expect(res[1]).toMatchObject({ status: 'closed', max_points: null });
   });
 
-  it('listHomework filters by mapped status', async () => {
-    prisma.lms_assignments.findMany.mockResolvedValueOnce([
-      {
-        id: 'a1',
-        tenant_id: T,
-        class_id: null,
-        subject_id: null,
-        title: 't',
-        description: null,
-        due_date: future,
-        max_score: null,
-        created_by: 'x',
-        created_at: past,
-        updated_at: past,
-      },
-      {
-        id: 'a2',
-        tenant_id: T,
-        class_id: null,
-        subject_id: null,
-        title: 't',
-        description: null,
-        due_date: past,
-        max_score: null,
-        created_by: 'x',
-        created_at: past,
-        updated_at: past,
-      },
-    ]);
+  it('INV-TRUTH-004 filters homework status before applying the row cap', async () => {
+    const row = (id: string, due_date: Date) => ({
+      id,
+      tenant_id: T,
+      class_id: null,
+      subject_id: null,
+      title: 't',
+      description: null,
+      due_date,
+      max_score: null,
+      created_by: 'x',
+      created_at: past,
+      updated_at: past,
+    });
+    prisma.lms_assignments.findMany.mockImplementationOnce(async (args) =>
+      args.where.due_date?.lt
+        ? [row('closed-after-active-page', past)]
+        : Array.from({ length: 1000 }, (_, index) =>
+            row(`active-${index}`, future),
+          ),
+    );
     const res = await service.listHomework(U, undefined, 'closed');
     expect(res).toHaveLength(1);
-    expect(res[0].id).toBe('a2');
+    expect(res[0].id).toBe('closed-after-active-page');
+    expect(
+      prisma.lms_assignments.findMany.mock.calls[0][0].where.due_date.lt,
+    ).toBeInstanceOf(Date);
   });
 
   // ---- createHomework --------------------------------------------------

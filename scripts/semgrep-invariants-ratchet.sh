@@ -26,8 +26,9 @@
 # and Prisma fields use `amount Float` rather than `amount: Float`; merely
 # adding backend/prisma to Semgrep's target list would still silently skip it.
 #
-# Usage: sh scripts/semgrep-invariants-ratchet.sh          # gate
-#        sh scripts/semgrep-invariants-ratchet.sh --update # tighten baseline
+# Usage: sh scripts/semgrep-invariants-ratchet.sh            # gate
+#        sh scripts/semgrep-invariants-ratchet.sh --update   # tighten baseline
+#        sh scripts/semgrep-invariants-ratchet.sh --selftest # baseline parser
 # POSIX sh, not bash: this also runs inside the Alpine-based
 # returntocorp/semgrep CI container, which has no bash. No pipefail (no pipes
 # whose exit status matters), no arrays, no [[ ]].
@@ -40,10 +41,29 @@ ERROR_BASELINE_FILE="scripts/semgrep-errors-baseline.json"
 CONFIG=".claude/semgrep/brightpath-invariants.yml"
 PRISMA_SCHEMA="backend/prisma/schema.prisma"
 
-if [ "${1:-}" != "" ] && [ "${1:-}" != "--update" ]; then
+if [ "${1:-}" != "" ] \
+    && [ "${1:-}" != "--update" ] \
+    && [ "${1:-}" != "--selftest" ]; then
   echo "FAIL: unknown argument: $1"
-  echo "Usage: sh $0 [--update]"
+  echo "Usage: sh $0 [--update|--selftest]"
   exit 1
+fi
+
+# R120-16 widened a detector that had been blind to 51 live `amount!:` /
+# `amount?:` fields. The scalar baseline must carry provenance for that upward
+# jump, but the old parser required the WHOLE file to be digits. A review note
+# therefore made the gate fail, while omitting it made an 34 -> 85 reset look
+# like ordinary debt. INV-VERIFY-001/011: accept comments while requiring
+# exactly one numeric record, and exercise malformed/multi-total cases before
+# trusting that parser in the live ratchet below.
+if [ "${1:-}" = "--selftest" ]; then
+  python3 scripts/semgrep-baseline.py --selftest
+  exit $?
+fi
+
+BASELINE_TOTAL=""
+if [ "${1:-}" != "--update" ]; then
+  BASELINE_TOTAL=$(python3 scripts/semgrep-baseline.py "$BASELINE_FILE") || exit 1
 fi
 
 OUT=$(mktemp)
@@ -162,7 +182,8 @@ python3 - \
   "$OUT" \
   "$BASELINE_FILE" \
   "$FINGERPRINT_BASELINE_FILE" \
-  "${1:-}" <<'PY'
+  "${1:-}" \
+  "$BASELINE_TOTAL" <<'PY'
 from collections import Counter
 import hashlib
 import json
@@ -170,7 +191,13 @@ import pathlib
 import re
 import sys
 
-report_path, baseline_path, fingerprint_baseline_path, mode = sys.argv[1:]
+(
+    report_path,
+    baseline_path,
+    fingerprint_baseline_path,
+    mode,
+    baseline_text,
+) = sys.argv[1:]
 repo_root = pathlib.Path.cwd().resolve()
 algorithm = "sha256-v2:rule-null-posix-path-null-line-col-null-collapsed-match"
 
@@ -315,31 +342,24 @@ if mode == "--update":
         json.dumps(manifest, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
-    pathlib.Path(baseline_path).write_text(
-        f"{sum(current.values())}\n",
-        encoding="utf-8",
-    )
+    # Keep reviewed provenance comments across future *downward* tightening.
+    # The numeric record is regenerated; comments never affect comparison.
+    try:
+        existing_lines = pathlib.Path(baseline_path).read_text(
+            encoding="utf-8"
+        ).splitlines()
+    except OSError:
+        existing_lines = []
+    comments = [line for line in existing_lines if line.lstrip().startswith("#")]
+    scalar = f"{sum(current.values())}\n"
+    if comments:
+        scalar += "\n".join(comments) + "\n"
+    pathlib.Path(baseline_path).write_text(scalar, encoding="utf-8")
     print(
         f"fingerprint baseline updated "
         f"({sum(current.values())} findings, {len(current)} fingerprints)"
     )
     raise SystemExit(0)
-
-try:
-    baseline_text = pathlib.Path(baseline_path).read_text(encoding="utf-8").strip()
-except OSError:
-    print(
-        f"FAIL: {baseline_path} missing. "
-        "Seed it: sh scripts/semgrep-invariants-ratchet.sh --update"
-    )
-    raise SystemExit(1)
-
-if not baseline_text.isdigit():
-    print(
-        f"FAIL: {baseline_path} must contain the scalar total mirrored by "
-        f"{fingerprint_baseline_path}."
-    )
-    raise SystemExit(1)
 
 try:
     manifest = json.loads(

@@ -180,9 +180,12 @@ export class CommSendPermissionGuard implements CanActivate {
       const userId = request.user?.sub ?? request.user?.userId;
       if (!userId) return true; // authentication is SupabaseGuard's job
       const dbRoles = await this.prisma.user_roles.findMany({
+        // INV-TRUTH-004: fallback authorization must use the caller's complete
+        // tenant role set; a cap could hide a granting or configured role.
         where: { user_id: userId, tenant_id: tenantId },
         select: { role: true },
-        take: 100,
+        // prisma-scan-allow-unbounded: every role held by this one tenant user
+        // participates in the fail-open-per-unconfigured-role matrix semantics.
       });
       roles = dbRoles.map((r) => r.role);
     }
@@ -197,6 +200,9 @@ export class CommSendPermissionGuard implements CanActivate {
     // draft into a misleading permission denial on the default channel.
     if (!channel) return true;
     const rows = await this.prisma.communication_role_permissions.findMany({
+      // INV-TRUTH-004: the permission verdict must use the complete channel
+      // matrix; a cap consumed by unrelated roles could hide a configured deny
+      // and incorrectly turn it into the guard's unconfigured-role allowance.
       where: {
         tenant_id: tenantId,
         channel: { equals: channel, mode: 'insensitive' },
@@ -208,7 +214,8 @@ export class CommSendPermissionGuard implements CanActivate {
         requires_approval: true,
         daily_limit: true,
       },
-      take: 200,
+      // prisma-scan-allow-unbounded: tenant+channel matrix is a configuration
+      // catalogue and every row is authoritative for the permission verdict.
     });
 
     const verdict = evaluateCommSendPermission(rows, roles, spec.kind);

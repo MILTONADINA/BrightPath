@@ -180,6 +180,37 @@ describe('EnrollmentsBulkService', () => {
       const data = tx.student_enrollments.createMany.mock.calls[0][0].data;
       expect(data).toHaveLength(1);
     });
+
+    it('INV-TRUTH-004 reads past duplicate natural-key candidates', async () => {
+      const candidates = [
+        { student_id: 's1', academic_year_id: 'ay-1' },
+        { student_id: 's1', academic_year_id: 'ay-1' },
+        { student_id: 's2', academic_year_id: 'ay-1' },
+      ];
+      tx.student_enrollments.findMany.mockImplementation(
+        ({ take }: { take?: number }) => {
+          const limited = take ? candidates.slice(0, take) : candidates;
+          return Promise.resolve(
+            limited.filter(
+              (row, index) =>
+                limited.findIndex(
+                  (candidate) =>
+                    candidate.student_id === row.student_id &&
+                    candidate.academic_year_id === row.academic_year_id,
+                ) === index,
+            ),
+          );
+        },
+      );
+
+      await expect(service.bulkEnroll([row('s1'), row('s2')])).resolves.toEqual(
+        { count: 0, skipped: 2 },
+      );
+      expect(tx.student_enrollments.createMany).not.toHaveBeenCalled();
+      expect(
+        tx.student_enrollments.findMany.mock.calls[0][0],
+      ).not.toHaveProperty('take');
+    });
   });
 
   describe('bulkEnrollStudents — capacity ceiling', () => {
@@ -246,6 +277,50 @@ describe('EnrollmentsBulkService', () => {
       ).resolves.toEqual({ enrolled: [{ id: 'en-1' }], failed: [] });
       const data = tx.student_enrollments.createMany.mock.calls[0][0].data;
       expect(data).toHaveLength(1);
+    });
+
+    it('INV-TRUTH-004 reads past duplicate already-enrolled candidates', async () => {
+      const candidates = [
+        { student_id: 's1' },
+        { student_id: 's1' },
+        { student_id: 's2' },
+      ];
+      tx.student_enrollments.findMany.mockImplementation(
+        ({ select, take }: { select: { id?: boolean }; take?: number }) => {
+          if (select.id) {
+            return Promise.resolve([
+              { id: 'en-1', student_id: 's1' },
+              { id: 'en-2', student_id: 's2' },
+            ]);
+          }
+          const limited = take ? candidates.slice(0, take) : candidates;
+          return Promise.resolve(
+            limited.filter(
+              (row, index) =>
+                limited.findIndex(
+                  (candidate) => candidate.student_id === row.student_id,
+                ) === index,
+            ),
+          );
+        },
+      );
+
+      await expect(
+        service.bulkEnrollStudents(
+          ['s1', 's2'],
+          'sec-1',
+          'gl-1',
+          'ay-1',
+          't-1',
+        ),
+      ).resolves.toEqual({
+        enrolled: [{ id: 'en-1' }, { id: 'en-2' }],
+        failed: [],
+      });
+      expect(tx.student_enrollments.createMany).not.toHaveBeenCalled();
+      expect(
+        tx.student_enrollments.findMany.mock.calls[0][0],
+      ).not.toHaveProperty('take');
     });
   });
 });

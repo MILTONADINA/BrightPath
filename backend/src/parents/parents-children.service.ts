@@ -45,18 +45,18 @@ export class ParentsChildrenService {
       },
       take: 500,
     });
-    return links
-      .filter((l) => l.students != null)
-      .map((l) => ({
-        id: l.id,
-        student_id: l.student_id,
-        full_name: l.students?.profiles?.full_name,
-        admission_number: l.students?.admission_number,
-        class_name: l.students?.student_enrollments?.[0]?.class_sections?.name,
-        grade_level:
-          l.students?.student_enrollments?.[0]?.class_sections?.grade_levels
-            ?.name,
-      }));
+    // INV-TRUTH-004: `where.students.deleted_at` already qualifies the final
+    // set, so no in-memory narrowing may run after take:500.
+    return links.map((l) => ({
+      id: l.id,
+      student_id: l.student_id,
+      full_name: l.students?.profiles?.full_name,
+      admission_number: l.students?.admission_number,
+      class_name: l.students?.student_enrollments?.[0]?.class_sections?.name,
+      grade_level:
+        l.students?.student_enrollments?.[0]?.class_sections?.grade_levels
+          ?.name,
+    }));
   }
 
   async getParentLinkedStudents(tenantId: string, parentId: string) {
@@ -98,7 +98,18 @@ export class ParentsChildrenService {
         // on user_id (mirrors parents-consents.service's proven join).
         guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
-        students: { deleted_at: null },
+        // INV-TRUTH-004: qualify active children before take:500; filtering the
+        // capped rows later let inactive links hide later active children.
+        students: {
+          deleted_at: null,
+          student_enrollments: {
+            some: {
+              status: { in: ENROLLED_STATUSES },
+              tenant_id: tenantId,
+              deleted_at: null,
+            },
+          },
+        },
       },
       include: {
         students: {
@@ -117,14 +128,12 @@ export class ParentsChildrenService {
       },
       take: 500,
     });
-    return links
-      .filter((l) => l.students?.student_enrollments?.length)
-      .map((l) => ({
-        id: l.student_id,
-        full_name:
-          l.students?.profiles?.full_name ??
-          `${l.students?.first_name ?? ''} ${l.students?.last_name ?? ''}`.trim(),
-        admission_number: l.students?.admission_number,
-      }));
+    return links.map((l) => ({
+      id: l.student_id,
+      full_name:
+        l.students?.profiles?.full_name ??
+        `${l.students?.first_name ?? ''} ${l.students?.last_name ?? ''}`.trim(),
+      admission_number: l.students?.admission_number,
+    }));
   }
 }

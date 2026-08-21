@@ -7,8 +7,9 @@ import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-li
 import { paymentPrecheckUnavailable } from "../_shared/payment-precheck.ts";
 import {
   requireExactSubscriptionReservationWrite,
-  reserveSubscriptionCollection,
+  reserveSubscriptionCollection as productionReserveSubscriptionCollection,
 } from "../_shared/subscription-collection-reservation.ts";
+import { wholeUnitAmountRejection } from "../_shared/provider-whole-unit-amount.ts";
 import { isMtnSupportedCurrency } from "./currency-guard.ts";
 import {
   reservationRevalidationFailure,
@@ -28,7 +29,44 @@ interface MtnRequest {
   reference?: string;
 }
 
-serve(async (req: Request) => {
+export interface MtnPaymentHandlerDependencies {
+  getEnv: (name: string) => string | undefined;
+  createSupabaseClient: typeof createClient;
+  reserveSubscriptionCollection: typeof productionReserveSubscriptionCollection;
+  fetcher: typeof fetch;
+}
+
+function mtnPaymentDependencies(
+  overrides: unknown,
+): MtnPaymentHandlerDependencies {
+  const candidate = (
+    typeof overrides === "object" && overrides !== null ? overrides : {}
+  ) as Partial<MtnPaymentHandlerDependencies>;
+  return {
+    getEnv: candidate.getEnv ?? ((name) => Deno.env.get(name)),
+    createSupabaseClient: candidate.createSupabaseClient ?? createClient,
+    reserveSubscriptionCollection: candidate.reserveSubscriptionCollection ??
+      productionReserveSubscriptionCollection,
+    fetcher: candidate.fetcher ?? fetch,
+  };
+}
+
+// INV-VERIFY-001: keep the live handler import-safe and its external effects
+// injectable. A source-text assertion can see a whole-unit guard while a
+// hard-disabled rejection condition still dispatches; the behavioral
+// suite must invoke this exact handler and observe reservation/provider calls.
+// Its whole-unit success control also preserves the legitimate path
+// (INV-SEC-003). `serve` supplies connection info as argument two in production,
+// so resolve only the dependency-shaped fields and default every other value.
+export const handleInitiateMtnPayment = async (
+  req: Request,
+  dependencyOverrides: unknown = {},
+): Promise<Response> => {
+  const dependencies = mtnPaymentDependencies(dependencyOverrides);
+  // Keep the provider call expressed through the canonical `fetch` boundary:
+  // the injected value is observable in handler tests, while the existing
+  // ordering test can still enumerate reservation -> revalidation -> dispatch.
+  const fetch = dependencies.fetcher;
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders(req.headers.get("origin")),
@@ -51,9 +89,12 @@ serve(async (req: Request) => {
     }
 
     // --- Verify JWT token ---
-    const supabaseUrlAuth = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabaseClient = createClient(supabaseUrlAuth, supabaseKeyAuth);
+    const supabaseUrlAuth = dependencies.getEnv("SUPABASE_URL")!;
+    const supabaseKeyAuth = dependencies.getEnv("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseClient = dependencies.createSupabaseClient(
+      supabaseUrlAuth,
+      supabaseKeyAuth,
+    );
 
     const token = authHeader.replace("Bearer ", "");
     const { data: { user }, error: authError } = await supabaseClient.auth
@@ -265,17 +306,47 @@ serve(async (req: Request) => {
       );
     }
 
+    // INV-MONEY-004: MTN Collections settles a whole-unit UGX `amount` (UGX has
+    // no minor unit at all), and that provider rule constrains the PROVIDER
+    // amount only — never the invoice debt. The rounding that used to wrap this
+    // value re-denominated the ledger: a UGX 100.49 outstanding balance
+    // prompted (and reserved) 100, a 100.50 balance prompted 101. Both are
+    // amounts no subscription_invoices row ever stated, and mtn-webhook
+    // reconciles by numeric amount, so the wrong figure settled the invoice.
+    // Reject a fractional balance until an explicit rounding adjustment exists;
+    // never settle a different amount than the row stores. Mirrors
+    // initiate-mpesa-payment/whole-kes.ts.
+    const wholeUnitRejection = wholeUnitAmountRejection(
+      amount,
+      "UGX",
+      "MTN Mobile Money",
+    );
+    if (wholeUnitRejection) {
+      return new Response(JSON.stringify(wholeUnitRejection), {
+        status: 400,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
     const providerConfig = resolveMtnProviderConfig({
-      MTN_SUBSCRIPTION_KEY: Deno.env.get("MTN_SUBSCRIPTION_KEY"),
-      MTN_API_USER: Deno.env.get("MTN_API_USER"),
-      MTN_API_KEY: Deno.env.get("MTN_API_KEY"),
-      MTN_CALLBACK_URL: Deno.env.get("MTN_CALLBACK_URL"),
-      MTN_ENVIRONMENT: Deno.env.get("MTN_ENVIRONMENT"),
+      MTN_SUBSCRIPTION_KEY: dependencies.getEnv("MTN_SUBSCRIPTION_KEY"),
+      MTN_API_USER: dependencies.getEnv("MTN_API_USER"),
+      MTN_API_KEY: dependencies.getEnv("MTN_API_KEY"),
+      MTN_CALLBACK_URL: dependencies.getEnv("MTN_CALLBACK_URL"),
+      MTN_ENVIRONMENT: dependencies.getEnv("MTN_ENVIRONMENT"),
     });
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabaseUrl = dependencies.getEnv("SUPABASE_URL")!;
+    const supabaseServiceKey = dependencies.getEnv(
+      "SUPABASE_SERVICE_ROLE_KEY",
+    )!;
+    const supabase = dependencies.createSupabaseClient(
+      supabaseUrl,
+      supabaseServiceKey,
+    );
 
     const formattedPhone = formatMtnPhone(phone_number);
 
@@ -304,11 +375,11 @@ serve(async (req: Request) => {
     // dispatch. The lock/pending-row pair is provider-neutral across all mobile
     // money initiators for the tenant invoice.
     const externalId = crypto.randomUUID();
-    const reservation = await reserveSubscriptionCollection({
+    const reservation = await dependencies.reserveSubscriptionCollection({
       lockStore: createSupabaseIdentifierLockStore(supabase),
       tenantId: userTenantId,
       invoiceId: invoice_id,
-      amount: Math.round(amount),
+      amount: amount,
       currency: "UGX",
       paymentMethod: "mtn_mobile_money",
       paymentReference: externalId,
@@ -416,7 +487,7 @@ serve(async (req: Request) => {
     try {
       response = await sendMtnRequestToPay(fetch, providerConfig, {
         externalId,
-        amount: Math.round(amount),
+        amount: amount,
         phoneNumber: formattedPhone,
         payerMessage: reference || "School Fee Payment",
         payeeNote: `Invoice ${invoice_id.substring(0, 8)}`,
@@ -468,7 +539,11 @@ serve(async (req: Request) => {
       },
     );
   }
-});
+};
+
+if (import.meta.main) {
+  serve(handleInitiateMtnPayment);
+}
 
 function formatMtnPhone(phone: string): string {
   let cleaned = phone.replace(/\D/g, "");

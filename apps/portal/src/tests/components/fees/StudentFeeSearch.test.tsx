@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -22,11 +22,11 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/shared/LoadingSpinner', () => ({
@@ -38,13 +38,28 @@ vi.mock('@/components/ui/alert', () => ({
   AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
 }));
 
+const childProps = vi.hoisted(() => ({ summary: null as any }));
 vi.mock('@/components/fees/FeeSummaryCards', () => ({
-  FeeSummaryCards: (props: any) => <div data-testid="FeeSummaryCards">{props.children || 'FeeSummaryCards'}</div>
+  FeeSummaryCards: (props: any) => {
+    childProps.summary = props.summary;
+    return <div data-testid="FeeSummaryCards">FeeSummaryCards</div>;
+  }
 }));
 
 vi.mock('@/components/fees/FeeInvoicesTable', () => ({
   FeeInvoicesTable: (props: any) => <div data-testid="FeeInvoicesTable">{props.children || 'FeeInvoicesTable'}</div>,
   FeeRecentPaymentsTable: (props: any) => <div data-testid="FeeRecentPaymentsTable">{props.children || 'FeeRecentPaymentsTable'}</div>
+}));
+
+vi.mock('@/lib/api/financial', () => ({
+  searchStudentsForFees: vi.fn(async () => [{
+    id: 'student-1', admission_number: 'A1', profiles: { full_name: 'A Student' },
+  }]),
+  fetchStudentFeeInvoices: vi.fn(async () => [
+    { id: 'i1', total_amount: '100.00', paid_amount: '20.00', currency: 'NGN', status: 'pending' },
+    { id: 'i2', total_amount: '50.00', paid_amount: '10.00', currency: 'USD', status: 'pending' },
+  ]),
+  fetchPaymentsByInvoiceIds: vi.fn(async () => []),
 }));
 
 import { StudentFeeSearch } from '@/components/fees/StudentFeeSearch';
@@ -58,5 +73,16 @@ describe('StudentFeeSearch', () => {
   it('renders StudentFeeSearch without crashing', () => {
     const { container } = wrap(<StudentFeeSearch />);
     expect(container).toBeTruthy();
+  });
+
+  it('fails closed instead of forwarding a cross-currency aggregate', async () => {
+    wrap(<StudentFeeSearch />);
+    fireEvent.change(screen.getByPlaceholderText(/Enter student name/i), { target: { value: 'Ada' } });
+    fireEvent.click(screen.getByText('Search'));
+    await waitFor(() => expect(childProps.summary).not.toBeNull());
+    expect(childProps.summary.currencyResolution).toEqual({ kind: 'mixed' });
+    expect(childProps.summary.totalInvoiced).toBe(0);
+    expect(childProps.summary.totalPaid).toBe(0);
+    expect(childProps.summary.totalBalance).toBe(0);
   });
 });

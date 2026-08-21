@@ -21,7 +21,8 @@ import { ValidateBy, ValidationOptions } from 'class-validator';
  * here is the SHAPE and the sanity window only: it admits up to one whole day
  * past UTC-today, which covers every real UTC offset. The true "not in the
  * future" guarantee is enforced against the tenant's own calendar in
- * attendance-tenant-day.helper.ts, on the write path where the tenant IS known.
+ * attendance-tenant-day.helper.ts, on ALL FOUR write paths where the tenant IS
+ * known (bulk, single-create, session, and the PATCH update).
  */
 export function IsReasonableDate(validationOptions?: ValidationOptions) {
   return ValidateBy(

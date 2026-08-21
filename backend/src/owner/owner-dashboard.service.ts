@@ -2,29 +2,17 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { uniqueByOrganization } from './owner-dashboard.helper';
 import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
+import {
+  loadAllOwnerSchools,
+  loadAllPrincipalRoles,
+} from './owner-complete-read.helper';
 
 @Injectable()
 export class OwnerDashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getDashboardSchools(tenantId: string, search?: string) {
-    const schools = await this.prisma.schools.findMany({
-      where: {
-        tenant_id: tenantId,
-        ...(search
-          ? { name: { contains: search, mode: 'insensitive' as const } }
-          : {}),
-      },
-      select: {
-        id: true,
-        name: true,
-        is_active: true,
-        organization_id: true,
-        principal_id: true,
-      },
-      orderBy: { name: 'asc' },
-      take: 100,
-    });
+    const schools = await loadAllOwnerSchools(this.prisma, tenantId, search);
 
     const [studentCounts, staffCounts] = await Promise.all([
       this.prisma.students.groupBy({
@@ -56,9 +44,11 @@ export class OwnerDashboardService {
     const principals =
       principalIds.length > 0
         ? await this.prisma.profiles.findMany({
-            where: { id: { in: principalIds } },
+            // INV-TENANCY-001: owner enrichment still needs an explicit tenant
+            // predicate because backend Prisma bypasses RLS.
+            where: { id: { in: principalIds }, tenant_id: tenantId },
             select: { id: true, full_name: true },
-            take: 500,
+            take: principalIds.length,
           })
         : [];
     const principalMap = new Map(principals.map((p) => [p.id, p.full_name]));
@@ -88,11 +78,7 @@ export class OwnerDashboardService {
         enrollment_date: { gte: threeMonthsAgo },
       },
     });
-    const schools = await this.prisma.schools.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, name: true, organization_id: true },
-      take: 100,
-    });
+    const schools = await loadAllOwnerSchools(this.prisma, tenantId);
     // R9-12: sum money in the database with groupBy/_sum instead of loading a
     // take:500-capped row set and summing in JS — a partial sum is
     // mathematically wrong for any tenant with >500 invoices and there is no
@@ -155,25 +141,19 @@ export class OwnerDashboardService {
       ),
     ];
     const principalRoles = orgIds.length
-      ? await this.prisma.user_roles.findMany({
-          where: {
-            tenant_id: tenantId,
-            organization_id: { in: orgIds },
-            role: 'principal',
-          },
-          select: { user_id: true, organization_id: true },
-          take: 500,
-        })
+      ? await loadAllPrincipalRoles(this.prisma, tenantId, orgIds)
       : [];
     const principalByOrg = new Map(
       principalRoles.map((r) => [r.organization_id, r.user_id]),
     );
-    const profileIds = [...new Set(principalRoles.map((r) => r.user_id))];
+    const profileIds = [...new Set(principalByOrg.values())];
     const profiles = profileIds.length
       ? await this.prisma.profiles.findMany({
-          where: { id: { in: profileIds } },
+          // INV-TENANCY-001: role-derived profile IDs do not replace the
+          // mandatory tenant predicate on a service-role query.
+          where: { id: { in: profileIds }, tenant_id: tenantId },
           select: { id: true, full_name: true, email: true },
-          take: 500,
+          take: profileIds.length,
         })
       : [];
     const profileById = new Map(profiles.map((p) => [p.id, p]));

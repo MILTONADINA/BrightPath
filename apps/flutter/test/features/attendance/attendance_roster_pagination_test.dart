@@ -18,6 +18,8 @@ import 'package:brightpath/features/attendance/data/attendance_roster_loader.dar
 
 import '../../helpers/fake_secure_storage.dart';
 
+const _calendarDay = '2026-08-14';
+
 String _uuid(int i) =>
     '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}';
 
@@ -84,6 +86,7 @@ Future<AttendanceRosterLoad> _load(_PagedRosterApi api, AppDatabase db) =>
       attendanceDao: db.attendanceDao,
       tenantId: 'tenant-1',
       classId: 'class-1',
+      calendarDay: _calendarDay,
     );
 
 void main() {
@@ -98,6 +101,8 @@ void main() {
     final api = _PagedRosterApi(totalStudents: 101);
 
     final load = await _load(api, db);
+
+    expect(load.calendarDay, _calendarDay);
 
     // Pre-fix this was 100 — student 101 could never be marked.
     expect(load.students, hasLength(101));

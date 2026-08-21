@@ -239,11 +239,14 @@ export async function fetchPaymentHistoryForTimeline(params: {
     const query: Record<string, string | number> = {};
     if (params.invoiceId) query.invoiceId = params.invoiceId;
     if (params.limit) query.limit = params.limit;
-    const { data } = await backendApi.get<PaymentHistoryItem[]>(
+    const { data } = await backendApi.get<unknown>(
       `/finance/students/${params.studentId}/payments`,
       { params: query }
     );
-    return data;
+    // INV-CONTRACT-004: the shared transport unwraps `{success,data}` here, so
+    // only the resulting row array is valid; reject a raw envelope/other shape.
+    if (!Array.isArray(data)) throw new Error('Invalid payment-history response');
+    return data as PaymentHistoryItem[];
   }
   // Invoice-only lookups fall back to the parent-accessible by-invoices route.
   if (params.invoiceId) {

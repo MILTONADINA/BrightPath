@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,9 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+let paymentsResult: { data: any; isLoading: boolean } = { data: null, isLoading: true };
 vi.mock('@/hooks/useFees', () => ({
-  usePayments: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  usePayments: () => ({ ...paymentsResult, error: null, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -47,5 +48,18 @@ describe('PaymentsTab', () => {
   it('renders PaymentsTab without crashing', () => {
     const { container } = wrap(<PaymentsTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders each payment in its stored currency', () => {
+    paymentsResult = {
+      isLoading: false,
+      data: [{
+        id: 'p1', amount: '7500.00', currency: 'NGN', payment_reference: 'REF-1',
+        payment_method: 'cash', status: 'completed', payment_date: '2026-08-01T10:00:00Z',
+      }],
+    };
+    wrap(<PaymentsTab />);
+    expect(screen.getByText('₦ 7,500')).toBeInTheDocument();
+    expect(screen.queryByText(/KES 7,500/)).toBeNull();
   });
 });

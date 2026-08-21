@@ -10,6 +10,7 @@ describe('OwnerContextService', () => {
     profiles: { findFirst: jest.fn() },
     organizations: { findMany: jest.fn() },
     schools: { findFirst: jest.fn() },
+    $queryRaw: jest.fn(),
   };
   const tenantId = 'tenant-jwt';
 
@@ -28,6 +29,7 @@ describe('OwnerContextService', () => {
     });
     prisma.org_users.findMany.mockResolvedValue([]);
     prisma.organizations.findMany.mockResolvedValue([]);
+    prisma.$queryRaw.mockResolvedValue([]);
     prisma.schools.findFirst.mockResolvedValue(null);
   });
 
@@ -42,11 +44,7 @@ describe('OwnerContextService', () => {
   });
 
   it('filters memberships, organization details, and school by the JWT tenant', async () => {
-    prisma.org_users.findMany.mockResolvedValue([
-      { organization_id: 'org-foreign-tagged' },
-      { organization_id: 'org-owned-tagged' },
-    ]);
-    prisma.organizations.findMany.mockResolvedValue([
+    prisma.$queryRaw.mockResolvedValue([
       {
         id: 'org-owned-tagged',
         name: 'JWT Tenant Organization',
@@ -61,19 +59,9 @@ describe('OwnerContextService', () => {
       where: { id: 'owner-1', tenant_id: tenantId },
       select: { organization_id: true, tenant_id: true },
     });
-    expect(prisma.org_users.findMany).toHaveBeenCalledWith({
-      where: { user_id: 'owner-1', status: 'active' },
-      select: { organization_id: true },
-      take: 101,
-    });
-    expect(prisma.organizations.findMany).toHaveBeenCalledWith({
-      where: {
-        id: { in: ['org-foreign-tagged', 'org-owned-tagged'] },
-        tenant_id: tenantId,
-      },
-      select: { id: true, name: true, tenant_id: true },
-      take: 2,
-    });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.org_users.findMany).not.toHaveBeenCalled();
+    expect(prisma.organizations.findMany).not.toHaveBeenCalled();
     expect(prisma.schools.findFirst).toHaveBeenCalledWith({
       where: { organization_id: 'org-owned-tagged', tenant_id: tenantId },
       select: { id: true },
@@ -91,11 +79,7 @@ describe('OwnerContextService', () => {
       organization_id: 'org-active',
       tenant_id: tenantId,
     });
-    prisma.org_users.findMany.mockResolvedValue([
-      { organization_id: 'org-active' },
-      { organization_id: 'org-secondary' },
-    ]);
-    prisma.organizations.findMany.mockResolvedValue([
+    prisma.$queryRaw.mockResolvedValue([
       { id: 'org-secondary', name: 'Secondary', tenant_id: tenantId },
       { id: 'org-active', name: 'Active', tenant_id: tenantId },
     ]);
@@ -107,11 +91,7 @@ describe('OwnerContextService', () => {
   });
 
   it('rejects ambiguous in-tenant memberships without an active profile choice', async () => {
-    prisma.org_users.findMany.mockResolvedValue([
-      { organization_id: 'org-a' },
-      { organization_id: 'org-b' },
-    ]);
-    prisma.organizations.findMany.mockResolvedValue([
+    prisma.$queryRaw.mockResolvedValue([
       { id: 'org-a', name: 'A', tenant_id: tenantId },
       { id: 'org-b', name: 'B', tenant_id: tenantId },
     ]);
@@ -151,7 +131,7 @@ describe('OwnerContextService', () => {
       organization_id: 'org-profile',
       tenant_id: 'tenant-profile',
     });
-    prisma.organizations.findMany.mockResolvedValue([
+    prisma.$queryRaw.mockResolvedValue([
       {
         id: 'org-profile',
         name: 'Profile Organization',
@@ -163,5 +143,40 @@ describe('OwnerContextService', () => {
 
     expect(result.tenant_id).toBe('tenant-profile');
     expect(result.organization_id).toBe('org-profile');
+  });
+
+  it('INV-TRUTH-004 joins tenant scope before limiting membership candidates', async () => {
+    const memberships = [
+      ...Array.from({ length: 101 }, (_, index) => ({
+        organization_id: `foreign-${index}`,
+      })),
+      { organization_id: 'valid-after-cap' },
+    ];
+    prisma.org_users.findMany.mockImplementation(async (args) =>
+      memberships.slice(0, args.take),
+    );
+    prisma.organizations.findMany.mockImplementation(async (args) =>
+      args.where.id.in.includes('valid-after-cap')
+        ? [
+            {
+              id: 'valid-after-cap',
+              name: 'Valid Organization',
+              tenant_id: tenantId,
+            },
+          ]
+        : [],
+    );
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        id: 'valid-after-cap',
+        name: 'Valid Organization',
+        tenant_id: tenantId,
+      },
+    ]);
+
+    const result = await service.getOwnerContext('owner-1', tenantId);
+
+    expect(result.organization_id).toBe('valid-after-cap');
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 });

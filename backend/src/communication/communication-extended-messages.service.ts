@@ -130,9 +130,14 @@ export class CommunicationExtendedMessagesService {
     }
 
     const admins = await this.prisma.user_roles.findMany({
+      // INV-TRUTH-004: staff fan-out needs the complete distinct recipient set;
+      // a row cap before de-duplication let duplicate school-role rows consume
+      // the cap and silently dropped staff whose row sorted after it.
       where: { tenant_id: tenantId, role: { in: SCHOOL_STAFF_ROLES } },
       select: { user_id: true },
-      take: 200,
+      distinct: ['user_id'],
+      // prisma-scan-allow-unbounded: complete staff fan-out; DISTINCT returns
+      // one row per recipient after the tenant + finite-role predicate.
     });
     const adminIds = [...new Set(admins.map((a) => a.user_id))];
 

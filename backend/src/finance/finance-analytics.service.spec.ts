@@ -99,6 +99,97 @@ describe('FinanceAnalyticsService', () => {
     expect((await service.mrr(U)).growth_percentage).toBe(0);
   });
 
+  // ---- R120-27 (INV-TIME-001): the MRR window is the TENANT's month ----
+  describe('mrr month window (R120-27)', () => {
+    /** Date-typed bind values of the Nth $queryRaw call, in ISO order. */
+    const dateBinds = (call: number): string[] =>
+      (prisma.$queryRaw.mock.calls[call][0].values as unknown[])
+        .filter((v): v is Date => v instanceof Date)
+        .map((d) => d.toISOString());
+
+    const runMrr = async (tz: string | null, at: string) => {
+      jest.useFakeTimers().setSystemTime(new Date(at));
+      prisma.tenants.findUnique.mockResolvedValue({
+        currency: 'KES',
+        ...(tz ? { timezone: tz } : {}),
+      });
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ amount: 10 }])
+        .mockResolvedValueOnce([{ amount: 10 }]);
+      await service.mrr(U);
+    };
+
+    afterEach(() => jest.useRealTimers());
+
+    it('REGRESSION: the current-month sum is BOUNDED ABOVE', async () => {
+      // The current_mrr call passed no upper bound while previous_mrr — in the
+      // same expression — did. A KES 120,000 payment keyed to a mistyped year
+      // ("2027-08-15", accepted by @IsDateString) was therefore added to
+      // "Collected this month" every month until that date arrived, and
+      // excluded from previous_mrr, skewing growth_percentage as well.
+      await runMrr('Africa/Nairobi', '2026-09-21T09:15:00.000Z');
+
+      expect(dateBinds(0)).toEqual([
+        '2026-09-01T00:00:00.000Z',
+        '2026-10-01T00:00:00.000Z',
+      ]);
+      expect(prisma.$queryRaw.mock.calls[0][0].strings.join('?')).toContain(
+        'p.payment_date <',
+      );
+    });
+
+    it('REGRESSION: the month is the TENANT calendar month, not the server month', async () => {
+      // 21:30 UTC on 31 Aug is already 00:30 on 1 Sep in Nairobi (UTC+3), and
+      // every payment write stamps payment_date with the TENANT-local calendar
+      // date. Anchoring on the server instant made the tile read ~0 for the
+      // three hours around each month boundary.
+      await runMrr('Africa/Nairobi', '2026-08-31T21:30:00.000Z');
+
+      expect(dateBinds(0)).toEqual([
+        '2026-09-01T00:00:00.000Z',
+        '2026-10-01T00:00:00.000Z',
+      ]);
+      expect(dateBinds(1)).toEqual([
+        '2026-08-01T00:00:00.000Z',
+        '2026-09-01T00:00:00.000Z',
+      ]);
+    });
+
+    it('the previous-month window abuts the current one with no gap or overlap', async () => {
+      await runMrr('Africa/Lagos', '2026-03-15T12:00:00.000Z');
+
+      const cur = dateBinds(0);
+      const prev = dateBinds(1);
+      expect(prev[1]).toBe(cur[0]);
+      expect(prev).toEqual([
+        '2026-02-01T00:00:00.000Z',
+        '2026-03-01T00:00:00.000Z',
+      ]);
+    });
+
+    it('rolls the year over correctly in January', async () => {
+      await runMrr('Africa/Nairobi', '2026-01-10T06:00:00.000Z');
+
+      expect(dateBinds(0)).toEqual([
+        '2026-01-01T00:00:00.000Z',
+        '2026-02-01T00:00:00.000Z',
+      ]);
+      expect(dateBinds(1)).toEqual([
+        '2025-12-01T00:00:00.000Z',
+        '2026-01-01T00:00:00.000Z',
+      ]);
+    });
+
+    it('falls back to the UTC month when the tenant has no usable zone', async () => {
+      await runMrr(null, '2026-09-21T09:15:00.000Z');
+
+      expect(dateBinds(0)).toEqual([
+        '2026-09-01T00:00:00.000Z',
+        '2026-10-01T00:00:00.000Z',
+      ]);
+    });
+  });
+
   it('avgInvoice rounds average + median', async () => {
     prisma.$queryRaw.mockResolvedValueOnce([
       { average_amount: '5000.555', median_amount: '4000', total_invoices: 10 },

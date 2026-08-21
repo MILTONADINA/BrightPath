@@ -31,11 +31,7 @@ export class PlatformTenantAnalyticsService {
   async getTenantAnalyticsComparison() {
     const [tenants, studentGroups, activeGroups, staffGroups, revenueByTenant] =
       await Promise.all([
-        this.prisma.tenants.findMany({
-          orderBy: { name: 'asc' },
-          select: { id: true, name: true, type: true },
-          take: 100,
-        }),
+        this.loadCompleteTenantCatalogue(),
         this.prisma.students.groupBy({
           by: ['tenant_id'],
           where: { deleted_at: null },
@@ -88,6 +84,26 @@ export class PlatformTenantAnalyticsService {
         engagement,
       };
     });
+  }
+
+  private async loadCompleteTenantCatalogue() {
+    const tenants: Array<{ id: string; name: string; type: string }> = [];
+    let cursor: string | undefined;
+
+    for (;;) {
+      const page = await this.prisma.tenants.findMany({
+        // prisma-scan-allow-unbounded: the stable 100-row cursor is exhausted.
+        // INV-TRUTH-004: comparison aggregates are one row per tenant, so a
+        // first-page cap would silently omit otherwise-complete tenant groups.
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        select: { id: true, name: true, type: true },
+        take: 100,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      tenants.push(...page);
+      if (page.length < 100) return tenants;
+      cursor = page[page.length - 1].id;
+    }
   }
 
   /**

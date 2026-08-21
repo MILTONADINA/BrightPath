@@ -18,11 +18,25 @@ describe('SubjectsEnrollmentsController', () => {
       delete: jest.fn(),
       create: jest.fn(),
     },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
   };
   const mockEnrollments = { enroll: jest.fn() };
   const req = { user: { sub: 'u-1', tenant_id: 't-1' } } as never;
 
   beforeEach(async () => {
+    // R120-24 / INV-CONC-001: withdrawStudent now runs the guard read and the
+    // hard delete inside ONE deleteParentWithLockedGuard transaction that holds
+    // the row `SELECT ... FOR UPDATE`. By default the tx client IS this mock so
+    // the pre-existing per-delegate assertions below still apply verbatim; the
+    // race tests further down hand it a DISTINCT tx to prove both statements
+    // really travel on the transaction client.
+    mockPrisma.$queryRaw.mockResolvedValue([{ id: 'e-1' }]);
+    mockPrisma.$transaction.mockImplementation((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: unknown) => unknown)(mockPrisma)
+        : Promise.all(arg as Promise<unknown>[]),
+    );
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SubjectsEnrollmentsController],
       providers: [
@@ -178,6 +192,120 @@ describe('SubjectsEnrollmentsController', () => {
       expect(
         mockPrisma.student_course_enrollments.delete,
       ).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---- R120-24 (INV-CONC-001): guard + delete must be one locked tx ----
+  describe('withdrawStudent — check-then-delete race (R120-24)', () => {
+    // A DISTINCT transaction client: if either statement is issued on the
+    // pooled client instead of `tx`, it lands on `mockPrisma` and these
+    // assertions fail. That is the whole point — the old code read the guard on
+    // `this.prisma` (outside any transaction) and deleted on `this.prisma`, so
+    // a `PATCH /grades/enrollments/:id` committing `grade` in the window was
+    // hard-deleted with no deleted_at and no audit row.
+    const makeTx = () => ({
+      student_course_enrollments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'e-1',
+          grade: null,
+          credits_earned: null,
+        }),
+        delete: jest.fn().mockResolvedValue({ id: 'e-1' }),
+      },
+      $queryRaw: mockPrisma.$queryRaw,
+    });
+
+    it('REGRESSION: the guard read AND the delete run on the tx client', async () => {
+      const tx = makeTx();
+      mockPrisma.$transaction.mockImplementationOnce((arg: unknown) =>
+        (arg as (t: unknown) => unknown)(tx),
+      );
+
+      await controller.withdrawStudent(req, 'e-1');
+
+      expect(tx.student_course_enrollments.findFirst).toHaveBeenCalledWith({
+        where: { id: 'e-1', tenant_id: 't-1' },
+        select: { id: true, grade: true, credits_earned: true },
+      });
+      expect(tx.student_course_enrollments.delete).toHaveBeenCalledWith({
+        where: { id: 'e-1' },
+      });
+      // Neither statement may travel on the pooled (autocommit) client.
+      expect(
+        mockPrisma.student_course_enrollments.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrisma.student_course_enrollments.delete,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('REGRESSION: takes a tenant-scoped FOR UPDATE lock BEFORE the guard reads', async () => {
+      const tx = makeTx();
+      const order: string[] = [];
+      mockPrisma.$queryRaw.mockImplementationOnce(() => {
+        order.push('lock');
+        return Promise.resolve([{ id: 'e-1' }]);
+      });
+      tx.student_course_enrollments.findFirst.mockImplementationOnce(() => {
+        order.push('guard');
+        return Promise.resolve({
+          id: 'e-1',
+          grade: null,
+          credits_earned: null,
+        });
+      });
+      tx.student_course_enrollments.delete.mockImplementationOnce(() => {
+        order.push('delete');
+        return Promise.resolve({ id: 'e-1' });
+      });
+      mockPrisma.$transaction.mockImplementationOnce((arg: unknown) =>
+        (arg as (t: unknown) => unknown)(tx),
+      );
+
+      await controller.withdrawStudent(req, 'e-1');
+
+      expect(order).toEqual(['lock', 'guard', 'delete']);
+      const lockSql = JSON.stringify(mockPrisma.$queryRaw.mock.calls[0][0]);
+      expect(lockSql).toMatch(/FOR UPDATE/);
+      expect(lockSql).toMatch(/student_course_enrollments/);
+      expect(lockSql).toMatch(/tenant_id/);
+      expect(mockPrisma.$queryRaw.mock.calls[0][0].values).toEqual([
+        'e-1',
+        't-1',
+      ]);
+    });
+
+    it('REGRESSION: a grade that lands before the lock is seen and 409s', async () => {
+      // Serialised the correct way round: the PATCH commits first, so the
+      // guard — now reading inside the lock — sees grade 'A' and refuses.
+      const tx = makeTx();
+      tx.student_course_enrollments.findFirst.mockResolvedValue({
+        id: 'e-1',
+        grade: 'A',
+        credits_earned: '3.0',
+      });
+      mockPrisma.$transaction.mockImplementationOnce((arg: unknown) =>
+        (arg as (t: unknown) => unknown)(tx),
+      );
+
+      await expect(controller.withdrawStudent(req, 'e-1')).rejects.toThrow(
+        /recorded grade A/,
+      );
+      expect(tx.student_course_enrollments.delete).not.toHaveBeenCalled();
+    });
+
+    it('404s from the LOCK when the row is another tenant’s, without reading the guard', async () => {
+      const tx = makeTx();
+      mockPrisma.$queryRaw.mockResolvedValueOnce([]);
+      mockPrisma.$transaction.mockImplementationOnce((arg: unknown) =>
+        (arg as (t: unknown) => unknown)(tx),
+      );
+
+      await expect(
+        controller.withdrawStudent(req, 'e-foreign'),
+      ).rejects.toThrow(NotFoundException);
+      expect(tx.student_course_enrollments.findFirst).not.toHaveBeenCalled();
+      expect(tx.student_course_enrollments.delete).not.toHaveBeenCalled();
     });
   });
 

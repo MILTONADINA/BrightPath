@@ -52,7 +52,7 @@ describe('UsersRolesService', () => {
           OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
         },
         select: { role: true, tenant_id: true },
-        take: 100,
+        distinct: ['role', 'tenant_id'],
       });
       expect(mockPrismaService.hod_assignments.findFirst).toHaveBeenCalledWith({
         where: {
@@ -153,6 +153,27 @@ describe('UsersRolesService', () => {
         mockPrismaService.hod_assignments.findFirst,
       ).not.toHaveBeenCalled();
     });
+
+    it('INV-TRUTH-004: returns a distinct role hidden after 100 school bindings', async () => {
+      mockPrismaService.user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(
+          args.distinct
+            ? [
+                { role: 'teacher', tenant_id: 'tenant-1' },
+                { role: 'owner', tenant_id: 'tenant-1' },
+              ]
+            : Array.from({ length: 100 }, () => ({
+                role: 'teacher',
+                tenant_id: 'tenant-1',
+              })),
+        ),
+      );
+      mockPrismaService.hod_assignments.findFirst.mockResolvedValue(null);
+
+      const result = await service.getUserRoles('user-1', 'user-1', 'tenant-1');
+
+      expect(result.map(({ role }) => role)).toEqual(['teacher', 'owner']);
+    });
   });
 
   // =========================================================================
@@ -174,7 +195,7 @@ describe('UsersRolesService', () => {
           OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
         },
         select: { role: true },
-        take: 100,
+        distinct: ['role'],
       });
       expect(result).toEqual({ maxLevel: 0 });
     });
@@ -243,6 +264,20 @@ describe('UsersRolesService', () => {
       ).rejects.toThrow('limited to your own user');
 
       expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    });
+
+    it('INV-TRUTH-004: includes a most-privileged role beyond 100 bindings', async () => {
+      mockPrismaService.user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(
+          args.distinct
+            ? [{ role: 'teacher' }, { role: 'owner' }]
+            : Array.from({ length: 100 }, () => ({ role: 'teacher' })),
+        ),
+      );
+
+      await expect(
+        service.getMaxRoleLevel('user-1', 'user-1', 'tenant-1'),
+      ).resolves.toEqual({ maxLevel: 90 });
     });
   });
 });

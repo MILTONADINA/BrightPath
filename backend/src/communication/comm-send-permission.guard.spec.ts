@@ -200,7 +200,51 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     const arg = prisma.communication_role_permissions.findMany.mock.calls[0][0];
     expect(arg.where.tenant_id).toBe('tenant-1');
     expect(arg.where.channel).toEqual({ equals: 'sms', mode: 'insensitive' });
-    expect(arg.take).toBe(200);
+    expect(arg.take).toBeUndefined();
+  });
+
+  it('INV-TRUTH-004: fallback authorization includes a role beyond the old cap', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      channel: 'sms',
+    });
+    const dbRoles = [
+      ...Array.from({ length: 100 }, () => ({ role: 'teacher' })),
+      { role: 'admin' },
+    ];
+    prisma.user_roles.findMany.mockImplementation(async (args) =>
+      args.take ? dbRoles.slice(0, args.take) : dbRoles,
+    );
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ role: 'teacher', can_send: false }),
+      matrixRow({ role: 'admin', can_send: true }),
+    ]);
+    const request = {
+      user: { sub: 'u-1', tenant_id: 'tenant-1' },
+      body: {},
+    };
+
+    await expect(guard.canActivate(makeContext(request))).resolves.toBe(true);
+  });
+
+  it('INV-TRUTH-004: a configured denial cannot hide beyond a matrix cap', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      channel: 'sms',
+    });
+    const matrix = [
+      ...Array.from({ length: 200 }, (_, i) =>
+        matrixRow({ role: `unrelated-${i}`, can_send: true }),
+      ),
+      matrixRow({ role: 'teacher', can_send: false }),
+    ];
+    prisma.communication_role_permissions.findMany.mockImplementation(
+      async (args) => (args.take ? matrix.slice(0, args.take) : matrix),
+    );
+
+    await expect(
+      guard.canActivate(makeContext(baseRequest())),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('ignores an unrelated role that did not authorize the dispatch route', async () => {
@@ -411,7 +455,6 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
       where: { user_id: 'u-1', tenant_id: 'tenant-1' },
       select: { role: true },
-      take: 100,
     });
   });
 

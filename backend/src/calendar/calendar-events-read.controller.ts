@@ -25,6 +25,7 @@ import {
   CalendarEventsQueryDto,
   UpcomingEventsQueryDto,
 } from './dto/calendar.dto';
+import { resolveCalendarEventWindow } from './calendar-event-window.helper';
 
 @ApiTags('Calendar')
 @ApiBearerAuth('supabase-jwt')
@@ -71,18 +72,15 @@ export class CalendarEventsReadController {
   ) {
     const tenantId = await this.getTenantId(user.sub);
 
-    const start = query.startDate ? new Date(query.startDate) : new Date();
-    const end = query.endDate ? new Date(query.endDate) : new Date();
-
-    if (!query.startDate && !query.endDate) {
-      start.setDate(1);
-      // Set the day to 1 BEFORE bumping the month, else setMonth on the 29th–31st
-      // overflows into the month after next (Jan 31 -> "Feb 31" -> Mar 3) and the
-      // range spans two months. From the 1st, +1 month then day 0 = month's end.
-      end.setDate(1);
-      end.setMonth(end.getMonth() + 1);
-      end.setDate(0);
-    }
+    // R120-26 / INV-TIME-001: the window used to be built by mutating the
+    // SERVER instant (`new Date(); start.setDate(1)`), which kept today's
+    // time-of-day and so excluded every @db.Date event dated the 1st of the
+    // month. The helper derives tenant-local calendar-day bounds instead.
+    const { start, end } = await resolveCalendarEventWindow(
+      this.prisma,
+      tenantId,
+      query,
+    );
 
     return this.calendarService.getEvents(tenantId, start, end, {
       type: query.type as CalendarEvent['type'],

@@ -18,6 +18,7 @@ describe('SyncDeleteAuthzService', () => {
     tenants: { findUnique: jest.Mock };
     hod_assignments: { findMany: jest.Mock };
     staff: { findFirst: jest.Mock };
+    class_subjects: { findFirst: jest.Mock };
     departments: { findMany: jest.Mock };
     trade_departments: { findMany: jest.Mock };
     staff_subject_assignments: { findMany: jest.Mock };
@@ -40,6 +41,7 @@ describe('SyncDeleteAuthzService', () => {
         findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-x' }]),
       },
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
       departments: { findMany: jest.fn().mockResolvedValue([]) },
       trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
       staff_subject_assignments: {

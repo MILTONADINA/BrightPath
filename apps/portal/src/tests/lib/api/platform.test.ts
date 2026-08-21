@@ -67,7 +67,6 @@ import {
   fetchAuditLogEntityTypes,
   fetchRateLimitConfigs,
   updateRateLimitConfig,
-  fetchTenantsOnboardingStatus,
   fetchCustomReports,
   saveCustomReport,
   deleteCustomReport,
@@ -712,15 +711,6 @@ describe('Platform API', () => {
   // ============================================================================
   // ONBOARDING, REPORTS, REVENUE
   // ============================================================================
-
-  describe('fetchTenantsOnboardingStatus', () => {
-    it('should get onboarding status', async () => {
-      mockGet.mockResolvedValue({ data: [{ tenant_id: 't1' }] });
-      const res = await fetchTenantsOnboardingStatus();
-      expect(mockGet).toHaveBeenCalledWith('/platform/onboarding-status');
-      expect(res).toEqual([{ tenant_id: 't1' }]);
-    });
-  });
 
   describe('fetchCustomReports', () => {
     it('should get custom reports', async () => {

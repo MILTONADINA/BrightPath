@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,7 +14,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useNotifications', () => ({
-  useNotifications: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useNotifications: () => ({ data: [{ id: 'n1', subject: 'One', body: 'x', channel: 'email', status: 'pending', created_at: '2026-01-01' }], isLoading: false, refetch: vi.fn() }),
+  useUnreadNotificationsCount: () => ({ data: 7 }),
   useMarkNotificationAsRead: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useMarkAllNotificationsAsRead: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDeleteNotification: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
@@ -59,5 +60,11 @@ describe('NotificationCenter', () => {
   it('renders NotificationCenter without crashing', () => {
     const { container } = wrap(<NotificationCenter />);
     expect(container).toBeTruthy();
+  });
+
+  it('uses the aggregate unread count instead of the capped-page count', () => {
+    wrap(<NotificationCenter />);
+    expect(screen.getByText('7')).toBeInTheDocument();
+    expect(screen.queryByText('1')).toBeNull();
   });
 });

@@ -20,6 +20,9 @@
 import { readFileSync } from 'node:fs';
 
 const RULES_FILE = '.claude/semgrep/brightpath-invariants.yml';
+// INV-VERIFY-002: fixtures are the corpus this detector walks. If they are
+// accidentally deleted, an empty evaluate() must not certify the regexes.
+const MIN_CASES = 20;
 
 /**
  * Pull the `pattern-regex` lines belonging to one rule id out of the YAML.
@@ -62,6 +65,15 @@ export function matches(patterns, code) {
  * The MUST-MATCH set is the spelling that actually appears in this repo.
  */
 const CASES = [
+  // R120-16: `!` and `?` sit between the identifier and the colon, and the
+  // pattern demanded the colon immediately. 51 live backend fields spell money
+  // this way — and every fixture below this line avoided both spellings, so the
+  // meta-gate certified a rule that could not see its own dominant subject.
+  { rule: 'brightpath-no-float-money', code: 'totalAmount!: number;', want: true },
+  { rule: 'brightpath-no-float-money', code: 'amount?: number;', want: true },
+  { rule: 'brightpath-no-float-money', code: '  balance! : number;', want: true },
+  { rule: 'brightpath-no-float-money', code: 'studentCount!: number;', want: false },
+
   {
     rule: 'brightpath-no-parsefloat-on-money',
     want: true,
@@ -206,30 +218,29 @@ export function selftest() {
 }
 
 function main() {
-  const selfFailures = selftest();
+  if (CASES.length < MIN_CASES) {
+    console.error(
+      `FAIL: audited only ${CASES.length} money-spelling blocks (floor ${MIN_CASES})`,
+    );
+    process.exit(1);
+  }
+  const yaml = readFileSync(RULES_FILE, 'utf8');
+  // INV-VERIFY-001/011: `--selftest` must exercise the shipped patterns, not
+  // only the YAML extractor around them. Otherwise the `amount!:`/`amount?:`
+  // fixtures can fail while the advertised self-test stays green.
+  const selfFailures = [...selftest(), ...evaluate(yaml)];
   if (selfFailures.length > 0) {
-    console.error('FAIL: pattern-extractor selftest failed —');
+    console.error('FAIL: money-pattern selftest failed —');
     selfFailures.forEach((f) => console.error(`  ${f}`));
     process.exit(1);
   }
   if (process.argv.includes('--selftest')) {
-    console.log('PASS: pattern-extractor selftest');
+    console.log(
+      `PASS: pattern extractor + ${CASES.length} shipped money-spelling selftest cases`,
+    );
     return;
   }
 
-  const yaml = readFileSync(RULES_FILE, 'utf8');
-  const failures = evaluate(yaml);
-  if (failures.length > 0) {
-    console.error(
-      'FAIL: a money Semgrep rule cannot match money as this repo spells it —',
-    );
-    failures.forEach((f) => console.error(`  ${f}`));
-    console.error(
-      '  A rule blind to its own subject reports zero findings and the ratchet\n' +
-        '  counts that as compliance.',
-    );
-    process.exit(1);
-  }
   console.log(
     `PASS: ${CASES.length} money-spelling cases match the shipped Semgrep patterns`,
   );

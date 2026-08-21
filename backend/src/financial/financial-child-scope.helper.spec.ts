@@ -31,10 +31,37 @@ describe('financial-child-scope.helper', () => {
 
       expect(ids).toEqual(['s1', 's2']);
       expect(mockPrisma.student_guardians.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't1', guardians: { user_id: 'parent-1' } },
-        select: { student_id: true },
+        where: {
+          tenant_id: 't1',
+          guardians: { user_id: 'parent-1', tenant_id: 't1' },
+        },
+        select: { id: true, student_id: true },
+        orderBy: { id: 'asc' },
         take: 100,
       });
+    });
+
+    it('INV-TRUTH-004 returns every linked child beyond the former cap', async () => {
+      const rows = Array.from({ length: 101 }, (_, index) => ({
+        id: `link-${String(index + 1).padStart(3, '0')}`,
+        student_id: `child-${index + 1}`,
+      }));
+      (mockPrisma.student_guardians.findMany as jest.Mock).mockImplementation(
+        async (args) => (args.cursor ? rows.slice(100) : rows.slice(0, 100)),
+      );
+
+      const ids = await childStudentIds(mockPrisma, 't1', 'parent-1');
+
+      expect(ids).toHaveLength(101);
+      expect(ids).toContain('child-101');
+      expect(mockPrisma.student_guardians.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          cursor: { id: 'link-100' },
+          skip: 1,
+          take: 100,
+        }),
+      );
     });
 
     it('returns [] when a parent has no linked children and no own student row', async () => {

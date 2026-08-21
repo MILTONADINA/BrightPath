@@ -21,8 +21,9 @@ const mockNotifications = [
 ];
 
 let mockNotificationsData: unknown[] = [];
+let requestedLimit: number | undefined;
 vi.mock('@/hooks/useNotifications', () => ({
-  useNotifications: () => ({ data: mockNotificationsData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useNotifications: (limit: number) => { requestedLimit = limit; return { data: mockNotificationsData, isLoading: false, error: null, refetch: vi.fn() }; },
   useUnreadNotificationsCount: () => ({ data: 1, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useMarkAllNotificationsAsRead: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDeleteNotification: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
@@ -70,12 +71,14 @@ describe('NotificationsCenter', () => {
     mockNotificationsData = mockNotifications;
     const { getByText } = wrap(<NotificationsCenter />);
     // Read stat card is titled "Read" and reflects the 2 read notifications.
-    expect(getByText('Read')).toBeTruthy();
-    expect(getByText('Pending')).toBeTruthy();
+    expect(getByText('Read (50 most recent)')).toBeTruthy();
+    expect(getByText('Pending (50 most recent)')).toBeTruthy();
     // 2 read + 1 pending => the Read count must be non-zero (regression guard).
-    const readCard = getByText('Read').closest('[data-testid="card"]');
+    const readCard = getByText('Read (50 most recent)').closest('[data-testid="card"]');
     expect(readCard?.textContent).toContain('2');
-    const pendingCard = getByText('Pending').closest('[data-testid="card"]');
+    const pendingCard = getByText('Pending (50 most recent)').closest('[data-testid="card"]');
     expect(pendingCard?.textContent).toContain('1');
+    expect(getByText('Notifications loaded (50 maximum)')).toBeTruthy();
+    expect(requestedLimit).toBe(50);
   });
 });

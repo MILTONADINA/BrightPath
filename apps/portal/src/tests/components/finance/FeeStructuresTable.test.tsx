@@ -36,6 +36,7 @@ vi.mock('@/hooks/useFees', async () => {
   return {
     ...actual,
     useFeeStructures: () => feeQueryResult,
+    useFeeStats: () => ({ data: { currency: 'NGN' } }),
     useDeleteFeeStructure: () => ({
       mutate: mockDeleteMutate,
       isPending: false,
@@ -47,9 +48,13 @@ vi.mock('@/hooks/useFees', async () => {
 // the dialog receives the row selected by the Edit button without pulling in
 // the full form stack.
 vi.mock('@/components/finance/EditFeeStructureDialog', () => ({
-  EditFeeStructureDialog: ({ open, feeStructure }: any) =>
+  EditFeeStructureDialog: ({ open, feeStructure, feeCurrency }: any) =>
     open ? (
-      <div data-testid="edit-dialog" data-fee-id={feeStructure?.id}>
+      <div
+        data-testid="edit-dialog"
+        data-fee-id={feeStructure?.id}
+        data-currency={feeCurrency?.kind === 'single' ? feeCurrency.currency : 'unavailable'}
+      >
         Editing {feeStructure?.name}
       </div>
     ) : null,
@@ -77,7 +82,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/skeleton', () => ({
-  Skeleton: ({ sx }: any) => <div data-testid="skeleton" />,
+  Skeleton: () => <div data-testid="skeleton" />,
 }));
 
 vi.mock('@/components/ui/alert-dialog', () => ({
@@ -177,7 +182,7 @@ describe('FeeStructuresTable', () => {
 
   it('renders fee structure amounts', () => {
     wrap(<FeeStructuresTable searchQuery="" />);
-    expect(screen.getByText('$15,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 15,000')).toBeInTheDocument();
   });
 
   it('shows Active badge for active structures', () => {
@@ -222,6 +227,7 @@ describe('FeeStructuresTable', () => {
     const dialog = screen.getByTestId('edit-dialog');
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveAttribute('data-fee-id', 'fs-1');
+    expect(dialog).toHaveAttribute('data-currency', 'NGN');
   });
 
   it('opens a confirm dialog and fires the delete mutation on confirm', () => {

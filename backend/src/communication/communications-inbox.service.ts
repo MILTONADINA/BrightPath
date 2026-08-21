@@ -12,13 +12,18 @@ export class CommunicationsInboxService {
 
   async unreadForParent(tenantId: string, parentProfileId: string) {
     const recs = await this.prisma.communication_recipients.findMany({
+      // INV-TRUTH-004: the 100-row cap belongs to the final sent-message query.
+      // Capping recipient links first let duplicate/draft ids hide later sent
+      // unread messages, so this intermediate id set must be complete.
       where: {
         tenant_id: tenantId,
         recipient_id: parentProfileId,
         read_at: null,
       },
       select: { communication_id: true },
-      take: 200,
+      distinct: ['communication_id'],
+      // prisma-scan-allow-unbounded: one parent's complete unread id set is
+      // required before the final status predicate and 100-message cap.
     });
     const commIds = [...new Set(recs.map((r) => r.communication_id))];
     if (commIds.length === 0) return [];

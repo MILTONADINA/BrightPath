@@ -3,6 +3,7 @@ import { endOfDayExclusive } from '../common/date-query.helper';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 import { sameCurrencyWhere } from '../finance/reconciliation-currency';
 import { PrismaService } from '../prisma/prisma.service';
+import { loadAllOwnerSchools } from './owner-complete-read.helper';
 import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
 
 @Injectable()
@@ -97,11 +98,7 @@ export class OwnerAnalyticsService {
     tenantId: string,
     _dateRange?: { start: string; end: string },
   ) {
-    const schools = await this.prisma.schools.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, name: true, organization_id: true },
-      take: 100,
-    });
+    const schools = await loadAllOwnerSchools(this.prisma, tenantId);
 
     const [studentCounts, staffCounts] = await Promise.all([
       this.prisma.students.groupBy({

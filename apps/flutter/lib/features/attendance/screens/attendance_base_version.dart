@@ -11,12 +11,11 @@ import '../data/attendance_snapshot_cache.dart';
 Future<AttendanceDailySnapshot?> fetchAttendanceSnapshot(
   ApiClient api,
   String classId, {
-  String? calendarDay,
+  required String calendarDay,
 }) async {
-  final date = calendarDay ?? DateTime.now().toIso8601String().split('T').first;
   final res = await api.get<dynamic>(
     '/attendance/records',
-    queryParameters: {'class_id': classId, 'date': date},
+    queryParameters: {'class_id': classId, 'date': calendarDay},
   );
   final list = _unwrapPaginatedList(res.data);
   if (list.isEmpty) return null;
@@ -34,7 +33,7 @@ Future<AttendanceDailySnapshot?> fetchAttendanceSnapshot(
 Future<String?> fetchAttendanceBaseVersion(
   ApiClient api,
   String classId, {
-  String? calendarDay,
+  required String calendarDay,
 }) async =>
     (await fetchAttendanceSnapshot(
       api,

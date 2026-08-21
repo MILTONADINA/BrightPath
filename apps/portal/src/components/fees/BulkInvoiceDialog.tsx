@@ -10,11 +10,12 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useBulkGenerateInvoices } from "@/hooks/useBulkOperations";
 import { useTerms } from "@/hooks/useAcademicData";
-import { useFeeProfiles } from "@/hooks/useFees";
+import { useFeeProfiles, useFeeStats } from "@/hooks/useFees";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { StudentWithProfile } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
 
 interface BulkInvoiceDialogProps {
   open: boolean;
@@ -30,7 +31,10 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
 
   const { data: terms } = useTerms();
   const { data: feeProfiles } = useFeeProfiles();
+  const { data: feeStats } = useFeeStats();
   const bulkInvoiceMutation = useBulkGenerateInvoices();
+  // INV-MONEY-001: bulk fee amounts use the tenant ledger unit returned by /finance/stats.
+  const feeCurrency = resolveNamedFeeCurrency(feeStats?.currency);
 
   const handleToggleStudent = (studentId: string) => {
     setSelectedStudentIds((prev) =>
@@ -174,7 +178,7 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
                           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{profile.description}</Box>
                         </div>
                       </Box>
-                      <Badge variant="outline">KES {Number(profile.amount).toLocaleString()}</Badge>
+                      <Badge variant="outline">{formatFeeAggregate(profile.amount, feeCurrency)}</Badge>
                     </Box>
                   ))}
                 </Box>
@@ -185,12 +189,12 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Box component="span" sx={{ fontWeight: 600 }}>Total per Invoice:</Box>
                 <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>
-                  KES {totalAmount.toLocaleString()}
+                  {formatFeeAggregate(totalAmount, feeCurrency)}
                 </Box>
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
-                {selectedStudentIds.length} students × KES {totalAmount.toLocaleString()} = KES{" "}
-                {(selectedStudentIds.length * totalAmount).toLocaleString()}
+                {selectedStudentIds.length} students × {formatFeeAggregate(totalAmount, feeCurrency)} ={" "}
+                {formatFeeAggregate(selectedStudentIds.length * totalAmount, feeCurrency)}
               </Box>
             </Box>
           </Box>

@@ -5,7 +5,7 @@
  *          usePlatformAuditLogs, useSecurityAuditLogs, useScheduledJobs,
  *          useSystemHealth, useLiveActivityFeed, useBulkTenants,
  *          useRateLimitConfigs, usePlatformAuditLogsFiltered,
- *          useAuditLogActions, useAuditLogEntityTypes, useOnboardingStatus,
+ *          useAuditLogActions, useAuditLogEntityTypes,
  *          useCustomReports, useCustomReportMutations
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -29,7 +29,6 @@ const mockFetchRateLimitConfigs = vi.fn();
 const mockFetchFilteredAuditLogs = vi.fn();
 const mockFetchAuditLogActions = vi.fn();
 const mockFetchAuditLogEntityTypes = vi.fn();
-const mockFetchTenantsOnboardingStatus = vi.fn();
 const mockFetchCustomReports = vi.fn();
 const mockSaveCustomReport = vi.fn();
 const mockDeleteCustomReport = vi.fn();
@@ -51,7 +50,6 @@ vi.mock('@/lib/api/platform', () => ({
   fetchFilteredAuditLogs: (...args: unknown[]) => mockFetchFilteredAuditLogs(...args),
   fetchAuditLogActions: (...args: unknown[]) => mockFetchAuditLogActions(...args),
   fetchAuditLogEntityTypes: (...args: unknown[]) => mockFetchAuditLogEntityTypes(...args),
-  fetchTenantsOnboardingStatus: (...args: unknown[]) => mockFetchTenantsOnboardingStatus(...args),
   fetchCustomReports: (...args: unknown[]) => mockFetchCustomReports(...args),
   saveCustomReport: (...args: unknown[]) => mockSaveCustomReport(...args),
   deleteCustomReport: (...args: unknown[]) => mockDeleteCustomReport(...args),
@@ -77,7 +75,6 @@ import {
   useRateLimitConfigs,
   useAuditLogActions,
   useAuditLogEntityTypes,
-  useOnboardingStatus,
   useCustomReports,
   useCustomReportMutations,
 } from '@/hooks/usePlatform';
@@ -278,16 +275,6 @@ describe('usePlatform hooks', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(result.current.data).toEqual(types);
-  });
-
-  it('useOnboardingStatus fetches tenant onboarding statuses', async () => {
-    const statuses = [{ tenant_id: 't-1', completed: true }];
-    mockFetchTenantsOnboardingStatus.mockResolvedValue(statuses);
-
-    const { result } = renderHook(() => useOnboardingStatus(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(result.current.data).toEqual(statuses);
   });
 
   it('useCustomReports fetches saved reports', async () => {

@@ -111,6 +111,41 @@ describe('MessageOptInsService', () => {
     );
   });
 
+  it('INV-TRUTH-004: unsupported rows cannot hide a supported opt-out behind a cap', async () => {
+    const stored = [
+      ...Array.from({ length: 100 }, (_, i) => ({
+        id: `legacy-${i}`,
+        user_id: 'u2',
+        channel: `legacy-${i}`,
+        is_opted_in: true,
+        opted_in_at: null,
+        opted_out_at: null,
+      })),
+      {
+        id: 'sms-opt-out',
+        user_id: 'u2',
+        channel: 'sms',
+        is_opted_in: false,
+        opted_in_at: null,
+        opted_out_at: new Date('2026-08-20T12:00:00Z'),
+      },
+    ];
+    prisma.message_opt_ins.findMany.mockImplementationOnce(async (args) => {
+      const channels = args.where.channel?.in as string[] | undefined;
+      const selected = channels
+        ? stored.filter((row) => channels.includes(row.channel))
+        : stored;
+      return args.take ? selected.slice(0, args.take) : selected;
+    });
+
+    const result = await service.list('u1', 'u2');
+
+    expect(result.find((item) => item.channel_type === 'sms')).toMatchObject({
+      id: 'sms-opt-out',
+      opted_in: false,
+    });
+  });
+
   it('upsert keys by (tenant, user, channel) and stamps consent', async () => {
     prisma.message_opt_ins.upsert.mockResolvedValue({
       id: 'o1',

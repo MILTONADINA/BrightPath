@@ -596,6 +596,68 @@ describe('InvoicesService', () => {
       expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
     });
 
+    it('INV-TRUTH-004 and INV-CONC-002 exhausts stable replay pages', async () => {
+      const nowSpy = jest
+        .spyOn(Date, 'now')
+        .mockReturnValueOnce(2_000_000)
+        .mockReturnValue(2_600_001);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      const candidate = (index: number, description: string) => ({
+        id: `candidate-${index}`,
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        term_id: null,
+        due_date: new Date('2026-03-31'),
+        total_amount: 15000,
+        invoiceItems: [
+          {
+            description,
+            fee_structure_id: null,
+            amount: 15000,
+            quantity: 1,
+            unit_price: 15000,
+          },
+        ],
+      });
+      const replay = candidate(100, 'Tuition Fee');
+      mockPrismaService.invoices.findMany.mockImplementation(({ cursor }) =>
+        Promise.resolve(
+          cursor
+            ? [replay]
+            : Array.from({ length: 100 }, (_, index) =>
+                candidate(index, `Different line ${index}`),
+              ),
+        ),
+      );
+
+      const result = await service.create(userId, {
+        invoice_number: 'INV-LATE-REPLAY',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+        items: [{ description: 'Tuition Fee', amount: 15000 }],
+      } as any);
+
+      expect(result).toBe(replay);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.invoices.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ cursor: { id: 'candidate-99' }, skip: 1 }),
+      );
+      // INV-CONC-002: every replay page must share the operation's original
+      // cutoff; recomputing it can age out a marker before the guarded insert.
+      expect(nowSpy).toHaveBeenCalledTimes(1);
+      const replayCalls = mockPrismaService.invoices.findMany.mock.calls;
+      expect(replayCalls[1][0].where.created_at.gte).toEqual(
+        replayCalls[0][0].where.created_at.gte,
+      );
+      nowSpy.mockRestore();
+    });
+
     it('does not swallow an equal-value obligation with a different line identity', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,

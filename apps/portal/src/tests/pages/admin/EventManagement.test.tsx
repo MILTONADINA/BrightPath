@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,9 +8,17 @@ const toastError = vi.fn();
 vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a), success: vi.fn() } }));
 
 const mutate = vi.fn();
+const eventState = vi.hoisted(() => ({
+  events: [] as Array<Record<string, unknown>>,
+  upcoming: [] as Array<Record<string, unknown>>,
+  upcomingLimit: undefined as number | undefined,
+}));
 vi.mock('@/hooks/queries/useEvents', () => ({
-  useEvents: () => ({ data: [], isLoading: false, error: null }),
-  useUpcomingEvents: () => ({ data: [] }),
+  useEvents: () => ({ data: eventState.events, isLoading: false, error: null }),
+  useUpcomingEvents: (_organizationId: string | undefined, limit: number) => {
+    eventState.upcomingLimit = limit;
+    return { data: eventState.upcoming };
+  },
   useCreateEvent: () => ({ mutate, isPending: false }),
   useDeleteEvent: () => ({ mutate: vi.fn() }),
 }));
@@ -81,6 +89,9 @@ describe('EventManagement', () => {
   beforeEach(() => {
     toastError.mockClear();
     mutate.mockClear();
+    eventState.events = [];
+    eventState.upcoming = [];
+    eventState.upcomingLimit = undefined;
     capturedProps = null;
   });
 
@@ -96,5 +107,16 @@ describe('EventManagement', () => {
     capturedProps!.onSubmit();
     expect(mutate).not.toHaveBeenCalled();
     expect(toastError).toHaveBeenCalledWith('Title, start date and end date are required');
+  });
+
+  it('labels month and upcoming figures as capped response windows', () => {
+    eventState.events = [{ id: 'e1', title: 'Assembly', event_type: 'academic', start_date: new Date().toISOString(), location: 'Hall' }];
+    eventState.upcoming = [{ id: 'e2', title: 'Sports day', event_type: 'sports', start_date: new Date().toISOString() }];
+    wrap(<EventManagement />);
+    expect(screen.getByText('Events loaded this month (200 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('Upcoming events loaded (5 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('This month within loaded page (200 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('1 event loaded this month (200 maximum)')).toBeInTheDocument();
+    expect(eventState.upcomingLimit).toBe(5);
   });
 });

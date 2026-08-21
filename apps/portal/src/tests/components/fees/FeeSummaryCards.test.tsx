@@ -39,6 +39,7 @@ const defaultSummary = {
   invoiceCount: 5,
   paidCount: 3,
   pendingCount: 2,
+  currencyResolution: { kind: 'single' as const, currency: 'NGN' },
 };
 
 describe('FeeSummaryCards', () => {
@@ -69,17 +70,17 @@ describe('FeeSummaryCards', () => {
 
   it('shows total invoiced amount', () => {
     wrap(<FeeSummaryCards summary={defaultSummary} />);
-    expect(screen.getByText('KES 50,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 50,000')).toBeInTheDocument();
   });
 
   it('shows total paid amount', () => {
     wrap(<FeeSummaryCards summary={defaultSummary} />);
-    expect(screen.getByText('KES 30,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 30,000')).toBeInTheDocument();
   });
 
   it('shows total balance amount', () => {
     wrap(<FeeSummaryCards summary={defaultSummary} />);
-    expect(screen.getByText('KES 20,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 20,000')).toBeInTheDocument();
   });
 
   it('shows invoice count', () => {
@@ -122,5 +123,12 @@ describe('FeeSummaryCards', () => {
     const fullPaidSummary = { ...defaultSummary, totalPaid: 50000 };
     wrap(<FeeSummaryCards summary={fullPaidSummary} />);
     expect(screen.getByText('100%')).toBeInTheDocument();
+  });
+
+  it('does not present a cross-currency sum or percentage', () => {
+    const mixed = { ...defaultSummary, currencyResolution: { kind: 'mixed' as const } };
+    wrap(<FeeSummaryCards summary={mixed} />);
+    expect(screen.getAllByText('Mixed currencies')).toHaveLength(3);
+    expect(screen.getByText('—')).toBeInTheDocument();
   });
 });

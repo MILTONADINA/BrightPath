@@ -25,8 +25,8 @@ export async function fanOutGradeRelease(
   await assertAssessmentReleasable(prisma, tenantId, assessmentId);
   // R31-01/R32 (DELIVERY DROP): recipients = students.profile_id (the
   // public_users.id notifications.recipient_id FKs, never students.id). Resolve
-  // the FULL DISTINCT recipient set DB-side with NO cap (the old take:1000
-  // silently dropped recipients past row 1000; DISTINCT dedups per assessment).
+  // the FULL DISTINCT recipient set DB-side with NO cap (INV-TRUTH-004: the old
+  // take:1000 silently dropped recipients; DISTINCT dedups per assessment).
   // Prisma runs as service_role and bypasses RLS. Every joined model therefore
   // carries its own tenant predicate: drifted student/profile links must never
   // turn a tenant-A grade release into a push to a tenant-B identity.
@@ -61,6 +61,9 @@ export async function fanOutGradeRelease(
   // (closes read-then-send TOCTOU). Only terminally successful rows suppress a
   // retry; failed/pending recipients still need the release notice.
   const completed = await prisma.notifications.findMany({
+    // INV-TRUTH-004: multiple completed attempts for one recipient must not
+    // consume a row cap and hide another completed recipient, which would
+    // trigger a duplicate notification on retry.
     where: {
       tenant_id: tenantId,
       recipient_id: { in: recipientIds },
@@ -71,7 +74,9 @@ export async function fanOutGradeRelease(
       ],
     },
     select: { recipient_id: true },
-    take: recipientIds.length,
+    distinct: ['recipient_id'],
+    // prisma-scan-allow-unbounded: recipient_id is bounded by the complete
+    // release audience; all matching history is needed before DISTINCT.
   });
   const completedIds = new Set(completed.map((n) => n.recipient_id));
   const pendingIds = recipientIds.filter((id) => !completedIds.has(id));

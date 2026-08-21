@@ -170,6 +170,64 @@ describe('learner grade visibility', () => {
     expect(result).toMatchObject({ average: 64.23, totalWeight: 100 });
   });
 
+  it('calculates the weighted average after exhausting every grade page', async () => {
+    const gradeRows = Array.from({ length: 501 }, (_, index) => ({
+      id: `grade-${index}`,
+      assessment_id: `assessment-${index}`,
+      marks_obtained: index === 500 ? 0 : 100,
+      max_marks: 100,
+    }));
+    const gradeFindMany = jest.fn(
+      ({
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const cursorIndex = cursor
+          ? gradeRows.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(gradeRows.slice(start, start + take));
+      },
+    );
+    const weights = gradeRows.map((row, index) => ({
+      id: row.assessment_id,
+      weight: index === 500 ? 500 : 1,
+    }));
+    const assessmentFindMany = jest.fn(({ take }: { take: number }) =>
+      Promise.resolve(weights.slice(0, take)),
+    );
+    const grading = new GradesGradingService(
+      {
+        grades: { findMany: gradeFindMany },
+        assessments: { findMany: assessmentFindMany },
+      } as any,
+      {
+        loadGradeRanges: jest.fn().mockResolvedValue([]),
+        calculateLetterGrade: jest.fn().mockReturnValue('E'),
+      } as any,
+      {} as any,
+    );
+
+    const result = await grading.calculateStudentAverage(
+      'student-1',
+      'subject-1',
+      'term-1',
+      'tenant-1',
+    );
+
+    // INV-TRUTH-004 regression: the heavily weighted 501st grade must count.
+    expect(result).toMatchObject({ average: 50, totalWeight: 1000 });
+    expect(gradeFindMany).toHaveBeenCalledTimes(2);
+    expect(assessmentFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 501 }),
+    );
+  });
+
   it('gates raw-SQL student card and subject-performance aggregates', async () => {
     const queryRaw = jest.fn().mockResolvedValue([]);
     const prisma = { $queryRaw: queryRaw } as any;

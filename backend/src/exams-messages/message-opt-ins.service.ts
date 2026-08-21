@@ -50,9 +50,17 @@ export class MessageOptInsService {
   async list(callerId: string, targetUserId: string) {
     const tenantId = await this.resolveTenant(callerId);
     const rows = await this.prisma.message_opt_ins.findMany({
-      where: { tenant_id: tenantId, user_id: targetUserId },
+      // INV-TRUTH-004: unsupported channel rows must not consume the cap before
+      // the three switches are mapped; push the final channel set into SQL.
+      where: {
+        tenant_id: tenantId,
+        user_id: targetUserId,
+        channel: { in: [...SUPPORTED_OPT_IN_CHANNELS] },
+      },
       orderBy: { created_at: 'asc' },
-      take: 100,
+      // prisma-scan-allow-unbounded: @@unique(tenant_id,user_id,channel) plus
+      // the fixed three-channel predicate bounds this complete read to 3 rows.
+      take: SUPPORTED_OPT_IN_CHANNELS.length,
     });
     const persisted = new Map(rows.map((row) => [row.channel, row]));
     return SUPPORTED_OPT_IN_CHANNELS.map((channel) => {

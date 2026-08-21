@@ -13,10 +13,14 @@ import CreateInvoiceDialog from "@/components/finance/CreateInvoiceDialog";
 import { CreateFeeStructureDialog } from "@/components/finance/CreateFeeStructureDialog";
 import { FinanceSummaryCards } from "@/components/finance/FinanceSummaryCards";
 import { useAuth } from "@/contexts/AuthContext";
+import { useFeeStats } from "@/hooks/useFees";
+import { resolveNamedFeeCurrency } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 
 const FeesManagement = () => {
   const { hasRole } = useAuth();
+  const { data: feeStats } = useFeeStats();
+  const feeCurrency = resolveNamedFeeCurrency(feeStats?.currency);
   const [searchQuery, setSearchQuery] = useState("");
   const [isFeeStructureDialogOpen, setIsFeeStructureDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("invoices");
@@ -84,6 +88,7 @@ const FeesManagement = () => {
         <CreateFeeStructureDialog
           open={isFeeStructureDialogOpen}
           onOpenChange={setIsFeeStructureDialogOpen}
+          feeCurrency={feeCurrency}
         />
       </Box>
     </DashboardLayout>

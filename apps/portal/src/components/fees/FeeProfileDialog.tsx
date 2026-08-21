@@ -30,7 +30,7 @@ import { Box } from "@mui/material";
 interface CreateFeeProfileDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  feeProfile?: FeeProfile;
+  feeProfile?: FeeProfile; currencyCode?: string | null;
 }
 
 const FEE_CATEGORIES: CreateFeeStructureInput["category"][] = [
@@ -56,7 +56,7 @@ const BILLING_FREQUENCIES: {
   { value: "monthly", label: "Monthly" },
 ];
 
-export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: CreateFeeProfileDialogProps) {
+export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currencyCode }: CreateFeeProfileDialogProps) {
   const createMutation = useCreateFeeProfile();
   const updateMutation = useUpdateFeeProfile();
   const { data: academicYears } = useAcademicYearsDirect();
@@ -206,7 +206,8 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="amount">Amount (KES) *</Label>
+              {/* INV-MONEY-001: name the tenant unit, or expose that it is unavailable; never guess KES. */}
+              <Label htmlFor="amount">Amount ({currencyCode ?? "currency unavailable"}) *</Label>
               <Input
                 id="amount"
                 type="number"
@@ -219,7 +220,6 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                 required
               />
             </Box>
-
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="category">Category *</Label>
               <Select

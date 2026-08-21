@@ -17,7 +17,7 @@ describe('FinancePlatformWritesService', () => {
       // recordSubscriptionPayment is platform-side only: default the caller to
       // a platform_admin so the settlement paths below exercise the happy path.
       user_roles: {
-        findMany: jest.fn().mockResolvedValue([{ role: 'platform_admin' }]),
+        findFirst: jest.fn().mockResolvedValue({ id: 'platform-role' }),
       },
       fee_profiles: { create: jest.fn().mockResolvedValue({ id: 'fp-1' }) },
       subscription_plans: {
@@ -256,10 +256,7 @@ describe('FinancePlatformWritesService', () => {
   // ADMIN/FINANCE could settle the platform's invoice to them with a
   // fabricated payment. The contract is now platform-side only.
   it('recordSubscriptionPayment DENIES tenant-side roles (admin/finance) — a tenant cannot self-settle the platform invoice billed to them', async () => {
-    prisma.user_roles.findMany.mockResolvedValue([
-      { role: 'admin' },
-      { role: 'finance' },
-    ]);
+    prisma.user_roles.findFirst.mockResolvedValue(null);
     await expect(
       service.recordSubscriptionPayment(U, 'si-1', {
         amount: 100,
@@ -272,20 +269,34 @@ describe('FinancePlatformWritesService', () => {
     expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
     expect(prisma.subscription_invoices.updateMany).not.toHaveBeenCalled();
     // The gate keys on the caller's OWN role rows.
-    expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
-      where: { user_id: U },
-      select: { role: true },
-      take: 100,
+    expect(prisma.user_roles.findFirst).toHaveBeenCalledWith({
+      where: {
+        user_id: U,
+        role: {
+          in: ['platform_admin', 'super_admin'],
+          mode: 'insensitive',
+        },
+      },
+      select: { id: true },
     });
   });
 
   it('recordSubscriptionPayment accepts the legacy super_admin alias (normalizes to platform_admin)', async () => {
-    prisma.user_roles.findMany.mockResolvedValue([{ role: 'super_admin' }]);
+    prisma.user_roles.findFirst.mockResolvedValue({ id: 'super-admin-role' });
     const res = await service.recordSubscriptionPayment(U, 'si-1', {
       amount: 100,
       method: 'bank',
     });
     expect(res).toEqual({ paymentId: 'sp-1' });
+    expect(prisma.user_roles.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          role: expect.objectContaining({
+            in: expect.arrayContaining(['super_admin']),
+          }),
+        }),
+      }),
+    );
   });
 
   it('recordSubscriptionPayment stamps the payment with the tenant BILLED on the invoice, not the caller profile', async () => {

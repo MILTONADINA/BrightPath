@@ -236,6 +236,60 @@ describe('TeacherService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].subjects?.name).toBe('Mathematics');
     });
+
+    it('INV-TRUTH-004 de-duplicates complete class-subject pairs after a duplicate prefix', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      const repeated = {
+        class_section_id: 'class-1',
+        subject_id: 'subj-1',
+        class_sections: {
+          id: 'class-1',
+          name: 'Form 1A',
+          grade_levels: { name: 'Form 1' },
+        },
+        subjects: { id: 'subj-1', name: 'Math', code: 'MATH' },
+      };
+      const rawRows = [
+        ...Array.from({ length: 100 }, () => repeated),
+        {
+          class_section_id: 'class-after-prefix',
+          subject_id: 'subj-after-prefix',
+          class_sections: {
+            id: 'class-after-prefix',
+            name: 'Form 1B',
+            grade_levels: { name: 'Form 1' },
+          },
+          subjects: {
+            id: 'subj-after-prefix',
+            name: 'Science',
+            code: 'SCI',
+          },
+        },
+      ];
+      mockPrismaService.timetable_entries.findMany.mockImplementation(
+        async (args: any) => {
+          // Prisma applies native distinct in JS after the raw query take.
+          const fetched = args.take ? rawRows.slice(0, args.take) : rawRows;
+          const seen = new Set<string>();
+          return fetched.filter((row) => {
+            const key = `${row.class_section_id}:${row.subject_id}`;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        },
+      );
+
+      const result = await service.getTeacherClasses('user-1', 'tenant-1');
+
+      expect(result.map((row) => row.class_section_id)).toEqual([
+        'class-1',
+        'class-after-prefix',
+      ]);
+      expect(
+        mockPrismaService.timetable_entries.findMany.mock.calls[0][0],
+      ).not.toHaveProperty('take');
+    });
   });
 
   describe('createHomework', () => {
@@ -867,6 +921,53 @@ describe('TeacherService', () => {
         category: 'core',
         subject_id: 'subj-1',
       });
+    });
+
+    it('INV-TRUTH-004 de-duplicates the complete subject set after a duplicate prefix', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      const repeated = {
+        subject_id: 'subj-1',
+        subjects: {
+          id: 'subj-1',
+          name: 'Math',
+          code: 'MATH',
+          category: 'core',
+        },
+      };
+      const rawRows = [
+        ...Array.from({ length: 100 }, () => repeated),
+        {
+          subject_id: 'subj-after-prefix',
+          subjects: {
+            id: 'subj-after-prefix',
+            name: 'Science',
+            code: 'SCI',
+            category: 'core',
+          },
+        },
+      ];
+      mockPrismaService.timetable_entries.findMany.mockImplementation(
+        async (args: any) => {
+          // Prisma applies native distinct in JS after the raw query take.
+          const fetched = args.take ? rawRows.slice(0, args.take) : rawRows;
+          const seen = new Set<string>();
+          return fetched.filter((row) => {
+            if (seen.has(row.subject_id)) return false;
+            seen.add(row.subject_id);
+            return true;
+          });
+        },
+      );
+
+      const result = await service.getTeacherSubjects('user-1', 'tenant-1');
+
+      expect(result.map((subject) => subject.id)).toEqual([
+        'subj-1',
+        'subj-after-prefix',
+      ]);
+      expect(
+        mockPrismaService.timetable_entries.findMany.mock.calls[0][0],
+      ).not.toHaveProperty('take');
     });
 
     it('falls back to empty/null fields when subject relation is absent', async () => {
@@ -1903,7 +2004,7 @@ describe('TeacherService', () => {
   });
 
   describe('getParentsByIds', () => {
-    // Make getAllParents resolve { g-1 } as the teacher's reachable guardians.
+    // Make the teacher-scoped link query resolve { g-1 }.
     const mockTeacherReachesG1 = () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
@@ -1969,12 +2070,21 @@ describe('TeacherService', () => {
 
     it('filters out a guardian NOT in the teacher classes (no leak)', async () => {
       mockTeacherReachesG1();
+      // Prisma applies guardian_id together with the teacher's student scope.
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([]);
       const result = await service.getParentsByIds(
         ['g-foreign'],
         'user-1',
         'tenant-1',
       );
       expect(result).toEqual([]);
+      expect(mockPrismaService.student_guardians.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            guardian_id: { in: ['g-foreign'] },
+          }),
+        }),
+      );
       expect(mockPrismaService.guardians.findMany).not.toHaveBeenCalled();
     });
   });

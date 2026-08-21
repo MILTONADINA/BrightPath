@@ -11,6 +11,7 @@ import {
   assertCanUpdateCalendarEvent,
   type CalendarEventUpdateCaller,
 } from './calendar-event-update-authz.helper';
+import { loadCompleteCalendarEventRows } from './calendar-events-complete-read.helper';
 
 type CalendarEventRow = Awaited<
   ReturnType<PrismaService['calendar_events']['findFirstOrThrow']>
@@ -98,16 +99,12 @@ export class CalendarEventsService {
     endDate: Date,
     filters?: { type?: CalendarEvent['type']; userId?: string },
   ): Promise<CalendarEvent[]> {
-    const rows = await this.prisma.calendar_events.findMany({
-      where: {
-        tenant_id: tenantId,
-        // Overlap not containment — else multi-day events vanished from views.
-        start_date: { lte: endDate },
-        end_date: { gte: startDate },
-        ...(filters?.type ? { event_type: filters.type } : {}),
-      },
-      orderBy: { start_date: 'asc' },
-      take: 200,
+    const rows = await loadCompleteCalendarEventRows(this.prisma, {
+      tenant_id: tenantId,
+      // Overlap not containment — else multi-day events vanished from views.
+      start_date: { lte: endDate },
+      end_date: { gte: startDate },
+      ...(filters?.type ? { event_type: filters.type } : {}),
     });
 
     return rows.map((row) => this.rowToEvent(row));

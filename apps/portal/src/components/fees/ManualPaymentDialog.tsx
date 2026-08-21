@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { verifyReceiptUniquenessViaBackend } from "@/lib/api/financial";
+import { formatStoredFeeMoney, resolveStoredFeeCurrency } from "@/lib/fee-currency";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRecordPayment } from "@/hooks/useFees";
 import { Box } from "@mui/material";
@@ -35,7 +36,6 @@ const manualPaymentSchema = z.object({
 });
 
 type ManualPaymentForm = z.infer<typeof manualPaymentSchema>;
-
 interface ManualPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -43,7 +43,7 @@ interface ManualPaymentDialogProps {
   invoiceNumber: string;
   outstandingAmount: number;
   studentId?: string;
-  currency?: string; // invoice currency — was hardcoded 'KES'
+  currency?: string | null; // INV-MONEY-001: the unit comes from the invoice row; never a UI default.
 }
 
 export function ManualPaymentDialog({
@@ -53,7 +53,7 @@ export function ManualPaymentDialog({
   invoiceNumber,
   outstandingAmount,
   studentId,
-  currency = 'KES',
+  currency,
 }: ManualPaymentDialogProps) {
   useAuth();
   const _queryClient = useQueryClient();
@@ -139,7 +139,7 @@ export function ManualPaymentDialog({
         <Alert>
           <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
-            Recording payment for Invoice <strong>{invoiceNumber}</strong>. Outstanding amount: <strong>{currency} {outstandingAmount.toLocaleString()}</strong>
+            Recording payment for Invoice <strong>{invoiceNumber}</strong>. Outstanding amount: <strong>{formatStoredFeeMoney(outstandingAmount, currency)}</strong>
           </AlertDescription>
         </Alert>
 
@@ -166,7 +166,7 @@ export function ManualPaymentDialog({
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="amount">Amount (KES) *</Label>
+              <Label htmlFor="amount">Amount ({resolveStoredFeeCurrency(currency) ?? "currency unavailable"}) *</Label>
               <Input
                 id="amount"
                 type="number"

@@ -128,6 +128,7 @@ void main() {
       enqueueSync: queue.enqueue,
       tenantIdProvider: () => _tenant,
       userIdProvider: () => _teacher,
+      loadedCalendarDay: today,
     );
 
     final first = await save.save(
@@ -147,6 +148,7 @@ void main() {
       attendanceDao: database.attendanceDao,
       tenantId: _tenant,
       classId: _classId,
+      calendarDay: today,
       userId: _teacher,
       pendingOperations: () => queue.all,
     );

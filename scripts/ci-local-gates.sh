@@ -164,7 +164,7 @@ echo "     nothing reports 0 findings, which reads as compliance."
 echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
 echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
-bash scripts/semgrep-invariants-ratchet.sh
+sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-invariants-ratchet.sh
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[9] Portal typecheck ratchet. The portal's own 'typecheck' script points"
@@ -775,7 +775,7 @@ echo "     brightpath-no-parsefloat-on-money was written with \\w*, which cannot
 echo "     cross a '.' or a '[' — so parseFloat(invoice.amount), the DOMINANT"
 echo "     spelling, never matched and the rule reported clean over exactly the"
 echo "     code it exists to find. The ratchet counted that zero as compliance."
-node scripts/check-semgrep-money-patterns.mjs
+node scripts/check-semgrep-money-patterns.mjs --selftest && node scripts/check-semgrep-money-patterns.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[39] Portal money is never formatted without saying WHICH money."
@@ -843,6 +843,30 @@ echo "     because prose in a rules file is not a check. This closes both"
 echo "     directions and ratchets the UNENFORCED count so that marking a"
 echo "     clause unenforced cannot become the cheap way to pass."
 node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[42] DTO validation bounds fit the columns they ultimately write."
+echo "     INV-CONTRACT-007: @Max, @MaxLength and bounded numeric regexes"
+echo "     are useful only when the accepted value fits the destination; a"
+echo "     database overflow turns an actionable field-level 400 into a 500."
+echo "     The explicit binding ratchet fails closed when either end moves."
+node scripts/check-dto-column-bounds.mjs --selftest && node scripts/check-dto-column-bounds.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[43] Shipped code may depend only on the applied database schema."
+echo "     INV-CONTRACT-008: five settlement RPCs behind the M-Pesa, Airtel,"
+echo "     MTN and Stripe handlers exist only in post-cutoff migrations; two"
+echo "     entitlement RPCs called from backend/src exist in no migration."
+echo "     The seven known deployment blockers are ratcheted and may only fall."
+node scripts/check-applied-schema-deps.mjs --selftest && node scripts/check-applied-schema-deps.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[44] An invokable subject needs a behavioural regression proof."
+echo "     INV-VERIFY-024: reading source proves only that a guard exists and"
+echo "     stays green when the guard is neutered. Exported-handler text-only"
+echo "     proofs are ratcheted; hard-wired and unexported handlers remain"
+echo "     visible debt, while legitimate class/topology sweeps remain allowed."
+node scripts/check-behavioural-proofs.mjs --selftest && node scripts/check-behavioural-proofs.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

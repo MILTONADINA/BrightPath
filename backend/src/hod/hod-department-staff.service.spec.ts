@@ -13,6 +13,7 @@ describe('HodDepartmentStaffService', () => {
     profiles: { findUnique: jest.Mock };
     departments: { findFirst: jest.Mock };
     staff: { findMany: jest.Mock };
+    staff_subject_assignments: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -22,6 +23,7 @@ describe('HodDepartmentStaffService', () => {
         findFirst: jest.fn().mockResolvedValue({ name: 'Science' }),
       },
       staff: { findMany: jest.fn().mockResolvedValue([]) },
+      staff_subject_assignments: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -51,16 +53,30 @@ describe('HodDepartmentStaffService', () => {
       {
         id: 'st1',
         profiles: { full_name: 'Ada Lovelace', email: 'ada@x.io' },
-        staffSubjectAssignments: [
-          { subjects: { name: 'Physics' } },
-          { subjects: { name: 'Physics' } },
-          { subjects: { name: 'Maths' } },
-        ],
       },
       {
         id: 'st2',
         profiles: null,
-        staffSubjectAssignments: [],
+      },
+    ]);
+    prisma.staff_subject_assignments.findMany.mockResolvedValueOnce([
+      {
+        id: 'a1',
+        staff_id: 'st1',
+        created_at: new Date('2026-01-01T00:00:00Z'),
+        subjects: { name: 'Physics' },
+      },
+      {
+        id: 'a2',
+        staff_id: 'st1',
+        created_at: new Date('2026-01-02T00:00:00Z'),
+        subjects: { name: 'Physics' },
+      },
+      {
+        id: 'a3',
+        staff_id: 'st1',
+        created_at: new Date('2026-01-03T00:00:00Z'),
+        subjects: { name: 'Maths' },
       },
     ]);
     const res = await service.assignments(U, DEPT, ADMIN);
@@ -85,6 +101,46 @@ describe('HodDepartmentStaffService', () => {
       },
       { id: 'st2', name: '', email: '', courses: [] },
     ]);
+  });
+
+  it('INV-TRUTH-004 exhausts assignment pages before de-duplicating courses', async () => {
+    const repeated = Array.from({ length: 1000 }, (_, index) => ({
+      id: `a-${String(index).padStart(4, '0')}`,
+      staff_id: 'st1',
+      created_at: new Date('2026-01-01T00:00:00Z'),
+      subjects: { name: 'Physics' },
+    }));
+    const lateCourse = {
+      id: 'a-1000',
+      staff_id: 'st1',
+      created_at: new Date('2026-01-02T00:00:00Z'),
+      subjects: { name: 'Maths' },
+    };
+    prisma.staff.findMany.mockImplementationOnce((args) => [
+      {
+        id: 'st1',
+        profiles: { full_name: 'Ada', email: 'ada@x.io' },
+        ...(args.select.staffSubjectAssignments
+          ? { staffSubjectAssignments: repeated.slice(0, 1000) }
+          : {}),
+      },
+    ]);
+    prisma.staff_subject_assignments.findMany
+      .mockResolvedValueOnce([...repeated, lateCourse])
+      .mockResolvedValueOnce([lateCourse]);
+
+    await expect(service.assignments(U, DEPT, ADMIN)).resolves.toEqual([
+      {
+        id: 'st1',
+        name: 'Ada',
+        email: 'ada@x.io',
+        courses: ['Physics', 'Maths'],
+      },
+    ]);
+    expect(prisma.staff_subject_assignments.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ cursor: { id: 'a-1000' }, skip: 0 }),
+    );
   });
 
   // ---- delegationOptions ------------------------------------------------

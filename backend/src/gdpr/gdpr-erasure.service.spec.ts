@@ -320,6 +320,68 @@ describe('GdprErasureService', () => {
     expect(result.counts.consentsRevoked).toBe(3);
   });
 
+  it('INV-TRUTH-004 exhausts consent pages before logging erasure complete', async () => {
+    const consents = Array.from({ length: 1001 }, (_, index) => ({
+      id: `consent-${String(index).padStart(4, '0')}`,
+      settings: { granted: true },
+    }));
+    prisma.tenant_settings.findMany.mockImplementation(
+      ({
+        take,
+        cursor,
+        skip = 0,
+      }: {
+        take: number;
+        cursor?: { id: string };
+        skip?: number;
+      }) => {
+        const cursorIndex = cursor
+          ? consents.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(consents.slice(start, start + take));
+      },
+    );
+
+    const result = await service.requestDataErasure('u1', null, tenantId);
+
+    expect(prisma.tenant_settings.findMany).toHaveBeenCalledTimes(2);
+    expect(prisma.tenant_settings.findMany.mock.calls[1][0]).toEqual(
+      expect.objectContaining({ cursor: { id: 'consent-0999' }, skip: 1 }),
+    );
+    expect(prisma.tenant_settings.update).toHaveBeenCalledTimes(1001);
+    expect(result.counts.consentsRevoked).toBe(1001);
+    expect(prisma.security_audit_events.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          event_type: 'data_erasure_completed',
+          description: expect.stringContaining('Consents revoked: 1001'),
+        }),
+      }),
+    );
+  });
+
+  it('INV-TRUTH-004 does not cap subject rows before the erasure cascade', async () => {
+    const studentRows = Array.from({ length: 1001 }, (_, index) => ({
+      id: `student-${index}`,
+    }));
+    prisma.students.findMany.mockImplementation(({ take }: { take?: number }) =>
+      Promise.resolve(take ? studentRows.slice(0, take) : studentRows),
+    );
+
+    const result = await service.requestDataErasure('u1', null, tenantId);
+
+    expect(prisma.students.findMany.mock.calls[0][0]).not.toHaveProperty(
+      'take',
+    );
+    expect(prisma.students.updateMany).toHaveBeenCalledTimes(1001);
+    expect(
+      prisma.student_enrollments.updateMany.mock.calls[0][0].where.student_id
+        .in,
+    ).toContain('student-1000');
+    expect(result.counts.studentsAnonymized).toBe(1001);
+  });
+
   // Erasure tombstones the students row (current_status 'withdrawn',
   // deleted_at set) but bed_allocations and transport_assignments have no
   // deleted_at and no cascade on a soft delete, so the erased subject stayed in

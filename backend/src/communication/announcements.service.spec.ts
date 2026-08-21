@@ -218,7 +218,6 @@ describe('AnnouncementsService', () => {
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1', user_id: 'user-1' },
         select: { role: true },
-        take: 100,
       });
     });
 

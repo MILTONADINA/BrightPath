@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/daos/grades_dao.dart';
+import '../domain/grade_numeric_values.dart';
 
 const _feedMarkerKey = '_brightpath_grade_feed';
 const _feedSchemaKey = '_brightpath_grade_feed_schema';
@@ -56,21 +57,53 @@ Future<CachedGradeFeed?> readCachedGrades(
   String feedScope,
 ) async {
   final cached = await dao.getForScope(tenantId, feedScope);
-  var hasMarker = false;
+  var hasCurrentMarker = false;
+  var hasLegacyMarker = false;
+  var legacyRowsHaveAuthority = true;
   final rows = <Map<String, dynamic>>[];
   for (final row in cached) {
     try {
       final decoded = jsonDecode(row.data) as Map<String, dynamic>;
       if (decoded[_feedMarkerKey] == true) {
-        // Version 1 could contain the former fabricated 0/100 grade fallback.
-        // Fail closed offline instead of displaying that stale invented value.
-        hasMarker = decoded[_feedSchemaKey] == _feedSchemaVersion;
+        hasCurrentMarker = decoded[_feedSchemaKey] == _feedSchemaVersion;
+        hasLegacyMarker = !decoded.containsKey(_feedSchemaKey);
       } else {
         rows.add(decoded);
+        legacyRowsHaveAuthority &= _legacyRowRetainsRawNumbers(decoded);
       }
     } catch (_) {
       // Keep every other usable grade visible.
+      legacyRowsHaveAuthority = false;
     }
   }
-  return hasMarker ? CachedGradeFeed(rows) : null;
+  if (hasCurrentMarker) return CachedGradeFeed(rows);
+  // The preceding build wrote no schema key. Blanket rejection locked out
+  // legitimate empty feeds and rows that retain their raw backend numerics.
+  // Admit only those provably safe old shapes; derived-only 0/100 rows remain
+  // rejected, so compatibility does not revive fabricated grades
+  // (INV-SEC-003).
+  if (hasLegacyMarker && legacyRowsHaveAuthority) {
+    return CachedGradeFeed([
+      for (final row in rows) _normalizeLegacyGradeRow(row),
+    ]);
+  }
+  return null;
+}
+
+bool _legacyRowRetainsRawNumbers(Map<String, dynamic> row) {
+  return _legacyRawNumericValues(row) != null;
+}
+
+Map<String, dynamic> _normalizeLegacyGradeRow(Map<String, dynamic> row) {
+  final values = _legacyRawNumericValues(row)!;
+  return {...row, 'score': values.score, 'total_marks': values.total};
+}
+
+GradeNumericValues? _legacyRawNumericValues(Map<String, dynamic> row) {
+  final assessment = row['assessments'];
+  return tryGradeNumericValues({
+    'marks_obtained': row['marks_obtained'],
+    'max_marks': row['max_marks'] ??
+        (assessment is Map ? assessment['max_marks'] : null),
+  });
 }

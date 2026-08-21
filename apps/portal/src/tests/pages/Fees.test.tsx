@@ -18,7 +18,7 @@ vi.mock('@/components/ui/card', () => ({
   CardHeader: ({ children }: any) => <div>{children}</div>,
 }));
 
-let mockStats: Record<string, number> | undefined = undefined;
+let mockStats: Record<string, number | string | null> | undefined = undefined;
 vi.mock('@/hooks/useFees', () => ({
   useFeeStats: () => ({ data: mockStats }),
 }));
@@ -65,25 +65,25 @@ describe('Fees page', () => {
     expect(screen.getByText(/Manage fee profiles, invoices, and payments/i)).toBeInTheDocument();
   });
 
-  it('shows zero stats when no data', () => {
+  it('does not invent a denomination before stats name one', () => {
     render(<Fees />);
-    const kesZeros = screen.getAllByText('KES 0');
-    expect(kesZeros.length).toBe(3);
+    expect(screen.getAllByText('Currency unavailable')).toHaveLength(3);
   });
 
   it('shows formatted stats when data is available', () => {
     mockStats = {
+      currency: 'NGN',
       totalInvoiced: 150000,
       totalCollected: 120000,
-      totalPending: 30000,
-      totalInvoices: 45,
-      paidCount: 30,
-      pendingCount: 15,
+      totalOutstanding: 30000,
+      invoiceCount: 45,
+      paidInvoices: 30,
+      pendingInvoices: 15,
     };
     render(<Fees />);
-    expect(screen.getByText('KES 150,000')).toBeInTheDocument();
-    expect(screen.getByText('KES 120,000')).toBeInTheDocument();
-    expect(screen.getByText('KES 30,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 150,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 120,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 30,000')).toBeInTheDocument();
     expect(screen.getByText('45')).toBeInTheDocument();
     expect(screen.getByText(/30 paid, 15 pending/)).toBeInTheDocument();
   });

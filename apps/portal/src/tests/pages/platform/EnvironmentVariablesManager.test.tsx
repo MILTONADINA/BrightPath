@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -37,9 +37,12 @@ vi.mock('@/components/ui/input', () => ({
 }));
 
 const mutate = vi.fn();
+const settingsState = vi.hoisted(() => ({
+  data: [{ key: 'APP_ENV', value: 'production', is_secret: false, category: 'general', description: '', updated_at: '2026-01-01T00:00:00.000Z' }] as any,
+}));
 vi.mock('@/hooks/usePlatformSettings', () => ({
   usePlatformSettingsValue: () => ({
-    data: [{ key: 'APP_ENV', value: 'production', is_secret: false, category: 'general', description: '', updated_at: '2026-01-01T00:00:00.000Z' }],
+    data: settingsState.data,
     isLoading: false,
     error: null,
   }),
@@ -92,7 +95,12 @@ vi.mock('@/components/shared/ErrorState', () => ({
 }));
 
 vi.mock('@/pages/platform/AddEnvVariableDialog', () => ({
-  AddEnvVariableDialog: (props: any) => <div data-testid="AddEnvVariableDialog">{props.children || 'AddEnvVariableDialog'}</div>
+  AddEnvVariableDialog: (props: any) => (
+    <div data-testid="AddEnvVariableDialog">
+      <button onClick={() => props.setNewVar({ key: 'AUTHORED_KEY', value: 'authored', is_secret: false, category: 'general' })}>Prepare authored variable</button>
+      <button onClick={props.onAdd}>Save authored variable</button>
+    </div>
+  )
 }));
 
 import EnvironmentVariablesManager from '@/pages/platform/EnvironmentVariablesManager';
@@ -103,6 +111,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EnvironmentVariablesManager', () => {
+  beforeEach(() => {
+    mutate.mockClear();
+    settingsState.data = [{ key: 'APP_ENV', value: 'production', is_secret: false, category: 'general', description: '', updated_at: '2026-01-01T00:00:00.000Z' }];
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<EnvironmentVariablesManager />);
     expect(container).toBeTruthy();
@@ -132,5 +145,20 @@ describe('EnvironmentVariablesManager', () => {
     const input = getAllByTestId('input')[0] as HTMLInputElement;
     fireEvent.blur(input);
     expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it('persists only the first operator-authored variable when the store is empty (INV-TRUTH-005)', () => {
+    settingsState.data = null;
+    wrap(<EnvironmentVariablesManager />);
+
+    expect(screen.getByText('No environment variables configured')).toBeInTheDocument();
+    expect(screen.queryByText('SUPABASE_URL')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Prepare authored variable'));
+    fireEvent.click(screen.getByText('Save authored variable'));
+
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(mutate.mock.calls[0][0].value).toEqual([
+      expect.objectContaining({ key: 'AUTHORED_KEY', value: 'authored' }),
+    ]);
   });
 });

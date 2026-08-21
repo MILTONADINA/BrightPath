@@ -207,6 +207,7 @@ describe('ReportCardsService', () => {
           ],
         },
         include: { subjects: true, assessments: true },
+        orderBy: { id: 'asc' },
         take: 500,
       });
       expect(
@@ -631,6 +632,7 @@ describe('ReportCardsService', () => {
           },
           class_sections: { select: { name: true } },
         },
+        orderBy: { id: 'asc' },
         take: 500,
       });
 
@@ -824,6 +826,7 @@ describe('ReportCardsService', () => {
             },
           },
         },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });
@@ -845,6 +848,7 @@ describe('ReportCardsService', () => {
       // fails on extra keys, so this asserts absence, not just presence).
       expect(attendanceFindMany()).toHaveBeenCalledWith({
         where: { student_id: { in: ['s1'] }, tenant_id: 't1' },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });
@@ -870,6 +874,7 @@ describe('ReportCardsService', () => {
             date: { lte: new Date('2024-12-31') },
           },
         },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });
@@ -895,6 +900,7 @@ describe('ReportCardsService', () => {
             date: { gte: new Date('2024-01-01') },
           },
         },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });

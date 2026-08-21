@@ -96,6 +96,7 @@ describe('InvoicesTab', () => {
         invoice_number: 'INV-001',
         total_amount: 50000,
         paid_amount: 40000,
+        currency: 'NGN',
         status: 'partial',
         due_date: '2026-01-01',
         students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'A1' },
@@ -112,6 +113,7 @@ describe('InvoicesTab', () => {
     expect(manualPaymentProps.last.outstandingAmount).toBe(10000);
     expect(manualPaymentProps.last.invoiceId).toBe('inv-1');
     expect(manualPaymentProps.last.studentId).toBe('s1');
+    expect(manualPaymentProps.last.currency).toBe('NGN');
   });
 
   it('shows an error toast when cancelling an invoice fails', () => {
@@ -122,6 +124,7 @@ describe('InvoicesTab', () => {
         invoice_number: 'INV-001',
         total_amount: 50000,
         paid_amount: 0,
+        currency: 'NGN',
         status: 'pending',
         due_date: '2026-01-01',
         students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'A1' },
@@ -139,5 +142,19 @@ describe('InvoicesTab', () => {
     expect(toast.error).toHaveBeenCalledWith(
       'Failed to cancel invoice: Network unavailable',
     );
+  });
+
+  it('renders invoice amounts in the invoice row currency', () => {
+    invoicesState.isLoading = false;
+    invoicesState.data = [{
+      id: 'inv-ng', invoice_number: 'INV-NG', total_amount: 50000, paid_amount: 20000,
+      currency: 'NGN', status: 'partial', due_date: '2026-01-01',
+      students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace' }, terms: { name: 'Term 1' },
+    }];
+    const { getByText, queryByText } = wrap(<InvoicesTab />);
+    expect(getByText('₦ 50,000')).toBeInTheDocument();
+    expect(getByText('₦ 20,000')).toBeInTheDocument();
+    expect(getByText('₦ 30,000')).toBeInTheDocument();
+    expect(queryByText(/KES 50,000/)).toBeNull();
   });
 });

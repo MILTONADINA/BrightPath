@@ -7,13 +7,14 @@ import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-li
 import { paymentPrecheckUnavailable } from "../_shared/payment-precheck.ts";
 import {
   requireExactSubscriptionReservationWrite,
-  reserveSubscriptionCollection,
+  reserveSubscriptionCollection as productionReserveSubscriptionCollection,
 } from "../_shared/subscription-collection-reservation.ts";
 import {
   reservationRevalidationFailure,
   revalidateReservedOutstanding,
 } from "../initiate-mpesa-payment/outstanding-revalidation.ts";
 import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
+import { wholeUnitAmountRejection } from "../_shared/provider-whole-unit-amount.ts";
 import { isAirtelSupportedCurrency } from "./currency-guard.ts";
 
 interface AirtelRequest {
@@ -23,7 +24,40 @@ interface AirtelRequest {
   reference?: string;
 }
 
-serve(async (req: Request) => {
+export interface AirtelPaymentHandlerDependencies {
+  getEnv: (name: string) => string | undefined;
+  createSupabaseClient: typeof createClient;
+  reserveSubscriptionCollection: typeof productionReserveSubscriptionCollection;
+  fetcher: typeof fetch;
+}
+
+function airtelPaymentDependencies(
+  overrides: unknown,
+): AirtelPaymentHandlerDependencies {
+  const candidate = (
+    typeof overrides === "object" && overrides !== null ? overrides : {}
+  ) as Partial<AirtelPaymentHandlerDependencies>;
+  return {
+    getEnv: candidate.getEnv ?? ((name) => Deno.env.get(name)),
+    createSupabaseClient: candidate.createSupabaseClient ?? createClient,
+    reserveSubscriptionCollection: candidate.reserveSubscriptionCollection ??
+      productionReserveSubscriptionCollection,
+    fetcher: candidate.fetcher ?? fetch,
+  };
+}
+
+// INV-VERIFY-001: keep the live handler import-safe and its external effects
+// injectable. A source-text assertion can see a whole-unit guard while a
+// hard-disabled rejection condition still dispatches; the behavioral
+// suite must invoke this exact handler and observe reservation/provider calls.
+// Its whole-unit success control also preserves the legitimate path
+// (INV-SEC-003). `serve` supplies connection info as argument two in production,
+// so resolve only the dependency-shaped fields and default every other value.
+export const handleInitiateAirtelPayment = async (
+  req: Request,
+  dependencyOverrides: unknown = {},
+): Promise<Response> => {
+  const dependencies = airtelPaymentDependencies(dependencyOverrides);
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders(req.headers.get("origin")),
@@ -46,9 +80,12 @@ serve(async (req: Request) => {
     }
 
     // --- Verify JWT token ---
-    const supabaseUrlAuth = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabaseClient = createClient(supabaseUrlAuth, supabaseKeyAuth);
+    const supabaseUrlAuth = dependencies.getEnv("SUPABASE_URL")!;
+    const supabaseKeyAuth = dependencies.getEnv("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseClient = dependencies.createSupabaseClient(
+      supabaseUrlAuth,
+      supabaseKeyAuth,
+    );
 
     const token = authHeader.replace("Bearer ", "");
     const { data: { user }, error: authError } = await supabaseClient.auth
@@ -261,17 +298,47 @@ serve(async (req: Request) => {
       );
     }
 
+    // INV-MONEY-004: Airtel Collections settles a whole-unit `transaction.amount`,
+    // and that provider rule constrains the PROVIDER amount only — never the
+    // invoice debt. The rounding that used to wrap this value re-denominated
+    // the ledger: a KES 100.49 outstanding balance prompted (and reserved) 100,
+    // a 100.50 balance prompted 101. Both are amounts no subscription_invoices
+    // row ever stated, and airtel-webhook reconciles by numeric amount, so the
+    // wrong figure settled the invoice. Reject a fractional balance until an
+    // explicit rounding adjustment exists; never settle a different amount than
+    // the row stores. Mirrors initiate-mpesa-payment/whole-kes.ts.
+    const wholeUnitRejection = wholeUnitAmountRejection(
+      amount,
+      "KES",
+      "Airtel Money",
+    );
+    if (wholeUnitRejection) {
+      return new Response(JSON.stringify(wholeUnitRejection), {
+        status: 400,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
     // Format phone number for Airtel (remove leading 0, add country code)
     const formattedPhone = formatAirtelPhone(phone_number);
 
     // Check credentials
-    const clientId = Deno.env.get("AIRTEL_CLIENT_ID");
-    const clientSecret = Deno.env.get("AIRTEL_CLIENT_SECRET");
-    const environment = Deno.env.get("AIRTEL_ENVIRONMENT") || "sandbox";
+    const clientId = dependencies.getEnv("AIRTEL_CLIENT_ID");
+    const clientSecret = dependencies.getEnv("AIRTEL_CLIENT_SECRET");
+    const environment = dependencies.getEnv("AIRTEL_ENVIRONMENT") ||
+      "sandbox";
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabaseUrl = dependencies.getEnv("SUPABASE_URL")!;
+    const supabaseServiceKey = dependencies.getEnv(
+      "SUPABASE_SERVICE_ROLE_KEY",
+    )!;
+    const supabase = dependencies.createSupabaseClient(
+      supabaseUrl,
+      supabaseServiceKey,
+    );
 
     if (!clientId || !clientSecret) {
       // Fail-closed when the provider is not configured. Never fabricate a
@@ -298,11 +365,11 @@ serve(async (req: Request) => {
     // persist it before dispatch. A tenant/invoice lock plus the pending row is
     // provider-neutral: M-Pesa, MTN, or Airtel attempts all block each other.
     const transactionId = `TXN${crypto.randomUUID()}`;
-    const reservation = await reserveSubscriptionCollection({
+    const reservation = await dependencies.reserveSubscriptionCollection({
       lockStore: createSupabaseIdentifierLockStore(supabase),
       tenantId: userTenantId,
       invoiceId: invoice_id,
-      amount: Math.round(amount),
+      amount: amount,
       currency: "KES",
       paymentMethod: "airtel_money",
       paymentReference: transactionId,
@@ -413,15 +480,18 @@ serve(async (req: Request) => {
 
     let tokenResponse: Response;
     try {
-      tokenResponse = await fetch(`${baseUrl}/auth/oauth2/token`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          client_id: clientId,
-          client_secret: clientSecret,
-          grant_type: "client_credentials",
-        }),
-      });
+      tokenResponse = await dependencies.fetcher(
+        `${baseUrl}/auth/oauth2/token`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            client_id: clientId,
+            client_secret: clientSecret,
+            grant_type: "client_credentials",
+          }),
+        },
+      );
     } catch (error) {
       await retireDefiniteFailure("Airtel token request failed");
       throw error;
@@ -443,29 +513,32 @@ serve(async (req: Request) => {
     // Initiate collection request
     // A thrown fetch or unreadable response after dispatch is ambiguous. Keep
     // the pre-provider reservation pending so a retry cannot double-prompt.
-    const collectionResponse = await fetch(`${baseUrl}/merchant/v1/payments/`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${access_token}`,
-        "Content-Type": "application/json",
-        "X-Country": "KE",
-        "X-Currency": "KES",
+    const collectionResponse = await dependencies.fetcher(
+      `${baseUrl}/merchant/v1/payments/`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+          "X-Country": "KE",
+          "X-Currency": "KES",
+        },
+        body: JSON.stringify({
+          reference: reference || `INV-${invoice_id.substring(0, 8)}`,
+          subscriber: {
+            country: "KE",
+            currency: "KES",
+            msisdn: formattedPhone,
+          },
+          transaction: {
+            amount: amount,
+            country: "KE",
+            currency: "KES",
+            id: transactionId,
+          },
+        }),
       },
-      body: JSON.stringify({
-        reference: reference || `INV-${invoice_id.substring(0, 8)}`,
-        subscriber: {
-          country: "KE",
-          currency: "KES",
-          msisdn: formattedPhone,
-        },
-        transaction: {
-          amount: Math.round(amount),
-          country: "KE",
-          currency: "KES",
-          id: transactionId,
-        },
-      }),
-    });
+    );
 
     const collectionData = await collectionResponse.json();
 
@@ -505,7 +578,11 @@ serve(async (req: Request) => {
       },
     );
   }
-});
+};
+
+if (import.meta.main) {
+  serve(handleInitiateAirtelPayment);
+}
 
 function formatAirtelPhone(phone: string): string {
   let cleaned = phone.replace(/\D/g, "");

@@ -258,5 +258,66 @@ void main() {
 
       expect(result, isNull);
     });
+
+    test('[INV-TRUTH-004] capped payment lookup cannot prove absence',
+        () async {
+      final fakeApi = FakeApiClient(
+        getResponses: {
+          '/finance/payments/by-invoices': {
+            'data': [
+              for (var index = 0; index < 500; index++) {'id': 'pay-$index'},
+            ],
+          },
+          '/financial/invoices/inv-hidden': {'data': <String, dynamic>{}},
+        },
+      );
+
+      await expectLater(
+        PaymentApi(fakeApi).getMpesaConfirmation(
+          paymentId: 'pay-hidden-after-cap',
+          invoiceId: 'inv-hidden',
+        ),
+        throwsStateError,
+      );
+    });
+
+    test(
+        '[INV-SEC-003 preservation] cap-sized lookup still proves exact '
+        'payment presence', () async {
+      final fakeApi = FakeApiClient(
+        getResponses: {
+          '/finance/payments/by-invoices': {
+            'data': [
+              for (var index = 0; index < 499; index++) {'id': 'pay-$index'},
+              {
+                'id': 'pay-target',
+                'invoice_id': 'inv-target',
+                'status': 'completed',
+                'amount': '125.00',
+                'currency': 'KES',
+              },
+            ],
+          },
+          '/financial/invoices/inv-target': {
+            'data': {
+              'id': 'inv-target',
+              'invoice_number': 'INV-TARGET',
+              'total_amount': '500.00',
+              'amount_paid': '125.00',
+              'currency': 'KES',
+            },
+          },
+        },
+      );
+
+      final result = await PaymentApi(fakeApi).getMpesaConfirmation(
+        paymentId: 'pay-target',
+        invoiceId: 'inv-target',
+      );
+
+      expect(result, isNotNull);
+      expect(result!.receivedAmountMinor, 12500);
+      expect(result.balanceMinor, 37500);
+    });
   });
 }

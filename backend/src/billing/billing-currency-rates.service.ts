@@ -101,6 +101,16 @@ export class BillingCurrencyRatesService {
     if (Number(dto.rate) <= 0) {
       throw new BadRequestException('rate must be greater than zero');
     }
+    // R120-30: server-side backstop for the same bound the DTO regex now
+    // carries, for any caller that reaches this service without the pipe (an
+    // internal call, a future controller). currency_rates.rate is
+    // DECIMAL(10,6) — anything >= 10000 overflows the column and surfaces as a
+    // 500, because the Prisma error mapper has no P2020/22003 case.
+    if (Number(dto.rate) >= 10_000) {
+      throw new BadRequestException(
+        'rate must be less than 10000 (currency_rates.rate is DECIMAL(10,6))',
+      );
+    }
     const effective = new Date(
       dto.effective_date ?? new Date().toISOString().slice(0, 10),
     );

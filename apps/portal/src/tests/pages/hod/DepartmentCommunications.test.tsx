@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,6 +12,13 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/hooks/useHODCommunications', () => ({
+  useHODDepartmentInfo: () => ({ data: { id: 'd1', name: 'Science' } }),
+  useDepartmentStaffCount: () => ({ data: 7 }),
+  useHODAnnouncements: () => ({ data: [{ id: 'a1', title: 'Update', content: 'x', target_audience: 'staff', created_at: '2026-01-01' }], isLoading: false }),
+  useCreateHODAnnouncement: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -71,5 +78,12 @@ describe('DepartmentCommunications', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<DepartmentCommunications />);
     expect(container).toBeTruthy();
+  });
+
+  it('labels the backend-capped announcement window without inventing a term scope', () => {
+    wrap(<DepartmentCommunications />);
+    expect(screen.getByText('Announcements loaded (20 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('Your most recent department announcements')).toBeInTheDocument();
+    expect(screen.queryByText('This term')).toBeNull();
   });
 });

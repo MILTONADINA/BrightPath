@@ -32,8 +32,8 @@ describe('BulkMarkAttendanceDto', () => {
     expect(err?.constraints).toHaveProperty('arrayMinSize');
   });
 
-  // R4-14: studentIds.length drives the Prisma `take` and the write fan-out —
-  // it must be capped so the array cannot be used as an unbounded query bound.
+  // R4-14: studentIds bounds the enrollment candidate set and write fan-out;
+  // the request array itself must remain bounded.
   it('rejects more than 100 studentIds (@ArrayMaxSize)', async () => {
     const dto = plainToInstance(BulkMarkAttendanceDto, {
       ...base,

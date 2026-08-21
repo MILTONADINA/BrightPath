@@ -11,18 +11,14 @@ export class PlatformBillingService {
 
   async getAllPlans() {
     const plans = await this.prisma.plan_definitions.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires each platform-owned
+      // plan's complete entitlement matrix; the small catalogue owns this set.
       orderBy: { monthly_price: 'asc' },
-      take: 100,
-    });
-
-    const entitlements = await this.prisma.plan_entitlements.findMany({
-      take: 500,
+      include: { plan_entitlements: true },
     });
 
     return plans.map((plan) => {
-      const planEntitlements = entitlements.filter(
-        (e) => e.plan_tier === plan.tier,
-      );
+      const planEntitlements = plan.plan_entitlements;
 
       return {
         id: plan.id,

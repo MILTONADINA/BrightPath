@@ -42,6 +42,8 @@ import {
   useCreateHODAnnouncement,
 } from "@/hooks/useHODCommunications";
 
+const HOD_ANNOUNCEMENT_WINDOW = 20;
+
 const DepartmentCommunications = () => {
   const [activeTab, setActiveTab] = useState("compose");
   const [composeOpen, setComposeOpen] = useState(false);
@@ -59,6 +61,8 @@ const DepartmentCommunications = () => {
   const { data: announcements, isLoading } = useHODAnnouncements();
   const sendMutation = useCreateHODAnnouncement();
 
+  // INV-TRUTH-004: the HOD endpoint returns only its newest 20 rows and has no
+  // term predicate; the old "This term" count invented a wider time scope.
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
@@ -99,13 +103,13 @@ const DepartmentCommunications = () => {
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
-              Messages Sent
+              Announcements loaded ({HOD_ANNOUNCEMENT_WINDOW} maximum)
             </CardTitle>
             <MailIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{announcements?.length || 0}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>This term</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Your most recent department announcements</Box>
           </CardContent>
         </Card>
         <Card>

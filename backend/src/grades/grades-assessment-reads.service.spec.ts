@@ -81,6 +81,7 @@ describe('GradesAssessmentReadsService', () => {
         (mockPrisma.grades.findMany.mock.calls[0][0] as { select: object })
           .select,
       ).toEqual({
+        id: true,
         marks_obtained: true,
         percentage: true,
         max_marks: true,
@@ -112,6 +113,35 @@ describe('GradesAssessmentReadsService', () => {
         { score: 18, percentage: 90, assessment_id: 'a1' },
         { score: 5, percentage: null, assessment_id: 'a2' },
       ]);
+    });
+
+    it('exhausts every score page before returning teacher analytics', async () => {
+      const grades = Array.from({ length: 5001 }, (_, index) => ({
+        id: `grade-${String(index).padStart(5, '0')}`,
+        marks_obtained: String(index),
+        percentage: String(index % 101),
+        max_marks: 100,
+        assessment_id: 'a1',
+      }));
+      mockPrisma.grades.findMany.mockImplementation(
+        (args: { cursor?: { id: string }; skip?: number; take: number }) => {
+          const start = args.cursor
+            ? grades.findIndex((row) => row.id === args.cursor?.id) +
+              (args.skip ?? 0)
+            : 0;
+          return Promise.resolve(grades.slice(start, start + args.take));
+        },
+      );
+
+      const result = await service.gradesByAssessments('t1', ['a1']);
+
+      expect(result).toHaveLength(5001);
+      expect(result.at(-1)).toEqual({
+        score: 5000,
+        percentage: 51,
+        assessment_id: 'a1',
+      });
+      expect(mockPrisma.grades.findMany).toHaveBeenCalledTimes(11);
     });
   });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const liveState = vi.hoisted(() => ({ limit: undefined as number | undefined }));
 vi.mock('@/hooks/usePlatform', () => ({
-  useLiveActivityFeed: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useLiveActivityFeed: (limit: number) => {
+    liveState.limit = limit;
+    return { data: [], isLoading: false, error: null, refetch: vi.fn() };
+  }
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -59,5 +63,15 @@ describe('LiveActivityFeed', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<LiveActivityFeed />);
     expect(container).toBeTruthy();
+  });
+
+  it('labels category counts as the newest 100-event window', () => {
+    wrap(<LiveActivityFeed />);
+    expect(screen.getByText('Events loaded (100 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('Logins in 100 most recent events')).toBeInTheDocument();
+    expect(screen.getByText('Signups in 100 most recent events')).toBeInTheDocument();
+    expect(screen.getByText('Payments in 100 most recent events')).toBeInTheDocument();
+    expect(screen.getByText('Errors in 100 most recent events')).toBeInTheDocument();
+    expect(liveState.limit).toBe(100);
   });
 });

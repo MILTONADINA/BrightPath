@@ -52,6 +52,7 @@ export default function ParentFees() {
     total_amount: inv.total_amount,
     paid_amount: inv.paid_amount,
     balance: Number(inv.total_amount) - Number(inv.paid_amount || 0),
+    currency: inv.currency,
     status: inv.status,
     student_id: inv.student_id,
     students: inv.students ? {
@@ -251,7 +252,6 @@ export default function ParentFees() {
         setBankTransferDialogOpen={setBankTransferDialogOpen}
         stripeDialogOpen={stripeDialogOpen}
         setStripeDialogOpen={setStripeDialogOpen}
-        currency={currency}
       />
     </Box>
   );

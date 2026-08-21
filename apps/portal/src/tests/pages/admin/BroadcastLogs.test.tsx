@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const broadcastState = vi.hoisted(() => ({ logs: [] as any[] }));
 vi.mock('@/hooks/useBroadcastLogs', () => ({
-  useBroadcastLogs: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useBroadcastLogs: () => ({ logs: broadcastState.logs, isLoading: false, error: null })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -48,5 +49,18 @@ describe('BroadcastLogs', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<BroadcastLogs />);
     expect(container).toBeTruthy();
+  });
+
+  it('scopes the delivery rate to the newest 50 broadcasts (INV-TRUTH-004)', () => {
+    broadcastState.logs = [{
+      id: 'b1', subject: 'Update', broadcast_type: 'single_tenant', channels: ['sms'],
+      recipient_count: 10, sent_count: 10, delivered_count: 8, failed_count: 2,
+      sent_at: '2026-01-01T00:00:00.000Z', created_at: '2026-01-01T00:00:00.000Z',
+    }];
+    wrap(<BroadcastLogs />);
+    const rateCard = screen.getByText('Delivery rate (50 most recent broadcasts)').closest('[data-testid="card"]');
+    expect(rateCard).toHaveTextContent('80%');
+    expect(screen.getByText('Broadcasts loaded (50 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('1 most recent broadcasts shown (50 maximum)')).toBeInTheDocument();
   });
 });

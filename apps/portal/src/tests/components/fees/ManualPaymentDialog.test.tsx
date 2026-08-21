@@ -112,6 +112,7 @@ const defaultProps = {
   invoiceNumber: 'INV-2026-001',
   outstandingAmount: 7500,
   studentId: 'stu-9',
+  currency: 'KES',
 };
 
 const wrap = (ui: React.ReactElement) =>
@@ -149,7 +150,7 @@ describe('ManualPaymentDialog', () => {
 
   it('shows outstanding amount in alert', () => {
     wrap(<ManualPaymentDialog {...defaultProps} />);
-    expect(screen.getByText('KES 7,500')).toBeInTheDocument();
+    expect(screen.getByText('KSh 7,500')).toBeInTheDocument();
   });
 
   it('shows Payment Method selector', () => {
@@ -160,6 +161,19 @@ describe('ManualPaymentDialog', () => {
   it('shows Amount field', () => {
     wrap(<ManualPaymentDialog {...defaultProps} />);
     expect(screen.getByText('Amount (KES) *')).toBeInTheDocument();
+  });
+
+  it('uses the invoice row currency and fails closed when the field is absent (INV-MONEY-001)', () => {
+    const { rerender } = wrap(<ManualPaymentDialog {...defaultProps} currency="NGN" />);
+    expect(screen.getByText('₦ 7,500')).toBeInTheDocument();
+    expect(screen.getByText('Amount (NGN) *')).toBeInTheDocument();
+    rerender(
+      <QueryClientProvider client={makeQc()}>
+        <MemoryRouter><ManualPaymentDialog {...defaultProps} currency={undefined} /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('Currency unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Amount (currency unavailable) *')).toBeInTheDocument();
   });
 
   it('shows Receipt/Reference Number field', () => {

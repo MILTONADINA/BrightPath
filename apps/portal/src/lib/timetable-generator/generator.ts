@@ -73,7 +73,9 @@ class TimetableGenerator {
     this.classSections = initData.classSections || [];
     this.courses = initData.courses || [];
     this.teachers = initData.teachers || [];
-    this.rooms = initData.rooms || ["R101", "R102", "R103", "R104", "R105", "LAB1", "LAB2"];
+    // INV-TRUTH-005 — missing room data must remain missing: synthetic room
+    // names flow into Assignment.room and are persisted as if staff supplied them.
+    this.rooms = initData.rooms ?? [];
   }
 
   generateTimeSlots(): TimeSlot[] {

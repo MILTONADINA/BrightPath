@@ -434,6 +434,48 @@ describe('timetable-generator', () => {
       expect(result.assignments).toHaveLength(0);
     });
 
+    it.each([
+      ['missing', null],
+      ['empty', []],
+    ])('keeps %s room data unassigned through generation and persistence', async (_case, rooms) => {
+      mockGet.mockResolvedValue({
+        data: {
+          classSections: [
+            { id: 'cs-1', name: '5A', program_id: 'prog-1', enrollments: [{ count: 30 }] },
+          ],
+          courses: [{ id: 'co-1', name: 'Math', program_id: 'prog-1' }],
+          teachers: [{ profile_id: 'teacher-1' }],
+          rooms,
+        },
+      } as any);
+
+      const config: GenerationConfig = {
+        academicYearId: 'ay-1',
+        termId: 'term-1',
+        schoolId: 'school-1',
+        startTime: '08:00',
+        endTime: '08:40',
+        periodDuration: 40,
+        daysOfWeek: [1],
+        subjectHoursPerWeek: { 'co-1': 1 },
+      };
+
+      const generated = await generateTimetable(config);
+
+      expect(generated.assignments).toHaveLength(1);
+      expect(generated.assignments[0]?.room).toBeNull();
+
+      const saved = await saveTimetableToDatabase(generated.assignments, 'tt-1', 'tenant-1');
+      const createBody = vi.mocked(supabase.functions.invoke).mock.calls[1]?.[1]?.body;
+
+      expect(saved.success).toBe(true);
+      expect(createBody).toEqual({
+        action: 'create_entries',
+        entries: [expect.objectContaining({ room: null })],
+      });
+      expect(JSON.stringify(createBody)).not.toMatch(/R10[1-5]|LAB[12]|TBD/);
+    });
+
     it('should throw when init data fails', async () => {
       mockGet.mockResolvedValue({ data: null } as any);
 

@@ -41,6 +41,8 @@ import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_conflict_refresh.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/core/time/tenant_clock.dart';
+import 'package:brightpath/core/time/tenant_clock_provider.dart';
 import 'package:brightpath/features/attendance/screens/attendance_marking_body.dart';
 
 import '../../../core/offline/sync_service_test_helpers.dart';
@@ -67,12 +69,14 @@ class _FakeApiClient extends ApiClient {
 
   /// Recorded POSTs (the bulk attendance writes).
   final List<({String path, dynamic data})> posts = [];
+  final List<({String path, Map<String, dynamic>? query})> gets = [];
 
   @override
   Future<Response<T>> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
   }) async {
+    gets.add((path: path, query: queryParameters));
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
@@ -141,6 +145,7 @@ Widget _buildBody({
   void Function(int, int)? onSaved,
   bool useSafeArea = false,
   bool useAllPresentLabel = false,
+  TenantClock? tenantClock,
 }) {
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
@@ -155,6 +160,8 @@ Widget _buildBody({
       ),
       syncQueueProvider.overrideWithValue(queue),
       authProvider.overrideWith(_FakeAuthNotifier.new),
+      if (tenantClock != null)
+        tenantClockProvider.overrideWithValue(tenantClock),
     ],
     child: MaterialApp(
       home: Scaffold(
@@ -279,9 +286,16 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
+      var instant = DateTime.utc(2026, 8, 21, 20, 59);
+      final clock = TenantClock(
+        'Africa/Nairobi',
+        instant: () => instant,
+      );
       final api = _FakeApiClient(enrollments: _twoStudents());
       final queue = await _makeQueue();
-      await tester.pumpWidget(_buildBody(api: api, queue: queue));
+      await tester.pumpWidget(
+        _buildBody(api: api, queue: queue, tenantClock: clock),
+      );
       await _pumpUntilLoaded(tester);
       expect(find.text('Amara Okafor'), findsOneWidget);
       expect(find.text('Biko Mensah'), findsOneWidget);
@@ -308,6 +322,7 @@ void main() {
       final bodyContext = tester.element(find.byType(AttendanceMarkingBody));
       final container = ProviderScope.containerOf(bodyContext);
       final refresh = container.read(syncConflictRefreshRegistryProvider);
+      instant = DateTime.utc(2026, 8, 21, 21, 1);
       await refresh.refresh(
         SyncOperation(
           id: 'conflict-1',
@@ -317,7 +332,7 @@ void main() {
           tenantId: 'tenant-1',
           data: {
             'class_id': 'cls-1',
-            'date': DateTime.now().toIso8601String().split('T')[0],
+            'date': '2026-08-21',
           },
         ),
       );
@@ -325,6 +340,13 @@ void main() {
 
       expect(find.text('ABSENT'), findsNothing);
       expect(find.textContaining('2 Present'), findsOneWidget);
+      expect(
+        api.gets
+            .where((call) => call.path == '/attendance/records')
+            .every((call) => call.query?['date'] == '2026-08-21'),
+        isTrue,
+        reason: 'INV-TIME-003: conflict refresh stays on the loaded day',
+      );
     });
 
     testWidgets('empty class shows no rows and zero counts', (tester) async {
@@ -386,6 +408,51 @@ void main() {
       expect(savedAbsent, 1);
       // Success snackbar surfaced.
       expect(find.textContaining('Attendance saved'), findsOneWidget);
+    });
+
+    testWidgets(
+        '[INV-TIME-003] a save after midnight retains the roster load day',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      var instant = DateTime.utc(2026, 8, 21, 20, 59);
+      final api = _FakeApiClient(enrollments: _twoStudents());
+      final queue = await _makeQueue();
+      await tester.pumpWidget(
+        _buildBody(
+          api: api,
+          queue: queue,
+          tenantClock: TenantClock(
+            'Africa/Nairobi',
+            instant: () => instant,
+          ),
+        ),
+      );
+      await _pumpUntilLoaded(tester);
+      expect(
+        api.gets
+            .where((call) => call.path == '/attendance/records')
+            .single
+            .query?['date'],
+        '2026-08-21',
+      );
+
+      // The teacher finishes after Nairobi midnight. Saving must use the
+      // calendar day bound to the loaded snapshot, never read the clock again.
+      instant = DateTime.utc(2026, 8, 21, 21, 1);
+      await tester.tap(find.text('Save Attendance'));
+      await _pumpUntilSaveFinished(tester);
+
+      expect(api.posts, isNotEmpty);
+      expect(
+        api.posts.every(
+          (call) => (call.data as Map<String, dynamic>)['date'] == '2026-08-21',
+        ),
+        isTrue,
+      );
     });
 
     testWidgets('useAllPresentLabel renders the All Present chip label',

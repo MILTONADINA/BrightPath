@@ -150,7 +150,6 @@ describe('LmsReadsService', () => {
           students: { tenant_id: 't1', deleted_at: null },
         },
         select: { student_id: true },
-        take: 100,
       });
       const where = prisma.course_materials.findMany.mock.calls[0][0].where;
       expect(where).toEqual({
@@ -260,6 +259,44 @@ describe('LmsReadsService', () => {
       });
     });
 
+    it('INV-TRUTH-004 exhausts all student-progress pages', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      const progressRow = (index: number) => ({
+        id: `progress-${index.toString().padStart(4, '0')}`,
+        student_id: 'stud1',
+        material_id: `material-${index.toString().padStart(4, '0')}`,
+        completed: true,
+        progress_percent: 100,
+        time_spent_seconds: 60,
+        last_accessed_at: D,
+        updated_at: D,
+      });
+      const firstPage = Array.from({ length: 1000 }, (_, index) =>
+        progressRow(index),
+      );
+      const tail = progressRow(1000);
+      prisma.material_progress.findMany
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce([tail]);
+
+      const result = await service.studentProgress('u1', 'stud1');
+
+      expect(result).toHaveLength(1001);
+      expect(result).toContainEqual(
+        expect.objectContaining({
+          id: 'progress-1000',
+          material_id: 'material-1000',
+        }),
+      );
+      expect(prisma.material_progress.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          cursor: { id: firstPage[999].id },
+          skip: 1,
+        }),
+      );
+    });
+
     it('narrows to a course via its material ids', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.course_materials.findMany.mockResolvedValue([
@@ -270,6 +307,50 @@ describe('LmsReadsService', () => {
       await service.studentProgress('u1', 'stud1', 'c1');
       const where = prisma.material_progress.findMany.mock.calls[0][0].where;
       expect(where.material_id).toEqual({ in: ['m1', 'm2'] });
+    });
+
+    it('INV-TRUTH-004 exhausts course-material pages before narrowing progress', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      const firstPage = Array.from({ length: 1000 }, (_, index) => ({
+        id: `material-${index.toString().padStart(4, '0')}`,
+      }));
+      const tail = { id: 'material-tail' };
+      prisma.course_materials.findMany
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce([tail]);
+      prisma.material_progress.findMany.mockImplementation(
+        async (args: { where: { material_id?: { in: string[] } } }) =>
+          args.where.material_id?.in.includes(tail.id)
+            ? [
+                {
+                  id: 'progress-tail',
+                  student_id: 'stud1',
+                  material_id: tail.id,
+                  completed: true,
+                  progress_percent: 100,
+                  time_spent_seconds: 60,
+                  last_accessed_at: D,
+                  updated_at: D,
+                },
+              ]
+            : [],
+      );
+
+      const result = await service.studentProgress('u1', 'stud1', 'c1');
+
+      expect(result).toEqual([
+        expect.objectContaining({
+          id: 'progress-tail',
+          material_id: 'material-tail',
+        }),
+      ]);
+      expect(prisma.course_materials.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          cursor: { id: firstPage[999].id },
+          skip: 1,
+        }),
+      );
     });
 
     it('short-circuits to [] when the course has no materials', async () => {

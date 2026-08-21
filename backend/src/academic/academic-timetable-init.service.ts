@@ -98,10 +98,12 @@ export class AcademicTimetableInitService {
           select: { profile_id: true },
           take: TAKE_CAP,
         }),
-        this.prisma.class_sections.findMany({
+        this.prisma.class_sections.groupBy({
+          // INV-TRUTH-004: Prisma Client distinct is post-query; group in SQL
+          // so duplicate section rooms cannot consume the final room cap.
+          by: ['room_number'],
           where: { tenant_id: tenantId, room_number: { not: null } },
-          select: { room_number: true },
-          distinct: ['room_number'],
+          orderBy: { room_number: 'asc' },
           take: TAKE_CAP,
         }),
       ]);

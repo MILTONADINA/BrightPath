@@ -13,7 +13,10 @@ describe('StaffByUserService', () => {
         {
           provide: PrismaService,
           useValue: {
-            staff: { findFirst: jest.fn(), findMany: jest.fn() },
+            staff: {
+              findFirst: jest.fn(),
+              findMany: jest.fn().mockResolvedValue([]),
+            },
             subject_assignments: {
               findMany: jest
                 .fn()
@@ -100,32 +103,47 @@ describe('StaffByUserService', () => {
       expect(prisma.staff.findMany).not.toHaveBeenCalled();
     });
 
-    it('scopes to tenant + the teaching-staff user_ids from subject_assignments', async () => {
-      prisma.subject_assignments.findMany.mockResolvedValue([
-        { teacher_user_id: 'u-teach' },
-      ]);
+    it('qualifies teaching staff through tenant-scoped subject assignments', async () => {
       prisma.staff.findMany.mockResolvedValue([]);
       await service.listTeachers('t-1');
-      // subject_assignments (the populated table) drives the teacher set.
-      expect(prisma.subject_assignments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { tenant_id: 't-1' },
-          distinct: ['teacher_user_id'],
-        }),
-      );
+      expect(prisma.subject_assignments.findMany).not.toHaveBeenCalled();
       const arg = prisma.staff.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({
         tenant_id: 't-1',
         deleted_at: null,
-        user_id: { in: ['u-teach'] },
+        users: {
+          subject_assignments: { some: { tenant_id: 't-1' } },
+        },
       });
       expect(arg.take).toBe(100);
     });
 
-    it('returns [] without a staff lookup when no subject_assignments exist', async () => {
-      prisma.subject_assignments.findMany.mockResolvedValue([]);
+    it('returns [] when no staff have subject assignments', async () => {
       expect(await service.listTeachers('t-1')).toEqual([]);
-      expect(prisma.staff.findMany).not.toHaveBeenCalled();
+      expect(prisma.staff.findMany).toHaveBeenCalled();
+    });
+
+    it('INV-TRUTH-004 caps final teachers rather than duplicate assignments', async () => {
+      prisma.subject_assignments.findMany.mockResolvedValue(
+        Array.from({ length: 500 }, () => ({ teacher_user_id: 'u-1' })),
+      );
+      prisma.staff.findMany.mockImplementation(async (args) =>
+        args.where.users
+          ? [
+              {
+                user_id: 'u-after-cap',
+                profile_id: null,
+                profiles: { full_name: 'Late Teacher' },
+              },
+            ]
+          : [],
+      );
+
+      const result = await service.listTeachers('t-1');
+
+      expect(result).toEqual([
+        { id: 'u-after-cap', full_name: 'Late Teacher' },
+      ]);
     });
 
     it('maps id to the AUTH USER id (user_id), not the staff record id', async () => {

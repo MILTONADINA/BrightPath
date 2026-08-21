@@ -20,10 +20,19 @@ export class CommunicationTemplatesService {
     userId: string,
     dto: SetupDefaultTemplatesDto,
   ) {
+    const requestedNames = dto.templates.map((template) => template.name);
     const existing = await this.prisma.communication_templates.findMany({
-      where: { tenant_id: tenantId },
+      // INV-TRUTH-004: filter to the requested names before deciding which
+      // defaults are absent; a tenant-wide cap let unrelated templates hide a
+      // matching name and caused a duplicate default to be inserted.
+      where: {
+        tenant_id: tenantId,
+        template_name: { in: requestedNames },
+      },
       select: { template_name: true },
-      take: 500,
+      distinct: ['template_name'],
+      // prisma-scan-allow-unbounded: output is bounded by the DTO's <=100
+      // requested names; all matches are required for the idempotency decision.
     });
     const taken = new Set(existing.map((t) => t.template_name));
 

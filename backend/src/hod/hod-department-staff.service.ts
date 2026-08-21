@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
+import {
   HOD_ANALYTICS_CAP as CAP,
   resolveHeadedDepartment,
 } from './hod-analytics.helper';
@@ -40,23 +46,61 @@ export class HodDepartmentStaffService {
       select: {
         id: true,
         profiles: { select: { full_name: true, email: true } },
-        staffSubjectAssignments: {
-          where: { tenant_id: d.tenantId },
-          select: { subjects: { select: { name: true } } },
-          take: CAP,
-        },
       },
       orderBy: { created_at: 'asc' },
       take: CAP,
     });
+    const assignments = await this.completeAssignments(
+      d.tenantId,
+      rows.map(({ id }) => id),
+    );
+    const coursesByStaff = new Map<string, Set<string>>();
+    for (const assignment of assignments) {
+      const courses = coursesByStaff.get(assignment.staff_id) ?? new Set();
+      courses.add(assignment.subjects.name);
+      coursesByStaff.set(assignment.staff_id, courses);
+    }
     return rows.map((s) => ({
       id: s.id,
       name: s.profiles?.full_name ?? '',
       email: s.profiles?.email ?? '',
-      courses: [
-        ...new Set(s.staffSubjectAssignments.map((a) => a.subjects.name)),
-      ],
+      courses: [...(coursesByStaff.get(s.id) ?? [])],
     }));
+  }
+
+  private async completeAssignments(tenantId: string, staffIds: string[]) {
+    if (staffIds.length === 0) return [];
+    const assignments: Array<{
+      id: string;
+      staff_id: string;
+      created_at: Date | null;
+      subjects: { name: string };
+    }> = [];
+    let cursor: CreatedAtCursor | null = null;
+    for (;;) {
+      // INV-TRUTH-004: the old nested take ran before course-name de-duplication,
+      // so duplicate assignments consumed the cap and hid later subjects. Exhaust
+      // stable pages for the final staff set before treating its Set as complete.
+      const page = toCursorPage(
+        await this.prisma.staff_subject_assignments.findMany({
+          ...createdAtCursorArgs(cursor),
+          where: { tenant_id: tenantId, staff_id: { in: staffIds } },
+          select: {
+            id: true,
+            staff_id: true,
+            created_at: true,
+            subjects: { select: { name: true } },
+          },
+          orderBy: { id: 'asc' },
+          take: CAP + 1,
+        }),
+        CAP,
+        0,
+      );
+      assignments.push(...page.data);
+      if (!page.meta.nextCursor) return assignments;
+      cursor = decodeCreatedAtCursor(page.meta.nextCursor);
+    }
   }
 
   async delegationOptions(

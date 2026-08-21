@@ -32,7 +32,7 @@ export async function assertCanMarkClass(
   if ((roles ?? []).some((r) => PRIVILEGED_ATTENDANCE_ROLES.includes(r))) {
     return;
   }
-  const [staff, assignedClass, sections] = await Promise.all([
+  const [staff, assignedClass] = await Promise.all([
     prisma.staff.findFirst({
       where: {
         tenant_id: tenantId,
@@ -45,30 +45,35 @@ export async function assertCanMarkClass(
       where: { id: classId, tenant_id: tenantId },
       select: { class_teacher_id: true },
     }),
-    prisma.class_sections.findMany({
-      where: { class_id: classId, tenant_id: tenantId },
-      select: { id: true, class_teacher_id: true },
-      take: 200,
-    }),
   ]);
-  if (
-    staff &&
-    (assignedClass?.class_teacher_id === staff.id ||
-      sections.some((section) => section.class_teacher_id === staff.id))
-  ) {
+  if (staff && assignedClass?.class_teacher_id === staff.id) {
     return;
   }
-  const sectionIds = sections.map((s) => s.id);
-  const teaches = sectionIds.length
-    ? await prisma.class_subjects.findFirst({
-        where: {
-          tenant_id: tenantId,
-          class_section_id: { in: sectionIds },
-          teacher_id: userId,
-        },
-        select: { id: true },
-      })
-    : null;
+  if (staff) {
+    const assignedSections = await prisma.class_sections.findMany({
+      // INV-TRUTH-004: class_teacher_id is part of the database predicate, so
+      // take:1 caps the FINAL matching set instead of hiding a later assigned
+      // section inside an arbitrary 200-section prefix.
+      where: {
+        class_id: classId,
+        tenant_id: tenantId,
+        class_teacher_id: staff.id,
+      },
+      select: { id: true },
+      take: 1,
+    });
+    if (assignedSections.length > 0) return;
+  }
+  const teaches = await prisma.class_subjects.findFirst({
+    // INV-TRUTH-004: traverse the section relation in SQL; resolving a capped
+    // section-id list first could omit the teacher's actual subject assignment.
+    where: {
+      tenant_id: tenantId,
+      teacher_id: userId,
+      class_sections: { class_id: classId, tenant_id: tenantId },
+    },
+    select: { id: true },
+  });
   if (!teaches) {
     throw new ForbiddenException(
       'You can only mark attendance for a class you are assigned to',

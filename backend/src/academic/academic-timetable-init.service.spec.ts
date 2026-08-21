@@ -7,7 +7,7 @@ describe('AcademicTimetableInitService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
-    class_sections: { findMany: jest.fn() },
+    class_sections: { findMany: jest.fn(), groupBy: jest.fn() },
     student_enrollments: { groupBy: jest.fn() },
     program_courses: { findMany: jest.fn() },
     staff: { findMany: jest.fn() },
@@ -41,13 +41,13 @@ describe('AcademicTimetableInitService', () => {
 
   it('maps sections/courses/teachers/rooms and tenant-scopes every query', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    // sections (1st class_sections.findMany call), then rooms (2nd call)
-    mockPrisma.class_sections.findMany
-      .mockResolvedValueOnce([
-        { id: 'cs-1', name: '1A', program_id: 'p-1' },
-        { id: 'cs-2', name: '1B', program_id: null },
-      ])
-      .mockResolvedValueOnce([{ room_number: 'R101' }, { room_number: null }]);
+    mockPrisma.class_sections.findMany.mockResolvedValueOnce([
+      { id: 'cs-1', name: '1A', program_id: 'p-1' },
+      { id: 'cs-2', name: '1B', program_id: null },
+    ]);
+    mockPrisma.class_sections.groupBy.mockResolvedValue([
+      { room_number: 'R101' },
+    ]);
     mockPrisma.student_enrollments.groupBy.mockResolvedValue([
       { class_section_id: 'cs-1', _count: { _all: 30 } },
     ]);
@@ -109,20 +109,20 @@ describe('AcademicTimetableInitService', () => {
       profile_id: { not: null },
       organization_id: 'org-9',
     });
-    // rooms distinct + tenant scoped
-    const roomsArg = mockPrisma.class_sections.findMany.mock.calls[1][0];
+    // rooms are de-duplicated in SQL before the final cap.
+    const roomsArg = mockPrisma.class_sections.groupBy.mock.calls[0][0];
     expect(roomsArg.where).toEqual({
       tenant_id: 't-1',
       room_number: { not: null },
     });
-    expect(roomsArg.distinct).toEqual(['room_number']);
+    expect(roomsArg.by).toEqual(['room_number']);
+    expect(roomsArg.take).toBe(1000);
   });
 
   it('omits the year and organization filters when the query is empty', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.class_sections.findMany
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([]);
+    mockPrisma.class_sections.findMany.mockResolvedValueOnce([]);
+    mockPrisma.class_sections.groupBy.mockResolvedValue([]);
     mockPrisma.student_enrollments.groupBy.mockResolvedValue([]);
     mockPrisma.program_courses.findMany.mockResolvedValue([]);
     mockPrisma.staff.findMany.mockResolvedValue([]);
@@ -141,5 +141,32 @@ describe('AcademicTimetableInitService', () => {
       deleted_at: null,
       profile_id: { not: null },
     });
+  });
+
+  it('INV-TRUTH-004 de-duplicates rooms before applying the final cap', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.class_sections.findMany
+      .mockResolvedValueOnce([])
+      // Old Prisma distinct+take behavior: the database prefix can contain
+      // only duplicates, hiding a later unique room before client de-duplication.
+      .mockResolvedValueOnce(
+        Array.from({ length: 1000 }, () => ({ room_number: 'R000' })),
+      );
+    mockPrisma.class_sections.groupBy.mockResolvedValue(
+      Array.from({ length: 1000 }, (_, index) => ({
+        room_number: `R${String(index).padStart(3, '0')}`,
+      })),
+    );
+    mockPrisma.student_enrollments.groupBy.mockResolvedValue([]);
+    mockPrisma.program_courses.findMany.mockResolvedValue([]);
+    mockPrisma.staff.findMany.mockResolvedValue([]);
+
+    const result = await service.initData('user-1', {});
+
+    expect(result.rooms).toHaveLength(1000);
+    expect(result.rooms).toContain('R999');
+    expect(mockPrisma.class_sections.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({ by: ['room_number'], take: 1000 }),
+    );
   });
 });

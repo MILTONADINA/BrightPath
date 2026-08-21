@@ -26,7 +26,7 @@ export class MpesaInitiateDto {
   @ApiProperty({ example: 5000 })
   @IsInt()
   @Min(1)
-  amount!: number;
+  amount!: number; // justified: INV-MONEY-002 — whole-KES provider unit; @IsInt + the charge guard require a safe integer before Daraja.
 }
 
 export class StripeIntentDto {

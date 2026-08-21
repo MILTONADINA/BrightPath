@@ -17,6 +17,7 @@ const _serverRecordId = '40000000-0000-4000-8000-000000000004';
 const _presentStudent = '50000000-0000-4000-8000-000000000005';
 const _absentStudent = '60000000-0000-4000-8000-000000000006';
 const _commitVersion = '2026-08-14T09:00:00.000Z';
+const _calendarDay = '2026-08-14';
 
 const _roster = [
   AttendanceStudent(
@@ -172,6 +173,7 @@ Future<
     enqueueSync: queue.enqueue,
     tenantIdProvider: () => _tenant,
     userIdProvider: () => _teacher,
+    loadedCalendarDay: _calendarDay,
   );
   final save = await saveService.save(
     classId: _classId,

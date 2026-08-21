@@ -1310,14 +1310,25 @@ describe('TvetService', () => {
 
   describe('getStudentCompetencyProgress', () => {
     it('should calculate progress correctly', async () => {
-      mockPrismaService.competency_assessments.findMany.mockResolvedValue([
-        { unit_id: 'cu1', overall_result: 'competent' },
-        { unit_id: 'cu2', overall_result: 'not_yet_competent' },
-      ]);
       mockPrismaService.competency_units.findMany.mockResolvedValue([
-        { id: 'cu1', unit_title: 'Unit 1' },
-        { id: 'cu2', unit_title: 'Unit 2' },
-        { id: 'cu3', unit_title: 'Unit 3' },
+        {
+          id: 'cu1',
+          unit_title: 'Unit 1',
+          competency_assessments: [{ overall_result: 'competent' }],
+          _count: { competency_assessments: 1 },
+        },
+        {
+          id: 'cu2',
+          unit_title: 'Unit 2',
+          competency_assessments: [{ overall_result: 'not_yet_competent' }],
+          _count: { competency_assessments: 1 },
+        },
+        {
+          id: 'cu3',
+          unit_title: 'Unit 3',
+          competency_assessments: [],
+          _count: { competency_assessments: 0 },
+        },
       ]);
       // Summary now comes from DB-side aggregates over the FULL set, not the
       // capped findMany page: count() for the denominator, $queryRaw for the
@@ -1345,9 +1356,12 @@ describe('TvetService', () => {
       const cappedPage = Array.from({ length: 200 }, (_, i) => ({
         id: `cu${i}`,
         unit_title: `Unit ${i}`,
+        competency_assessments: [],
+        _count: { competency_assessments: 0 },
       }));
-      mockPrismaService.competency_units.findMany.mockResolvedValue(cappedPage);
-      mockPrismaService.competency_assessments.findMany.mockResolvedValue([]);
+      mockPrismaService.competency_units.findMany
+        .mockResolvedValueOnce(cappedPage)
+        .mockResolvedValueOnce([]);
       // Full population is 350 units; 175 competent DB-side.
       mockPrismaService.competency_units.count.mockResolvedValue(350);
       mockPrismaService.$queryRaw.mockResolvedValue([
@@ -1367,6 +1381,56 @@ describe('TvetService', () => {
       expect(mockPrismaService.$queryRaw).toHaveBeenCalled();
     });
 
+    it('INV-TRUTH-004 exhausts unit pages and joins assessment state before paging', async () => {
+      const firstPage = Array.from({ length: 200 }, (_, index) => ({
+        id: `unit-${index}`,
+        unit_title: `Unit ${index}`,
+        competency_assessments: [],
+        _count: { competency_assessments: 0 },
+      }));
+      mockPrismaService.competency_units.findMany.mockImplementation(
+        async (args) =>
+          args.cursor
+            ? [
+                {
+                  id: 'unit-after-cap',
+                  unit_title: 'Late Unit',
+                  competency_assessments: [
+                    { id: 'late-assessment', overall_result: 'competent' },
+                  ],
+                  _count: { competency_assessments: 1 },
+                },
+              ]
+            : firstPage,
+      );
+      mockPrismaService.competency_assessments.findMany.mockResolvedValue(
+        Array.from({ length: 500 }, (_, index) => ({
+          unit_id: `unit-${index % 200}`,
+          overall_result: 'not_yet_competent',
+        })),
+      );
+      mockPrismaService.competency_units.count.mockResolvedValue(201);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { competent: 1n, not_yet: 0n, assessed: 1n },
+      ]);
+
+      const result = await service.getStudentCompetencyProgress('s1', 't1');
+
+      expect(result.progress).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            unit: expect.objectContaining({ id: 'unit-after-cap' }),
+            status: 'competent',
+            attemptCount: 1,
+          }),
+        ]),
+      );
+      expect(
+        mockPrismaService.competency_units.findMany.mock.calls[0][0].include
+          .competency_assessments.where,
+      ).toEqual({ tenant_id: 't1', student_id: 's1' });
+    });
+
     it('should filter by programId', async () => {
       mockPrismaService.competency_assessments.findMany.mockResolvedValue([]);
       mockPrismaService.competency_units.findMany.mockResolvedValue([]);
@@ -1375,14 +1439,13 @@ describe('TvetService', () => {
 
       await service.getStudentCompetencyProgress('s1', 't1', 'p1');
 
-      const assessmentCall =
-        mockPrismaService.competency_assessments.findMany.mock.calls[0][0];
-      expect(assessmentCall.where.competency_units).toEqual({
-        program_id: 'p1',
-      });
       const unitCall =
         mockPrismaService.competency_units.findMany.mock.calls[0][0];
       expect(unitCall.where.program_id).toBe('p1');
+      expect(unitCall.include.competency_assessments.where).toEqual({
+        tenant_id: 't1',
+        student_id: 's1',
+      });
       // The full-set denominator count is program-scoped too.
       const countCall =
         mockPrismaService.competency_units.count.mock.calls[0][0];

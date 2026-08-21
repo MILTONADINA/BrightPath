@@ -11,6 +11,7 @@ import {
   emptyErasureCounts,
 } from './gdpr-membership-release.helper';
 import { eraseClinicalRecords } from './gdpr-clinical-erasure.helper';
+import { readCompleteGdprRows } from './gdpr-complete-read.helper';
 
 // for Q-10. The export side stays in GdprDataService since data
 // portability is a different right with different requirements.
@@ -69,7 +70,8 @@ export class GdprErasureService {
       const studentRecords = await tx.students.findMany({
         where: { profile_id: userId, tenant_id: tenantId },
         select: { id: true },
-        take: 1000, // a profile maps to at most a handful of student records
+        // INV-TRUTH-004; prisma-scan-allow-unbounded: an identity's own student rows
+        // are inherently bounded (~1); a cap could leave downstream PII unerased.
       });
       const studentIds = studentRecords.map((s) => s.id);
 
@@ -134,13 +136,18 @@ export class GdprErasureService {
       counts.clinicVisitsErased = clinical.clinicVisitsErased;
       counts.immunizationRecordsErased = clinical.immunizationRecordsErased;
 
-      const consents = await tx.tenant_settings.findMany({
-        where: {
-          tenant_id: tenantId,
-          setting_category: { startsWith: `user_consent_${userId}` },
-        },
-        take: 100,
-      });
+      // INV-TRUTH-004: take(100) left later consents granted despite a completion
+      // audit, so exhaust stable pages inside this same transaction.
+      const consents = await readCompleteGdprRows((page) =>
+        tx.tenant_settings.findMany({
+          // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+          where: {
+            tenant_id: tenantId,
+            setting_category: { startsWith: `user_consent_${userId}` },
+          },
+          ...page,
+        }),
+      );
       for (const consent of consents) {
         await tx.tenant_settings.update({
           where: { id: consent.id },

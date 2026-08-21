@@ -7,6 +7,7 @@ import '../../../core/auth/role_implications.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/offline_error.dart';
 import '../data/timetable_cache.dart';
+import 'timetable_page_loader.dart';
 
 /// Administrative roles that need the tenant-wide entries feed.
 const _administrativeTimetableRoles = <String>{
@@ -63,8 +64,7 @@ final timetableFeedProvider =
     if (isAdministrativeStaff && !isStudent && !isParent) {
       // Tenant-wide administration keeps the complete entries view, including
       // when the same account also carries a teacher role.
-      final response = await api.get<dynamic>('/timetables/entries');
-      rows = unwrapList(response.data);
+      rows = await loadAllTimetableEntries(api);
     } else if (isTeacher && !isStudent && !isParent) {
       if (userId == null) {
         rows = const <Map<String, dynamic>>[];
@@ -72,7 +72,7 @@ final timetableFeedProvider =
         final response = await api.get<dynamic>(
           '/timetables/teacher/$userId/schedule',
         );
-        rows = unwrapList(response.data);
+        rows = requireCompleteTimetableSchedule(response.data, 'teacher');
       }
     } else if (isStudent && userId != null) {
       final classSectionId = await resolveOwnClassSectionId(api, userId);
@@ -81,7 +81,7 @@ final timetableFeedProvider =
       } else {
         final response = await api
             .get<dynamic>('/timetables/class/$classSectionId/schedule');
-        rows = unwrapList(response.data);
+        rows = requireCompleteTimetableSchedule(response.data, 'class');
       }
     } else {
       rows = const <Map<String, dynamic>>[];

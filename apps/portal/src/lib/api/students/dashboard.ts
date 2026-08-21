@@ -39,6 +39,8 @@ export interface StudentFee {
 export interface StudentPayment {
   id: string;
   amount: number;
+  /** ISO-4217 unit of this payment row's amount. */
+  currency?: string | null;
   payment_date?: string;
   payment_method?: string;
   reference_number?: string;

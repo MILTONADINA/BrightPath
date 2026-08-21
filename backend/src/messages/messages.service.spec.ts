@@ -214,13 +214,58 @@ describe('RealTime MessagesService', () => {
   // ========== listConversations ==========
   describe('listConversations', () => {
     it('should return empty array when user has no participations', async () => {
-      mockPrismaService.conversation_participants.findMany.mockResolvedValue(
-        [],
-      );
+      mockPrismaService.conversations.findMany.mockResolvedValue([]);
 
       const result = await service.listConversations('user-1', 'tenant-1');
 
       expect(result).toEqual([]);
+    });
+
+    it('INV-TRUTH-004 caps active conversations after archived memberships are filtered', async () => {
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue(
+        Array.from({ length: 100 }, (_, i) => ({
+          conversation_id: `archived-${i}`,
+        })),
+      );
+      mockPrismaService.conversations.findMany.mockImplementation(
+        async (args) =>
+          args.where?.conversation_participants?.some?.user_id === 'user-1'
+            ? [
+                {
+                  id: 'active-after-archived-page',
+                  type: 'direct',
+                  title: 'Still visible',
+                  last_message_at: null,
+                  created_at: new Date('2026-01-01'),
+                  conversation_participants: [],
+                  conversation_messages: [],
+                },
+              ]
+            : [],
+      );
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+
+      const result = await service.listConversations('user-1', 'tenant-1');
+
+      expect(result.map((conversation) => conversation.id)).toEqual([
+        'active-after-archived-page',
+      ]);
+      expect(mockPrismaService.conversations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            is_archived: false,
+            conversation_participants: {
+              some: {
+                tenant_id: 'tenant-1',
+                user_id: 'user-1',
+                left_at: null,
+              },
+            },
+          }),
+          take: 100,
+        }),
+      );
     });
 
     it('should return conversations with unread counts', async () => {

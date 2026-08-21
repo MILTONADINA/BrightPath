@@ -97,9 +97,49 @@ describe('CalendarService', () => {
           start_date: { lte: new Date('2025-01-31') },
           end_date: { gte: new Date('2025-01-01') },
         },
-        orderBy: { start_date: 'asc' },
+        orderBy: [{ start_date: 'asc' }, { id: 'asc' }],
         take: 200,
       });
+    });
+
+    it('INV-TRUTH-004 exhausts event pages before conflict callers filter', async () => {
+      const row = (index: number) => ({
+        id: `event-${index}`,
+        title: `Event ${index}`,
+        tenant_id: 'tenant-1',
+        start_date: new Date(1_800_000_000_000 + index),
+        end_date: new Date(1_800_000_100_000 + index),
+        event_type: 'meeting',
+        description: null,
+        location: null,
+        recurrence_pattern: null,
+        all_day: true,
+        created_by: null,
+        meeting_url: null,
+      });
+      mockPrismaService.calendar_events.findMany.mockImplementation(
+        ({ cursor }) =>
+          Promise.resolve(
+            cursor
+              ? [row(200)]
+              : Array.from({ length: 200 }, (_, index) => row(index)),
+          ),
+      );
+
+      const result = await service.getEvents(
+        'tenant-1',
+        new Date('2025-01-01'),
+        new Date('2035-01-01'),
+      );
+
+      expect(result).toHaveLength(201);
+      expect(result.at(-1)?.id).toBe('event-200');
+      expect(
+        mockPrismaService.calendar_events.findMany,
+      ).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ cursor: { id: 'event-199' }, skip: 1 }),
+      );
     });
   });
 

@@ -54,6 +54,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   String? _loadError;
   String _searchQuery = '';
   List<AttendanceStudent> _students = [];
+  String? _loadedCalendarDay;
   late final SyncConflictRefreshRegistry _conflictRefreshRegistry;
 
   /// Server version of today's record, used for stale-write detection.
@@ -85,9 +86,17 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
       filterAttendanceStudents(_students, _searchQuery);
 
   Future<void> _save() async {
+    final loadedCalendarDay = _loadedCalendarDay;
+    if (loadedCalendarDay == null) return;
     setState(() => _isSaving = true);
     try {
-      final service = AttendanceSaveService(ref);
+      // Bind the saver to the day whose snapshot populated this editor. A
+      // fresh clock read here can cross midnight and write day D's roster to
+      // D+1, so absence of a loaded day refuses the save (INV-TIME-003).
+      final service = AttendanceSaveService(
+        ref,
+        loadedCalendarDay: loadedCalendarDay,
+      );
       final result = await service.save(
         classId: widget.classId,
         students: _students,
@@ -125,7 +134,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
           presentCount: _presentCount,
           absentCount: _absentCount,
           useAllPresentLabel: widget.useAllPresentLabel,
-          date: ref.watch(tenantClockProvider).now,
+          date: DateTime.parse(_loadedCalendarDay!),
         ),
         AttendanceSearchBar(
           onChanged: (v) => setState(() => _searchQuery = v),

@@ -1,5 +1,9 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import {
+  CreatedAtCursor,
+  createdAtCursorArgs,
+} from '../common/keyset-pagination.helper';
 
 // Roles that see ALL students' financial records (no per-family scoping). Any
 // caller WITHOUT one of these (i.e. parent/student only) is scoped to their own
@@ -61,16 +65,39 @@ export async function childStudentIds(
       where: { profile_id: userId, tenant_id: tenantId }, // prisma-scan-allow-unbounded: own student rows are inherently bounded (~1)
       select: { id: true },
     }),
-    prisma.student_guardians.findMany({
-      where: { tenant_id: tenantId, guardians: { user_id: userId } },
-      select: { student_id: true },
-      take: 100,
-    }),
+    allGuardianStudentLinks(prisma, tenantId, userId),
   ]);
   const ids = new Set<string>();
   for (const s of selfRows) ids.add(s.id);
   for (const l of links) ids.add(l.student_id);
   return [...ids];
+}
+
+async function allGuardianStudentLinks(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<Array<{ student_id: string }>> {
+  const links: Array<{ student_id: string }> = [];
+  let cursor: CreatedAtCursor | null = null;
+  for (;;) {
+    const page: Array<{ id: string; student_id: string }> =
+      await prisma.student_guardians.findMany({
+        // INV-TRUTH-004: authorization needs every link; this relation has no
+        // schema bound, so follow stable keyset pages instead of capping it.
+        where: {
+          tenant_id: tenantId,
+          guardians: { user_id: userId, tenant_id: tenantId },
+        },
+        select: { id: true, student_id: true },
+        orderBy: { id: 'asc' },
+        take: 100,
+        ...createdAtCursorArgs(cursor),
+      });
+    links.push(...page);
+    if (page.length < 100) return links;
+    cursor = { id: page[page.length - 1].id };
+  }
 }
 
 /**

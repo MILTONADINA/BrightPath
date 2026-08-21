@@ -198,13 +198,21 @@ describe('Financial API — Payment Plans', () => {
   });
 
   it('fetchPaymentHistoryForTimeline hits the parent-scoped student route', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'ph1', amount: 100 }] });
+    mockGet.mockResolvedValue({ data: [{ id: 'ph1', amount: '100.25', currency: 'NGN' }] });
     const result = await fetchPaymentHistoryForTimeline({ studentId: 's1', limit: 5 });
     // Must NOT call the non-existent admin-only /finance/payments/history.
     expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/payments', {
       params: { limit: 5 },
     });
-    expect(result[0].amount).toBe(100);
+    expect(result[0]).toMatchObject({ amount: '100.25', currency: 'NGN' });
+  });
+
+  // INV-CONTRACT-004: backendApi has already unwrapped `{success,data}`. A raw
+  // envelope here means the transport contract drifted and must not look empty.
+  it('rejects a non-array payment-history response after transport unwrapping', async () => {
+    mockGet.mockResolvedValue({ data: { success: true, data: [] } });
+    await expect(fetchPaymentHistoryForTimeline({ studentId: 's1' }))
+      .rejects.toThrow('Invalid payment-history response');
   });
 
   it('fetchPaymentHistoryForTimeline forwards an invoice filter on the student route', async () => {

@@ -119,12 +119,12 @@ export default function ActivityFeed() {
         </CardContent>
       </Card>
 
-      {/* Activity List */}
+      {/* INV-TRUTH-004: this hook returns a selected newest-first cap, so the displayed count describes loaded rows rather than every matching activity. */}
       <Card>
         <CardHeader>
           <CardTitle>Recent Activities</CardTitle>
           <CardDescription>
-            {activities?.length || 0} activities found
+            {activities?.length || 0} activities loaded ({limit} maximum, newest first)
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -1,0 +1,79 @@
+import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { assertAttendanceRecordUpdatable } from './attendance-record-authz.helper';
+
+/**
+ * R120-1 / INV-VERIFY-013 — a fix addresses the CLASS, not the instance.
+ *
+ * R119 widened @IsReasonableDate from "UTC-today" to "UTC-today + 1 day" so a
+ * UTC+ tenant's correct local today would stop being 400'd, and moved the real
+ * bound to assertNotFutureTenantDay. It wired that guard into three of the four
+ * attendance write paths. PATCH /attendance/records/:id was the fourth: it kept
+ * the widened DTO bound and gained nothing in its place, so it began ACCEPTING a
+ * school day that had not happened — a day it rejected BEFORE the widening, and
+ * one the sibling POST on the same table still rejects.
+ *
+ * These two cases are the two halves of the bound; a single-day off-by-one flips
+ * one into the other.
+ */
+describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => {
+  const prisma = {
+    attendance_records: { findFirst: jest.fn() },
+    tenants: { findUnique: jest.fn() },
+    classes: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn() },
+    class_sections: { findMany: jest.fn() },
+    class_subjects: { findFirst: jest.fn() },
+  };
+  const svc = prisma as unknown as PrismaService;
+
+  beforeEach(() => {
+    // 22:00 UTC on the 20th is already 01:00 on the 21st in Nairobi (UTC+3):
+    // the tenant's school day is 2026-03-21 while UTC-today is still 2026-03-20.
+    jest.useFakeTimers().setSystemTime(new Date('2026-03-20T22:00:00Z'));
+    prisma.attendance_records.findFirst.mockResolvedValue({
+      id: 'rec-1',
+      class_id: 'class-1',
+    });
+    prisma.tenants.findUnique.mockResolvedValue({ timezone: 'Africa/Nairobi' });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.clearAllMocks();
+  });
+
+  const update = (date?: string) =>
+    assertAttendanceRecordUpdatable(
+      svc,
+      'rec-1',
+      'tenant-1',
+      date === undefined ? {} : { date },
+      'admin-1',
+      ['admin'],
+    );
+
+  it("accepts the tenant's local today even though it is TOMORROW in UTC", async () => {
+    // Anchor the fixture: the submitted day really is ahead of UTC-today, so
+    // this case is meaningless if the clock ever stops being faked.
+    expect(new Date().toISOString().slice(0, 10)).toBe('2026-03-20');
+    await expect(update('2026-03-21')).resolves.toBeUndefined();
+  });
+
+  it("rejects the day after the tenant's own today with the write paths' 400", async () => {
+    await expect(update('2026-03-22')).rejects.toBeInstanceOf(DomainException);
+    await update('2026-03-22').catch((error: DomainException) => {
+      expect(error.code).toBe(ErrorCode.ATTENDANCE_DATE_INVALID);
+      expect(error.getStatus()).toBe(400);
+    });
+  });
+
+  it('still enforces mutability, and skips the day bound when no date is sent', async () => {
+    await expect(update()).resolves.toBeUndefined();
+    expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
+
+    prisma.attendance_records.findFirst.mockResolvedValueOnce(null);
+    await expect(update('2026-03-21')).rejects.toBeInstanceOf(DomainException);
+  });
+});

@@ -71,6 +71,74 @@ Deno.test("calculateAcademicAverages: falls back to marks/max and skips unusable
   }]);
 });
 
+Deno.test("INV-CONTRACT-006: subject averages apply assessment weights", () => {
+  // Same defect the printed report card carried. Unweighted, this answers
+  // Mathematics 75 and an overall of 72.5; buildCardData answers 65 and 67.5.
+  const summary = calculateAcademicAverages([
+    {
+      subject_id: "sub-math",
+      marks_obtained: "50.00",
+      max_marks: 100,
+      percentage: "50.00",
+      subject: { name: "Mathematics" },
+      assessment: { weight: "70.00" },
+    },
+    {
+      subject_id: "sub-math",
+      marks_obtained: "100.00",
+      max_marks: 100,
+      percentage: "100.00",
+      subject: { name: "Mathematics" },
+      assessment: { weight: "30.00" },
+    },
+    {
+      subject_id: "sub-eng",
+      marks_obtained: "70.00",
+      max_marks: 100,
+      percentage: "70.00",
+      subject: { name: "English" },
+    },
+  ]);
+
+  assertEquals(summary.subjects, [
+    { subject: "Mathematics", average: 65, gradeCount: 2 },
+    { subject: "English", average: 70, gradeCount: 1 },
+  ]);
+  assertEquals(summary.overallAverage, 67.5);
+});
+
+Deno.test("INV-CONTRACT-006: two subjects sharing a name stay two subjects", () => {
+  const summary = calculateAcademicAverages([
+    {
+      subject_id: "sub-a",
+      percentage: "40.00",
+      marks_obtained: "40.00",
+      max_marks: 100,
+      subject: { name: "Design" },
+    },
+    {
+      subject_id: "sub-b",
+      percentage: "80.00",
+      marks_obtained: "80.00",
+      max_marks: 100,
+      subject: { name: "Design" },
+    },
+  ]);
+  assertEquals(summary.subjects.length, 2);
+  assertEquals(summary.overallAverage, 60);
+});
+
+Deno.test("INV-CONTRACT-006: the report projects assessments.weight and subject_id", async () => {
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  assert(
+    source.includes("assessment:assessments(name, type, status, weight)"),
+    "the weighted mean needs assessments.weight in the projection",
+  );
+  assert(source.includes("subject_id,"));
+});
+
 Deno.test("buildStudentName: builds from the students row first_name/last_name", () => {
   assertEquals(
     buildStudentName({ first_name: "Ada", last_name: "Obi" }),
@@ -103,7 +171,10 @@ Deno.test("buildStudentName: never references first_name/last_name on profile", 
 Deno.test("staff gate: admits an academic role for the student's school", () => {
   const ORG = "org-a";
   assert(
-    hasReportCardStaffAccess([{ role: "principal", organization_id: ORG }], ORG),
+    hasReportCardStaffAccess(
+      [{ role: "principal", organization_id: ORG }],
+      ORG,
+    ),
   );
   // A NULL organization_id role row is explicitly tenant-wide.
   assert(
@@ -113,18 +184,20 @@ Deno.test("staff gate: admits an academic role for the student's school", () => 
 
 Deno.test("staff gate: REGRESSION refuses money/ops roles that out-rank 35", () => {
   const ORG = "org-a";
-  for (const role of [
-    "bursar",
-    "finance",
-    "accountant",
-    "university_bursar",
-    "vendor",
-    "platform_admin",
-    "games_master",
-    "discipline_master",
-    "industrial_liaison",
-    "attachment_coordinator",
-  ]) {
+  for (
+    const role of [
+      "bursar",
+      "finance",
+      "accountant",
+      "university_bursar",
+      "vendor",
+      "platform_admin",
+      "games_master",
+      "discipline_master",
+      "industrial_liaison",
+      "attachment_coordinator",
+    ]
+  ) {
     assertEquals(
       hasReportCardStaffAccess([{ role, organization_id: null }], ORG),
       false,

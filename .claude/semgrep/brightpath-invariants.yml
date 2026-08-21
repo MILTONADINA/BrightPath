@@ -36,7 +36,13 @@ rules:
       # `paymentAmount`, `total_amount` and `discount_amount` — 14 live fields —
       # were invisible to a rule whose entire job is to find money typed as a
       # float. Allow leading characters and match either case of the root.
-      - pattern-regex: '\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance)\w*\s*:\s*(number|Float)\b[^\n]*'
+      # INV-MONEY-002 + INV-VERIFY-011/013: `!` (definite assignment) and `?`
+      # (optional) sit BETWEEN the identifier
+      # and the colon. `\s*:\s*` required the colon immediately, so
+      # `amount!: number` and `amount?: number` — 51 live backend fields, and
+      # the dominant spelling in DTOs — never matched a rule whose entire job is
+      # to find money typed as a float.
+      - pattern-regex: '\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance)\w*\s*[!?]?\s*:\s*(number|Float)\b[^\n]*'
       - pattern-not-regex: '\b\w*(Count|Records|Students|Items|Days|Months)\s*:'
       - pattern-not-regex: 'justified:'
 

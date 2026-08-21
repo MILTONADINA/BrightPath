@@ -85,13 +85,14 @@ describe('ActivityFeed', () => {
     wrap(<ActivityFeed />);
     expect(screen.getByText('No activities found')).toBeTruthy();
     expect(screen.getByText('System activities will appear here as they occur')).toBeTruthy();
-    expect(screen.getByText('0 activities found')).toBeTruthy();
+    expect(screen.getByText('0 activities loaded (50 maximum, newest first)')).toBeTruthy();
   });
 
   it('renders each activity with its real icon, entity badge and description', () => {
     feed.all = { data: ACTIVITIES, isLoading: false, error: null };
     wrap(<ActivityFeed />);
-    expect(screen.getByText('2 activities found')).toBeTruthy();
+    expect(screen.getByText('2 activities loaded (50 maximum, newest first)')).toBeTruthy();
+    expect(screen.queryByText('2 activities found')).toBeNull();
 
     // getActivityIcon / formatActivityDescription are the REAL helpers.
     expect(screen.getByText('💰')).toBeTruthy();

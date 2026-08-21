@@ -8,6 +8,10 @@ import {
   resolveMaterialAudienceForCaller,
   STUDENT_MATERIAL_VISIBILITY,
 } from './lms-material-access.helper';
+import {
+  loadCompleteCourseMaterialIds,
+  loadCompleteStudentProgress,
+} from './lms-progress-complete-read.helper';
 
 /** Portal-facing CourseMaterial shape (BigInt→number, dates as ISO). */
 export interface CourseMaterialView {
@@ -135,24 +139,20 @@ export class LmsReadsService {
     if (!tenantId) return [];
     let materialIds: string[] | undefined;
     if (courseId) {
-      const materials = await this.prisma.course_materials.findMany({
-        where: { tenant_id: tenantId, course_id: courseId },
-        select: { id: true },
-        take: 1000,
-      });
-      materialIds = materials.map((m) => m.id);
+      materialIds = await loadCompleteCourseMaterialIds(
+        this.prisma,
+        tenantId,
+        courseId,
+      );
       if (materialIds.length === 0) return [];
     }
-    const rows = await this.prisma.material_progress.findMany({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        ...(materialIds ? { material_id: { in: materialIds } } : {}),
-      },
-      orderBy: { last_accessed_at: 'desc' },
-      take: 1000,
-    });
-    return rows.map((p) => ({
+    const complete = await loadCompleteStudentProgress(
+      this.prisma,
+      tenantId,
+      studentId,
+      materialIds,
+    );
+    return complete.map((p) => ({
       id: p.id,
       student_id: p.student_id,
       material_id: p.material_id,

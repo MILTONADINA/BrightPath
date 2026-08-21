@@ -4,8 +4,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
+import { formatCurrency } from '@/lib/utils';
 
 const mockNavigate = vi.fn();
+const paymentDialogProps = vi.hoisted(() => ({ record: null as any, mpesa: null as any }));
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
   // The router supplies `id` (route `/invoice/:id`), not `invoiceId`.
@@ -34,11 +36,17 @@ vi.mock('@/components/DashboardLayout', () => ({
 }));
 
 vi.mock('@/components/fees/RecordPaymentDialog', () => ({
-  RecordPaymentDialog: () => null,
+  RecordPaymentDialog: (props: any) => {
+    paymentDialogProps.record = props;
+    return null;
+  },
 }));
 
 vi.mock('@/components/fees/MpesaPaymentDialog', () => ({
-  MpesaPaymentDialog: () => null,
+  MpesaPaymentDialog: (props: any) => {
+    paymentDialogProps.mpesa = props;
+    return null;
+  },
 }));
 
 vi.mock('@/components/fees/VoidInvoiceDialog', () => ({
@@ -62,6 +70,8 @@ import InvoiceDetail from '@/pages/InvoiceDetail';
 describe('InvoiceDetail page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    paymentDialogProps.record = null;
+    paymentDialogProps.mpesa = null;
     mockInvoice = null;
     mockLoading = false;
   });
@@ -89,6 +99,8 @@ describe('InvoiceDetail page', () => {
       status: 'pending',
       total_amount: 50000,
       amount_paid: 20000,
+      balance: 30000,
+      currency: 'KES',
       due_date: '2024-06-30',
       student_id: 'stu-1',
       students: {
@@ -123,6 +135,8 @@ describe('InvoiceDetail page', () => {
       status: 'pending',
       total_amount: 50000,
       amount_paid: 20000,
+      balance: 30000,
+      currency: 'KES',
       due_date: '2024-06-30',
       student_id: 'stu-1',
       students: { id: 'stu-1', first_name: 'Jane', last_name: 'Doe', admission_number: 'A1' },
@@ -136,9 +150,41 @@ describe('InvoiceDetail page', () => {
     expect(screen.getByText('Balance Due')).toBeInTheDocument();
     // Amount Paid must read invoice.amount_paid (not the non-existent
     // paid_amount, which would always render KES 0 even with payments).
-    expect(screen.getByText('KES 20,000')).toBeInTheDocument();
+    expect(screen.getByText(formatCurrency(20000, 'KES'))).toBeInTheDocument();
     // Balance Due = total_amount - amount_paid = 50000 - 20000.
-    expect(screen.getByText('KES 30,000')).toBeInTheDocument();
+    expect(screen.getByText(formatCurrency(30000, 'KES'))).toBeInTheDocument();
+  });
+
+  it('REGRESSION: labels every invoice amount with the invoice row currency', () => {
+    mockInvoice = {
+      id: 'inv-ngn',
+      invoice_number: 'INV-NG-001',
+      status: 'pending',
+      total_amount: '50000.00',
+      amount_paid: '20000.00',
+      balance: '30000.00',
+      currency: 'NGN',
+      due_date: '2024-06-30',
+      student_id: 'stu-1',
+      students: { id: 'stu-1', first_name: 'Ada', last_name: 'Okafor', admission_number: 'NG1' },
+      terms: { name: 'Term 1' },
+      invoiceItems: [{ id: 'item1', description: 'Tuition', amount: '50000.00' }],
+    };
+
+    render(<InvoiceDetail />);
+
+    // INV-MONEY-001 + INV-VERIFY-011/013: all five sites used literal KES;
+    // exercising NGN makes that tenant-visible mislabelling observable.
+    expect(screen.getAllByText(formatCurrency(50000, 'NGN'))).toHaveLength(3);
+    expect(screen.getByText(formatCurrency(20000, 'NGN'))).toBeInTheDocument();
+    expect(screen.getByText(formatCurrency(30000, 'NGN'))).toBeInTheDocument();
+    expect(screen.queryByText(/KES\s+(?:20|30|50),?000/)).not.toBeInTheDocument();
+    // Prisma Decimal strings must be normalized at the dialog boundary; the
+    // M-Pesa helper deliberately rejects a non-number default amount.
+    expect(paymentDialogProps.mpesa.balance).toBe(30000);
+    expect(paymentDialogProps.record.balance).toBe(30000);
+    expect(paymentDialogProps.record.invoice.total_amount).toBe(50000);
+    expect(paymentDialogProps.record.invoice.paid_amount).toBe(20000);
   });
 
   it('wires Download PDF to generate + trigger a download (R9-30)', async () => {
@@ -148,6 +194,8 @@ describe('InvoiceDetail page', () => {
       status: 'pending',
       total_amount: 50000,
       amount_paid: 0,
+      balance: 50000,
+      currency: 'KES',
       due_date: '2024-06-30',
       student_id: 'stu-1',
       students: { id: 'stu-1', first_name: 'Jane', last_name: 'Doe', admission_number: 'A1' },
@@ -179,6 +227,8 @@ describe('InvoiceDetail page', () => {
       status: 'pending',
       total_amount: 50000,
       amount_paid: 0,
+      balance: 50000,
+      currency: 'KES',
       due_date: '2024-06-30',
       student_id: 'stu-1',
       students: { id: 'stu-1', first_name: 'Jane', last_name: 'Doe', admission_number: 'A1' },

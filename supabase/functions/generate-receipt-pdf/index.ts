@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import { isGuardianLinkedToStudent } from "../_shared/guardian-link.ts";
 import { isReceiptPrivilegedForOrganization } from "./receipt-authz.ts";
 import {
   canonicalPaymentDate,
@@ -127,20 +128,26 @@ serve(async (req: Request) => {
     // Fail-closed ownership gate for non-privileged callers (student/parent).
     // A student may pull only the receipt for THEIR OWN payment
     // (payment.student.profile_id === callerUserId); a parent only one for a
-    // child they are verifiably linked to via parent_student_links. Anyone else
+    // child they are verifiably linked to as a guardian. Anyone else
     // gets 404 (never leak existence/identity of a cross-account payment).
     if (!callerPrivileged) {
       let allowed = receiptStudent?.profile_id === callerUserId;
       if (!allowed && payment.student_id) {
-        const { data: link, error: linkError } = await supabase
-          .from("parent_student_links")
-          .select("id")
-          .eq("parent_id", callerUserId)
-          .eq("student_id", payment.student_id)
-          .eq("tenant_id", tenantId)
-          .maybeSingle();
-        if (linkError) throw linkError;
-        allowed = !!link;
+        // INV-CONTRACT-006 (F1152): reading only the legacy
+        // `parent_student_links` table denied every parent linked through
+        // POST /guardians/link (which writes `student_guardians`) — and because
+        // this branch answers 404, the parent was told their own child's
+        // receipt does not exist. The shared helper checks the canonical
+        // guardians -> student_guardians chain first and the legacy table
+        // second; a failed read throws (INV-CONC-003) rather than becoming a
+        // false 404.
+        const link = await isGuardianLinkedToStudent(supabase, {
+          userId: callerUserId,
+          studentId: payment.student_id,
+          tenantId,
+        });
+        if (!link.ok) throw link.error;
+        allowed = link.linked;
       }
       if (!allowed) {
         return new Response(JSON.stringify({ error: "Payment not found" }), {

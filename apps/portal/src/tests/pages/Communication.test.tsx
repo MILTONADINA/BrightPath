@@ -29,8 +29,12 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 let mockCommunications: Array<{ _count?: { sent?: number; failed?: number; recipients?: number } }> | undefined = undefined;
+let requestedCommunicationsLimit = 0;
 vi.mock('@/hooks/useCommunication', () => ({
-  useCommunications: () => ({ data: mockCommunications }),
+  useCommunications: (limit: number) => {
+    requestedCommunicationsLimit = limit;
+    return { data: mockCommunications };
+  },
 }));
 
 let mockCanPerformAction = vi.fn((_action: string) => true);
@@ -80,6 +84,7 @@ describe('Communication page', () => {
     mockCanPerformAction = vi.fn((_action: string) => true);
     mockHasAnyRole = vi.fn((_roles: string[]) => true);
     mockSearchParams = new URLSearchParams();
+    requestedCommunicationsLimit = 0;
   });
 
   it('renders the page heading', () => {
@@ -107,17 +112,17 @@ describe('Communication page', () => {
     expect(screen.getByText('15')).toBeInTheDocument(); // totalSent
     expect(screen.getByText('80')).toBeInTheDocument(); // totalRecipients
     expect(screen.getByText('3')).toBeInTheDocument(); // totalFailed
-    expect(screen.getByText('2')).toBeInTheDocument(); // templates count
+    expect(screen.getByText('2')).toBeInTheDocument(); // loaded communications count
   });
 
   it('renders stat labels', () => {
     render(<Communication />);
-    expect(screen.getByText('Total Sent')).toBeInTheDocument();
-    // "Recipients" appears both as stat label and as tab trigger
-    expect(screen.getAllByText(/Recipients/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Failed')).toBeInTheDocument();
-    // "Templates" appears both as stat label and as tab trigger
-    expect(screen.getAllByText(/Templates/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Sent (10 most recent communications)')).toBeInTheDocument();
+    expect(screen.getByText('Recipients (10 most recent communications)')).toBeInTheDocument();
+    expect(screen.getByText('Failed (10 most recent communications)')).toBeInTheDocument();
+    expect(screen.getByText('Communications loaded (10 maximum)')).toBeInTheDocument();
+    expect(screen.queryByText('Total Sent')).not.toBeInTheDocument();
+    expect(requestedCommunicationsLimit).toBe(10);
   });
 
   it('renders Settings button when user can manage settings', () => {

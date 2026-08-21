@@ -6,7 +6,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { fetchPaymentHistoryForTimeline } from "@/lib/api/financial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatDistanceToNow } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -33,7 +33,11 @@ export function PaymentHistoryTimeline({
 
       return (data || []).map((p) => ({
         id: p.id,
-        amount: Number(p.amount) || 0,
+        // INV-MONEY-001: payments.currency is row-scoped. Preserve both the
+        // Decimal wire value and optional unit; the old one-argument formatter
+        // silently stamped KES, while an omitted unit must fail closed.
+        amount: p.amount,
+        currency: p.currency,
         payment_method: p.payment_method || "unknown",
         payment_date: p.payment_date || new Date().toISOString(),
         transaction_id: p.transaction_id || p.id,
@@ -78,7 +82,7 @@ export function PaymentHistoryTimeline({
 
               <Box sx={{ '& > * + *': { mt: 0.5 } }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Typography sx={{ fontWeight: 600 }}>{formatCurrency(payment.amount)}</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{formatStoredFeeMoney(payment.amount, payment.currency)}</Typography>
                   <Badge variant="outline">
                     <CheckCircleIcon sx={{ height: '0.75rem', width: '0.75rem', mr: 0.5 }} />
                     {payment.status}

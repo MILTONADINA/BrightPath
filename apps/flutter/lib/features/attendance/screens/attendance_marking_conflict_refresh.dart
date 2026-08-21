@@ -9,9 +9,13 @@ part of 'attendance_marking_body.dart';
 // analysis_options.yaml.
 extension _AttendanceConflictRefresh on _AttendanceMarkingBodyState {
   Future<void> _refreshAcceptedConflict(SyncOperation operation) async {
-    final today = ref.read(tenantClockProvider).todayIso;
+    final loadedCalendarDay = _loadedCalendarDay;
+    // Conflict acceptance belongs to the same edit session as load/save. A
+    // second "today" read after midnight would ignore day D's accepted server
+    // version or fetch D+1 into D's editor (INV-TIME-003).
+    if (loadedCalendarDay == null) return;
     if (operation.data['class_id'] != widget.classId ||
-        operation.data['date'] != today) {
+        operation.data['date'] != loadedCalendarDay) {
       return;
     }
     if (!mounted) return;
@@ -26,7 +30,7 @@ extension _AttendanceConflictRefresh on _AttendanceMarkingBodyState {
     final snapshot = await fetchAttendanceSnapshot(
       ref.read(apiClientProvider),
       widget.classId,
-      calendarDay: today,
+      calendarDay: loadedCalendarDay,
     );
     if (!mounted) return;
     final currentAuth = ref.read(authProvider);

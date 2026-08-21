@@ -1,4 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface OwnerContext {
@@ -42,24 +43,28 @@ export class OwnerContextService {
     const tenantId = jwtTenantId || profile?.tenant_id || '';
     if (!profile || !tenantId) return empty;
 
-    const orgUsers = await this.prisma.org_users.findMany({
-      where: { user_id: userId, status: 'active' },
-      select: { organization_id: true },
-      take: 101,
-    });
-    const candidateIds = Array.from(
-      new Set([
-        ...(profile.organization_id ? [profile.organization_id] : []),
-        ...orgUsers.map((row) => row.organization_id),
-      ]),
-    );
-    if (candidateIds.length === 0) return { ...empty, tenant_id: tenantId };
-
-    const organizations = await this.prisma.organizations.findMany({
-      where: { id: { in: candidateIds }, tenant_id: tenantId },
-      select: { id: true, name: true, tenant_id: true },
-      take: 2,
-    });
+    // INV-TRUTH-004: join and tenant-filter memberships before LIMIT 2. The old
+    // take:101 intermediary IDs let foreign-tenant links hide a later valid org.
+    const organizations = await this.prisma.$queryRaw<
+      Array<{ id: string; name: string; tenant_id: string }>
+    >(Prisma.sql`
+      SELECT o.id, o.name, o.tenant_id
+      FROM organizations o
+      WHERE o.tenant_id = ${tenantId}::uuid
+        AND (
+          o.id = ${profile.organization_id}::uuid
+          OR EXISTS (
+            SELECT 1
+            FROM org_users ou
+            WHERE ou.user_id = ${userId}::uuid
+              AND ou.organization_id = o.id
+              AND ou.status = 'active'
+          )
+        )
+      ORDER BY CASE WHEN o.id = ${profile.organization_id}::uuid THEN 0 ELSE 1 END,
+               o.id
+      LIMIT 2
+    `);
     const profileOrganization = organizations.find(
       (row) => row.id === profile.organization_id,
     );

@@ -215,6 +215,7 @@ describe('TVET instructor object scope', () => {
           tenant_id: TENANT_ID,
           instructor_id: STAFF_ID,
           is_active: true,
+          competency_units: { tenant_id: TENANT_ID },
         },
       }),
     );
@@ -224,6 +225,88 @@ describe('TVET instructor object scope', () => {
           tenant_id: TENANT_ID,
           id: { in: ['unit-tagged-own'] },
         },
+      }),
+    );
+  });
+
+  it('INV-TRUTH-004 applies unit tenant scope before the assignment cap', async () => {
+    prisma.tvet_unit_instructor_assignments.findMany.mockImplementation(
+      ({ where }) =>
+        Promise.resolve(
+          where.competency_units
+            ? [{ competency_unit_id: 'late-owned-unit' }]
+            : Array.from({ length: 100 }, (_, index) => ({
+                competency_unit_id: `foreign-unit-${index}`,
+              })),
+        ),
+    );
+    prisma.competency_units.findMany.mockImplementation(({ where }) =>
+      Promise.resolve(
+        where.id.in.includes('late-owned-unit')
+          ? [{ id: 'late-owned-unit', tag: 'complete' }]
+          : [],
+      ),
+    );
+
+    const result = await findInstructorAssignedUnits(
+      prisma as never,
+      TENANT_ID,
+      STAFF_ID,
+    );
+
+    expect(result).toEqual([{ id: 'late-owned-unit', tag: 'complete' }]);
+    expect(prisma.competency_units.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 1 }),
+    );
+  });
+
+  it('INV-TRUTH-004 exhausts assignment rows before de-duplicating unit ids', async () => {
+    const duplicatePage = Array.from({ length: 100 }, (_, index) => ({
+      id: `assignment-${index.toString().padStart(3, '0')}`,
+      competency_unit_id: 'repeated-unit',
+    }));
+    prisma.tvet_unit_instructor_assignments.findMany.mockImplementation(
+      ({ cursor, distinct }) => {
+        // Reproduce Prisma's client-side distinct semantics for the old query:
+        // duplicate storage rows consumed take:100 before de-duplication.
+        if (distinct) {
+          return Promise.resolve([{ competency_unit_id: 'repeated-unit' }]);
+        }
+        return Promise.resolve(
+          cursor
+            ? [
+                {
+                  id: 'assignment-tail',
+                  competency_unit_id: 'late-unique-unit',
+                },
+              ]
+            : duplicatePage,
+        );
+      },
+    );
+    prisma.competency_units.findMany.mockImplementation(({ where }) =>
+      Promise.resolve(
+        where.id.in.map((id: string) => ({ id, tag: 'assigned' })),
+      ),
+    );
+
+    const result = await findInstructorAssignedUnits(
+      prisma as never,
+      TENANT_ID,
+      STAFF_ID,
+    );
+
+    expect(result.map(({ id }) => id)).toEqual([
+      'repeated-unit',
+      'late-unique-unit',
+    ]);
+    expect(
+      prisma.tvet_unit_instructor_assignments.findMany,
+    ).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        cursor: { id: duplicatePage[99].id },
+        skip: 1,
       }),
     );
   });

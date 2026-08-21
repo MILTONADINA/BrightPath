@@ -137,31 +137,34 @@ describe('ParentsService', () => {
       expect(arg.where.students).toEqual({ deleted_at: null });
     });
 
-    it('excludes a soft-deleted (withdrawn) child whose students link came back null', async () => {
-      mockPrismaService.student_guardians.findMany.mockResolvedValue([
-        {
-          id: 'link-active',
-          student_id: 'student-1',
-          students: {
-            admission_number: 'ADM001',
-            profiles: { full_name: 'Alice Doe' },
-            student_enrollments: [],
-          },
-        },
-        // soft-deleted student: the where:{deleted_at:null} on the embedded
-        // students relation makes Prisma return students = null for the link.
-        {
-          id: 'link-withdrawn',
-          student_id: 'student-2',
-          students: null,
-        },
-      ]);
+    it('excludes a soft-deleted child in SQL before the guardian-link cap', async () => {
+      mockPrismaService.student_guardians.findMany.mockImplementationOnce(
+        async (args) =>
+          args.where.students?.deleted_at === null
+            ? [
+                {
+                  id: 'link-active',
+                  student_id: 'student-1',
+                  students: {
+                    admission_number: 'ADM001',
+                    profiles: { full_name: 'Alice Doe' },
+                    student_enrollments: [],
+                  },
+                },
+              ]
+            : [
+                {
+                  id: 'link-withdrawn',
+                  student_id: 'student-2',
+                  students: null,
+                },
+              ],
+      );
 
       const result = await service.getParentChildren('tenant-1', 'parent-1');
 
       expect(result).toHaveLength(1);
       expect(result[0].student_id).toBe('student-1');
-      expect(result.some((r) => r.student_id === 'student-2')).toBe(false);
     });
   });
 
@@ -225,16 +228,6 @@ describe('ParentsService', () => {
             admission_number: 'ADM001',
           },
         },
-        {
-          student_id: 's-2',
-          students: {
-            first_name: 'Bob',
-            last_name: 'Doe',
-            profiles: { full_name: 'Bob Doe' },
-            student_enrollments: [],
-            admission_number: 'ADM002',
-          },
-        },
       ]);
 
       const result = await service.getParentChildrenActive(
@@ -273,23 +266,45 @@ describe('ParentsService', () => {
       const arg = mockPrismaService.student_guardians.findMany.mock.calls[0][0];
       // R128: soft-delete is filtered via the top-level relation where
       // (students is a to-one include, which can't carry its own where).
-      expect(arg.where.students).toEqual({ deleted_at: null });
-    });
-
-    it('excludes a soft-deleted (withdrawn) child whose students link came back null', async () => {
-      mockPrismaService.student_guardians.findMany.mockResolvedValue([
-        {
-          student_id: 's-1',
-          students: {
-            first_name: 'Alice',
-            last_name: 'Doe',
-            profiles: { full_name: 'Alice Doe' },
-            student_enrollments: [{ status: 'enrolled' }],
-            admission_number: 'ADM001',
+      expect(arg.where.students).toEqual({
+        deleted_at: null,
+        student_enrollments: {
+          some: {
+            status: { in: ['active', 'enrolled'] },
+            tenant_id: 'tenant-1',
+            deleted_at: null,
           },
         },
-        { student_id: 's-2', students: null },
-      ]);
+      });
+    });
+
+    it('INV-TRUTH-004 applies active enrollment before the guardian-link cap', async () => {
+      mockPrismaService.student_guardians.findMany.mockImplementationOnce(
+        async (args) =>
+          args.where.students?.student_enrollments?.some
+            ? [
+                {
+                  student_id: 'active-after-cap',
+                  students: {
+                    first_name: 'Late',
+                    last_name: 'Learner',
+                    profiles: { full_name: 'Late Learner' },
+                    student_enrollments: [{ status: 'enrolled' }],
+                    admission_number: 'ADM-LATE',
+                  },
+                },
+              ]
+            : Array.from({ length: 500 }, (_, index) => ({
+                student_id: `inactive-${index}`,
+                students: {
+                  first_name: 'Old',
+                  last_name: 'Learner',
+                  profiles: { full_name: 'Old Learner' },
+                  student_enrollments: [],
+                  admission_number: `OLD-${index}`,
+                },
+              })),
+      );
 
       const result = await service.getParentChildrenActive(
         'tenant-1',
@@ -297,7 +312,7 @@ describe('ParentsService', () => {
       );
 
       expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('s-1');
+      expect(result[0].id).toBe('active-after-cap');
     });
   });
 
@@ -647,6 +662,99 @@ describe('ParentsService', () => {
 
       const result = await service.getStudentClassInfo('tenant-1', 'student-1');
       expect(result!.subjectTeachers).toHaveLength(0);
+    });
+
+    it('INV-TRUTH-004 qualifies active teachers before the timetable cap', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        class_section_id: 'cs-1',
+        class_sections: { name: 'Form 1A', class_teacher_id: null },
+      });
+      mockPrismaService.timetable_entries.findMany.mockImplementation(
+        async (args) =>
+          args.where.staff
+            ? [
+                {
+                  teacher_id: 'active-after-cap',
+                  subject_id: 'math',
+                  subjects: { name: 'Math' },
+                },
+              ]
+            : Array.from({ length: 200 }, (_, index) => ({
+                teacher_id: `deleted-${index}`,
+                subject_id: `subject-${index}`,
+                subjects: { name: 'Old' },
+              })),
+      );
+      mockPrismaService.staff.findMany.mockImplementation(async (args) =>
+        args.where.id.in.includes('active-after-cap')
+          ? [
+              {
+                id: 'active-after-cap',
+                profiles: { full_name: 'Active Teacher', email: 'a@x.test' },
+              },
+            ]
+          : [],
+      );
+
+      const result = await service.getStudentClassInfo('tenant-1', 'student-1');
+
+      expect(result!.subjectTeachers).toEqual([
+        {
+          id: 'active-after-cap',
+          name: 'Active Teacher',
+          email: 'a@x.test',
+          subject: 'Math',
+        },
+      ]);
+    });
+
+    it('INV-TRUTH-004 de-duplicates the complete timetable after a duplicate prefix', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        class_section_id: 'cs-1',
+        class_sections: { name: 'Form 1A', class_teacher_id: null },
+      });
+      const repeated = {
+        teacher_id: 'teacher-1',
+        subject_id: 'math',
+        subjects: { name: 'Math' },
+      };
+      const rawRows = [
+        ...Array.from({ length: 200 }, () => repeated),
+        {
+          teacher_id: 'teacher-after-prefix',
+          subject_id: 'science',
+          subjects: { name: 'Science' },
+        },
+      ];
+      mockPrismaService.timetable_entries.findMany.mockImplementation(
+        async (args) => {
+          // Prisma's native distinct is post-fetch JS processing: emulate the
+          // raw take first, then collapse teacher/subject pairs.
+          const fetched = args.take ? rawRows.slice(0, args.take) : rawRows;
+          const seen = new Set<string>();
+          return fetched.filter((row) => {
+            const key = `${row.teacher_id}:${row.subject_id}`;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        },
+      );
+      mockPrismaService.staff.findMany.mockImplementation(async (args) =>
+        args.where.id.in.map((id: string) => ({
+          id,
+          profiles: { full_name: id, email: `${id}@school.test` },
+        })),
+      );
+
+      const result = await service.getStudentClassInfo('tenant-1', 'student-1');
+
+      expect(result!.subjectTeachers.map((teacher) => teacher.subject)).toEqual(
+        ['Math', 'Science'],
+      );
+      expect(
+        mockPrismaService.timetable_entries.findMany.mock.calls[0][0],
+      ).not.toHaveProperty('take');
     });
   });
 

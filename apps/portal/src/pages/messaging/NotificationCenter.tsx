@@ -18,10 +18,11 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 interface Notification { id: string; subject: string | null; body: string; channel: string; status: string; sent_at: string | null; created_at: string; }
+const NOTIFICATION_PAGE_LIMIT = 50;
 
 export default function NotificationCenter() {
 
-  const { data: notifications, isLoading, error, } = useNotifications(50);
+  const { data: notifications, isLoading, error, } = useNotifications(NOTIFICATION_PAGE_LIMIT);
   const { data: unreadCount, } = useUnreadNotificationsCount();
   const markAllRead = useMarkAllNotificationsAsRead();
   const markRead = useMarkNotificationAsRead();
@@ -42,8 +43,8 @@ export default function NotificationCenter() {
     );
   }
   const typedNotifications = (notifications || []) as unknown as Notification[];
-  const unread = typedNotifications.filter(n => n.status === "pending");
   const read = typedNotifications.filter(n => n.status !== "pending");
+  // INV-TRUTH-004: only unreadCount is a complete aggregate; every other count is page-scoped.
 
   const channelColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { email: "secondary", sms: "success", push: "secondary", in_app: "warning" };
 
@@ -54,7 +55,7 @@ export default function NotificationCenter() {
       <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Notifications loaded (50 maximum)</CardTitle>
             <NotificationsIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedNotifications.length}</Box></CardContent>
@@ -64,11 +65,11 @@ export default function NotificationCenter() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Unread</CardTitle>
             <NotificationsIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{(unreadCount as number) || unread.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{unreadCount ?? "—"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Read</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Read (50 most recent)</CardTitle>
             <MarkEmailReadIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{read.length}</Box></CardContent>
@@ -76,13 +77,13 @@ export default function NotificationCenter() {
       </Box>
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Button variant="outline" onClick={() => markAllRead.mutate()} disabled={markAllRead.isPending || unread.length === 0}>
+        <Button variant="outline" onClick={() => markAllRead.mutate()} disabled={markAllRead.isPending || unreadCount == null || unreadCount === 0}>
           <MarkEmailReadIcon sx={{ height: 16, width: 16, mr: 1 }} />Mark All as Read
         </Button>
       </Box>
 
       <Card>
-        <CardHeader><CardTitle>Notifications</CardTitle><CardDescription>{typedNotifications.length} total notifications</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Notifications</CardTitle><CardDescription>{typedNotifications.length} loaded notifications (50 maximum)</CardDescription></CardHeader>
         <CardContent>
           {typedNotifications.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>

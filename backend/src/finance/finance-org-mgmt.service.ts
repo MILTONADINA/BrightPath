@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { BillingContactDto } from './dto/billing-contact.dto';
 import { AssignInstitutionDto } from './dto/assign-institution.dto';
+import { loadAllOrganizationTenantLinks } from './finance-org-links.helper';
 
 /**
  * Organization billing-contact + institution-grouping management. Billing
@@ -65,11 +66,7 @@ export class FinanceOrgMgmtService {
 
   /** Tenants not yet linked to the org (platform grouping). */
   async availableTenants(orgId: string) {
-    const linked = await this.prisma.organization_institutions.findMany({
-      where: { organization_id: orgId },
-      select: { tenant_id: true },
-      take: 5000,
-    });
+    const linked = await loadAllOrganizationTenantLinks(this.prisma, orgId);
     const excluded = linked.map((l) => l.tenant_id);
     const rows = await this.prisma.tenants.findMany({
       where: excluded.length ? { id: { notIn: excluded } } : {},

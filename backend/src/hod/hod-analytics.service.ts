@@ -89,7 +89,13 @@ export class HodAnalyticsService {
     );
     if (!d) return [];
     const subs = await this.prisma.subjects.findMany({
-      where: { tenant_id: d.tenantId, department_id: departmentId },
+      // INV-TRUTH-004: planned coverage qualifies subjects before take:CAP;
+      // zero-assessment subjects must not evict later reportable subjects.
+      where: {
+        tenant_id: d.tenantId,
+        department_id: departmentId,
+        assessments: { some: { tenant_id: d.tenantId } },
+      },
       select: { id: true, code: true },
       take: CAP,
     });
@@ -119,19 +125,17 @@ export class HodAnalyticsService {
       completed.map((c) => [c.subject_id, c._count._all]),
     );
     const termName = term?.name;
-    return subs
-      .map((s) => {
-        const p = plannedBy.get(s.id) ?? 0;
-        const c = completedBy.get(s.id) ?? 0;
-        return {
-          subject_code: s.code,
-          planned_assessments: p,
-          completed_assessments: c,
-          coverage_percentage: p ? Math.round((c / p) * 10000) / 100 : 0,
-          term_name: termName,
-          terms: termName ? { name: termName } : undefined,
-        };
-      })
-      .filter((x) => x.planned_assessments > 0);
+    return subs.map((s) => {
+      const p = plannedBy.get(s.id) ?? 0;
+      const c = completedBy.get(s.id) ?? 0;
+      return {
+        subject_code: s.code,
+        planned_assessments: p,
+        completed_assessments: c,
+        coverage_percentage: p ? Math.round((c / p) * 10000) / 100 : 0,
+        term_name: termName,
+        terms: termName ? { name: termName } : undefined,
+      };
+    });
   }
 }

@@ -20,7 +20,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { assertEnrollmentIsUngraded } from './enrollment-delete-guard';
+import { deleteEnrollmentWithLock } from './enrollment-delete-guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnrollStudentCourseDto } from './dto/enroll-student-course.dto';
 import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
@@ -130,12 +130,13 @@ export class SubjectsEnrollmentsController {
     // service-role connection bypasses RLS, so this tenant-scoped lookup is the
     // only isolation barrier. Mirrors SubjectsWithdrawController's soft path.
     const tenantId = req.user?.tenant_id ?? '';
-    // The guard does the tenant-scoped lookup AND refuses the delete when the
-    // row carries a grade or credits: the table has no deleted_at, and those
-    // two columns feed cumulative GPA and the transcript.
-    await assertEnrollmentIsUngraded(this.prisma, enrollmentId, tenantId);
-    return this.prisma.student_course_enrollments.delete({
-      where: { id: enrollmentId },
-    });
+    // R120-24 / INV-CONC-001: the guard read and the delete used to be two
+    // unlocked round trips, so a `PATCH /grades/enrollments/:id` committing a
+    // grade in between was hard-deleted with no tombstone. They now share one
+    // transaction that holds the row FOR UPDATE. The guard still does the
+    // tenant-scoped lookup and refuses the delete when the row carries a grade
+    // or credits: the table has no deleted_at, and those two columns feed
+    // cumulative GPA and the transcript.
+    return deleteEnrollmentWithLock(this.prisma, enrollmentId, tenantId);
   }
 }

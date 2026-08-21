@@ -17,6 +17,7 @@ import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { PaymentExportDialog } from "./PaymentExportDialog";
 import { Box } from "@mui/material";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 
 export function PaymentsTab() {
   const { data: payments, isLoading } = usePayments();
@@ -118,7 +119,8 @@ export function PaymentsTab() {
                     )}
                   </TableCell>
                   <TableCell sx={{ color: 'success.main', fontWeight: 500 }}>
-                    KES {payment.amount.toLocaleString()}
+                    {/* INV-MONEY-001: payment.amount is denominated by this payment row, not a global KES constant. */}
+                    {formatStoredFeeMoney(payment.amount, payment.currency)}
                   </TableCell>
                   <TableCell>{getMethodLabel(payment.payment_method)}</TableCell>
                   <TableCell>

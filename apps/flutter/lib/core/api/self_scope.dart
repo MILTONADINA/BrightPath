@@ -75,5 +75,12 @@ Future<List<String>> resolveLinkedStudentIds(
 ) async {
   final Response<dynamic> res =
       await api.get<dynamic>('/parents/$parentId/linked-students');
-  return unwrapList(res.data).map((e) => e['id']).whereType<String>().toList();
+  final rows = unwrapList(res.data);
+  // The backend caps this unpaged family relation at 100. A cap-sized response
+  // is not proof that these are every linked child; treating it as complete
+  // drops grades for the hidden tail (INV-TRUTH-004).
+  if (rows.length >= 100) {
+    throw StateError('Linked-student response is incomplete');
+  }
+  return rows.map((e) => e['id']).whereType<String>().toList();
 }

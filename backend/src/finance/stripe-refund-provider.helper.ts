@@ -54,7 +54,7 @@ async function recordStripeRefund(
     providerRefundId: string;
     providerStatus: string;
     failureReason?: string;
-    requestedAmount?: number;
+    requestedAmount?: number; // justified: INV-MONEY-002 — audit metadata only after the Stripe body was converted to exact minor units.
   },
 ): Promise<void> {
   const record = JSON.stringify({
@@ -97,7 +97,7 @@ export async function issueStripeRefund(
     secretKey: string;
     body: string;
     idempotencyKey: string;
-    requestedAmount?: number;
+    requestedAmount?: number; // justified: INV-MONEY-002 — audit metadata only after the Stripe body was converted to exact minor units.
   },
 ): Promise<RefundResult> {
   const response = await axios.post(

@@ -76,6 +76,43 @@ describe('assertCanMarkClass', () => {
       'tenant-tag',
       ['teacher'],
     );
+    expect((prisma as any).class_sections.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          class_id: 'class-tag',
+          tenant_id: 'tenant-tag',
+          class_teacher_id: 'staff-legacy-tag',
+        },
+        take: 1,
+      }),
+    );
+  });
+
+  it('INV-TRUTH-004 finds a legacy teacher assignment beyond the old section cap', async () => {
+    const prisma = mockPrisma({
+      staff: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff-late' }),
+      },
+      class_sections: {
+        findMany: jest.fn().mockImplementation(({ where }: any) =>
+          Promise.resolve(
+            where.class_teacher_id
+              ? [{ id: 'section-after-old-cap' }]
+              : Array.from({ length: 200 }, (_, index) => ({
+                  id: `section-${index}`,
+                  class_teacher_id: 'other-staff',
+                })),
+          ),
+        ),
+      },
+      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+    });
+
+    await expect(
+      assertCanMarkClass(prisma, 'auth-user-late', 'class-tag', 'tenant-tag', [
+        'teacher',
+      ]),
+    ).resolves.toBeUndefined();
   });
 
   it('a subject teacher of a section may mark', async () => {
@@ -90,6 +127,46 @@ describe('assertCanMarkClass', () => {
       },
     });
     await assertCanMarkClass(prisma, 'subj-teacher', 'c-1', 't-1', ['teacher']);
+  });
+
+  it('INV-TRUTH-004 finds a subject assignment beyond the old section cap', async () => {
+    const prisma = mockPrisma({
+      class_sections: {
+        findMany: jest.fn().mockResolvedValue(
+          Array.from({ length: 200 }, (_, index) => ({
+            id: `section-${index}`,
+            class_teacher_id: null,
+          })),
+        ),
+      },
+      class_subjects: {
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }: any) =>
+            Promise.resolve(
+              where.class_sections ? { id: 'subject-after-old-cap' } : null,
+            ),
+          ),
+      },
+    });
+
+    await expect(
+      assertCanMarkClass(
+        prisma,
+        'subject-teacher-late',
+        'class-tag',
+        'tenant-tag',
+        ['teacher'],
+      ),
+    ).resolves.toBeUndefined();
+    expect((prisma as any).class_subjects.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: 'tenant-tag',
+        teacher_id: 'subject-teacher-late',
+        class_sections: { class_id: 'class-tag', tenant_id: 'tenant-tag' },
+      },
+      select: { id: true },
+    });
   });
 
   // R76: `hod` no longer bypasses — attendance is class-based, so a plain HOD

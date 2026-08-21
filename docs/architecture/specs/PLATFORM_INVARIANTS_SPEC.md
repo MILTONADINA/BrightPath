@@ -143,6 +143,19 @@ Flutter grade histories silently stopping after page one.
 **Enforced by:** `scripts/ci-local-gates.sh` gate `[5]` (unbounded Prisma reads,
 with a documented marker for the cases where completeness is required)
 
+### INV-TRUTH-005 — A placeholder MUST NOT become persisted state
+**Applies to:** portal, flutter
+**Normative:** Seed, sample or example rows rendered when a store is empty MUST
+be visibly non-persistent and MUST NOT be written back on the first save. A
+screen that hydrates its editor with invented rows and then persists the whole
+editor state has manufactured records the operator never authored.
+**Falsified by:** a component whose empty-state fallback is a literal array, and
+whose save path writes the current state rather than the user's edits.
+**Why:** R120 — the platform Environment Variables page displayed four invented
+variables when the store was empty and persisted them on the first edit; the
+Email Templates manager did the same with four templates.
+**Enforced by:** `UNENFORCED` — detection only.
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units
@@ -222,6 +235,20 @@ applied DDL, not on a same-named column of another model.
 **Falsified by:** a fix or a finding citing a schema line from the wrong model.
 **Why:** round 52 shipped two false-positive regressions from exactly this.
 **Enforced by:** `.claude/agents/prisma-schema-verifier.md`
+
+### INV-TIME-003 — A calendar day spanning a read-modify-write MUST be resolved once
+**Applies to:** portal, flutter, backend
+**Normative:** When a flow reads data for a day, lets the user edit it, and then
+writes it back, the day MUST be resolved ONCE and carried through the write. Each
+end MUST NOT recompute "today" independently.
+**Falsified by:** a loader that reads `today` and a saver that reads `today`
+again, with no day travelling between them.
+**Why:** R120 — the Flutter attendance screen resolves the tenant day when it
+loads the roster and resolves it AGAIN when it saves. A teacher editing at 23:59
+tenant time who saves after midnight posts day D's unchanged roster under D+1,
+creating or overwriting tomorrow's attendance. Getting the timezone right
+(INV-TIME-001) does not make two separate reads agree.
+**Enforced by:** `UNENFORCED` — detection only.
 
 ---
 
@@ -351,6 +378,36 @@ ladder no school configured, contradicting the letter stored on the very marks
 they displayed; the Flutter app read the grading-scale *editor* row while the
 server stamped letters from a different row.
 **Enforced by:** `UNENFORCED` — detection only.
+
+### INV-CONTRACT-007 — A validation bound MUST match the column it writes
+**Applies to:** backend
+**Normative:** A DTO's `@Max`, `@MaxLength` or regex bound MUST be no wider than
+the database column it ultimately writes. A value that passes validation and then
+overflows the column turns a 400 the caller could act on into a 500 it cannot.
+**Falsified by:** a bound wider than its column's precision, scale or length; a
+regex that bounds the decimal places of a number but not its integer part.
+**Why:** seen three times in two rounds — `max_points` allowed 1,000,000 into
+`DECIMAL(6,2)`; a grade band up to 20 characters went into `VARCHAR(5)` and
+aborted the whole SERIALIZABLE upsert with a bare 400; and an FX rate regex
+bounded the decimals but not the integer part of `DECIMAL(10,6)`.
+**Enforced by:** `scripts/check-dto-column-bounds.mjs` (gate `[42]`)
+
+### INV-CONTRACT-008 — Code MUST NOT depend on an unapplied migration
+**Applies to:** backend, supabase/functions
+**Normative:** A table, column or database function a shipped code path calls
+MUST exist in the APPLIED schema — `backend/prisma/migrations/0_baseline/migration.sql`
+plus `backend/prisma/applied-ddl.sql`. `supabase/migrations/` contains migrations
+that are NOT yet applied to production; a code path that needs one of them is
+broken in production the moment it deploys, however correct it looks in review.
+**Falsified by:** an `.rpc('name')` or a table reference resolving only in a
+migration dated after the applied-DDL cutoff.
+**Why:** R120 — five settlement RPCs (`settle_mobile_money_fee_payment`,
+`settle_mobile_money_subscription_payment`, `reserve_stripe_subscription_collection`,
+`reconcile_stripe_subscription_payment`, `apply_stripe_financial_effect`) are
+called by the M-Pesa, Airtel, MTN and Stripe handlers and exist only in
+migrations after the cutoff. A captured payment gets function-not-found, the
+invoice stays uncredited, and the provider retries forever.
+**Enforced by:** `scripts/check-applied-schema-deps.mjs` (gate `[43]`)
 
 ---
 
@@ -671,6 +728,44 @@ every clause MUST resolve its `Enforced by:` reference. A gate with no clause
 cannot be reviewed; a clause with no gate is visible debt, and the count of
 `UNENFORCED` clauses MUST NOT increase.
 **Enforced by:** `scripts/check-spec-traceability.mjs` (gate `[41]`)
+
+### INV-VERIFY-023 — A test MUST NOT re-implement the behaviour it verifies
+**Applies to:** every surface
+**Normative:** A test double MUST NOT contain a second implementation of the
+subject's logic. When the mock computes the answer, the assertions describe the
+mock, and the real implementation can diverge from it — or never be called at all
+— without a single test turning red.
+**Falsified by:** a mock whose body reproduces branching the subject owns; a
+fixture asserting a field the real endpoint never returns.
+**Why:** R120 — the bulk-import suite re-implemented `bulk-import-validate` inside
+its own `invoke` mock and asserted a `duplicates` field the deployed function does
+not return. Round 117 found the same shape in an RBAC suite.
+**Enforced by:** `UNENFORCED` — gate `[33]` catches the narrow case where the
+subject's own module is mocked, but not a re-implementation inside a transport
+double.
+
+### INV-VERIFY-024 — A source-text assertion is not a behavioural proof
+**Applies to:** every surface, and especially supabase/functions
+**Normative:** Where a subject is invokable, its regression test MUST invoke it
+and observe its effects. A test that reads the subject's SOURCE and asserts on
+the text it contains proves only that a line exists — it catches a DELETED guard
+and misses a NEUTERED one, which is the likelier regression because it is what a
+careless refactor produces. Where a handler is not invokable, the fix is to make
+it invokable (export it, inject its boundaries), not to settle for text.
+**Falsified by:** `Deno.readTextFile(new URL("./index.ts"` or `source.includes(`
+standing as the ONLY assertion for a behaviour the subject can be made to
+perform.
+**Why:** R120 — the Airtel and MTN whole-unit money guards were fixed correctly,
+but their handler-level proofs were text assertions over unexported
+`serve(async (req) => …)` closures. Neutering the guard
+(`if (wholeUnitRejection)` -> `if (false && wholeUnitRejection)`) left all 13
+tests green; the guard was disabled and nothing noticed. The sweep that followed
+found 132 source-reading test files in supabase/functions alone.
+**Note:** disk-enumeration tests that assert a CLASS holds across every sibling
+("no provider initiator may contain `Math.round(amount)`") are legitimate and
+valuable — they stop a newly added sibling shipping without the guard. This
+clause forbids text as the ONLY proof, not text as an additional one.
+**Enforced by:** `scripts/check-behavioural-proofs.mjs` (gate `[44]`)
 
 ---
 

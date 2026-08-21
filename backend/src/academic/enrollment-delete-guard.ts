@@ -1,5 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 
 /**
  * DELETE /academic/subjects/enrollments/:id hard-deletes the row.
@@ -24,7 +26,10 @@ import { PrismaService } from '../prisma/prisma.service';
  * with nothing recorded against it.
  */
 export async function assertEnrollmentIsUngraded(
-  prisma: PrismaService,
+  // R120-24 / INV-CONC-001: widened from `PrismaService` so the guard can read
+  // through the SAME transaction client that holds the row locked. It only ever
+  // calls `.student_course_enrollments.findFirst`, which both clients expose.
+  prisma: PrismaService | Prisma.TransactionClient,
   enrollmentId: string,
   tenantId: string,
 ): Promise<void> {
@@ -56,5 +61,50 @@ export async function assertEnrollmentIsUngraded(
       'student’s GPA and transcript are computed from. Use POST ' +
       '/academic/subjects/enrollments/:enrollmentId/withdraw to withdraw the ' +
       'student — the graded record must be retained.',
+  );
+}
+
+/**
+ * R120-24 — INV-CONC-001 ("only the database may serialize").
+ *
+ * The old controller ran `assertEnrollmentIsUngraded(this.prisma, ...)` and
+ * `prisma.student_course_enrollments.delete(...)` as TWO unlocked autocommit
+ * round trips. `PATCH /grades/enrollments/:enrollmentId`
+ * (grades-enrollments.service.ts:137) is the only writer of `grade` on this
+ * table, and it can commit in the window between them: the guard reads
+ * `{ grade: null, credits_earned: null }` and returns, the PATCH commits
+ * `grade = 'A'`, and the delete then erases the now-graded row. The table has
+ * no `deleted_at` and no audit row, so the letter grade and the credits vanish
+ * from the transcript and from cumulative GPA (grades-academic-standing.service
+ * reads exactly these columns) while BOTH requests report success. An
+ * application-level re-check would not close it — only the DB can arbitrate.
+ *
+ * Holding the row under `SELECT ... FOR UPDATE` for the whole guard+delete
+ * forces the concurrent PATCH to either commit BEFORE the guard reads (the
+ * guard then sees the grade and 409s) or block until AFTER the delete (the
+ * UPDATE then fails P2025 -> 404). Either way the grade is never silently lost.
+ *
+ * The guard MUST be handed `tx`, never `prisma`: reading on the pooled client
+ * would leave the read outside the locking transaction and restore the race.
+ */
+export async function deleteEnrollmentWithLock(
+  prisma: PrismaService,
+  enrollmentId: string,
+  tenantId: string,
+): Promise<{ id: string }> {
+  return deleteParentWithLockedGuard(
+    prisma,
+    'student_course_enrollments',
+    enrollmentId,
+    tenantId,
+    () => new NotFoundException('Course enrollment not found'),
+    async (tx) => {
+      await assertEnrollmentIsUngraded(tx, enrollmentId, tenantId);
+      // Tenant scope is already proven by the FOR UPDATE lookup above, which
+      // filters on tenant_id and 404s when it misses.
+      return tx.student_course_enrollments.delete({
+        where: { id: enrollmentId },
+      });
+    },
   );
 }

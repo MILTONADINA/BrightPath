@@ -139,54 +139,51 @@ export class OrganizationDetailService {
     });
     if (!school?.organization_id) return [];
 
-    const students = await this.prisma.students.findMany({
+    const studentScope = {
       where: {
         tenant_id: tenantId,
         organization_id: school.organization_id,
         deleted_at: null,
       },
-      select: { id: true },
-      take: 1000,
-    });
-    const studentIds = students.map((s) => s.id);
-    if (!studentIds.length) return [];
-
+    };
     // Narrow guardian projection (HIGH PII clamp): only the columns serialized
     // into SchoolParentInfo are loaded, so the sensitive guardians columns
     // (national_id / address / city / postal_code / occupation / employer /
     // work_phone / phone_secondary) never leave the database. Mirrors
     // STUDENT_GUARDIANS_DETAIL_INCLUDE.
-    const links = await this.prisma.student_guardians.findMany({
-      where: { student_id: { in: studentIds }, tenant_id: tenantId },
+    const parents = await this.prisma.guardians.findMany({
+      // INV-TRUTH-004: select distinct guardian rows through the scoped student
+      // relation before take:1000; children sharing a guardian cannot consume it.
+      where: {
+        tenant_id: tenantId,
+        student_guardians: {
+          some: { tenant_id: tenantId, students: studentScope.where },
+        },
+      },
       select: {
-        relationship: true,
-        guardians: {
-          select: {
-            id: true,
-            user_id: true,
-            first_name: true,
-            last_name: true,
-            email: true,
-            phone_primary: true,
-          },
+        id: true,
+        user_id: true,
+        first_name: true,
+        last_name: true,
+        email: true,
+        phone_primary: true,
+        student_guardians: {
+          where: { tenant_id: tenantId, students: studentScope.where },
+          select: { relationship: true },
+          orderBy: { id: 'asc' },
+          take: 1,
         },
       },
       take: 1000,
     });
 
-    const parents = new Map<string, SchoolParentInfo>();
-    for (const link of links) {
-      const g = link.guardians;
-      if (parents.has(g.id)) continue;
-      parents.set(g.id, {
-        id: g.id,
-        user_id: g.user_id,
-        full_name: `${g.first_name} ${g.last_name}`.trim(),
-        email: g.email,
-        phone: g.phone_primary,
-        relationship: link.relationship,
-      });
-    }
-    return Array.from(parents.values());
+    return parents.map((guardian) => ({
+      id: guardian.id,
+      user_id: guardian.user_id,
+      full_name: `${guardian.first_name} ${guardian.last_name}`.trim(),
+      email: guardian.email,
+      phone: guardian.phone_primary,
+      relationship: guardian.student_guardians[0]?.relationship ?? '',
+    }));
   }
 }

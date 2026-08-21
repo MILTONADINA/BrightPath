@@ -64,8 +64,11 @@ export class InstitutionPrimaryHomeworkService {
     return u?.tenant_id ?? null;
   }
 
-  private static toHomework(row: LmsRow): HomeworkAssignmentView {
-    const closed = row.due_date != null && row.due_date.getTime() < Date.now();
+  private static toHomework(
+    row: LmsRow,
+    asOfMs = Date.now(),
+  ): HomeworkAssignmentView {
+    const closed = row.due_date != null && row.due_date.getTime() < asOfMs;
     return {
       id: row.id,
       tenant_id: row.tenant_id,
@@ -90,15 +93,27 @@ export class InstitutionPrimaryHomeworkService {
   ): Promise<HomeworkAssignmentView[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
+    if (status && status !== 'active' && status !== 'closed') return [];
+    const asOf = new Date();
     const rows = await this.prisma.lms_assignments.findMany({
-      where: { tenant_id: tenantId, ...(classId ? { class_id: classId } : {}) },
+      // INV-TRUTH-004: status must qualify the final set before take:1000;
+      // otherwise newer opposite-status homework can consume the whole page.
+      where: {
+        tenant_id: tenantId,
+        ...(classId ? { class_id: classId } : {}),
+        ...(status === 'closed'
+          ? { due_date: { lt: asOf } }
+          : status === 'active'
+            ? { OR: [{ due_date: null }, { due_date: { gte: asOf } }] }
+            : {}),
+      },
       orderBy: { created_at: 'desc' },
       take: 1000,
     });
     const mapped = (rows as LmsRow[]).map((r) =>
-      InstitutionPrimaryHomeworkService.toHomework(r),
+      InstitutionPrimaryHomeworkService.toHomework(r, asOf.getTime()),
     );
-    return status ? mapped.filter((h) => h.status === status) : mapped;
+    return mapped;
   }
 
   async createHomework(

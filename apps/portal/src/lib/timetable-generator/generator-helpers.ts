@@ -178,14 +178,16 @@ export function findAvailableRoom(
   rooms: string[],
   slot: TimeSlot,
   existing: Assignment[]
-): string {
+): string | null {
   for (const room of rooms) {
     const isAvailable = !existing.some(
       (a) => a.room === room && a.slot.day === slot.day && a.slot.startTime === slot.startTime
     );
     if (isAvailable) return room;
   }
-  return rooms[0] || "TBD";
+  // INV-TRUTH-005 — "TBD" is not a harmless display placeholder here: this
+  // return value crosses the save boundary, so an unconfigured room stays null.
+  return rooms[0] ?? null;
 }
 
 export function validateAssignments(assignments: Assignment[]) {

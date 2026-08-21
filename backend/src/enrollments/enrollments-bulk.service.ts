@@ -77,8 +77,9 @@ export class EnrollmentsBulkService {
           },
         },
         select: { student_id: true, academic_year_id: true },
+        // prisma-scan-allow-unbounded -- INV-TRUTH-004: Prisma `distinct` is
+        // post-query; `take` let duplicate candidates consume the <=100 cap.
         distinct: ['student_id', 'academic_year_id'],
-        take: uniqueEnrollments.length,
       });
       const enrolledKeys = new Set(
         existing.map((e) => `${e.student_id}:${e.academic_year_id}`),
@@ -142,8 +143,9 @@ export class EnrollmentsBulkService {
               student_id: { in: uniqueStudentIds },
             },
             select: { student_id: true },
+            // prisma-scan-allow-unbounded -- INV-TRUTH-004: Prisma `distinct`
+            // follows limiting; `take` hid IDs behind duplicate candidates.
             distinct: ['student_id'],
-            take: uniqueStudentIds.length,
           })
         ).map((e) => e.student_id),
       );
@@ -164,6 +166,8 @@ export class EnrollmentsBulkService {
         await createEnrollmentsWithCapacity(tx, tenantId, enrollmentData);
       }
       const created = await tx.student_enrollments.findMany({
+        // INV-TRUTH-004: the applied active unique index proves at most one row
+        // per student for this exact tenant/section/year scope.
         where: {
           deleted_at: null,
           student_id: { in: uniqueStudentIds },

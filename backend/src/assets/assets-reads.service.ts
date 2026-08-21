@@ -116,11 +116,17 @@ export class AssetsReadsService {
       _count: true,
     });
 
-    const categoryNames = await this.prisma.asset_categories.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, category_name: true },
-      take: 200,
-    });
+    const categoryIds = byCategory.map((item) => item.asset_category_id);
+    const categoryNames = categoryIds.length
+      ? await this.prisma.asset_categories.findMany({
+          // INV-TRUTH-004: enrich the complete aggregate through its exact id
+          // set. The former tenant-wide take:200 made valid later categories
+          // indistinguishable from deleted categories labelled "Unknown".
+          where: { tenant_id: tenantId, id: { in: categoryIds } },
+          select: { id: true, category_name: true },
+          take: categoryIds.length,
+        })
+      : [];
 
     const categoriesWithCounts = byCategory.map((item) => {
       const category = categoryNames.find(

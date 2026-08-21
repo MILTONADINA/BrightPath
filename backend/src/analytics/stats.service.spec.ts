@@ -1409,6 +1409,57 @@ describe('StatsService', () => {
       expect(result[1].passRate).toBe(100); // both 80 and 60 >= 50
     });
 
+    it('INV-TRUTH-004 ranks class sections from every candidate page', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `cs-${String(index).padStart(3, '0')}`,
+        name: `Class ${index}`,
+      }));
+      mockPrismaService.class_sections.findMany
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce([{ id: 'cs-100', name: 'True leader' }]);
+      mockPrismaService.grades.groupBy
+        .mockResolvedValueOnce([
+          {
+            class_section_id: 'cs-100',
+            _avg: { percentage: 99 },
+            _count: { _all: 1 },
+          },
+        ])
+        .mockResolvedValueOnce([
+          { class_section_id: 'cs-100', _count: { _all: 1 } },
+        ]);
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([
+        { class_section_id: 'cs-100', _count: { student_id: 1 } },
+      ]);
+
+      const result = await service.getClassComparisons('user-1');
+
+      expect(result).toHaveLength(101);
+      expect(result[0]).toMatchObject({ classId: 'cs-100', averageScore: 99 });
+      expect(mockPrismaService.class_sections.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ cursor: { id: 'cs-099' }, skip: 1 }),
+      );
+    });
+
+    it('INV-TENANCY-001 scopes enrollment aggregates explicitly to the tenant', async () => {
+      mockPrismaService.class_sections.findMany.mockResolvedValue([
+        { id: 'cs-1', name: 'Class A' },
+      ]);
+      mockPrismaService.grades.groupBy.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([]);
+
+      await service.getClassComparisons('user-1');
+
+      expect(
+        mockPrismaService.student_enrollments.groupBy,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
+      );
+    });
+
     it('should aggregate grades in SQL, not load every row into memory', async () => {
       mockPrismaService.class_sections.findMany.mockResolvedValue([
         { id: 'cs-1', name: 'Class A' },

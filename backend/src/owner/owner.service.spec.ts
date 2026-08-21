@@ -678,6 +678,9 @@ describe('OwnerService', () => {
       mockPrisma.organizations.findMany.mockResolvedValue([
         { id: 'org-1', name: 'My Org', tenant_id: mockTenantId },
       ]);
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { id: 'org-1', name: 'My Org', tenant_id: mockTenantId },
+      ]);
       mockPrisma.schools.findFirst.mockResolvedValue({ id: 'school-1' });
 
       const result = await service.getOwnerContext('user-1', mockTenantId);
@@ -699,6 +702,9 @@ describe('OwnerService', () => {
       mockPrisma.organizations.findMany.mockResolvedValue([
         { id: 'org-1', name: 'My Org', tenant_id: mockTenantId },
       ]);
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { id: 'org-1', name: 'My Org', tenant_id: mockTenantId },
+      ]);
       mockPrisma.schools.findFirst.mockResolvedValue(null);
 
       const result = await service.getOwnerContext('user-1', mockTenantId);
@@ -713,6 +719,9 @@ describe('OwnerService', () => {
         tenant_id: mockTenantId,
       });
       mockPrisma.organizations.findMany.mockResolvedValue([
+        { id: 'org-2', name: 'Profile Org', tenant_id: mockTenantId },
+      ]);
+      mockPrisma.$queryRaw.mockResolvedValue([
         { id: 'org-2', name: 'Profile Org', tenant_id: mockTenantId },
       ]);
       mockPrisma.schools.findFirst.mockResolvedValue(null);
@@ -737,6 +746,7 @@ describe('OwnerService', () => {
         organization_id: null,
         tenant_id: mockTenantId,
       });
+      mockPrisma.$queryRaw.mockResolvedValue([]);
 
       const result = await service.getOwnerContext('user-1', mockTenantId);
 
@@ -771,6 +781,7 @@ describe('OwnerService', () => {
         { organization_id: 'org-1' },
       ]);
       mockPrisma.organizations.findMany.mockResolvedValue([]);
+      mockPrisma.$queryRaw.mockResolvedValue([]);
 
       const result = await service.getOwnerContext('user-1', mockTenantId);
 
@@ -796,7 +807,7 @@ describe('OwnerService', () => {
   });
 
   describe('getDashboardSchools', () => {
-    it('should return enriched school list with counts and principals', async () => {
+    it('INV-TENANCY-001 scopes dashboard principal enrichment', async () => {
       mockPrisma.schools.findMany.mockResolvedValue([
         {
           id: 's1',
@@ -842,6 +853,11 @@ describe('OwnerService', () => {
         staff_count: 0,
         principal_name: null,
       });
+      expect(mockPrisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: mockTenantId }),
+        }),
+      );
     });
 
     it('R67: collapses multiple schools of ONE organization to a single row (no double-count)', async () => {
@@ -882,6 +898,33 @@ describe('OwnerService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].student_count).toBe(900);
       expect(result[0].staff_count).toBe(30);
+    });
+
+    it('INV-TRUTH-004 exhausts schools before organization de-duplication', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `same-org-${index}`,
+        name: `Alpha ${index}`,
+        is_active: true,
+        organization_id: 'org-1',
+        principal_id: null,
+      }));
+      mockPrisma.schools.findMany
+        .mockImplementationOnce(async () => firstPage)
+        .mockImplementationOnce(async () => [
+          {
+            id: 'second-org-after-cap',
+            name: 'Zulu',
+            is_active: true,
+            organization_id: 'org-2',
+            principal_id: null,
+          },
+        ]);
+      mockPrisma.students.groupBy.mockResolvedValue([]);
+      mockPrisma.staff.groupBy.mockResolvedValue([]);
+
+      const result = await service.getDashboardSchools(mockTenantId);
+
+      expect(result.map((row) => row.id)).toContain('second-org-after-cap');
     });
 
     it('should filter by search term', async () => {
@@ -980,6 +1023,35 @@ describe('OwnerService', () => {
 
       expect(result.collectionRates).toHaveLength(1);
       expect(result.collectionRates[0].rate).toBe(60);
+    });
+
+    it('INV-TRUTH-004 exhausts schools before collection-rate de-duplication', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `same-org-${index}`,
+        name: `Alpha ${index}`,
+        is_active: true,
+        organization_id: 'org-1',
+        principal_id: null,
+      }));
+      mockPrisma.schools.findMany
+        .mockImplementationOnce(async () => firstPage)
+        .mockImplementationOnce(async () => [
+          {
+            id: 'second-org-after-cap',
+            name: 'Zulu',
+            is_active: true,
+            organization_id: 'org-2',
+            principal_id: null,
+          },
+        ]);
+      mockPrisma.students.count.mockResolvedValue(0);
+      mockPrisma.invoices.groupBy.mockResolvedValue([]);
+
+      const result = await service.getDashboardMetrics(mockTenantId);
+
+      expect(result.collectionRates.map((row) => row.schoolId)).toContain(
+        'second-org-after-cap',
+      );
     });
 
     it('should return 0 rate when no invoices', async () => {
@@ -1118,7 +1190,7 @@ describe('OwnerService', () => {
   });
 
   describe('getSchoolsWithPrincipals', () => {
-    it('should return schools with principal info', async () => {
+    it('INV-TENANCY-001 scopes school principal enrichment', async () => {
       mockPrisma.schools.findMany.mockResolvedValue([
         {
           id: 's1',
@@ -1148,6 +1220,11 @@ describe('OwnerService', () => {
         is_active: true,
         principal: { name: 'Jane Principal', email: 'jane@test.com' },
       });
+      expect(mockPrisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: mockTenantId }),
+        }),
+      );
     });
 
     it('should return null principal when no role found', async () => {
@@ -1215,6 +1292,53 @@ describe('OwnerService', () => {
       expect(result).toHaveLength(2);
       expect(result[0].principal).not.toBeNull();
       expect(result[1].principal).toBeNull();
+    });
+
+    it('INV-TRUTH-004 exhausts duplicate role pages before mapping principals', async () => {
+      mockPrisma.schools.findMany.mockResolvedValue([
+        {
+          id: 's1',
+          name: 'School A',
+          is_active: true,
+          organization_id: 'org-1',
+          principal_id: null,
+        },
+        {
+          id: 's2',
+          name: 'School B',
+          is_active: true,
+          organization_id: 'org-2',
+          principal_id: null,
+        },
+      ]);
+      const duplicateRoles = Array.from({ length: 100 }, (_, index) => ({
+        id: `role-${index}`,
+        user_id: 'user-1',
+        organization_id: 'org-1',
+      }));
+      mockPrisma.user_roles.findMany.mockImplementation(async (args) => {
+        if (!args.orderBy?.id) return Array(500).fill(duplicateRoles[0]);
+        return args.cursor
+          ? [
+              {
+                id: 'late-role',
+                user_id: 'user-2',
+                organization_id: 'org-2',
+              },
+            ]
+          : duplicateRoles;
+      });
+      mockPrisma.profiles.findMany.mockResolvedValue([
+        { id: 'user-1', full_name: 'Principal A', email: 'a@test.com' },
+        { id: 'user-2', full_name: 'Principal B', email: 'b@test.com' },
+      ]);
+
+      const result = await service.getSchoolsWithPrincipals(mockTenantId);
+
+      expect(result[1].principal).toEqual({
+        name: 'Principal B',
+        email: 'b@test.com',
+      });
     });
   });
 

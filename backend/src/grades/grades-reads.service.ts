@@ -9,6 +9,7 @@ import {
   listStudentGradesPage,
   StudentGradesPageQuery,
 } from './grades-student-pagination.helper';
+import { exhaustIdCursorPages } from './grades-complete-read.helper';
 
 export interface GradesReadFilters {
   studentId?: string;
@@ -105,18 +106,23 @@ export class GradesReadsService {
     subjectId: string,
     assessmentId: string,
   ) {
-    const grades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        tenant_id: tenantId,
-        class_section_id: classId,
-        subject_id: subjectId,
-        assessment_id: assessmentId,
-        ...currentStudentGradeWhere(),
-      },
-      select: { marks_obtained: true, max_marks: true },
-      take: 500,
-    });
+    // INV-TRUTH-004: these statistics claim cohort-wide count/extrema/pass rate,
+    // so exhaust every keyset page instead of reducing a capped 500-row sample.
+    const grades = await exhaustIdCursorPages((page) =>
+      this.prisma.grades.findMany({
+        // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
+        where: {
+          deleted_at: null,
+          tenant_id: tenantId,
+          class_section_id: classId,
+          subject_id: subjectId,
+          assessment_id: assessmentId,
+          ...currentStudentGradeWhere(),
+        },
+        select: { id: true, marks_obtained: true, max_marks: true },
+        ...page,
+      }),
+    );
     if (grades.length === 0)
       return { count: 0, average: 0, passRate: 0, highest: 0, lowest: 0 };
     const marks = grades.map((g) => Number(g.marks_obtained));

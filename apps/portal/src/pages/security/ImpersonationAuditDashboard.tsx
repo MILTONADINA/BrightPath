@@ -19,8 +19,10 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
+const IMPERSONATION_LOG_WINDOW = 50;
+
 export default function ImpersonationAuditDashboard() {
-  const { data: logs, isLoading, error, } = useImpersonationAudit({ limit: 50 });
+  const { data: logs, isLoading, error, } = useImpersonationAudit({ limit: IMPERSONATION_LOG_WINDOW });
   const { data: stats, } = useImpersonationStats("30d");
   const endImpersonation = useEndImpersonation();
 
@@ -40,7 +42,8 @@ export default function ImpersonationAuditDashboard() {
     );
   }
   const typedLogs = logs || [];
-  const activeLogs = typedLogs.filter(l => !l.ended_at);
+  // INV-TRUTH-004: the 50-row log page cannot substitute for a missing 30-day
+  // aggregate; unavailable stats remain visibly unavailable instead of partial.
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -49,36 +52,36 @@ export default function ImpersonationAuditDashboard() {
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sessions</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sessions (last 30 days)</CardTitle>
             <SecurityIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.total_sessions || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.total_sessions ?? "—"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active (last 30 days)</CardTitle>
             <PersonSearchIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.active_sessions ?? activeLogs.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.active_sessions ?? "—"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Unique Impersonators</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Unique impersonators (last 30 days)</CardTitle>
             <PersonSearchIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats?.unique_impersonators || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats?.unique_impersonators ?? "—"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Duration</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg duration (last 30 days)</CardTitle>
             <AccessTimeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.avg_session_duration_minutes || 0} min</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.avg_session_duration_minutes == null ? "—" : `${stats.avg_session_duration_minutes} min`}</Box></CardContent>
         </Card>
       </Box>
 
       <Card>
-        <CardHeader><CardTitle>Impersonation Logs</CardTitle><CardDescription>{typedLogs.length} sessions (last 30 days)</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Impersonation Logs</CardTitle><CardDescription>{typedLogs.length} {typedLogs.length === 1 ? "session" : "sessions"} loaded ({IMPERSONATION_LOG_WINDOW} maximum, newest first)</CardDescription></CardHeader>
         <CardContent>
           {typedLogs.length > 0 ? (
             <Table>

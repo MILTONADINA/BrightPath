@@ -434,6 +434,40 @@ serve(async (req: Request) => {
           },
         });
       }
+
+      // INV-TENANCY-002 (F1152): re-prove the BASELINE provisioning capability
+      // against the organization we just resolved, on the SAME role row.
+      // `baselineGate` above is organization-blind and the resolver's scope
+      // check is capability-blind, so between them a caller holding {admin,
+      // school A} + {teacher, school B} passed both while holding NO row that
+      // may provision into school B (a teacher is not in
+      // ACCOUNT_PROVISIONING_ROLES). Probing the weakest creatable role here
+      // means a caller with no provisioning authority in the TARGET school is
+      // refused before the first row is written, for students as well as staff.
+      const scopedBaseline = canProvisionRoleInOrganization(
+        callerRoleRows,
+        "student",
+        organizationId,
+      );
+      if (!scopedBaseline.ok) {
+        if (releaseReservation) {
+          await releaseReservation();
+          releaseReservation = null;
+        }
+        return new Response(
+          JSON.stringify({
+            error: scopedBaseline.reason ||
+              "Not permitted to import into this organization",
+          }),
+          {
+            status: 403,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
     }
 
     // From this point onward, an exception or runtime kill may follow a
@@ -697,8 +731,23 @@ async function importStaff(
   // Per-row role gate (R7-12): the caller may only mint a staff role whose
   // authority is <= their own. Fails closed (canInviteRole) on an unknown or
   // higher-authority target, blocking same-tenant vertical escalation.
+  //
+  // INV-TENANCY-002 (F1152): this used to be `canAnyRoleInvite(callerRoleRows,
+  // targetRole, false)` — a capability check with NO organization in it. The
+  // organization resolver above independently accepts any organization named by
+  // ANY of the caller's role rows, so the two checks could be satisfied by
+  // DIFFERENT rows: a caller holding {admin, school A} + {teacher, school B}
+  // borrowed the admin row's capability and the teacher row's membership and
+  // minted an `admin` account inside school B. `user_roles` rows are
+  // school-scoped; capability and the organization it applies to MUST come from
+  // the SAME durable row (only organization_id IS NULL is tenant-wide). The
+  // parent path already used this helper — the staff path did not.
   const targetRole = str(row.role) ?? "teacher";
-  const roleGate = canAnyRoleInvite(callerRoleRows, targetRole, false);
+  const roleGate = canProvisionRoleInOrganization(
+    callerRoleRows,
+    targetRole,
+    organizationId,
+  );
   if (!roleGate.ok) {
     throw new Error(roleGate.reason || "Not permitted to assign this role");
   }

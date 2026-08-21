@@ -120,13 +120,16 @@ export class AttendanceMarkService {
     date: Date,
   ): Promise<void> {
     const links = await this.prisma.student_guardians.findMany({
+      // INV-TRUTH-004: absence fan-out must resolve every guardian link before
+      // per-recipient de-duplication; a cap silently skipped later families.
       where: { tenant_id: tenantId, student_id: { in: studentIds } },
       select: {
         student_id: true,
         guardians: { select: { user_id: true } },
         students: { select: { first_name: true, last_name: true } },
       },
-      take: 1000,
+      // prisma-scan-allow-unbounded: bounded to the already-validated absent
+      // student id set; every link is required for complete guardian fan-out.
     });
 
     // Per recipient, collect the absent student names so the "your child"

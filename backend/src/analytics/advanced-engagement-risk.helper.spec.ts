@@ -154,6 +154,27 @@ describe('scanAtRiskStudents', () => {
     expect(result[0].totalAtRisk).toBe(3);
   });
 
+  it('INV-TRUTH-004 exhausts pages beyond the former internal scan ceiling', async () => {
+    const population = 501;
+    let next = 0;
+    prisma.students.findMany.mockImplementation(async () =>
+      next < population ? [makeStudent(next++)] : [],
+    );
+    prisma.attendance_entries.groupBy.mockImplementation(async (args) => [
+      {
+        student_id: args.where.student_id.in[0],
+        status: 'absent',
+        _count: { _all: 1 },
+      },
+    ]);
+
+    const result = await scanAtRiskStudents(asPrisma(), 'tenant-large', 1, 1);
+
+    expect(prisma.students.findMany).toHaveBeenCalledTimes(population + 1);
+    expect(result).toHaveLength(1);
+    expect(result[0].totalAtRisk).toBe(population);
+  });
+
   it('scopes every aggregate by tenant_id and never caps the aggregate itself', async () => {
     const students = [makeStudent(1)];
     prisma.students.findMany.mockResolvedValueOnce(students);

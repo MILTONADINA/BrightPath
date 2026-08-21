@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,17 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const auditState = vi.hoisted(() => ({
+  logs: [{ id: 'i1', impersonator_name: 'Admin', target_user_name: 'User', reason: 'Support', started_at: '2026-01-01T00:00:00.000Z', ended_at: undefined }],
+  stats: undefined as Record<string, number> | undefined,
+  limit: undefined as number | undefined,
+}));
 vi.mock('@/hooks/useImpersonationAudit', () => ({
-  useImpersonationAudit: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useImpersonationStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useImpersonationAudit: (filters: { limit: number }) => {
+    auditState.limit = filters.limit;
+    return { data: auditState.logs, isLoading: false, error: null, refetch: vi.fn() };
+  },
+  useImpersonationStats: () => ({ data: auditState.stats, isLoading: false, error: null }),
   useEndImpersonation: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -63,5 +71,15 @@ describe('ImpersonationAuditDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ImpersonationAuditDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('never substitutes the capped log page for unavailable 30-day stats', () => {
+    wrap(<ImpersonationAuditDashboard />);
+    const activeCard = screen.getByText('Active (last 30 days)').closest('[data-testid="card"]');
+    expect(activeCard).not.toBeNull();
+    expect(within(activeCard!).getByText('—')).toBeInTheDocument();
+    expect(within(activeCard!).queryByText('1')).toBeNull();
+    expect(screen.getByText('1 session loaded (50 maximum, newest first)')).toBeInTheDocument();
+    expect(auditState.limit).toBe(50);
   });
 });

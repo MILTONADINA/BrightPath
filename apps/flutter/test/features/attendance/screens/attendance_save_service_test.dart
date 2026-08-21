@@ -86,7 +86,7 @@ AttendanceSaveService _buildService({
   String? tenantId = 'tenant-1',
   String? userId = 'teacher-a',
   bool captureResponses = false,
-  String Function()? today,
+  String loadedCalendarDay = kCalendarDay,
 }) {
   return AttendanceSaveService.withDeps(
     apiPost: api.call,
@@ -95,7 +95,7 @@ AttendanceSaveService _buildService({
     tenantIdProvider: () => tenantId,
     userIdProvider: () => userId,
     apiPostWithResponse: captureResponses ? api.callWithResponse : null,
-    today: today,
+    loadedCalendarDay: loadedCalendarDay,
   );
 }
 
@@ -108,6 +108,7 @@ const kClass = '44444444-4444-4444-8444-444444444444';
 const kLargeClass = '55555555-5555-4555-8555-555555555555';
 const kMixedClass = '66666666-6666-4666-8666-666666666666';
 const kPartialRecord = '77777777-7777-4777-8777-777777777777';
+const kCalendarDay = '2026-08-22';
 
 const _students = [
   AttendanceStudent(id: kS1, name: 'Ada', admissionNumber: 'A1'),
@@ -363,7 +364,7 @@ void main() {
       expect(api.calls.last.body['studentIds'], [kS2, kS3]);
     });
 
-    test("encodes today's date as ISO yyyy-MM-dd", () async {
+    test('encodes the loaded calendar day as ISO yyyy-MM-dd', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _buildService(api: api, queue: queue, isOnline: true);
@@ -374,9 +375,11 @@ void main() {
         attendance: const {kS1: true, kS2: false, kS3: false},
       );
 
-      final today = DateTime.now().toIso8601String().split('T')[0];
-      expect(api.calls.first.body['date'], today);
-      expect(RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(today), isTrue);
+      expect(api.calls.first.body['date'], kCalendarDay);
+      expect(
+        RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(kCalendarDay),
+        isTrue,
+      );
     });
   });
 
@@ -589,15 +592,14 @@ void main() {
       expect(op.entityId, op.data['id']);
     });
 
-    test('uses the injected tenant day for the durable attendance key',
-        () async {
+    test('uses the loaded tenant day for the durable attendance key', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _buildService(
         api: api,
         queue: queue,
         isOnline: false,
-        today: () => '2026-08-22',
+        loadedCalendarDay: '2026-08-22',
       );
 
       await service.save(
@@ -607,6 +609,24 @@ void main() {
       );
 
       expect(queue.calls.single.data['date'], '2026-08-22');
+    });
+
+    test('[INV-TIME-003] refuses to construct a saver without a loaded day',
+        () {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+
+      expect(
+        () => _buildService(
+          api: api,
+          queue: queue,
+          isOnline: true,
+          loadedCalendarDay: '',
+        ),
+        throwsArgumentError,
+      );
+      expect(api.calls, isEmpty);
+      expect(queue.calls, isEmpty);
     });
   });
 
@@ -638,6 +658,7 @@ void main() {
           if (disposed) throw StateError('disposed user read');
           return 'teacher-before-dispose';
         },
+        loadedCalendarDay: kCalendarDay,
       );
 
       final result = await service.save(
@@ -717,6 +738,7 @@ void main() {
         enqueueSync: manager.enqueue,
         tenantIdProvider: () => 'tenant-1',
         userIdProvider: () => 'teacher-a',
+        loadedCalendarDay: kCalendarDay,
       );
 
       final result = await service.save(

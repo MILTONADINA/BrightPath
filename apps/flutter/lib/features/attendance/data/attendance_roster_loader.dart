@@ -14,11 +14,13 @@ import 'attendance_snapshot_cache.dart';
 
 class AttendanceRosterLoad {
   final List<AttendanceStudent> students;
+  final String calendarDay;
   final String? baseUpdatedAt;
   final Map<String, String> studentStatuses;
 
   const AttendanceRosterLoad({
     required this.students,
+    required this.calendarDay,
     required this.baseUpdatedAt,
     this.studentStatuses = const {},
   });
@@ -35,11 +37,11 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
   required AttendanceDao attendanceDao,
   required String? tenantId,
   required String classId,
+  required String calendarDay,
   String? userId,
   Iterable<SyncOperation> Function()? pendingOperations,
-  String? calendarDay,
 }) async {
-  final date = calendarDay ?? DateTime.now().toIso8601String().split('T').first;
+  final date = calendarDay;
   final cacheToken = tenantId == null
       ? null
       : beginScopedCacheLoad('attendance:$tenantId:$classId:$date');
@@ -80,6 +82,7 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
     }
     return AttendanceRosterLoad(
       students: parseAttendanceStudents(rows),
+      calendarDay: date,
       // F-023: capture today's record's server updated_at (if any) so an
       // offline edit carries a base version for 409 stale-write detection.
       baseUpdatedAt: snapshot?.baseUpdatedAt ?? attendanceAbsentCreateFence,
@@ -110,6 +113,7 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
         }
         return AttendanceRosterLoad(
           students: parseAttendanceStudents(rows),
+          calendarDay: date,
           baseUpdatedAt: snapshot.baseUpdatedAt,
           studentStatuses: _visibleStudentStatuses(
             snapshot.studentStatuses,

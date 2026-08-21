@@ -60,6 +60,9 @@ export async function assertReportCardStudentAccess(
   }
 
   const enrollments = await prisma.student_enrollments.findMany({
+    // INV-TRUTH-004: teacher authorization must inspect every active enrolment;
+    // a cap before the homeroom check/section Set could hide the assigned
+    // section and falsely deny a legitimate report-card send.
     where: {
       tenant_id: tenantId,
       student_id: studentId,
@@ -70,7 +73,8 @@ export async function assertReportCardStudentAccess(
       class_section_id: true,
       class_sections: { select: { class_teacher_id: true } },
     },
-    take: 100,
+    // prisma-scan-allow-unbounded: one student's complete active-enrolment
+    // history is authoritative for the teacher-assignment decision.
   });
   if (
     enrollments.some(

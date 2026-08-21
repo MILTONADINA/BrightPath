@@ -99,10 +99,14 @@ OfflineIdentityLeaseDecision evaluateOfflineIdentityLease(
     return const OfflineIdentityLeaseDecision.denied('no-saved-at');
   }
   final tenantId = decoded['tenant_id']?.toString();
+  final hasTenantTimezone = decoded.containsKey('tenant_timezone');
   final tenantTimezone = decoded['tenant_timezone']?.toString().trim();
-  if (tenantId != null && (tenantTimezone == null || tenantTimezone.isEmpty)) {
-    // A tenant lease without its canonical timezone cannot safely authorize
-    // calendar-day workflows after an upgrade; UTC would select another day.
+  if (tenantId != null &&
+      hasTenantTimezone &&
+      (tenantTimezone == null || tenantTimezone.isEmpty)) {
+    // A present-but-empty field is corrupt. Absence is different: it is the
+    // exact schema written by the preceding app build, and rejecting it locks
+    // a still-valid offline teacher out merely for upgrading (INV-SEC-003).
     return const OfflineIdentityLeaseDecision.denied('no-tenant-timezone');
   }
   final at = now.toUtc();
@@ -132,7 +136,10 @@ OfflineIdentityLeaseDecision evaluateOfflineIdentityLease(
     renewal: <String, dynamic>{
       'roles': decoded['roles'],
       'tenant_id': decoded['tenant_id'],
-      'tenant_timezone': decoded['tenant_timezone'],
+      // Preserve the legacy shape until an online fetch can authoritatively
+      // upgrade it. Writing a null key would make the second offline start look
+      // like corrupt new-schema data and recreate the upgrade lockout.
+      if (hasTenantTimezone) 'tenant_timezone': decoded['tenant_timezone'],
       'saved_at': savedAt.toIso8601String(),
       'last_seen_at':
           (at.isAfter(lastSeenAt) ? at : lastSeenAt).toIso8601String(),

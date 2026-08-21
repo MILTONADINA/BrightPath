@@ -175,6 +175,38 @@ void main() {
       expect(identity.tenantId, _tenant);
     });
 
+    test(
+        '[INV-SEC-003 preservation] the preceding build lease survives '
+        'multiple offline cold starts after upgrade', () async {
+      final at = t0.subtract(const Duration(hours: 1));
+      final storage = FakeSecureStorage()
+        ..seed(
+          _cacheKey,
+          jsonEncode({
+            // This is the preceding writer's complete schema: it could not
+            // produce tenant_timezone, so absence is a version marker.
+            'roles': [_role],
+            'tenant_id': _tenant,
+            'saved_at': at.toIso8601String(),
+            'last_seen_at': at.toIso8601String(),
+            'consumed_ms': 0,
+          }),
+        );
+
+      final first = await _offline(storage, t0).fetch();
+      final second = await _offline(
+        storage,
+        t0.add(const Duration(hours: 1)),
+      ).fetch();
+
+      expect(first.roles, [_role]);
+      expect(first.tenantId, _tenant);
+      expect(first.tenantTimezone, isNull);
+      expect(second.roles, [_role]);
+      expect(second.tenantId, _tenant);
+      expect(_blob(storage).containsKey('tenant_timezone'), isFalse);
+    });
+
     test('[F0002] only a successful online fetch mints a new lease', () async {
       final storage = FakeSecureStorage();
       expect((await _online(storage, t0).fetch()).roles, [_role]);
@@ -260,8 +292,20 @@ void main() {
       );
     });
 
-    test('denies a tenant lease without the timezone needed for its day', () {
+    test('[INV-SEC-003 preservation] grants the preceding writer shape', () {
       final value = lease(savedAt: t0)..remove('tenant_timezone');
+
+      final decision = evaluateOfflineIdentityLease(value, t0);
+
+      expect(decision.isGranted, isTrue);
+      expect(decision.roles, [_role]);
+      expect(decision.tenantId, _tenant);
+      expect(decision.tenantTimezone, isNull);
+      expect(decision.renewal!.containsKey('tenant_timezone'), isFalse);
+    });
+
+    test('denies a present but empty tenant timezone', () {
+      final value = lease(savedAt: t0)..['tenant_timezone'] = '  ';
 
       final decision = evaluateOfflineIdentityLease(value, t0);
 

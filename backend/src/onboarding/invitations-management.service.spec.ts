@@ -239,7 +239,7 @@ describe('InvitationsManagementService', () => {
       expect(mockPrisma.user_roles.findMany).toHaveBeenCalledWith({
         where: { user_id: 'admin-1', tenant_id: 'tenant-1' },
         select: { role: true },
-        take: 100,
+        distinct: ['role'],
       });
       expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
     });
@@ -287,7 +287,7 @@ describe('InvitationsManagementService', () => {
       expect(mockPrisma.user_roles.findMany).toHaveBeenCalledWith({
         where: { user_id: 'owner-1', tenant_id: 'tenant-1' },
         select: { role: true },
-        take: 100,
+        distinct: ['role'],
       });
       expect(result).toEqual({ success: true, invitation_id: 'inv-1' });
     });

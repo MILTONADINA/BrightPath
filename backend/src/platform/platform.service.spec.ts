@@ -312,29 +312,24 @@ describe('PlatformService', () => {
           yearly_price: 100,
           created_at: new Date('2026-01-01'),
           updated_at: new Date('2026-01-01'),
+          plan_entitlements: [
+            {
+              plan_tier: 'basic',
+              feature_key: 'max_students',
+              is_enabled: true,
+              limit_value: 50,
+            },
+            {
+              plan_tier: 'basic',
+              feature_key: 'messaging',
+              is_enabled: true,
+              limit_value: null,
+            },
+          ],
         },
       ]);
       prisma.plan_entitlements = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            plan_tier: 'basic',
-            feature_key: 'max_students',
-            is_enabled: true,
-            limit_value: 50,
-          },
-          {
-            plan_tier: 'basic',
-            feature_key: 'messaging',
-            is_enabled: true,
-            limit_value: null,
-          },
-          {
-            plan_tier: 'pro',
-            feature_key: 'analytics',
-            is_enabled: true,
-            limit_value: null,
-          },
-        ]),
+        findMany: jest.fn().mockResolvedValue([]),
       };
 
       const result = await service.getAllPlans();
@@ -349,6 +344,11 @@ describe('PlatformService', () => {
         messaging: true,
       });
       expect(result[0].parameters).toEqual({ max_students: 50 });
+      expect(prisma.plan_definitions.findMany).toHaveBeenCalledWith({
+        orderBy: { monthly_price: 'asc' },
+        include: { plan_entitlements: true },
+      });
+      expect(prisma.plan_entitlements.findMany).not.toHaveBeenCalled();
     });
 
     it('should return empty array when no plans exist', async () => {

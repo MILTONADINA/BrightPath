@@ -83,6 +83,14 @@ describe('GradesTeacherResolverService', () => {
   it('fetches distinct class/subject pairs for the staff member', async () => {
     const pairs = [
       {
+        id: 'entry-1',
+        class_section_id: 'cs-1',
+        subject_id: 'su-1',
+        class_sections: { id: 'cs-1', name: '1A' },
+        subjects: { id: 'su-1', name: 'Math' },
+      },
+      {
+        id: 'entry-2',
         class_section_id: 'cs-1',
         subject_id: 'su-1',
         class_sections: { id: 'cs-1', name: '1A' },
@@ -91,11 +99,56 @@ describe('GradesTeacherResolverService', () => {
     ];
     mockPrisma.timetable_entries.findMany.mockResolvedValue(pairs);
     const result = await service.getTeacherClassSubjects('staff-1', 'tenant-1');
-    expect(result).toBe(pairs);
+    expect(result).toEqual([
+      {
+        class_section_id: 'cs-1',
+        subject_id: 'su-1',
+        class_sections: { id: 'cs-1', name: '1A' },
+        subjects: { id: 'su-1', name: 'Math' },
+      },
+    ]);
     expect(mockPrisma.timetable_entries.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { teacher_id: 'staff-1', tenant_id: 'tenant-1' },
-        distinct: ['class_section_id', 'subject_id'],
+        orderBy: { id: 'asc' },
+      }),
+    );
+  });
+
+  it('INV-TRUTH-004 exhausts assignment pages before deriving teacher scope', async () => {
+    const firstPage = Array.from({ length: 200 }, (_, index) => ({
+      id: `entry-${index.toString().padStart(3, '0')}`,
+      class_section_id: `class-${index}`,
+      subject_id: `subject-${index}`,
+      class_sections: { id: `class-${index}`, name: `Class ${index}` },
+      subjects: { id: `subject-${index}`, name: `Subject ${index}` },
+    }));
+    const tail = {
+      id: 'entry-tail',
+      class_section_id: 'class-tail',
+      subject_id: 'subject-tail',
+      class_sections: { id: 'class-tail', name: 'Tail Class' },
+      subjects: { id: 'subject-tail', name: 'Tail Subject' },
+    };
+    mockPrisma.timetable_entries.findMany.mockImplementation(
+      async (args: { cursor?: { id: string } }) =>
+        args.cursor ? [tail] : firstPage,
+    );
+
+    const result = await service.getTeacherClassSubjects('staff-1', 'tenant-1');
+
+    expect(result).toHaveLength(201);
+    expect(result).toContainEqual({
+      class_section_id: 'class-tail',
+      subject_id: 'subject-tail',
+      class_sections: { id: 'class-tail', name: 'Tail Class' },
+      subjects: { id: 'subject-tail', name: 'Tail Subject' },
+    });
+    expect(mockPrisma.timetable_entries.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        cursor: { id: firstPage[199].id },
+        skip: 1,
       }),
     );
   });

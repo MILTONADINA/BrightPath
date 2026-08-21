@@ -15,9 +15,15 @@
  *                  nothing says which guarantee it exists to protect, so a
  *                  weakened gate is indistinguishable from a narrowed one.
  *
- * And it ratchets the honesty of the spec itself: `UNENFORCED` is an allowed,
- * visible admission of debt, but the count may never GROW. Without that, the
- * cheapest way to satisfy this gate would be to mark everything UNENFORCED.
+ * And it ratchets the honesty of the spec itself. `UNENFORCED` is an allowed,
+ * visible admission of debt — but the ratchet records the enforcement STATE OF
+ * EACH CLAUSE, not a count. A count conflates two opposite things: downgrading
+ * an enforced clause (a regression, and the cheap way to satisfy this gate) and
+ * adding a new clause for a shape that genuinely is not mechanically checkable
+ * yet (the SPECIFY step working as intended). So:
+ *   - a clause that WAS enforced may never become UNENFORCED;
+ *   - a clause that existed may never disappear (retire it with SUPERSEDED BY);
+ *   - a NEW clause may arrive in either state, and is reported either way.
  *
  * Usage:
  *   node scripts/check-spec-traceability.mjs
@@ -225,6 +231,8 @@ function main() {
   const seen = new Map();
   let unenforced = 0;
   const citedGates = new Set();
+  const enforcedIds = new Set();
+  const unenforcedIds = new Set();
 
   for (const clause of clauses) {
     if (seen.has(clause.id)) {
@@ -248,8 +256,10 @@ function main() {
 
     if (isUnenforced(enforcement)) {
       unenforced += 1;
+      unenforcedIds.add(clause.id);
       continue;
     }
+    enforcedIds.add(clause.id);
 
     const gates = gateRefs(enforcement);
     const paths = pathRefs(enforcement);
@@ -280,41 +290,62 @@ function main() {
     }
   }
 
-  // --- The UNENFORCED ratchet ----------------------------------------------
+  // --- The enforcement-state ratchet ---------------------------------------
+  const state = { enforced: [...enforcedIds].sort(), unenforced: [...unenforcedIds].sort() };
   if (process.argv.includes('--update')) {
-    writeFileSync(BASELINE_FILE, `${unenforced}\n`);
-    console.log(`baseline updated -> ${unenforced} UNENFORCED clauses`);
+    writeFileSync(BASELINE_FILE, `${JSON.stringify(state, null, 2)}\n`);
+    console.log(
+      `baseline updated -> ${state.enforced.length} enforced, ${state.unenforced.length} unenforced`,
+    );
     return;
   }
-  const baseline = Number(
-    (existsSync(BASELINE_FILE) ? readFileSync(BASELINE_FILE, 'utf8') : '')
-      .split('\n')
-      .filter((l) => l.trim() && !l.startsWith('#'))[0],
-  );
-  if (!Number.isFinite(baseline)) {
+
+  let baseline = null;
+  try {
+    baseline = JSON.parse(readFileSync(BASELINE_FILE, 'utf8'));
+  } catch {
+    baseline = null;
+  }
+  if (!baseline || !Array.isArray(baseline.enforced)) {
     problems.push(
-      `${BASELINE_FILE} does not contain a number — seed it with --update.`,
+      `${BASELINE_FILE} is missing or not the { enforced, unenforced } shape — seed it with --update.`,
     );
-  } else if (unenforced > baseline) {
-    problems.push(
-      `UNENFORCED clauses rose ${baseline} -> ${unenforced}. Marking a clause UNENFORCED is the cheapest way to satisfy this gate, so the count may only fall.`,
-    );
+  } else {
+    const known = new Set([...baseline.enforced, ...baseline.unenforced]);
+    for (const id of baseline.enforced) {
+      if (unenforcedIds.has(id)) {
+        problems.push(
+          `${id} was ENFORCED and is now UNENFORCED. A clause may gain enforcement, never lose it — restore the check or supersede the clause.`,
+        );
+      }
+    }
+    for (const id of known) {
+      if (!seen.has(id)) {
+        problems.push(
+          `${id} has disappeared from the spec. Clause ids are stable — retire a clause with "**SUPERSEDED BY <id>**", never by deleting it.`,
+        );
+      }
+    }
+    const newlyEnforced = [...enforcedIds].filter((id) => baseline.unenforced.includes(id));
+    const brandNew = [...seen.keys()].filter((id) => !known.has(id));
+    if (newlyEnforced.length) {
+      console.log(`  newly enforced: ${newlyEnforced.join(', ')}`);
+    }
+    if (brandNew.length) {
+      console.log(`  new clauses this round: ${brandNew.join(', ')}`);
+    }
   }
 
   console.log(
     `spec traceability: ${clauses.length} clauses, ${gateIds.length} gates, ` +
-      `${unenforced} UNENFORCED (baseline ${Number.isFinite(baseline) ? baseline : '?'})`,
+      `${unenforced} UNENFORCED`,
   );
   if (problems.length) {
     console.error('FAIL:');
     for (const p of problems) console.error(`  ${p}`);
     process.exit(1);
   }
-  console.log(
-    unenforced < baseline
-      ? 'PASS (improved — tighten with: node scripts/check-spec-traceability.mjs --update)'
-      : 'PASS',
-  );
+  console.log('PASS');
 }
 
 main();

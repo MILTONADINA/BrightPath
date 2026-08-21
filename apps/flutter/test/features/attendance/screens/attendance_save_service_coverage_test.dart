@@ -96,6 +96,7 @@ const kS1 = '11111111-1111-4111-8111-111111111111';
 const kS2 = '22222222-2222-4222-8222-222222222222';
 const kS3 = '33333333-3333-4333-8333-333333333333';
 const kClass = '44444444-4444-4444-8444-444444444444';
+const kCalendarDay = '2026-08-14';
 
 const _students = [
   AttendanceStudent(id: kS1, name: 'Ada', admissionNumber: 'A1'),
@@ -147,7 +148,10 @@ Future<void> _withDefaultService(
       child: Consumer(
         builder: (context, ref, _) {
           // Exercises AttendanceSaveService(WidgetRef) + static _apiPostFromRef.
-          service ??= AttendanceSaveService(ref);
+          service ??= AttendanceSaveService(
+            ref,
+            loadedCalendarDay: kCalendarDay,
+          );
           return const SizedBox.shrink();
         },
       ),

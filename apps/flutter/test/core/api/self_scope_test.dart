@@ -145,5 +145,21 @@ void main() {
       });
       expect(await resolveLinkedStudentIds(api, 'par-1'), isEmpty);
     });
+
+    test('[INV-TRUTH-004] refuses linked students at the unpaged server cap',
+        () async {
+      final api = MapApiClient({
+        '/parents/par-1/linked-students': {
+          'data': [
+            for (var index = 0; index < 100; index++) {'id': 'c$index'},
+          ],
+        },
+      });
+
+      await expectLater(
+        resolveLinkedStudentIds(api, 'par-1'),
+        throwsStateError,
+      );
+    });
   });
 }

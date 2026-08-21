@@ -92,6 +92,7 @@ const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false
 const defaultProps = {
   open: true,
   onOpenChange: vi.fn(),
+  currencyCode: 'NGN',
 };
 
 const wrap = (ui: React.ReactElement) =>
@@ -142,7 +143,7 @@ describe('CreateFeeProfileDialog', () => {
 
   it('shows Amount input', () => {
     wrap(<CreateFeeProfileDialog {...defaultProps} />);
-    expect(screen.getByText('Amount (KES) *')).toBeInTheDocument();
+    expect(screen.getByText('Amount (NGN) *')).toBeInTheDocument();
   });
 
   it('does NOT render a Description field (no such column on fee_structures)', () => {

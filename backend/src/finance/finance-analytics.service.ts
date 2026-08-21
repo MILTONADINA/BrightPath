@@ -23,6 +23,7 @@ import {
   EMPTY_PAYMENT_ANALYTICS,
 } from './payment-analytics.helper';
 import { PaymentAnalyticsQueryDto } from './dto/payment-analytics-query.dto';
+import { tenantLocalMonthBounds } from '../common/tenant-timezone.util';
 
 /**
  * Finance dashboard analytics — aggregates over invoices/payments in the exact
@@ -77,20 +78,37 @@ export class FinanceAnalyticsService {
         previous_mrr: 0,
         growth_percentage: 0,
       };
-    const now = new Date();
-    const curStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    // R120-27 / INV-TIME-001. Two defects lived in `new Date(now.getFullYear(),
+    // now.getMonth(), 1)`:
+    //  (a) that is the SERVER's month start (UTC on Vercel), while every
+    //      payment write stamps payments.payment_date — a @db.Date — with the
+    //      TENANT-local calendar date (payments-write.service.ts:156 and the
+    //      six gateway/bank helpers). The two disagreed by the tenant's UTC
+    //      offset, so from 21:00 EAT on the 31st the "Collected this month"
+    //      tile read ~0 for three hours while previous_mrr still showed the
+    //      month that had just ended, and symmetrically for the first three
+    //      hours of the new month.
+    //  (b) the current-month call passed NO upper bound while the
+    //      previous-month call — in the same expression — did, so a payment
+    //      keyed to a mistyped future year (accepted by @IsDateString) was
+    //      counted in current_mrr every month until that date arrived, and
+    //      never in previous_mrr, skewing growth_percentage too.
+    // Tenant-local month bounds at UTC midnight match the @db.Date column on
+    // both sides, and the window is now half-open on BOTH calls.
+    const { monthStart, nextMonthStart, prevMonthStart } =
+      await tenantLocalMonthBounds(this.prisma, s.tenantId);
     const [current_mrr, previous_mrr] = await Promise.all([
       sumNetCompletedPayments(this.prisma, {
         tenantId: s.tenantId,
         currency: s.currency,
-        paymentDateGte: curStart,
+        paymentDateGte: monthStart,
+        paymentDateLt: nextMonthStart,
       }),
       sumNetCompletedPayments(this.prisma, {
         tenantId: s.tenantId,
         currency: s.currency,
-        paymentDateGte: prevStart,
-        paymentDateLt: curStart,
+        paymentDateGte: prevMonthStart,
+        paymentDateLt: monthStart,
       }),
     ]);
     return {

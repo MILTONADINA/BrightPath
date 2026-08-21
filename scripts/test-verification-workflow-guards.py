@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Behavioral guards for CI commands and path-filter wiring."""
+"""Behavioral guards for CI commands, protection rules, and path wiring.
+
+Usage:
+    python3 scripts/test-verification-workflow-guards.py
+    python3 scripts/test-verification-workflow-guards.py --selftest
+"""
 
 from __future__ import annotations
 
@@ -14,6 +19,7 @@ import tempfile
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 failures: list[str] = []
+scanned_files: set[str] = set()
 
 
 def read(relative_path: str) -> str:
@@ -21,6 +27,7 @@ def read(relative_path: str) -> str:
     if not path.is_file():
         failures.append(f"{relative_path}: file is missing")
         return ""
+    scanned_files.add(relative_path)
     return path.read_text(encoding="utf-8")
 
 
@@ -73,6 +80,33 @@ def run_script(step: str) -> str:
     return ""
 
 
+def literal_block(block: str, key: str) -> str:
+    """Extract a YAML literal block without pretending to be a YAML parser."""
+    lines = block.splitlines()
+    for start, line in enumerate(lines):
+        match = re.match(rf"^(\s*){re.escape(key)}:\s*(.*?)\s*$", line)
+        if not match:
+            continue
+        key_indent = len(match.group(1))
+        value = match.group(2)
+        if value not in ("|", "|-", "|+", ">", ">-", ">+"):
+            return value.strip("'\"")
+
+        body: list[str] = []
+        body_indent: int | None = None
+        for body_line in lines[start + 1 :]:
+            current_indent = len(body_line) - len(body_line.lstrip())
+            if body_line.strip() and current_indent <= key_indent:
+                break
+            if body_line.strip() and body_indent is None:
+                body_indent = current_indent
+            body.append(
+                "" if body_indent is None else body_line[body_indent:]
+            )
+        return "\n".join(body)
+    return ""
+
+
 def executable(path: Path, body: str) -> None:
     path.write_text(body, encoding="utf-8")
     path.chmod(0o755)
@@ -113,6 +147,330 @@ def require_trigger_paths(
                 failures.append(
                     f"{workflow_name}: {event} does not cover {required_path}"
                 )
+
+
+EXPECTED_BRANCH_CHECKS = (
+    "Local gates (mirror of scripts/ci-local-gates.sh)",
+    "Edge functions (Deno)",
+    "OpenAPI spec freshness",
+    "God-file line limits",
+    "No unbounded Prisma queries",
+    "sast-semgrep",
+    "Secret & Credential Scanning",
+)
+
+
+def protected_rules(checks: tuple[str, ...] | None) -> list[dict[str, object]]:
+    rules: list[dict[str, object]] = [
+        {
+            "type": "pull_request",
+            "parameters": {"required_approving_review_count": 1},
+        },
+        {"type": "non_fast_forward"},
+        {"type": "deletion"},
+    ]
+    if checks is not None:
+        rules.append(
+            {
+                "type": "required_status_checks",
+                "parameters": {
+                    "required_status_checks": [
+                        {"context": context} for context in checks
+                    ]
+                },
+            }
+        )
+    return rules
+
+
+def classic_protection(
+    contexts: tuple[str, ...], checks: tuple[str, ...] = ()
+) -> dict[str, object]:
+    return {
+        "required_status_checks": {
+            "contexts": list(contexts),
+            "checks": [{"context": context} for context in checks],
+        },
+        "required_pull_request_reviews": {
+            "required_approving_review_count": 1
+        },
+        "allow_force_pushes": {"enabled": False},
+        "allow_deletions": {"enabled": False},
+    }
+
+
+def run_branch_protection_script(
+    script: str, scenario: dict[str, object]
+) -> tuple[dict[str, object] | None, str | None]:
+    """Run the shipped actions/github-script body against deterministic APIs."""
+    harness = f"""
+const scenario = {json.dumps(scenario)};
+const outcome = {{ failed: [], info: [], warnings: [], issues: [], classicCalls: 0 }};
+const context = {{ repo: {{ owner: 'brightpath', repo: 'brightpath' }} }};
+const core = {{
+  setFailed: (message) => outcome.failed.push(String(message)),
+  info: (message) => outcome.info.push(String(message)),
+  warning: (message) => outcome.warnings.push(String(message)),
+}};
+const github = {{
+  request: async () => {{
+    if (scenario.rulesError) {{
+      const error = new Error(scenario.rulesError.message);
+      error.status = scenario.rulesError.status;
+      throw error;
+    }}
+    return {{ data: scenario.rules }};
+  }},
+  rest: {{
+    repos: {{
+      getBranchProtection: async () => {{
+        outcome.classicCalls += 1;
+        if (scenario.classicStatus !== 200) {{
+          const error = new Error('classic fixture response');
+          error.status = scenario.classicStatus;
+          throw error;
+        }}
+        return {{ data: scenario.classicProtection }};
+      }},
+    }},
+    issues: {{
+      create: async (issue) => {{ outcome.issues.push(issue); return {{ data: issue }}; }},
+    }},
+  }},
+}};
+
+(async () => {{
+  await (async () => {{
+{script}
+  }})();
+  process.stdout.write(JSON.stringify(outcome));
+}})().catch((error) => {{
+  console.error(error && error.stack ? error.stack : String(error));
+  process.exit(1);
+}});
+"""
+    with tempfile.TemporaryDirectory(
+        prefix="brightpath-branch-protection-guard-"
+    ) as temp:
+        harness_path = Path(temp) / "harness.js"
+        harness_path.write_text(harness, encoding="utf-8")
+        result = subprocess.run(
+            ["node", str(harness_path)],
+            cwd=REPO_ROOT,
+            env=os.environ
+            | {
+                "HAS_ADMIN_TOKEN": (
+                    "true" if scenario.get("hasAdminToken") else "false"
+                )
+            },
+            capture_output=True,
+            text=True,
+        )
+    if result.returncode != 0:
+        return None, (
+            f"github-script harness exited {result.returncode}: "
+            f"{result.stderr.strip() or result.stdout.strip()}"
+        )
+    try:
+        outcome = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        return None, f"github-script harness emitted invalid JSON: {error}"
+    if not isinstance(outcome, dict):
+        return None, "github-script harness did not emit an outcome object"
+    return outcome, None
+
+
+def check_branch_protection_workflow() -> None:
+    workflow_name = "branch-protection-check.yml"
+    workflow = read(f".github/workflows/{workflow_name}")
+    permissions = indented_block(workflow, "permissions:", 0)
+    allowed_permissions = {
+        "actions",
+        "attestations",
+        "checks",
+        "contents",
+        "deployments",
+        "discussions",
+        "id-token",
+        "issues",
+        "models",
+        "packages",
+        "pages",
+        "pull-requests",
+        "security-events",
+        "statuses",
+    }
+    declared_permissions = set(
+        re.findall(r"^\s+([a-z-]+):", permissions, flags=re.MULTILINE)
+    )
+    invalid_permissions = sorted(declared_permissions - allowed_permissions)
+    if invalid_permissions:
+        failures.append(
+            f"{workflow_name}: invalid workflow permissions: "
+            f"{', '.join(invalid_permissions)}"
+        )
+
+    step = indented_block(
+        workflow, "      - name: Verify main branch protection is real", 6
+    )
+    script = literal_block(step, "script")
+    if not script:
+        failures.append(f"{workflow_name}: github-script body is missing")
+        return
+
+    # INV-VERIFY-007 / INV-VERIFY-001 / INV-VERIFY-013: execute the actual
+    # workflow body with a ruleset that has every non-status protection but no
+    # required_status_checks rule. This is the exact presence-guard blind spot:
+    # deleting a requirement MUST turn green to red, and all readable sources
+    # contribute to one decision instead of special-casing either API.
+    first = EXPECTED_BRANCH_CHECKS[:3]
+    remaining = EXPECTED_BRANCH_CHECKS[3:]
+    scenarios: tuple[
+        tuple[str, dict[str, object], bool, str | None], ...
+    ] = (
+        (
+            "ruleset with no required status checks",
+            {
+                "hasAdminToken": True,
+                "rules": protected_rules(None),
+                "classicStatus": 404,
+            },
+            True,
+            "No rule requires these checks to merge to main",
+        ),
+        (
+            "classic protection with no required status checks",
+            {
+                "hasAdminToken": True,
+                "rules": protected_rules(None),
+                "classicStatus": 200,
+                "classicProtection": {
+                    "required_pull_request_reviews": {
+                        "required_approving_review_count": 1
+                    },
+                    "allow_force_pushes": {"enabled": False},
+                    "allow_deletions": {"enabled": False},
+                },
+            },
+            True,
+            "No rule requires these checks to merge to main",
+        ),
+        (
+            "ruleset and classic protection split the required contexts",
+            {
+                "hasAdminToken": True,
+                "rules": protected_rules(first),
+                "classicStatus": 200,
+                "classicProtection": classic_protection(
+                    remaining[:2], remaining[2:]
+                ),
+            },
+            False,
+            None,
+        ),
+        (
+            "ruleset alone supplies every required context",
+            {
+                "hasAdminToken": False,
+                "rules": protected_rules(EXPECTED_BRANCH_CHECKS),
+                "classicStatus": 500,
+            },
+            False,
+            None,
+        ),
+        (
+            "classic protection alone supplies every required context",
+            {
+                "hasAdminToken": True,
+                "rules": [],
+                "classicStatus": 200,
+                "classicProtection": classic_protection(
+                    EXPECTED_BRANCH_CHECKS[:4], EXPECTED_BRANCH_CHECKS[4:]
+                ),
+            },
+            False,
+            None,
+        ),
+        (
+            "multiple status-check rules collectively supply every context",
+            {
+                "hasAdminToken": False,
+                "rules": (
+                    protected_rules(first)
+                    + [
+                        {
+                            "type": "required_status_checks",
+                            "parameters": {
+                                "required_status_checks": [
+                                    {"context": context}
+                                    for context in remaining
+                                ]
+                            },
+                        }
+                    ]
+                ),
+                "classicStatus": 500,
+            },
+            False,
+            None,
+        ),
+    )
+
+    for label, scenario, should_fail, required_message in scenarios:
+        outcome, error = run_branch_protection_script(script, scenario)
+        if error:
+            failures.append(f"{workflow_name}: {label}: {error}")
+            continue
+        assert outcome is not None
+        failed_messages = outcome.get("failed", [])
+        did_fail = isinstance(failed_messages, list) and bool(failed_messages)
+        if did_fail != should_fail:
+            failures.append(
+                f"{workflow_name}: {label} "
+                f"{'passed' if not did_fail else 'failed'} unexpectedly"
+            )
+            continue
+        joined_failures = " ".join(str(item) for item in failed_messages)
+        if required_message and required_message not in joined_failures:
+            failures.append(
+                f"{workflow_name}: {label} failed for the wrong reason"
+            )
+        issues = outcome.get("issues", [])
+        if should_fail and not issues:
+            failures.append(
+                f"{workflow_name}: {label} did not create the remediation issue"
+            )
+        if not should_fail and issues:
+            failures.append(
+                f"{workflow_name}: {label} created a false remediation issue"
+            )
+        if not should_fail and not outcome.get("info"):
+            failures.append(
+                f"{workflow_name}: {label} did not report verified protection"
+            )
+
+    # The no-admin scenario must not accidentally call the classic API, and it
+    # must retain the explicit coverage warning instead of implying both
+    # sources were read.
+    no_admin_outcome, error = run_branch_protection_script(
+        script,
+        {
+            "hasAdminToken": False,
+            "rules": protected_rules(EXPECTED_BRANCH_CHECKS),
+            "classicStatus": 500,
+        },
+    )
+    if error:
+        failures.append(f"{workflow_name}: no-admin coverage note: {error}")
+    elif no_admin_outcome is not None:
+        if no_admin_outcome.get("classicCalls") != 0:
+            failures.append(
+                f"{workflow_name}: classic API was called without an admin token"
+            )
+        if not no_admin_outcome.get("warnings"):
+            failures.append(
+                f"{workflow_name}: omitted classic coverage is not disclosed"
+            )
 
 
 def check_ts2304_guard() -> None:
@@ -447,17 +805,47 @@ def check_zap_workflow() -> None:
             )
 
 
+def require_scan_floor(minimum: int, label: str) -> None:
+    if len(scanned_files) < minimum:
+        failures.append(
+            f"{label}: scanned only {len(scanned_files)} files (floor {minimum})"
+        )
+
+
 def main() -> int:
+    unknown_args = [arg for arg in sys.argv[1:] if arg != "--selftest"]
+    if unknown_args:
+        print(f"FAIL: unknown arguments: {', '.join(unknown_args)}")
+        return 2
+
+    if "--selftest" in sys.argv:
+        check_branch_protection_workflow()
+        require_scan_floor(1, "branch-protection selftest")
+        if failures:
+            for failure in failures:
+                print(f"FAIL: {failure}")
+            return 1
+        print(
+            "PASS: branch-protection verifier selftest "
+            f"(6 fail/pass scenarios over {len(scanned_files)} workflow file)"
+        )
+        return 0
+
     check_ts2304_guard()
     check_portal_web_vitals_command()
     check_trigger_contracts()
     check_bundle_workflow()
     check_zap_workflow()
+    check_branch_protection_workflow()
+    require_scan_floor(9, "verification workflow gate")
     if failures:
         for failure in failures:
             print(f"FAIL: {failure}")
         return 1
-    print("PASS: verification workflow commands, triggers, and bundle gates")
+    print(
+        "PASS: verification workflow commands, triggers, bundle gates, and "
+        f"branch protection ({len(scanned_files)} files scanned)"
+    )
     return 0
 
 

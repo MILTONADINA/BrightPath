@@ -3,6 +3,27 @@ import { chairCourses } from './university-chair-dashboard.helper';
 import { deanDepartments, deanStats } from './university-dean-dashboard.helper';
 import { resolveUniversityLeaderScope } from './university-leader-scope.helper';
 
+function pageById<Row extends { id: string }>(
+  rows: Row[],
+  args: {
+    cursor?: { id: string };
+    skip?: number;
+    where: { id?: { gt?: string } };
+    take: number;
+  },
+): Row[] {
+  if (args.cursor) {
+    const start = rows.findIndex((row) => row.id === args.cursor!.id);
+    return rows.slice(
+      start + (args.skip ?? 0),
+      start + (args.skip ?? 0) + args.take,
+    );
+  }
+  const after = args.where.id?.gt;
+  const start = after ? rows.findIndex((row) => row.id === after) + 1 : 0;
+  return rows.slice(start, start + args.take);
+}
+
 describe('university leader ownership scope', () => {
   const prisma = {
     staff: { findFirst: jest.fn(), count: jest.fn() },
@@ -45,8 +66,9 @@ describe('university leader ownership scope', () => {
         dean_id: 'staff-dean-tagged',
         is_active: true,
       },
-      select: { id: true },
-      take: 100,
+      select: { id: true, created_at: true },
+      orderBy: { id: 'asc' },
+      take: 101,
     });
     expect(prisma.academic_departments.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -152,8 +174,40 @@ describe('university leader ownership scope', () => {
     expect(prisma.faculties.findMany).toHaveBeenLastCalledWith({
       where: { tenant_id: 'tenant-tagged', id: { in: ['faculty-own-tagged'] } },
       select: { faculty_name: true },
-      take: 100,
+      take: 1,
     });
+  });
+
+  it('INV-TRUTH-004: labels every faculty in a scope larger than 100', async () => {
+    const faculties = Array.from({ length: 101 }, (_, index) => ({
+      id: `faculty-${String(index).padStart(3, '0')}`,
+      faculty_name: `Faculty ${index}`,
+      created_at: new Date('2026-01-01T00:00:00.000Z'),
+    }));
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-dean-tagged' });
+    prisma.faculties.findMany.mockImplementation((args: any) => {
+      if ('created_at' in args.select) {
+        return Promise.resolve(pageById(faculties, args));
+      }
+      return Promise.resolve(faculties.slice(0, args.take));
+    });
+    prisma.academic_departments.findMany.mockResolvedValue([
+      { id: 'department-own-tagged', name: 'Own department' },
+    ]);
+    prisma.academic_departments.count.mockResolvedValue(1);
+    prisma.staff.count.mockResolvedValue(0);
+    prisma.students.count.mockResolvedValue(0);
+    prisma.university_courses.count.mockResolvedValue(0);
+    prisma.academic_programs.count.mockResolvedValue(0);
+
+    const stats = await deanStats(prisma, 'tenant-tagged', 'dean-user-tagged', [
+      'dean',
+    ]);
+
+    expect(stats.scopeLabel).toContain('Faculty 100');
+    expect(prisma.faculties.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ take: 101 }),
+    );
   });
 
   it('falls back to the department names when the leader is a chair, not a dean', async () => {
@@ -175,6 +229,37 @@ describe('university leader ownership scope', () => {
 
     expect(stats.scopeLabel).toBe('Department of Botany');
     expect(prisma.faculties.findMany).not.toHaveBeenCalled();
+  });
+
+  it('INV-TRUTH-004: labels every department in a scope larger than 100', async () => {
+    const departments = Array.from({ length: 101 }, (_, index) => ({
+      id: `department-${String(index).padStart(3, '0')}`,
+      name: `Department ${index}`,
+      created_at: new Date('2026-01-01T00:00:00.000Z'),
+    }));
+    prisma.academic_departments.findMany.mockImplementation((args: any) => {
+      if ('created_at' in args.select) {
+        return Promise.resolve(pageById(departments, args));
+      }
+      return Promise.resolve(departments.slice(0, args.take));
+    });
+    prisma.academic_departments.count.mockResolvedValue(101);
+    prisma.staff.count.mockResolvedValue(0);
+    prisma.students.count.mockResolvedValue(0);
+    prisma.university_courses.count.mockResolvedValue(0);
+    prisma.academic_programs.count.mockResolvedValue(0);
+
+    const stats = await deanStats(
+      prisma,
+      'tenant-tagged',
+      'chair-user-tagged',
+      ['department_chair'],
+    );
+
+    expect(stats.scopeLabel).toContain('Department 100');
+    expect(prisma.academic_departments.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ take: 101 }),
+    );
   });
 
   it('returns a null scope label for tenant-wide readers rather than naming a faculty', async () => {
@@ -264,9 +349,57 @@ describe('university leader ownership scope', () => {
           },
         ],
       },
-      select: { id: true },
-      take: 100,
+      select: { id: true, created_at: true },
+      orderBy: { id: 'asc' },
+      take: 101,
     });
+  });
+
+  it('INV-TRUTH-004: includes a faculty beyond the former 100-row cap', async () => {
+    const faculties = Array.from({ length: 101 }, (_, index) => ({
+      id: `faculty-${String(index).padStart(3, '0')}`,
+    }));
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-dean-tagged' });
+    prisma.faculties.findMany.mockImplementation((args: any) =>
+      Promise.resolve(pageById(faculties, args)),
+    );
+    prisma.academic_departments.findMany.mockImplementation((args: any) => {
+      const facultyIds = args.where.OR?.[0]?.faculty_id?.in ?? [];
+      return Promise.resolve(
+        facultyIds.includes('faculty-100') ? [{ id: 'department-late' }] : [],
+      );
+    });
+
+    const scope = await resolveUniversityLeaderScope(
+      prisma,
+      'tenant-tagged',
+      'dean-user-tagged',
+      ['dean'],
+    );
+
+    expect(scope.facultyIds).toHaveLength(101);
+    expect(scope.departmentIds).toContain('department-late');
+    expect(prisma.faculties.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('INV-TRUTH-004: includes a led department beyond 100 rows', async () => {
+    const departments = Array.from({ length: 101 }, (_, index) => ({
+      id: `department-${String(index).padStart(3, '0')}`,
+    }));
+    prisma.academic_departments.findMany.mockImplementation((args: any) =>
+      Promise.resolve(pageById(departments, args)),
+    );
+
+    const scope = await resolveUniversityLeaderScope(
+      prisma,
+      'tenant-tagged',
+      'chair-user-tagged',
+      ['department_chair'],
+    );
+
+    expect(scope.departmentIds).toHaveLength(101);
+    expect(scope.departmentIds).toContain('department-100');
+    expect(prisma.academic_departments.findMany).toHaveBeenCalledTimes(2);
   });
 
   it('preserves tenant-wide ADMIN reads without requiring an assignment', async () => {

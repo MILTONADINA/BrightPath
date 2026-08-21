@@ -78,6 +78,29 @@ describe('BillingSubjectEnrollmentService', () => {
     expect(res).toEqual({ success: true, enrolled: 0, skipped: 2 });
   });
 
+  it('INV-TRUTH-004 exhausts core-subject pages before filtering enrolled codes', async () => {
+    const firstPage = Array.from({ length: 200 }, (_, index) => ({
+      id: `core-${index}`,
+      subject_code: `CORE-${index}`,
+    }));
+    prisma.subject_catalog.findMany.mockImplementation(async (args) => {
+      if (args.orderBy?.id !== 'asc') return firstPage;
+      return args.cursor
+        ? [{ id: 'late-core', subject_code: 'CORE-LATE' }]
+        : firstPage;
+    });
+    prisma.student_subject_enrollments.findMany.mockResolvedValue(
+      firstPage.map(({ subject_code }) => ({ subject_code })),
+    );
+
+    const result = await service.autoEnrollCore(U, S);
+
+    expect(
+      prisma.student_subject_enrollments.createMany.mock.calls[0][0].data,
+    ).toEqual([{ tenant_id: T, student_id: S, subject_code: 'CORE-LATE' }]);
+    expect(result).toEqual({ success: true, enrolled: 1, skipped: 200 });
+  });
+
   it('404s a student outside the caller tenant', async () => {
     prisma.students.findFirst.mockResolvedValueOnce(null);
     await expect(service.autoEnrollCore(U, 'other')).rejects.toThrow(

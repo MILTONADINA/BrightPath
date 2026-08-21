@@ -30,7 +30,10 @@ async function deanScopeLabel(
     const faculties = await prisma.faculties.findMany({
       where: { tenant_id: tenantId, id: { in: scope.facultyIds } },
       select: { faculty_name: true },
-      take: 100,
+      // INV-TRUTH-004: this lookup supplies every authoritative label for the
+      // already-complete scope id set. A fixed cap made the joined label look
+      // complete while silently dropping faculties beyond row 100.
+      take: scope.facultyIds.length,
     });
     const names = faculties
       .map((faculty) => faculty.faculty_name)
@@ -41,7 +44,9 @@ async function deanScopeLabel(
     const departments = await prisma.academic_departments.findMany({
       where: { tenant_id: tenantId, id: { in: scope.departmentIds } },
       select: { name: true },
-      take: 100,
+      // INV-TRUTH-004: the IN-list is the true bound; a smaller fixed take
+      // would turn the final scope label into an undetectably partial result.
+      take: scope.departmentIds.length,
     });
     const names = departments
       .map((department) => department.name)

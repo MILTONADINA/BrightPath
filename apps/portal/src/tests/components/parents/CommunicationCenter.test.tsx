@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -54,5 +54,12 @@ describe('CommunicationCenter', () => {
   it('does not render a non-functional "Call School" button', () => {
     const { queryByText } = wrap(<CommunicationCenter studentId="id1" />);
     expect(queryByText('Call School')).toBeNull();
+  });
+
+  it('labels message count and read rate as the capped loaded thread', () => {
+    wrap(<CommunicationCenter studentId="s1" />);
+    expect(screen.getByText('Messages loaded (200 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('Read rate (loaded messages)')).toBeInTheDocument();
+    expect(screen.queryByText('Total Messages')).toBeNull();
   });
 });

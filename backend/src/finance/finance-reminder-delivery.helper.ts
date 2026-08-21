@@ -7,6 +7,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { canonicalizePhone } from '../common/phone-normalization.helper';
 import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
 import { reconcileGuardianReminderContacts } from './finance-reminder-contacts.helper';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 
 /**
  * Outcome of an actual fee-reminder delivery attempt.
@@ -35,7 +39,56 @@ export interface ReminderPayload {
 
 type ReminderContacts = { emails: string[]; phones: string[] };
 const MAX_REMINDER_GUARDIANS = 25;
-const MAX_REMINDER_PROFILES = MAX_REMINDER_GUARDIANS + 1;
+
+interface ReminderGuardianLink {
+  id: string;
+  guardians: {
+    user_id: string | null;
+    phone_primary: string | null;
+    email: string | null;
+    sms_opt_in: boolean | null;
+    email_opt_in: boolean | null;
+  };
+}
+
+async function loadAllReminderGuardianLinks(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+): Promise<ReminderGuardianLink[]> {
+  const links: ReminderGuardianLink[] = [];
+  let cursor: CreatedAtCursor | null = null;
+  for (;;) {
+    const page: ReminderGuardianLink[] =
+      await prisma.student_guardians.findMany({
+        // INV-TRUTH-004: opt-in/contact reconciliation narrows these rows in
+        // memory, so every stable guardian-link page must be exhausted first.
+        where: {
+          student_id: studentId,
+          tenant_id: tenantId,
+          guardians: { is: { tenant_id: tenantId } },
+        },
+        select: {
+          id: true,
+          guardians: {
+            select: {
+              user_id: true,
+              phone_primary: true,
+              email: true,
+              sms_opt_in: true,
+              email_opt_in: true,
+            },
+          },
+        },
+        ...createdAtCursorArgs(cursor),
+        orderBy: { id: 'asc' },
+        take: MAX_REMINDER_GUARDIANS,
+      });
+    links.push(...page);
+    if (page.length < MAX_REMINDER_GUARDIANS) return links;
+    cursor = { id: page[page.length - 1].id };
+  }
+}
 
 /**
  * R16-06: perform the ACTUAL fee-reminder delivery and report a truthful outcome.
@@ -210,25 +263,7 @@ export async function resolveInvoiceReminderContacts(
         guardian_email: true,
       },
     }),
-    prisma.student_guardians.findMany({
-      where: {
-        student_id: studentId,
-        tenant_id: tenantId,
-        guardians: { is: { tenant_id: tenantId } },
-      },
-      select: {
-        guardians: {
-          select: {
-            user_id: true,
-            phone_primary: true,
-            email: true,
-            sms_opt_in: true,
-            email_opt_in: true,
-          },
-        },
-      },
-      take: MAX_REMINDER_GUARDIANS,
-    }),
+    loadAllReminderGuardianLinks(prisma, tenantId, studentId),
     prisma.tenants.findFirst({
       where: { id: tenantId },
       select: { country_code: true },
@@ -244,7 +279,9 @@ export async function resolveInvoiceReminderContacts(
     ? await prisma.profiles.findMany({
         where: { id: { in: profileIds }, tenant_id: tenantId },
         select: { id: true, phone: true, email: true },
-        take: MAX_REMINDER_PROFILES,
+        // INV-TRUTH-004: profileIds is the complete de-duplicated link input;
+        // a fixed 26-row cap could drop a later guardian's only contact.
+        take: profileIds.length,
       })
     : [];
   const profileById = new Map(profiles.map((profile) => [profile.id, profile]));

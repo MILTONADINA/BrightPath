@@ -9,11 +9,15 @@ part of 'attendance_marking_body.dart';
 // analysis_options.yaml.
 extension _AttendanceMarkingLoader on _AttendanceMarkingBodyState {
   Future<void> _loadStudents() async {
+    _loadedCalendarDay = null;
     final auth = ref.read(authProvider);
     final tenantId = auth.tenantId;
     final userId = auth.user?.id;
     final queue = ref.read(syncQueueProvider);
     try {
+      // Resolve the tenant day once for this entire editor session; the load
+      // result carries the same value through save and refresh (INV-TIME-003).
+      final calendarDay = ref.read(tenantClockProvider).todayIso;
       final result = await loadAttendanceRoster(
         api: ref.read(apiClientProvider),
         dao: ref.read(studentsDaoProvider),
@@ -22,7 +26,7 @@ extension _AttendanceMarkingLoader on _AttendanceMarkingBodyState {
         classId: widget.classId,
         userId: userId,
         pendingOperations: () => queue.all,
-        calendarDay: ref.read(tenantClockProvider).todayIso,
+        calendarDay: calendarDay,
       );
       if (!mounted) return;
       final currentAuth = ref.read(authProvider);
@@ -32,6 +36,7 @@ extension _AttendanceMarkingLoader on _AttendanceMarkingBodyState {
       // ignore: invalid_use_of_protected_member
       setState(() {
         _students = result.students;
+        _loadedCalendarDay = result.calendarDay;
         _attendance = {
           for (final student in _students)
             student.id: result.studentStatuses[student.id] ?? 'present',

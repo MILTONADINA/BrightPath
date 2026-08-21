@@ -32,6 +32,7 @@ import { useUpdateFeeStructure } from "@/hooks/useFees";
 import { useToast } from "@/hooks/useToast";
 import type { FeeStructure } from "@/lib/api/financial";
 import { Box } from "@mui/material";
+import { feeCurrencyUnitLabel, type FeeCurrencyResolution } from "@/lib/fee-currency";
 
 const feeStructureSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -63,12 +64,14 @@ interface EditFeeStructureDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   feeStructure: FeeStructure | null;
+  feeCurrency?: FeeCurrencyResolution;
 }
 
 export function EditFeeStructureDialog({
   open,
   onOpenChange,
   feeStructure,
+  feeCurrency,
 }: EditFeeStructureDialogProps) {
   const { toast } = useToast();
   const updateFeeStructure = useUpdateFeeStructure();
@@ -166,7 +169,8 @@ export function EditFeeStructureDialog({
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Amount</FormLabel>
+                  {/* INV-MONEY-001: editing a stored amount without its tenant unit invites cross-currency mistakes. */}
+                  <FormLabel>Amount ({feeCurrencyUnitLabel(feeCurrency)})</FormLabel>
                   <FormControl>
                     <Input
                       type="number"

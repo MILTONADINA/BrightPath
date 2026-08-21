@@ -38,7 +38,10 @@ export async function assertCanMutateGradeBatch({
         ...(hodOnly ? {} : { entered_by: { not: userId } }),
       },
       select: { subject_id: true },
-      take: 5000,
+      // INV-TRUTH-004: this is genuinely input-bounded. The sole production
+      // caller receives PublishBulkGradesDto.ids (ArrayMaxSize(500)), and the
+      // id IN predicate can return at most one row per supplied grade id.
+      take: gradeIds.length,
     });
     for (const subjectId of new Set(rows.map((row) => row.subject_id))) {
       await assertHodSubjectAuthorityAudited(prisma, audit, {

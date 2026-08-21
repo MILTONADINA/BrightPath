@@ -54,4 +54,25 @@ describe('planRateEdits', () => {
     expect(isValidRate('')).toBe(false);
     expect(isValidRate('.5')).toBe(false);
   });
+
+  /**
+   * R120-30: the mirror claimed "Decimal(10,6)" but only bounded the 6 decimal
+   * places — the integer part was an unbounded `\d+`. currency_rates.rate is
+   * DECIMAL(10,6) (max 9999.999999), so an extra-digit typo was PUT, overflowed
+   * the column and came back as a 500 with no field named. The screen must flag
+   * it before the request.
+   */
+  it('REGRESSION: refuses a rate the DECIMAL(10,6) column cannot hold', () => {
+    expect(isValidRate('10000')).toBe(false);
+    expect(isValidRate('16250')).toBe(false);
+    expect(isValidRate('99999.5')).toBe(false);
+    // The largest value the column CAN hold is still accepted.
+    expect(isValidRate('9999.999999')).toBe(true);
+  });
+
+  it('REGRESSION: an over-wide draft lands in `invalid`, so Save cannot proceed', () => {
+    const { edits, invalid } = planRateEdits([row('IDR', null, '16250')], 'USD');
+    expect(edits).toEqual([]);
+    expect(invalid).toEqual(['IDR']);
+  });
 });

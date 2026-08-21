@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
+import { exhaustIdCursorPages } from './grades-complete-read.helper';
 
 /**
  * GradesAssessmentsListService — read-only aggregates that back the portal's
@@ -138,11 +139,16 @@ export class GradesAssessmentsListService {
    * entered_count 0). Tenant-scoped on both the assessment set and grade rows.
    */
   async gradeStatsByTerm(tenantId: string, termId: string) {
-    const assessments = await this.prisma.assessments.findMany({
-      where: { tenant_id: tenantId, term_id: termId },
-      select: { id: true },
-      take: 200,
-    });
+    // INV-TRUTH-004: the ids feed a second aggregate and zero-fill, so exhaust
+    // every stable page before treating the assessment set as complete.
+    const assessments = await exhaustIdCursorPages((page) =>
+      this.prisma.assessments.findMany({
+        // prisma-scan-allow-unbounded: page supplies take:500 + id cursor.
+        where: { tenant_id: tenantId, term_id: termId },
+        select: { id: true },
+        ...page,
+      }),
+    );
     const assessmentIds = assessments.map((a) => a.id);
     if (assessmentIds.length === 0) return [];
 

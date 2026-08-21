@@ -126,6 +126,26 @@ describe('BillingCurrencyRatesService', () => {
       expect(prisma.currency_rates.upsert).toHaveBeenCalledTimes(1);
     });
 
+    it('REGRESSION (R120-30): refuses a rate the DECIMAL(10,6) column cannot hold', async () => {
+      // The DTO regex used to bound only the 6 decimal places, so 10000+
+      // reached Postgres, raised 22003 numeric_field_overflow, and — with no
+      // P2020/22003 case in prisma-error.mapper.ts — surfaced as a 500. This
+      // service-side backstop covers any caller that arrives without the pipe.
+      await expect(
+        service.upsert({ from: 'USD', to: 'IDR', rate: '16250' }),
+      ).rejects.toThrow(/less than 10000/);
+      expect(prisma.currency_rates.upsert).not.toHaveBeenCalled();
+    });
+
+    it('REGRESSION (R120-30): accepts the largest value the column can hold', async () => {
+      prisma.currency_rates.upsert.mockResolvedValueOnce({
+        ...row,
+        rate: '9999.999999',
+      });
+      await service.upsert({ from: 'USD', to: 'KES', rate: '9999.999999' });
+      expect(prisma.currency_rates.upsert).toHaveBeenCalledTimes(1);
+    });
+
     it('refuses a self-pair and a non-positive rate', async () => {
       await expect(
         service.upsert({ from: 'USD', to: 'usd', rate: '1' }),

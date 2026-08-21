@@ -1,4 +1,5 @@
 import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,10 +14,15 @@ import {
 } from './invoice-create-lock.helper';
 import { validateInvoiceCreate } from './invoice-create.guard';
 import { deriveInvoiceTotals } from './invoice-totals';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 
 const RECENT_REPLAY_WINDOW_MS = 10 * 60 * 1000;
 
 type ReplayCandidate = {
+  id: string;
   student_id: string;
   academic_year_id: string;
   term_id: string | null;
@@ -30,6 +36,54 @@ type ReplayCandidate = {
     unit_price: unknown;
   }>;
 };
+
+async function findRecentPayloadReplay(
+  tx: Prisma.TransactionClient,
+  args: {
+    tenantId: string;
+    studentId: string;
+    academicYearId: string;
+    termId?: string;
+    totalAmount: number; // justified: INV-MONEY-002 — a Prisma WHERE equality lookup key, not arithmetic
+    dueDate: Date;
+    expectedPayloadKey: string;
+  },
+): Promise<ReplayCandidate | null> {
+  // INV-CONC-002: replay eligibility must be evaluated at one operation-time
+  // boundary; moving the cutoff per page can age out the marker before insert.
+  const recentReplayCutoff = new Date(Date.now() - RECENT_REPLAY_WINDOW_MS);
+  let cursor: CreatedAtCursor | null = null;
+  for (;;) {
+    const candidates = (await tx.invoices.findMany({
+      // INV-TRUTH-004: payload identity is narrower than the SQL natural key;
+      // exhaust stable pages before treating a replay as genuinely absent.
+      where: {
+        tenant_id: args.tenantId,
+        student_id: args.studentId,
+        academic_year_id: args.academicYearId,
+        term_id: args.termId ?? null,
+        total_amount: args.totalAmount,
+        due_date: args.dueDate,
+        status: 'pending',
+        deleted_at: null,
+        created_at: {
+          gte: recentReplayCutoff,
+        },
+      },
+      include: { invoiceItems: true },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      take: 100,
+      ...createdAtCursorArgs(cursor),
+    })) as ReplayCandidate[];
+    const match = candidates.find(
+      (candidate) =>
+        payloadKey(args.tenantId, candidate) === args.expectedPayloadKey,
+    );
+    if (match) return match;
+    if (candidates.length < 100) return null;
+    cursor = { id: candidates[candidates.length - 1].id };
+  }
+}
 
 function payloadKey(tenantId: string, row: ReplayCandidate): string {
   return invoiceCreateLockKey({
@@ -122,39 +176,32 @@ export async function createFinanceInvoiceSerialized(
 
   return prisma.$transaction(async (tx) => {
     await lockInvoiceCreate(tx, identity);
-    const candidates = client_request_id
-      ? await tx.invoices.findMany({
-          where: { id: client_request_id, tenant_id: tenantId },
-          include: { invoiceItems: true },
-          take: 1,
-        })
-      : await tx.invoices.findMany({
-          where: {
-            tenant_id: tenantId,
-            student_id,
-            academic_year_id,
-            term_id: invoiceData.term_id ?? null,
-            total_amount,
-            due_date: dueDate,
-            status: 'pending',
-            deleted_at: null,
-            created_at: {
-              gte: new Date(Date.now() - RECENT_REPLAY_WINDOW_MS),
-            },
-          },
-          include: { invoiceItems: true },
-          orderBy: { created_at: 'desc' },
-          take: 100,
-        });
-    const existing = candidates.find(
-      (candidate) =>
-        payloadKey(tenantId, candidate as ReplayCandidate) ===
+    let existing: ReplayCandidate | null;
+    if (client_request_id) {
+      const candidates = (await tx.invoices.findMany({
+        where: { id: client_request_id, tenant_id: tenantId },
+        include: { invoiceItems: true },
+        take: 1,
+      })) as ReplayCandidate[];
+      existing =
+        candidates.find(
+          (candidate) => payloadKey(tenantId, candidate) === expectedPayloadKey,
+        ) ?? null;
+      if (candidates.length > 0 && !existing) {
+        throw new ConflictException(
+          'client_request_id was already used for a different invoice payload',
+        );
+      }
+    } else {
+      existing = await findRecentPayloadReplay(tx, {
+        tenantId,
+        studentId: student_id,
+        academicYearId: academic_year_id,
+        termId: invoiceData.term_id,
+        totalAmount: total_amount,
+        dueDate,
         expectedPayloadKey,
-    );
-    if (client_request_id && candidates.length > 0 && !existing) {
-      throw new ConflictException(
-        'client_request_id was already used for a different invoice payload',
-      );
+      });
     }
     if (existing) return existing;
 

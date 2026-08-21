@@ -29,6 +29,13 @@ describe('CalendarController', () => {
     profiles: {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
     },
+    // R120-26: the default GET /calendar/events window is now the TENANT-local
+    // calendar month (INV-TIME-001), so the controller resolves
+    // tenants.timezone. calendar-events-read.controller.spec.ts owns the
+    // boundary assertions; this mock only keeps the delegation tests running.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
   };
 
   const mockUser = { id: 'user-1', sub: 'user-1' };

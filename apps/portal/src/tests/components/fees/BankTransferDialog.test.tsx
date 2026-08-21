@@ -97,6 +97,7 @@ const defaultProps = {
   invoiceId: 'inv-1',
   invoiceNumber: 'INV-2026-001',
   amount: 5000,
+  currency: 'NGN',
 };
 
 const wrap = (ui: React.ReactElement) =>
@@ -158,6 +159,14 @@ describe('BankTransferDialog', () => {
     expect(container).toBeTruthy();
   });
 
+  // INV-MONEY-001 regression: the invoice is NGN while the destination bank
+  // account fixture is KES. The payable amount must keep the invoice row's unit.
+  it('renders the invoice currency instead of the bank-account/default currency', async () => {
+    wrap(<BankTransferDialog {...defaultProps} />);
+    expect((await screen.findAllByText('NGN 5000')).length).toBe(2);
+    expect(screen.queryByText('KES 5000')).not.toBeInTheDocument();
+  });
+
   // The dialog is parent-facing; the FIN_ROLES /finance/bank-accounts list 403s
   // parents (and leaks balances), so it must READ the payer-scoped
   // /finance/bank-transfer/accounts endpoint — tenant resolved server-side from
@@ -217,5 +226,12 @@ describe('BankTransferDialog', () => {
     expect(
       post.mock.calls.some(([url]) => url === '/finance/payments')
     ).toBe(false);
+    await waitFor(() => {
+      const notification = post.mock.calls.find(([url]) => url === '/notifications');
+      const message = (notification?.[1] as { message?: string } | undefined)?.message;
+      expect(message).toBe(
+        'Invoice INV-2026-001: Bank transfer payment of NGN 5000 pending verification. Reference: FT26ABC1234'
+      );
+    });
   });
 });

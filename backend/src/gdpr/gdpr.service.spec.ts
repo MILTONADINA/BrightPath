@@ -247,6 +247,102 @@ describe('GdprService', () => {
         }),
       );
     });
+
+    it('INV-TRUTH-004 does not cap identity rows before export fan-out', async () => {
+      const studentRows = Array.from({ length: 1001 }, (_, index) => ({
+        id: `student-${index}`,
+      }));
+      prisma.students.findMany.mockImplementation(
+        ({ take }: { take?: number }) =>
+          Promise.resolve(take ? studentRows.slice(0, take) : studentRows),
+      );
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      prisma.student_enrollments.findMany.mockResolvedValue([]);
+      prisma.grades.findMany.mockResolvedValue([]);
+      prisma.attendance_entries.findMany.mockResolvedValue([]);
+      prisma.student_medical_records.findMany.mockResolvedValue([]);
+      prisma.parental_consents.findMany.mockResolvedValue([]);
+      prisma.notifications.findMany.mockResolvedValue([]);
+      prisma.tenant_settings.findMany.mockResolvedValue([]);
+      prisma.security_audit_events.create.mockResolvedValue({});
+
+      await service.requestDataExport('u1', 'json', mockTenantId);
+
+      expect(prisma.students.findMany.mock.calls[0][0]).not.toHaveProperty(
+        'take',
+      );
+      expect(
+        prisma.grades.findMany.mock.calls[0][0].where.student_id.in,
+      ).toContain('student-1000');
+    });
+
+    it('INV-TRUTH-004 exhausts every export category before reporting completion', async () => {
+      const rows = Array.from({ length: 1001 }, (_, index) => ({
+        id: `row-${String(index).padStart(4, '0')}`,
+        settings: { granted: true },
+      }));
+      const paged = ({
+        take,
+        cursor,
+        skip = 0,
+      }: {
+        take: number;
+        cursor?: { id: string };
+        skip?: number;
+      }) => {
+        const cursorIndex = cursor
+          ? rows.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(rows.slice(start, start + take));
+      };
+
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      for (const delegate of [
+        prisma.student_enrollments,
+        prisma.grades,
+        prisma.attendance_entries,
+        prisma.student_medical_records,
+        prisma.notifications,
+        prisma.tenant_settings,
+        prisma.parental_consents,
+      ]) {
+        delegate.findMany.mockImplementation(paged);
+      }
+      prisma.security_audit_events.create.mockResolvedValue({});
+
+      const result = await service.requestDataExport(
+        'u1',
+        'json',
+        mockTenantId,
+      );
+
+      for (const category of [
+        result.data.enrollments,
+        result.data.grades,
+        result.data.attendance,
+        result.data.medicalRecords,
+        result.data.notifications,
+        result.data.consents,
+        result.data.parentalConsents,
+      ]) {
+        expect(category).toHaveLength(1001);
+      }
+      for (const delegate of [
+        prisma.student_enrollments,
+        prisma.grades,
+        prisma.attendance_entries,
+        prisma.student_medical_records,
+        prisma.notifications,
+        prisma.tenant_settings,
+        prisma.parental_consents,
+      ]) {
+        expect(delegate.findMany).toHaveBeenCalledTimes(2);
+        expect(delegate.findMany.mock.calls[1][0]).toEqual(
+          expect.objectContaining({ cursor: { id: 'row-0999' }, skip: 1 }),
+        );
+      }
+    });
   });
 
   describe('requestDataErasure', () => {

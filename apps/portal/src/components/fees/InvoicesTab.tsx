@@ -35,6 +35,7 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { prodConsole } from "@/lib/production-logger";
 import { toast } from "sonner";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 
 // Keep this boundary aligned with the row mapper so a renamed money field
 // cannot silently make settled invoices look wholly unpaid again.
@@ -199,17 +200,15 @@ export function InvoicesTab() {
                         </Button>
                       </TableCell>
                       <TableCell>{invoice.terms?.name || "-"}</TableCell>
-                      {/* The mapper coerces both Decimal strings before render;
-                          otherwise settled rows show "Paid KES 0" and the full
-                          face value as their balance. */}
-                      <TableCell>KES {Number(invoice.total_amount).toLocaleString()}</TableCell>
+                      {/* INV-MONEY-001: render every mapped Decimal in its invoice row's stored unit. */}
+                      <TableCell>{formatStoredFeeMoney(invoice.total_amount, invoice.currency)}</TableCell>
                       <TableCell sx={{ color: 'success.main' }}>
-                        KES {invoice.paid_amount.toLocaleString()}
+                        {formatStoredFeeMoney(invoice.paid_amount, invoice.currency)}
                       </TableCell>
                       <TableCell
                         sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}
                       >
-                        KES {balance.toLocaleString()}
+                        {formatStoredFeeMoney(balance, invoice.currency)}
                       </TableCell>
                       <TableCell>
                         <Badge variant={getStatusColor(invoice.status)}>
@@ -280,7 +279,7 @@ export function InvoicesTab() {
           invoiceId={manualPaymentInvoice.id}
           invoiceNumber={manualPaymentInvoice.invoice_number}
           studentId={manualPaymentInvoice.students?.id}
-          currency={manualPaymentInvoice.currency || 'KES'}
+          currency={manualPaymentInvoice.currency}
           outstandingAmount={manualPaymentInvoice.total_amount - manualPaymentInvoice.paid_amount}
         />
       )}

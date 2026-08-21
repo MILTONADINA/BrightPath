@@ -24,6 +24,9 @@ async function enrolledClassIds(
 ): Promise<string[]> {
   if (studentIds.length === 0) return [];
   const enrollments = await prisma.student_enrollments.findMany({
+    // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every active
+    // enrolment before class-id filtering/de-duplication; the caller's
+    // complete learner-id in-list bounds the authorization read.
     where: {
       tenant_id: tenantId,
       student_id: { in: studentIds },
@@ -31,7 +34,6 @@ async function enrolledClassIds(
       deleted_at: null,
     },
     select: { class_sections: { select: { class_id: true } } },
-    take: 1000,
   });
   return [
     ...new Set(
@@ -56,13 +58,14 @@ async function enrolledAudience(
   const [classIds, courseEnrollments] = await Promise.all([
     enrolledClassIds(prisma, tenantId, studentIds),
     prisma.student_course_enrollments.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires the complete
+      // learner-scoped course audience before course-id de-duplication.
       where: {
         tenant_id: tenantId,
         student_id: { in: studentIds },
         status: { in: ENROLLED_STATUSES },
       },
       select: { course_id: true },
-      take: 1000,
     }),
   ]);
   return {
@@ -71,6 +74,33 @@ async function enrolledAudience(
       ...new Set((courseEnrollments ?? []).map((row) => row.course_id)),
     ],
   };
+}
+
+async function learnerStudentIds(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string,
+  roles: AppRole[],
+): Promise<string[]> {
+  if (roles.includes(APP_ROLES.STUDENT)) {
+    const student = await prisma.students.findFirst({
+      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    return student ? [student.id] : [];
+  }
+  if (!roles.includes(APP_ROLES.PARENT)) return [];
+  const links = await prisma.student_guardians.findMany({
+    // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every child link
+    // before student-id de-duplication; one guardian identity bounds the set.
+    where: {
+      tenant_id: tenantId,
+      guardians: { user_id: userId, tenant_id: tenantId },
+      students: { tenant_id: tenantId, deleted_at: null },
+    },
+    select: { student_id: true },
+  });
+  return [...new Set(links.map((link) => link.student_id))];
 }
 
 /** Null means tenant-wide staff access; an array is the learner class allowlist. */
@@ -83,25 +113,7 @@ export async function resolveMaterialClassIdsForCaller(
   if (hasTenantMaterialAccess(roles)) return null;
   if (!userId) return [];
 
-  let studentIds: string[] = [];
-  if (roles.includes(APP_ROLES.STUDENT)) {
-    const student = await prisma.students.findFirst({
-      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (student) studentIds = [student.id];
-  } else if (roles.includes(APP_ROLES.PARENT)) {
-    const links = await prisma.student_guardians.findMany({
-      where: {
-        tenant_id: tenantId,
-        guardians: { user_id: userId, tenant_id: tenantId },
-        students: { tenant_id: tenantId, deleted_at: null },
-      },
-      select: { student_id: true },
-      take: 100,
-    });
-    studentIds = [...new Set(links.map((link) => link.student_id))];
-  }
+  const studentIds = await learnerStudentIds(prisma, userId, tenantId, roles);
   return (await enrolledAudience(prisma, tenantId, studentIds)).classIds;
 }
 
@@ -115,25 +127,7 @@ export async function resolveMaterialAudienceForCaller(
   if (hasTenantMaterialAccess(roles)) return null;
   if (!userId) return { classIds: [], courseIds: [] };
 
-  let studentIds: string[] = [];
-  if (roles.includes(APP_ROLES.STUDENT)) {
-    const student = await prisma.students.findFirst({
-      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (student) studentIds = [student.id];
-  } else if (roles.includes(APP_ROLES.PARENT)) {
-    const links = await prisma.student_guardians.findMany({
-      where: {
-        tenant_id: tenantId,
-        guardians: { user_id: userId, tenant_id: tenantId },
-        students: { tenant_id: tenantId, deleted_at: null },
-      },
-      select: { student_id: true },
-      take: 100,
-    });
-    studentIds = [...new Set(links.map((link) => link.student_id))];
-  }
+  const studentIds = await learnerStudentIds(prisma, userId, tenantId, roles);
   return enrolledAudience(prisma, tenantId, studentIds);
 }
 

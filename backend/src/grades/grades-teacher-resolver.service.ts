@@ -1,5 +1,24 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
+
+const TEACHER_ASSIGNMENT_PAGE_SIZE = 200;
+const TEACHER_CLASS_SUBJECT_SELECT = {
+  id: true,
+  class_section_id: true,
+  subject_id: true,
+  class_sections: { select: { id: true, name: true } },
+  subjects: { select: { id: true, name: true } },
+} satisfies Prisma.timetable_entriesSelect;
+
+type TeacherAssignmentRow = Prisma.timetable_entriesGetPayload<{
+  select: typeof TEACHER_CLASS_SUBJECT_SELECT;
+}>;
+type TeacherClassSubject = Omit<TeacherAssignmentRow, 'id'>;
 
 /**
  * Shared resolution helpers for teacher-scoped grade analytics.
@@ -54,16 +73,29 @@ export class GradesTeacherResolverService {
 
   /** Distinct (class_section_id, subject_id) pairs the teacher is timetabled for. */
   async getTeacherClassSubjects(staffId: string, tenantId: string) {
-    return this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId, tenant_id: tenantId },
-      select: {
-        class_section_id: true,
-        subject_id: true,
-        class_sections: { select: { id: true, name: true } },
-        subjects: { select: { id: true, name: true } },
-      },
-      distinct: ['class_section_id', 'subject_id'],
-      take: 200,
-    });
+    // INV-TRUTH-004: teacher stats and performance consume this scope as
+    // complete. The old `take: 200` discarded assignments beyond that cap, so
+    // exhaust stable keyset pages before de-duplicating timetable slots.
+    const distinctPairs = new Map<string, TeacherClassSubject>();
+    let cursor: CreatedAtCursor | null = null;
+
+    for (;;) {
+      const page: TeacherAssignmentRow[] =
+        await this.prisma.timetable_entries.findMany({
+          where: { teacher_id: staffId, tenant_id: tenantId },
+          select: TEACHER_CLASS_SUBJECT_SELECT,
+          orderBy: { id: 'asc' },
+          take: TEACHER_ASSIGNMENT_PAGE_SIZE,
+          ...createdAtCursorArgs(cursor),
+        });
+      for (const { id: _entryId, ...pair } of page) {
+        const key = `${pair.class_section_id}\u0000${pair.subject_id}`;
+        if (!distinctPairs.has(key)) distinctPairs.set(key, pair);
+      }
+      if (page.length < TEACHER_ASSIGNMENT_PAGE_SIZE) {
+        return [...distinctPairs.values()];
+      }
+      cursor = { id: page[page.length - 1].id };
+    }
   }
 }

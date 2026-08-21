@@ -341,8 +341,11 @@ describe('AttendanceSessionsService', () => {
       expect(prisma.class_subjects.findFirst).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
-          class_section_id: { in: ['sec-subject'] },
           teacher_id: 'teacher-a',
+          class_sections: {
+            class_id: 'class-subject',
+            tenant_id: 'tenant-1',
+          },
         },
         select: { id: true },
       });

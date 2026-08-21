@@ -18,7 +18,7 @@ describe('RolesPermissionsController', () => {
   let controller: RolesPermissionsController;
 
   const prisma = {
-    user_roles: { findMany: jest.fn() },
+    user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     profiles: { findFirst: jest.fn() },
   };
 
@@ -52,23 +52,26 @@ describe('RolesPermissionsController', () => {
 
   describe('checkPermission (R5-15 / R5-16)', () => {
     it('scopes the user_roles lookup to the caller tenant + global rows', async () => {
-      prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'grant-1' });
 
       await controller.checkPermission(req, dto());
 
-      expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(1);
-      const where = prisma.user_roles.findMany.mock.calls[0][0].where;
+      expect(prisma.user_roles.findFirst).toHaveBeenCalledTimes(1);
+      const where = prisma.user_roles.findFirst.mock.calls[0][0].where;
       // Without the tenant_id scope this is a cross-tenant enumeration.
-      expect(where).toEqual({
-        user_id: 'target-user',
-        OR: [{ tenant_id: 't-A' }, { tenant_id: null }],
-      });
+      expect(where).toEqual(
+        expect.objectContaining({
+          user_id: 'target-user',
+          OR: [{ tenant_id: 't-A' }, { tenant_id: null }],
+          role: { in: expect.arrayContaining(['platform_admin', 'owner']) },
+        }),
+      );
     });
 
     it('does NOT leak a cross-tenant platform_admin (target out of tenant => deny)', async () => {
       // A target whose only roles live in another tenant resolves zero rows
       // under the scoped query, so the platform_admin short-circuit is unreachable.
-      prisma.user_roles.findMany.mockResolvedValue([]);
+      prisma.user_roles.findFirst.mockResolvedValue(null);
 
       const result = await controller.checkPermission(
         req,
@@ -79,9 +82,7 @@ describe('RolesPermissionsController', () => {
     });
 
     it('still allows platform_admin when it is a tenant-global row in scope', async () => {
-      prisma.user_roles.findMany.mockResolvedValue([
-        { role: 'platform_admin' },
-      ]);
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'global-platform' });
 
       const result = await controller.checkPermission(req, dto());
 
@@ -89,7 +90,7 @@ describe('RolesPermissionsController', () => {
     });
 
     it('grants per-entity permission for an in-tenant role', async () => {
-      prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'teacher-grant' });
 
       const result = await controller.checkPermission(
         req,
@@ -100,7 +101,7 @@ describe('RolesPermissionsController', () => {
     });
 
     it('denies an action the in-tenant role does not cover', async () => {
-      prisma.user_roles.findMany.mockResolvedValue([{ role: 'parent' }]);
+      prisma.user_roles.findFirst.mockResolvedValue(null);
 
       const result = await controller.checkPermission(
         req,
@@ -116,7 +117,24 @@ describe('RolesPermissionsController', () => {
       const result = await controller.checkPermission(noTenant, dto());
 
       expect(result).toEqual({ allowed: false, reason: 'Permission denied' });
-      expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
+      expect(prisma.user_roles.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('INV-TRUTH-004: finds an authorizing role beyond a 100-row prefix', async () => {
+      prisma.user_roles.findMany.mockResolvedValue(
+        Array.from({ length: 100 }, () => ({ role: 'parent' })),
+      );
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'late-principal' });
+
+      const result = await controller.checkPermission(
+        req,
+        dto({ action: 'update', entityType: 'students' }),
+      );
+
+      expect(result).toEqual({ allowed: true });
+      expect(
+        prisma.user_roles.findFirst.mock.calls[0][0].where.role.in,
+      ).toEqual(expect.arrayContaining(['principal']));
     });
   });
 

@@ -54,6 +54,8 @@ const eventTypeColors: Record<string, "default" | "secondary" | "destructive" | 
   holiday: "destructive",
   other: "outline",
 };
+const EVENT_MONTH_WINDOW = 200;
+const UPCOMING_EVENT_WINDOW = 5;
 
 export default function EventManagement() {
 
@@ -70,7 +72,7 @@ export default function EventManagement() {
   });
 
   const { data: events, isLoading, error, } = useEvents();
-  const { data: upcomingEvents } = useUpcomingEvents(undefined, 5);
+  const { data: upcomingEvents } = useUpcomingEvents(undefined, UPCOMING_EVENT_WINDOW);
   const createEvent = useCreateEvent();
   const deleteEvent = useDeleteEvent();
 
@@ -138,11 +140,11 @@ export default function EventManagement() {
         }
       />
 
-      {/* Stats */}
+      {/* INV-TRUTH-004: both event responses are capped; their counts must name the month/page window rather than masquerade as complete totals. */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Events</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Events loaded this month ({EVENT_MONTH_WINDOW} maximum)</CardTitle>
             <EventIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
@@ -151,7 +153,7 @@ export default function EventManagement() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Upcoming</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Upcoming events loaded ({UPCOMING_EVENT_WINDOW} maximum)</CardTitle>
             <CalendarMonthIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
@@ -162,7 +164,7 @@ export default function EventManagement() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>This Month</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>This month within loaded page ({EVENT_MONTH_WINDOW} maximum)</CardTitle>
             <PeopleIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
@@ -184,7 +186,7 @@ export default function EventManagement() {
       <Card>
         <CardHeader>
           <CardTitle>Events</CardTitle>
-          <CardDescription>{events?.length || 0} events found</CardDescription>
+          <CardDescription>{events?.length || 0} {(events?.length || 0) === 1 ? "event" : "events"} loaded this month ({EVENT_MONTH_WINDOW} maximum)</CardDescription>
         </CardHeader>
         <CardContent>
           {events && events.length > 0 ? (

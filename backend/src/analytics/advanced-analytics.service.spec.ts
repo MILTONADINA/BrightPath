@@ -752,6 +752,41 @@ describe('AdvancedAnalyticsService', () => {
       expect(result[1].studentCount).toBe(2);
     });
 
+    it('INV-TRUTH-004 ranks class sections from every candidate page', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `cs-${String(index).padStart(3, '0')}`,
+        name: `Class ${index}`,
+      }));
+      (mockPrismaService as any).class_sections.findMany
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce([{ id: 'cs-100', name: 'True leader' }]);
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
+        {
+          class_section_id: 'cs-100',
+          average_performance: 99,
+          student_count: 1n,
+          assessment_count: 1n,
+        },
+      ]);
+
+      const result = await service.getClassPerformanceComparison(
+        'user-1',
+        'ay-1',
+      );
+
+      expect(result).toHaveLength(101);
+      expect(result[0]).toMatchObject({
+        classId: 'cs-100',
+        averagePerformance: 99,
+      });
+      expect(
+        (mockPrismaService as any).class_sections.findMany,
+      ).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ cursor: { id: 'cs-099' }, skip: 1 }),
+      );
+    });
+
     it('should handle class with no grades', async () => {
       (mockPrismaService as any).class_sections.findMany.mockResolvedValue([
         { id: 'cs1', name: 'Empty Class' },

@@ -184,6 +184,14 @@ describe('assertCanMutateGradeBatch', () => {
       expect(subjects).toEqual(['subj-sci', 'subj-bio']);
     });
 
+    it('bounds the lookup by the supplied unique-key cardinality', async () => {
+      prisma.grades.findMany.mockResolvedValue([{ subject_id: 'subj-sci' }]);
+      await call({ ...hod, gradeIds: ['g1', 'g2', 'g3'] });
+      expect(prisma.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 3 }),
+      );
+    });
+
     it('resolves subject departments inside the caller tenant', async () => {
       prisma.grades.findMany.mockResolvedValue([{ subject_id: 'subj-sci' }]);
       await call(hod);

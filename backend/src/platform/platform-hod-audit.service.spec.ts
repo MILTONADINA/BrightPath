@@ -2,6 +2,32 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PlatformHodAuditService } from './platform-hod-audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+function pageById<Row extends { id: string }>(
+  rows: Row[],
+  args: {
+    cursor?: { id: string };
+    skip?: number;
+    where: { id?: { gt?: string; gte?: string } };
+    take: number;
+  },
+): Row[] {
+  if (args.cursor) {
+    const start = rows.findIndex((row) => row.id === args.cursor!.id);
+    return rows.slice(
+      start + (args.skip ?? 0),
+      start + (args.skip ?? 0) + args.take,
+    );
+  }
+  const inclusive = args.where.id?.gte;
+  const exclusive = args.where.id?.gt;
+  const boundary = inclusive ?? exclusive;
+  const boundaryIndex = boundary
+    ? rows.findIndex((row) => row.id === boundary)
+    : 0;
+  const start = boundary ? boundaryIndex + (exclusive === boundary ? 1 : 0) : 0;
+  return rows.slice(start, start + args.take);
+}
+
 describe('PlatformHodAuditService', () => {
   let service: PlatformHodAuditService;
   let prisma: {
@@ -54,30 +80,44 @@ describe('PlatformHodAuditService', () => {
 
   describe('isPlatformAdmin', () => {
     it('true when the user carries a platform_admin role', async () => {
-      prisma.user_roles.findMany.mockResolvedValue([
-        { role: 'platform_admin' },
-      ]);
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'grant-1' });
       expect(await service.isPlatformAdmin('u1')).toEqual({
         isPlatformAdmin: true,
       });
-      expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
-        where: { user_id: 'u1' },
-        select: { role: true },
-        take: 100,
+      expect(prisma.user_roles.findFirst).toHaveBeenCalledWith({
+        where: {
+          user_id: 'u1',
+          role: {
+            in: ['platform_admin', 'super_admin'],
+            mode: 'insensitive',
+          },
+        },
+        select: { id: true },
       });
     });
 
     it('true via a super_admin alias (normalized)', async () => {
-      prisma.user_roles.findMany.mockResolvedValue([{ role: 'super_admin' }]);
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'grant-alias' });
       expect(await service.isPlatformAdmin('u1')).toEqual({
         isPlatformAdmin: true,
       });
     });
 
     it('false when the user has no platform-admin role', async () => {
-      prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+      prisma.user_roles.findFirst.mockResolvedValue(null);
       expect(await service.isPlatformAdmin('u1')).toEqual({
         isPlatformAdmin: false,
+      });
+    });
+
+    it('INV-TRUTH-004: asks for the grant instead of scanning 100 role rows', async () => {
+      prisma.user_roles.findMany.mockResolvedValue(
+        Array.from({ length: 100 }, () => ({ role: 'teacher' })),
+      );
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'late-platform' });
+
+      await expect(service.isPlatformAdmin('u1')).resolves.toEqual({
+        isPlatformAdmin: true,
       });
     });
   });
@@ -107,13 +147,32 @@ describe('PlatformHodAuditService', () => {
       ]);
       const out = await service.departments('u1');
       expect(out).toEqual([
-        { id: 'd1', name: 'Science', has_hod: true },
         { id: 'd2', name: 'Arts', has_hod: true },
+        { id: 'd1', name: 'Science', has_hod: true },
         { id: 'd3', name: 'Sports', has_hod: false },
       ]);
       expect(prisma.departments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: 't1' } }),
       );
+    });
+
+    it('INV-TRUTH-004: exhausts departments beyond the former 1000-row cap', async () => {
+      withTenant('t1');
+      const rows = Array.from({ length: 1001 }, (_, index) => ({
+        id: `d-${String(index).padStart(4, '0')}`,
+        name: `Department ${String(index).padStart(4, '0')}`,
+        head_of_department_id: null,
+      }));
+      prisma.departments.findMany.mockImplementation((args) =>
+        Promise.resolve(pageById(rows, args)),
+      );
+      prisma.hod_assignments.findMany.mockResolvedValue([]);
+
+      const result = await service.departments('u1');
+
+      expect(result).toHaveLength(1001);
+      expect(result.at(-1)?.id).toBe('d-1000');
+      expect(prisma.departments.findMany).toHaveBeenCalledTimes(5);
     });
   });
 
@@ -156,6 +215,33 @@ describe('PlatformHodAuditService', () => {
         },
         { id: 'h2', user_id: 'h2', full_name: '', email: undefined },
       ]);
+    });
+
+    it('INV-TRUTH-004: finds an orphan beyond the former 500 role-row cap', async () => {
+      withTenant('t1');
+      const roles = Array.from({ length: 501 }, (_, index) => ({
+        id: `r-${String(index).padStart(3, '0')}`,
+        user_id: `h-${String(index).padStart(3, '0')}`,
+      }));
+      prisma.user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(pageById(roles, args)),
+      );
+      prisma.hod_assignments.findMany.mockResolvedValue(
+        roles.slice(0, 500).map(({ user_id }) => ({ user_id })),
+      );
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'h-500', full_name: 'Late HOD', email: 'late@example.test' },
+      ]);
+
+      await expect(service.orphanedHods('u1')).resolves.toEqual([
+        {
+          id: 'h-500',
+          user_id: 'h-500',
+          full_name: 'Late HOD',
+          email: 'late@example.test',
+        },
+      ]);
+      expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(3);
     });
   });
 

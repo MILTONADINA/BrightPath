@@ -1402,6 +1402,43 @@ describe('AttendanceService', () => {
       expect(result[0].attendanceRate).toBe(50);
     });
 
+    it('INV-TRUTH-004 exhausts attendance-record pages before daily aggregation', async () => {
+      mockUserProfile('tenant-1');
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
+      const firstPage = Array.from({ length: 10000 }, (_, index) => ({
+        id: `record-${index}`,
+        created_at: new Date(index),
+        date: new Date(todayStr),
+        attendance_entries: [{ status: 'present' }],
+      }));
+      mockPrismaService.attendance_records.findMany
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce([
+          {
+            id: 'record-10000',
+            created_at: new Date(10000),
+            date: new Date(todayStr),
+            attendance_entries: [{ status: 'absent' }],
+          },
+        ]);
+
+      const result = await service.getTrends('user-1', 1);
+
+      expect(result[0]).toMatchObject({ present: 10000, absent: 1 });
+      expect(
+        mockPrismaService.attendance_records.findMany,
+      ).toHaveBeenCalledTimes(2);
+      expect(
+        mockPrismaService.attendance_records.findMany.mock.calls[1][0],
+      ).toEqual(
+        expect.objectContaining({
+          cursor: { id: 'record-9999' },
+          skip: 1,
+        }),
+      );
+    });
+
     it('should default to 7 days when days param not provided', async () => {
       mockUserProfile('tenant-1');
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);

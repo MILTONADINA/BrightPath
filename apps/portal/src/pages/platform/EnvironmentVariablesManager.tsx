@@ -39,13 +39,6 @@ interface EnvVariable {
   updated_at: string;
 }
 
-const DEFAULT_VARIABLES: EnvVariable[] = [
-  { key: "APP_ENV", value: "production", is_secret: false, category: "general", description: "Application environment", updated_at: new Date().toISOString() },
-  { key: "APP_DEBUG", value: "false", is_secret: false, category: "general", description: "Debug mode", updated_at: new Date().toISOString() },
-  { key: "SUPABASE_URL", value: "https://xxx.supabase.co", is_secret: false, category: "api", description: "Supabase project URL", updated_at: new Date().toISOString() },
-  { key: "SUPABASE_ANON_KEY", value: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpX...", is_secret: true, category: "api", description: "Supabase anonymous key", updated_at: new Date().toISOString() },
-];
-
 export default function EnvironmentVariablesManager() {
 
   const { toast } = useToast();
@@ -62,7 +55,9 @@ export default function EnvironmentVariablesManager() {
   const { data: savedVariables, isLoading, error, } = usePlatformSettingsValue<EnvVariable[]>("environment_variables");
   const saveMutation = useSavePlatformSettingsValue();
 
-  const variables = savedVariables || DEFAULT_VARIABLES;
+  // INV-TRUTH-005: an absent settings row is genuinely empty; a fixture here
+  // would be written back by every whole-array add, edit, or delete mutation.
+  const variables = savedVariables ?? [];
 
   const handleSave = (vars: EnvVariable[]) => {
     saveMutation.mutate({ key: "environment_variables", value: vars }, {
@@ -202,7 +197,13 @@ export default function EnvironmentVariablesManager() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredVariables?.map((variable) => (
+                {filteredVariables.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
+                      No environment variables configured
+                    </TableCell>
+                  </TableRow>
+                ) : filteredVariables.map((variable) => (
                   <TableRow key={variable.key}>
                     <TableCell>
                       <div>

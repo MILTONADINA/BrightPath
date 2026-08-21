@@ -15,6 +15,7 @@ import {
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { formatFeeAggregate, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 
 export function StudentFeesView() {
   const { profile } = useAuth();
@@ -57,8 +58,11 @@ export function StudentFeesView() {
     );
   }
 
-  const totalDue = invoices?.reduce((sum, inv) => sum + (inv.total_amount - (inv.paid_amount || 0)), 0) || 0;
-  const totalPaid = invoices?.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0) || 0;
+  // INV-MONEY-001/002: invoice totals may only be added when every row names the same unit.
+  const invoiceCurrency = resolveFeeAggregateCurrency(invoices ?? []);
+  const canAggregate = invoiceCurrency.kind === "single" || invoiceCurrency.kind === "empty";
+  const totalDue = canAggregate ? invoices?.reduce((sum, inv) => sum + (inv.total_amount - (inv.paid_amount || 0)), 0) || 0 : 0;
+  const totalPaid = canAggregate ? invoices?.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0) || 0 : 0;
   const pendingInvoices = invoices?.filter(inv => inv.status === 'pending').length || 0;
 
   return (
@@ -72,7 +76,7 @@ export function StudentFeesView() {
           </CardHeader>
           <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
             <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700, color: 'error.main' }}>
-              KES {totalDue.toLocaleString()}
+              {formatFeeAggregate(totalDue, invoiceCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -83,7 +87,7 @@ export function StudentFeesView() {
           </CardHeader>
           <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
             <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700, color: 'success.main' }}>
-              KES {totalPaid.toLocaleString()}
+              {formatFeeAggregate(totalPaid, invoiceCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -129,11 +133,11 @@ export function StudentFeesView() {
                     </Box>
                     <Box sx={{ textAlign: 'right' }}>
                       <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total</Box>
-                      <Box sx={{ fontSize: '1.125rem', fontWeight: 700 }}>KES {invoice.total_amount.toLocaleString()}</Box>
+                      <Box sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{formatStoredFeeMoney(invoice.total_amount, invoice.currency)}</Box>
                       {balance > 0 && (
                         <Box sx={{ mt: 1 }}>
                           <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Balance</Box>
-                          <Box sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'error.main' }}>KES {balance.toLocaleString()}</Box>
+                          <Box sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'error.main' }}>{formatStoredFeeMoney(balance, invoice.currency)}</Box>
                         </Box>
                       )}
                     </Box>
@@ -163,7 +167,7 @@ export function StudentFeesView() {
                     </Typography>
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>
-                    <Box sx={{ fontWeight: 700, color: 'success.main' }}>KES {payment.amount.toLocaleString()}</Box>
+                    <Box sx={{ fontWeight: 700, color: 'success.main' }}>{formatStoredFeeMoney(payment.amount, payment.currency)}</Box>
                     <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>{payment.status}</Badge>
                   </Box>
                 </Box>

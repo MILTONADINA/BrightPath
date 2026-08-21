@@ -121,11 +121,10 @@ describe('HodAnalyticsService', () => {
     expect(prisma.assessments.groupBy).not.toHaveBeenCalled();
   });
 
-  it('coverage computes percentages, attaches the current term, and drops zero-planned subjects', async () => {
+  it('coverage computes percentages and attaches the current term', async () => {
     prisma.subjects.findMany.mockResolvedValueOnce([
       { id: 's1', code: 'PHY' },
       { id: 's2', code: 'CHM' },
-      { id: 's3', code: 'BIO' }, // no assessments -> filtered out
     ]);
     prisma.assessments.groupBy
       .mockResolvedValueOnce([
@@ -152,6 +151,34 @@ describe('HodAnalyticsService', () => {
         term_name: 'Term 2',
         terms: { name: 'Term 2' },
       },
+    ]);
+  });
+
+  it('INV-TRUTH-004 qualifies planned subjects before the coverage cap', async () => {
+    prisma.subjects.findMany.mockImplementationOnce(async (args) =>
+      args.where.assessments?.some
+        ? [{ id: 'planned-after-cap', code: 'LATE' }]
+        : Array.from({ length: 500 }, (_, index) => ({
+            id: `unplanned-${index}`,
+            code: `U${index}`,
+          })),
+    );
+    prisma.assessments.groupBy
+      .mockResolvedValueOnce([
+        { subject_id: 'planned-after-cap', _count: { _all: 2 } },
+      ])
+      .mockResolvedValueOnce([
+        { subject_id: 'planned-after-cap', _count: { _all: 1 } },
+      ]);
+
+    const result = await service.coverage(U, DEPT, ADMIN);
+
+    expect(result).toEqual([
+      expect.objectContaining({
+        subject_code: 'LATE',
+        planned_assessments: 2,
+        completed_assessments: 1,
+      }),
     ]);
   });
 

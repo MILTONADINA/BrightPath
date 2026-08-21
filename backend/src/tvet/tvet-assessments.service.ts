@@ -14,6 +14,7 @@ import {
   assertCompetencyAssessmentTarget,
   assertInstructorAssignedToUnit,
 } from './tvet-instructor-scope.helper';
+import { loadCompleteCompetencyProgressUnits } from './tvet-competency-progress.helper';
 
 @Injectable()
 export class TvetAssessmentsService {
@@ -144,36 +145,27 @@ export class TvetAssessmentsService {
     tenantId: string,
     programId?: string,
   ) {
-    const whereClause: Prisma.competency_assessmentsWhereInput = {
-      student_id: studentId,
-      tenant_id: tenantId,
-    };
-    if (programId) whereClause.competency_units = { program_id: programId };
-    const assessments = await this.prisma.competency_assessments.findMany({
-      where: whereClause,
-      include: { competency_units: true },
-      orderBy: { assessment_date: 'desc' },
-      take: 500,
-    });
-    const allUnits = await this.prisma.competency_units.findMany({
-      where: {
-        tenant_id: tenantId,
-        ...(programId && { program_id: programId }),
-      },
-      take: 200,
-    });
+    const allUnits = await loadCompleteCompetencyProgressUnits(
+      this.prisma,
+      tenantId,
+      studentId,
+      programId,
+    );
     const unitProgress = allUnits.map((unit) => {
-      const unitAssessments = assessments.filter((a) => a.unit_id === unit.id);
+      const {
+        competency_assessments: unitAssessments,
+        _count,
+        ...unitView
+      } = unit;
       const latestAssessment = unitAssessments[0];
       return {
-        unit,
+        unit: unitView,
         status: latestAssessment?.overall_result || 'not_assessed',
         latestAssessment,
-        attemptCount: unitAssessments.length,
+        attemptCount: _count.competency_assessments,
       };
     });
-    // R33: `progress` stays a bounded page, but the summary must cover the WHOLE
-    // program — allUnits (take:200) truncated the denominator. Full-set, DB-side.
+    // R33: the summary independently remains a DB-side full-set aggregate.
     const { totalUnits, competentUnits, notYetCompetent, notAssessed } =
       await queryCompetencyProgressCounts(
         this.prisma,

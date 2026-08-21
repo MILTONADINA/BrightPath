@@ -114,6 +114,7 @@ const defaultProps = {
   studentId: 'stu-1',
   invoiceNumber: 'INV-2024-001',
   balance: 5000,
+  currency: 'NGN',
 };
 
 const openAndSubmit = (channelLabel?: 'WhatsApp' | 'Email') => {
@@ -166,7 +167,7 @@ describe('SendInvoiceReminder', () => {
   it('shows balance in description', () => {
     wrap(<SendInvoiceReminder {...defaultProps} />);
     fireEvent.click(screen.getByText('Send Reminder'));
-    expect(screen.getByText(/5,000/)).toBeInTheDocument();
+    expect(screen.getByText(/₦ 5,000/)).toBeInTheDocument();
   });
 
   it('shows SMS radio option', () => {

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from './enrollment-status';
+import { loadCompleteStudentActivitySources } from './student-activity-complete-read.helper';
 
 /** One entry in a student's aggregated activity feed. */
 export interface StudentActivityItem {
@@ -12,7 +13,6 @@ export interface StudentActivityItem {
   amount?: string;
 }
 
-const SOURCE_CAP = 50;
 const FEED_CAP = 100;
 
 /**
@@ -42,40 +42,8 @@ export class StudentsPagesService {
     if (!tenantId) return [];
     const scope = { tenant_id: tenantId, student_id: studentId };
 
-    const [grades, attendance, payments] = await Promise.all([
-      this.prisma.grades.findMany({
-        where: { ...scope, deleted_at: null },
-        select: {
-          id: true,
-          marks_obtained: true,
-          max_marks: true,
-          letter_grade: true,
-          created_at: true,
-          subjects: { select: { name: true } },
-        },
-        orderBy: { created_at: 'desc' },
-        take: SOURCE_CAP,
-      }),
-      this.prisma.attendance.findMany({
-        where: scope,
-        select: { id: true, status: true, date: true, created_at: true },
-        orderBy: { date: 'desc' },
-        take: SOURCE_CAP,
-      }),
-      this.prisma.payments.findMany({
-        where: { ...scope, deleted_at: null },
-        select: {
-          id: true,
-          amount: true,
-          currency: true,
-          payment_method: true,
-          payment_date: true,
-          created_at: true,
-        },
-        orderBy: { payment_date: 'desc' },
-        take: SOURCE_CAP,
-      }),
-    ]);
+    const { grades, attendance, payments } =
+      await loadCompleteStudentActivitySources(this.prisma, scope);
 
     const items: StudentActivityItem[] = [
       ...grades.map((g) => this.mapGrade(g)),

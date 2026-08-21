@@ -64,19 +64,13 @@ export class StaffByUserService {
     // "Teaching" = has a row in subject_assignments (what the assign-subject
     // writer populates), NOT staff_subject_assignments (never written) — the old
     // filter returned an empty teacher list app-wide. Match by teacher_user_id.
-    const assigned = await this.prisma.subject_assignments.findMany({
-      where: { tenant_id: tenantId },
-      select: { teacher_user_id: true },
-      distinct: ['teacher_user_id'],
-      take: 500,
-    });
-    const teacherUserIds = assigned.map((a) => a.teacher_user_id);
-    if (teacherUserIds.length === 0) return [];
     const rows = await this.prisma.staff.findMany({
+      // INV-TRUTH-004: qualify teaching staff through the populated assignment
+      // relation before take:100; duplicate assignments cannot consume a cap.
       where: {
         tenant_id: tenantId,
         deleted_at: null,
-        user_id: { in: teacherUserIds },
+        users: { subject_assignments: { some: { tenant_id: tenantId } } },
       },
       take: 100,
       select: {

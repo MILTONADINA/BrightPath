@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { loadAllCoreSubjectCodes } from './billing-subject-catalog.helper';
 
 /**
  * Auto-enroll a student into every CORE subject in the tenant's subject
@@ -32,11 +33,7 @@ export class BillingSubjectEnrollmentService {
     });
     if (!student) throw new NotFoundException('Student not found');
 
-    const coreSubjects = await this.prisma.subject_catalog.findMany({
-      where: { tenant_id: tenantId, is_core: true },
-      select: { subject_code: true },
-      take: 200,
-    });
+    const coreSubjects = await loadAllCoreSubjectCodes(this.prisma, tenantId);
 
     const existing = await this.prisma.student_subject_enrollments.findMany({
       where: {

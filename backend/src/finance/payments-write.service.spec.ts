@@ -109,6 +109,93 @@ describe('PaymentsWriteService', () => {
       expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
     });
 
+    // ---- R120-27 (INV-TIME-001): payment_date must not be in the future ----
+    describe('payment_date bound (R120-27)', () => {
+      const okCreate = () => {
+        mockPrisma.profiles.findUnique.mockResolvedValue({
+          tenant_id: tenantId,
+        });
+        mockPrisma.payments.findFirst.mockResolvedValue(null);
+        mockPrisma.payments.create.mockResolvedValue({
+          id: 'p1',
+          tenant_id: tenantId,
+        });
+      };
+
+      afterEach(() => jest.useRealTimers());
+
+      it('REGRESSION: rejects a payment dated after the tenant calendar day', async () => {
+        // CreatePaymentDto.payment_date is only @IsNotEmpty() @IsDateString(),
+        // so a mistyped year sailed through and payments.payment_date is
+        // @db.Date. The row was then counted in the finance dashboard's
+        // "Collected this month" tile every month until 2027 arrived.
+        jest
+          .useFakeTimers()
+          .setSystemTime(new Date('2026-08-15T09:00:00.000Z'));
+        okCreate();
+
+        await expect(
+          service.create(userId, {
+            amount: 120000,
+            payment_date: '2027-08-15',
+          } as any),
+        ).rejects.toThrow(/payment_date 2027-08-15 is in the future/);
+        expect(mockPrisma.payments.create).not.toHaveBeenCalled();
+      });
+
+      it('REGRESSION: accepts the TENANT local today even when UTC is still yesterday', async () => {
+        // 22:00 UTC on 20 Sep is already 01:00 on 21 Sep in Nairobi (UTC+3). A
+        // UTC-today bound would 400 the bursar's genuine same-day receipt —
+        // exactly the false reject that dropped attendance marks (R113-37).
+        // This case also proves the guard CAN see the date at all, so the
+        // rejection above is not passing for want of a mechanism.
+        jest
+          .useFakeTimers()
+          .setSystemTime(new Date('2026-09-20T22:00:00.000Z'));
+        okCreate();
+
+        await service.create(userId, {
+          amount: 5000,
+          payment_date: '2026-09-21',
+        } as any);
+
+        expect(mockPrisma.payments.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ payment_date: '2026-09-21' }),
+          }),
+        );
+      });
+
+      it('has NO lower bound — a back-dated historical receipt still records', async () => {
+        jest
+          .useFakeTimers()
+          .setSystemTime(new Date('2026-08-15T09:00:00.000Z'));
+        okCreate();
+
+        await service.create(userId, {
+          amount: 5000,
+          payment_date: '2019-03-04',
+        } as any);
+
+        expect(mockPrisma.payments.create).toHaveBeenCalled();
+      });
+
+      it('bounds a Date instance the same way it bounds a string', async () => {
+        jest
+          .useFakeTimers()
+          .setSystemTime(new Date('2026-08-15T09:00:00.000Z'));
+        okCreate();
+
+        await expect(
+          service.create(userId, {
+            amount: 1,
+            payment_date: new Date('2026-08-17T00:00:00.000Z'),
+          } as any),
+        ).rejects.toThrow(BadRequestException);
+        expect(mockPrisma.payments.create).not.toHaveBeenCalled();
+      });
+    });
+
     it('credits the invoice when a completed payment targets an invoice_id', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       // Outstanding-balance precheck (deleted_at: null filter).

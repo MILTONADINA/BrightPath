@@ -41,14 +41,31 @@ describe('resolveReservationCaller (fail-closed reservation authz)', () => {
     await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('scopes the role lookup to the caller AND the tenant, bounded', async () => {
+  it('scopes and DB-deduplicates the complete role lookup', async () => {
     prisma.user_roles.findMany.mockResolvedValue([{ role: 'librarian' }]);
     await call();
     expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
       where: { user_id: USER, tenant_id: TENANT },
       select: { role: true },
-      take: 50,
+      distinct: ['role'],
     });
+  });
+
+  it('INV-TRUTH-004: does not hide a staff grant behind 50 school-role rows', async () => {
+    prisma.user_roles.findMany.mockImplementation((args) =>
+      Promise.resolve(
+        args.take
+          ? Array.from({ length: 50 }, () => ({ role: 'student' }))
+          : [{ role: 'student' }, { role: 'librarian' }],
+      ),
+    );
+    prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
+
+    await expect(call()).resolves.toEqual({
+      isEndUserOnly: false,
+      ownStudentId: null,
+    });
+    expect(prisma.students.findFirst).not.toHaveBeenCalled();
   });
 
   it.each([

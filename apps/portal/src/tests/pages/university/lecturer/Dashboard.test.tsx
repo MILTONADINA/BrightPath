@@ -17,9 +17,14 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
-const lecturerState = vi.hoisted(() => ({ error: null as Error | null }));
+const lecturerState = vi.hoisted(() => ({
+  error: null as Error | null,
+  courses: [] as any[],
+  stats: { myCourses: 7, totalStudents: 143, pendingGrades: 11, upcomingClasses: 9 },
+}));
 vi.mock('@/hooks/useUniversity', () => ({
-  useLecturerCourses: () => ({ data: [], isLoading: false, error: lecturerState.error, refetch: vi.fn() }),
+  useLecturerCourses: () => ({ data: lecturerState.courses, isLoading: false, error: lecturerState.error, refetch: vi.fn() }),
+  useLecturerStats: () => ({ data: lecturerState.stats, isLoading: false, error: lecturerState.error, refetch: vi.fn() }),
 }));
 vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ title }: any) => <div>{title}</div> }));
 
@@ -58,7 +63,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LecturerDashboard', () => {
-  beforeEach(() => { lecturerState.error = null; });
+  beforeEach(() => { lecturerState.error = null; lecturerState.courses = []; });
 
   it('renders without crashing', () => {
     const { container } = wrap(<LecturerDashboard />);
@@ -82,6 +87,17 @@ describe('LecturerDashboard', () => {
     const { getAllByTestId } = wrap(<LecturerDashboard />);
     const cards = getAllByTestId('card');
     expect(cards.length).toBeGreaterThan(0);
+  });
+
+  it('renders measured lecturer aggregates instead of fabricated zero tiles (INV-TRUTH-002)', () => {
+    wrap(<LecturerDashboard />);
+    expect(screen.getAllByText('My Courses')[0].parentElement?.parentElement).toHaveTextContent('7');
+    expect(screen.getByText('Total Students').parentElement?.parentElement).toHaveTextContent('143');
+    expect(screen.getByText('Pending Grades').parentElement?.parentElement).toHaveTextContent('11');
+    // The backend's similarly named value is K-12/unscoped, so it must not be
+    // surfaced as a university lecturer measurement.
+    expect(screen.queryByText('Scheduled Classes')).toBeNull();
+    expect(screen.queryByText("Today's Classes")).toBeNull();
   });
 
   it('renders tabs', () => {

@@ -20,6 +20,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_secure_storage.dart';
 
+const _calendarDay = '2026-08-12';
+
 class _TeacherAuth extends AuthNotifier {
   @override
   AuthState build() => const AuthState(
@@ -105,6 +107,7 @@ void main() {
       attendanceDao: db.attendanceDao,
       tenantId: 'tenant-1',
       classId: 'class-1',
+      calendarDay: _calendarDay,
     );
     expect(live.students.single.name, 'Amara Okafor');
 
@@ -115,6 +118,7 @@ void main() {
       attendanceDao: db.attendanceDao,
       tenantId: 'tenant-1',
       classId: 'class-1',
+      calendarDay: _calendarDay,
     );
     expect(cached.students.single.admissionNumber, 'ADM-001');
   });
@@ -142,6 +146,7 @@ void main() {
       attendanceDao: db.attendanceDao,
       tenantId: 'tenant-1',
       classId: 'class-1',
+      calendarDay: _calendarDay,
     );
     expect(live.baseUpdatedAt, '2026-07-31T08:00:00.000Z');
 
@@ -152,6 +157,7 @@ void main() {
       attendanceDao: db.attendanceDao,
       tenantId: 'tenant-1',
       classId: 'class-1',
+      calendarDay: _calendarDay,
     );
     expect(cached.baseUpdatedAt, '2026-07-31T08:00:00.000Z');
     expect(
@@ -172,6 +178,7 @@ void main() {
       attendanceDao: db.attendanceDao,
       tenantId: 'tenant-1',
       classId: 'class-1',
+      calendarDay: _calendarDay,
     );
     expect(live.baseUpdatedAt, attendanceAbsentCreateFence);
     expect(live.studentStatuses, isEmpty);
@@ -183,6 +190,7 @@ void main() {
       attendanceDao: db.attendanceDao,
       tenantId: 'tenant-1',
       classId: 'class-1',
+      calendarDay: _calendarDay,
     );
 
     expect(cached.students.single.name, 'Amara Okafor');
@@ -234,6 +242,7 @@ void main() {
       attendanceDao: db.attendanceDao,
       tenantId: 'tenant-1',
       classId: 'class-1',
+      calendarDay: today,
     );
     expect(offline.students, hasLength(1));
     expect(offline.students.single.name, 'Legacy Marker');
@@ -385,6 +394,7 @@ void main() {
         attendanceDao: db.attendanceDao,
         tenantId: 'tenant-1',
         classId: 'class-1',
+        calendarDay: _calendarDay,
       ),
       throwsA(isA<StateError>()),
     );

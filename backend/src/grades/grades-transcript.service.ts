@@ -94,10 +94,15 @@ export class GradesTranscriptService {
 
     // termIds only feeds the follow-up terms lookup for name/start_date.
     const termIds = [...new Set(rows.map((r) => r.term_id))];
-    const terms = await this.prisma.terms.findMany({
-      where: { id: { in: termIds }, tenant_id: tenantId },
-      take: 100,
-    });
+    // INV-TRUTH-004: terms.id is unique, so this final lookup is exactly bounded
+    // by the complete aggregate's IN-list; a fixed 100 cap made later rows fail
+    // the termMap check and silently disappear from the transcript.
+    const terms = termIds.length
+      ? await this.prisma.terms.findMany({
+          where: { id: { in: termIds }, tenant_id: tenantId },
+          take: termIds.length,
+        })
+      : [];
     const termMap = new Map(terms.map((t) => [t.id, t]));
 
     const transcript = new Map<string, TranscriptTermEntry>();

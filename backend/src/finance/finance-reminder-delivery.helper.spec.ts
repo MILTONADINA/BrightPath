@@ -257,7 +257,7 @@ describe('resolveInvoiceReminderContacts', () => {
         tenant_id: tenantId,
       },
       select: { id: true, phone: true, email: true },
-      take: 26,
+      take: 2,
     });
   });
 
@@ -340,6 +340,64 @@ describe('resolveInvoiceReminderContacts', () => {
     });
     expect(result.contacts.phones).toHaveLength(1);
     expect(result.contacts.emails).toHaveLength(1);
+  });
+
+  it('INV-TRUTH-004 exhausts guardian pages before contact reconciliation', async () => {
+    const firstPage = Array.from({ length: 25 }, (_, index) => ({
+      id: `link-${index}`,
+      guardians: {
+        user_id: `opted-out-${index}`,
+        phone_primary: null,
+        email: null,
+        sms_opt_in: false,
+        email_opt_in: false,
+      },
+    }));
+    const prisma = contactPrisma(
+      {
+        first_name: 'Late',
+        last_name: 'Guardian',
+        profile_id: null,
+        guardian_phone: null,
+        guardian_email: null,
+      },
+      [],
+      [
+        {
+          id: 'late-profile',
+          phone: '+254755555555',
+          email: 'late@example.test',
+        },
+      ],
+    );
+    prisma.student_guardians.findMany.mockImplementation(async (args) => {
+      if (args.orderBy?.id !== 'asc') return firstPage;
+      return args.cursor
+        ? [
+            {
+              id: 'link-after-cap',
+              guardians: {
+                user_id: 'late-profile',
+                phone_primary: null,
+                email: null,
+                sms_opt_in: true,
+                email_opt_in: true,
+              },
+            },
+          ]
+        : firstPage;
+    });
+
+    const result = await resolveInvoiceReminderContacts(
+      prisma as never,
+      tenantId,
+      studentId,
+    );
+
+    expect(result.contacts).toEqual({
+      phones: ['+254755555555'],
+      emails: ['late@example.test'],
+    });
   });
 
   it('lets an explicit opt-out veto the matching denormalized phone alias', async () => {

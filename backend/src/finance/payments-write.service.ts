@@ -14,6 +14,7 @@ import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { Prisma } from '@prisma/client';
 import { resolvePaymentWriteCurrency } from './payment-write-currency.helper';
+import { assertPaymentDateNotFuture } from './payment-date-guard';
 
 @Injectable()
 export class PaymentsWriteService {
@@ -39,6 +40,7 @@ export class PaymentsWriteService {
     // payments→students join on later reads. Assert tenant membership (404 on
     // miss, uniform for missing/foreign) before the write.
     await assertStudentInTenant(this.prisma, tenantId, data.student_id);
+    await assertPaymentDateNotFuture(this.prisma, tenantId, data.payment_date);
 
     const payment = await this.prisma.$transaction(async (tx) => {
       const currency = await resolvePaymentWriteCurrency(tx, {

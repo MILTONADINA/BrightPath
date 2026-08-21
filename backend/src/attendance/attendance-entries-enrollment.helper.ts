@@ -37,6 +37,9 @@ export async function assertEntriesEnrolledInRecordClasses(
   if (entries.length === 0) return;
   const recordIds = [...new Set(entries.map((e) => e.attendance_record_id))];
   const records = await prisma.attendance_records.findMany({
+    // prisma-scan-allow-unbounded -- INV-TRUTH-004: id is the primary key and
+    // recordIds is the de-duplicated input set, so this exact cap cannot hide a
+    // second matching row for any requested record.
     where: { id: { in: recordIds }, tenant_id: tenantId },
     select: { id: true, class_id: true },
     take: recordIds.length,
@@ -58,9 +61,9 @@ export async function assertEntriesEnrolledInRecordClasses(
 /**
  * Prisma-only enrolment validation, so a caller that does not (and should not)
  * depend on AttendanceBulkService can run the SAME check. Mirrors
- * AttendanceBulkService.validateStudentEnrollments exactly: student_enrollments
- * keys on class_section_id, so the class's sections are resolved first —
- * filtering class_section_id BY a classes.id matches nothing.
+ * AttendanceBulkService.validateStudentEnrollments exactly: the class relation
+ * is constrained in the enrollment query because classId is a classes.id while
+ * student_enrollments keys on class_section_id.
  */
 export async function validateStudentEnrollmentsForClass(
   prisma: PrismaService,
@@ -69,26 +72,24 @@ export async function validateStudentEnrollmentsForClass(
   tenantId: string,
 ): Promise<void> {
   if (!studentIds.length) return;
-  const sections = await prisma.class_sections.findMany({
-    where: { class_id: classId, tenant_id: tenantId },
-    select: { id: true },
-    take: 200,
+  const enrolled = await prisma.student_enrollments.findMany({
+    // INV-TRUTH-004: constrain the final enrolments through class_sections in
+    // SQL; taking 200 section ids first silently lost students enrolled beyond
+    // that arbitrary prefix and turned a valid write into STUDENT_NOT_ENROLLED.
+    where: {
+      student_id: { in: studentIds },
+      class_sections: { class_id: classId, tenant_id: tenantId },
+      tenant_id: tenantId,
+      status: { in: ENROLLED_STATUSES },
+      deleted_at: null,
+    },
+    select: { student_id: true },
+    // prisma-scan-allow-unbounded -- INV-TRUTH-004: Prisma's client-side
+    // `distinct` runs after SQL row limiting. A `take` let duplicate enrolment
+    // candidates consume the request cap and hide another requested student,
+    // so this tenant/class-scoped input read must be complete.
+    distinct: ['student_id'],
   });
-  const sectionIds = sections.map((s) => s.id);
-  const enrolled = sectionIds.length
-    ? await prisma.student_enrollments.findMany({
-        where: {
-          student_id: { in: studentIds },
-          class_section_id: { in: sectionIds },
-          tenant_id: tenantId,
-          status: { in: ENROLLED_STATUSES },
-          deleted_at: null,
-        },
-        select: { student_id: true },
-        distinct: ['student_id'],
-        take: studentIds.length,
-      })
-    : [];
   const found = new Set(enrolled.map((e) => e.student_id));
   const missing = studentIds.filter((id) => !found.has(id));
   if (missing.length) {

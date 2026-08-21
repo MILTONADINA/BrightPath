@@ -443,6 +443,42 @@ describe('AttendanceMarkService', () => {
       expect(info.studentName).toContain('Charles Babbage');
     });
 
+    it('INV-TRUTH-004: notifies a linked guardian beyond the old fan-out cap', async () => {
+      setupHappyPath();
+      const links = [
+        ...Array.from({ length: 1000 }, (_, i) => ({
+          student_id: 's1',
+          guardians: { user_id: null },
+          students: { first_name: `Unlinked-${i}`, last_name: 'Guardian' },
+        })),
+        {
+          student_id: 's1',
+          guardians: { user_id: 'guardian-after-old-cap' },
+          students: { first_name: 'Late', last_name: 'Guardian' },
+        },
+      ];
+      prisma.student_guardians.findMany.mockImplementationOnce(
+        async (args: { take?: number }) =>
+          args.take ? links.slice(0, args.take) : links,
+      );
+
+      await service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'absent',
+      );
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(notify.notifyAbsence).toHaveBeenCalledTimes(1);
+      expect(notify.notifyAbsence).toHaveBeenCalledWith(
+        'guardian-after-old-cap',
+        'tenant-1',
+        expect.objectContaining({ studentName: 'Late Guardian' }),
+      );
+    });
+
     it('skips guardians with no linked user account (user_id null)', async () => {
       // A guardian whose user_id is null has no public_users row to receive the
       // notification — it must be skipped, mirroring the old profile_id-null skip.

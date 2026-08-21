@@ -3,6 +3,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
+import {
   isPrivilegedDeptRole,
   resolveCallerStaffId,
 } from '../hod/hod-headship';
@@ -33,6 +39,30 @@ import {
 
 const HOD_DEPT_ROLES = ['hod', 'hod_tvet'];
 const TEACHING_ROLES = ['teacher'];
+const AUTHZ_SCAN_PAGE_SIZE = 250;
+
+/** INV-TRUTH-004: authorization unions must exhaust every stable id page. */
+async function completeIdScan<
+  Row extends { id: string; created_at: Date | string | null },
+>(
+  load: (
+    cursorArgs: ReturnType<typeof createdAtCursorArgs>,
+    take: number,
+  ) => Promise<Row[]>,
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  let cursor: CreatedAtCursor | null = null;
+  for (;;) {
+    const page = toCursorPage(
+      await load(createdAtCursorArgs(cursor), AUTHZ_SCAN_PAGE_SIZE + 1),
+      AUTHZ_SCAN_PAGE_SIZE,
+      0,
+    );
+    rows.push(...page.data);
+    if (!page.meta.nextCursor) return rows;
+    cursor = decodeCreatedAtCursor(page.meta.nextCursor);
+  }
+}
 
 export function hasHodDepartmentRole(roles?: string[]): boolean {
   return (roles ?? []).some((r) => HOD_DEPT_ROLES.includes(r));
@@ -65,33 +95,52 @@ async function resolveHeadshipDeptIds(
   userId: string,
 ): Promise<Set<string>> {
   const today = await startOfTenantLocalDay(prisma, tenantId);
-  const assignments = await prisma.hod_assignments.findMany({
-    where: {
-      tenant_id: tenantId,
-      user_id: userId,
-      start_date: { lte: today },
-      OR: [{ end_date: null }, { end_date: { gte: today } }],
-    },
-    select: { department_id: true },
-    take: 50,
-  });
+  const assignments = await completeIdScan((cursorArgs, take) =>
+    prisma.hod_assignments.findMany({
+      ...cursorArgs,
+      where: {
+        tenant_id: tenantId,
+        user_id: userId,
+        start_date: { lte: today },
+        OR: [{ end_date: null }, { end_date: { gte: today } }],
+      },
+      select: { id: true, department_id: true, created_at: true },
+      orderBy: { id: 'asc' },
+      take,
+    }),
+  );
   const ids = new Set(assignments.map((a) => a.department_id));
 
   const staffId = await resolveCallerStaffId(prisma, userId, tenantId);
   if (staffId) {
-    const headed = await prisma.departments.findMany({
-      where: { tenant_id: tenantId, head_of_department_id: staffId },
-      select: { id: true },
-      take: 50,
-    });
+    const headed = await completeIdScan((cursorArgs, take) =>
+      prisma.departments.findMany({
+        ...cursorArgs,
+        where: {
+          tenant_id: tenantId,
+          head_of_department_id: staffId,
+        },
+        select: { id: true, created_at: true },
+        orderBy: { id: 'asc' },
+        take,
+      }),
+    );
     for (const d of headed) ids.add(d.id);
   }
   // TVET: trade_departments.hod_id references the USER id directly.
-  const tradeHeaded = await prisma.trade_departments.findMany({
-    where: { tenant_id: tenantId, hod_id: userId, is_active: true },
-    select: { id: true },
-    take: 50,
-  });
+  const tradeHeaded = await completeIdScan((cursorArgs, take) =>
+    prisma.trade_departments.findMany({
+      ...cursorArgs,
+      where: {
+        tenant_id: tenantId,
+        hod_id: userId,
+        is_active: true,
+      },
+      select: { id: true, created_at: true },
+      orderBy: { id: 'asc' },
+      take,
+    }),
+  );
   for (const t of tradeHeaded) ids.add(t.id);
   return ids;
 }
@@ -102,22 +151,34 @@ async function resolveSubjectDeptIds(
   tenantId: string,
   subjectId: string,
 ): Promise<string[]> {
-  const teacherRows = await prisma.staff_subject_assignments.findMany({
-    where: {
-      tenant_id: tenantId,
-      subject_id: subjectId,
-      staff: { deleted_at: null },
-    },
-    select: { staff_id: true },
-    take: 500,
-  });
+  const teacherRows = await completeIdScan((cursorArgs, take) =>
+    prisma.staff_subject_assignments.findMany({
+      ...cursorArgs,
+      where: {
+        tenant_id: tenantId,
+        subject_id: subjectId,
+        staff: { deleted_at: null },
+      },
+      select: { id: true, staff_id: true, created_at: true },
+      orderBy: { id: 'asc' },
+      take,
+    }),
+  );
   const staffIds = [...new Set(teacherRows.map((t) => t.staff_id))];
   if (staffIds.length === 0) return [];
-  const deptRows = await prisma.staff_departments.findMany({
-    where: { tenant_id: tenantId, staff_id: { in: staffIds }, left_at: null },
-    select: { department_id: true },
-    take: 500,
-  });
+  const deptRows = await completeIdScan((cursorArgs, take) =>
+    prisma.staff_departments.findMany({
+      ...cursorArgs,
+      where: {
+        tenant_id: tenantId,
+        staff_id: { in: staffIds },
+        left_at: null,
+      },
+      select: { id: true, department_id: true, created_at: true },
+      orderBy: { id: 'asc' },
+      take,
+    }),
+  );
   return [...new Set(deptRows.map((d) => d.department_id))];
 }
 

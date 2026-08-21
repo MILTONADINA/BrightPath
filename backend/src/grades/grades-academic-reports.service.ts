@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildAssessmentCoverage } from './grades-academic-reports.util';
 import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
+import { exhaustIdCursorPages } from './grades-complete-read.helper';
 
 /** Shape consumed by apps/portal grades/reports.ts `AssessmentCoverage`. */
 export interface AssessmentCoverageRow {
@@ -84,33 +85,61 @@ export class GradesAcademicReportsService {
       }))
         ? programId
         : undefined;
-    const programs = await this.prisma.programs.findMany({
-      where: { tenant_id: tenantId, ...(filterId ? { id: filterId } : {}) },
-      select: {
-        id: true,
-        program_name: true,
-        program_type: true,
-        credit_hours_required: true,
-        program_courses: {
-          select: { is_core: true, courses: { select: { course_code: true } } },
-          take: 500,
+    // INV-TRUTH-004: requirements enumerate every program and course; exhaust
+    // both id-keyset reads before splitting core/elective rows in memory.
+    const programs = await exhaustIdCursorPages((page) =>
+      this.prisma.programs.findMany({
+        // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
+        where: { tenant_id: tenantId, ...(filterId ? { id: filterId } : {}) },
+        select: {
+          id: true,
+          program_name: true,
+          program_type: true,
+          credit_hours_required: true,
         },
-      },
-      take: 500,
+        ...page,
+      }),
+    );
+    const programCourses = programs.length
+      ? await exhaustIdCursorPages((page) =>
+          this.prisma.program_courses.findMany({
+            // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
+            where: {
+              tenant_id: tenantId,
+              program_id: { in: programs.map((program) => program.id) },
+            },
+            select: {
+              id: true,
+              program_id: true,
+              is_core: true,
+              courses: { select: { course_code: true } },
+            },
+            ...page,
+          }),
+        )
+      : [];
+    const coursesByProgram = new Map<string, typeof programCourses>();
+    for (const course of programCourses) {
+      const rows = coursesByProgram.get(course.program_id) ?? [];
+      rows.push(course);
+      coursesByProgram.set(course.program_id, rows);
+    }
+    return programs.map((p) => {
+      const courses = coursesByProgram.get(p.id) ?? [];
+      return {
+        id: p.id,
+        program_id: p.id,
+        program_name: p.program_name,
+        category: p.program_type ?? 'General',
+        min_credits: p.credit_hours_required ?? 0,
+        required_courses: courses
+          .filter((pc) => pc.is_core)
+          .map((pc) => pc.courses.course_code),
+        elective_courses: courses
+          .filter((pc) => !pc.is_core)
+          .map((pc) => pc.courses.course_code),
+      };
     });
-    return programs.map((p) => ({
-      id: p.id,
-      program_id: p.id,
-      program_name: p.program_name,
-      category: p.program_type ?? 'General',
-      min_credits: p.credit_hours_required ?? 0,
-      required_courses: p.program_courses
-        .filter((pc) => pc.is_core)
-        .map((pc) => pc.courses.course_code),
-      elective_courses: p.program_courses
-        .filter((pc) => !pc.is_core)
-        .map((pc) => pc.courses.course_code),
-    }));
   }
 
   /** A student's most recent graded assessments (subject + assessment detail). */

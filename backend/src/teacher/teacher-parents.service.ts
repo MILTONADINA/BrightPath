@@ -72,16 +72,39 @@ export class TeacherParentsService {
     });
   }
 
-  // R69-06: shared guardian resolver — ONE student_guardians query for a set of
-  // student ids, deduped to unique parents. Lets getClassParents AND
-  // getAllParents avoid the per-class 2-query fan-out (sibling of the closed
-  // BDB-7 owner-dashboard N+1).
-  private async guardiansForStudents(studentIds: string[], tenantId: string) {
+  private async enrolledStudentIds(classIds: string[], tenantId: string) {
+    if (!classIds.length) return [];
+    const enrollments = await this.prisma.student_enrollments.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires the complete active
+      // roster before the guardian join; the teacher-owned class-id set bounds
+      // this read, while a fixed take makes later families disappear.
+      where: {
+        deleted_at: null,
+        class_section_id: { in: classIds },
+        tenant_id: tenantId,
+        status: { in: ENROLLED_STATUSES },
+      },
+      select: { student_id: true },
+    });
+    return enrollments.map((row) => row.student_id);
+  }
+
+  // R69-06: one complete link read for the student set, deduped to parents.
+  private async guardiansForStudents(
+    studentIds: string[],
+    tenantId: string,
+    guardianIds?: string[],
+  ) {
     if (!studentIds.length) return [];
     const studentGuardians = await this.prisma.student_guardians.findMany({
-      where: { student_id: { in: studentIds }, tenant_id: tenantId },
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every link before
+      // de-duplication; the complete student-id in-list bounds this read.
+      where: {
+        student_id: { in: studentIds },
+        tenant_id: tenantId,
+        ...(guardianIds ? { guardian_id: { in: guardianIds } } : {}),
+      },
       include: { guardians: true },
-      take: 1000,
     });
     const parents = new Map<
       string,
@@ -130,54 +153,27 @@ export class TeacherParentsService {
       const ownsClass = classes.some((c) => c.class_id === classId);
       if (!ownsClass) return [];
     }
-    const enrollments = await this.prisma.student_enrollments.findMany({
-      where: {
-        deleted_at: null,
-        class_section_id: classId,
-        tenant_id: tenantId,
-        status: { in: ENROLLED_STATUSES },
-      },
-      select: { student_id: true },
-      take: 100,
-    });
-    return this.guardiansForStudents(
-      enrollments.map((e) => e.student_id),
-      tenantId,
-    );
+    const studentIds = await this.enrolledStudentIds([classId], tenantId);
+    return this.guardiansForStudents(studentIds, tenantId);
   }
 
   async getAllParents(userId: string, tenantId: string) {
     const classes = await this.classesService.getMyClasses(userId, tenantId);
     if (classes.length === 0) return [];
-    // R69-06: ONE enrollments query across ALL the teacher's classes + ONE
-    // guardians query, instead of getClassParents (2 queries) per class.
     const classIds = classes.map((c) => c.class_id);
-    const enrollments = await this.prisma.student_enrollments.findMany({
-      where: {
-        deleted_at: null,
-        class_section_id: { in: classIds },
-        tenant_id: tenantId,
-        status: { in: ENROLLED_STATUSES },
-      },
-      select: { student_id: true },
-      take: 1000,
-    });
-    return this.guardiansForStudents(
-      enrollments.map((e) => e.student_id),
-      tenantId,
-    );
+    const studentIds = await this.enrolledStudentIds(classIds, tenantId);
+    return this.guardiansForStudents(studentIds, tenantId);
   }
 
   async getParentsByIds(ids: string[], userId: string, tenantId: string) {
     if (!ids.length) return [];
-    // A teacher may only resolve guardians reachable through their OWN classes,
-    // not any guardian id in the tenant. getAllParents already emits the
-    // normalized ParentProfile shape (full_name/phone) via guardiansForStudents,
-    // so filtering it by the requested ids returns a shape identical to the
-    // other three parent endpoints (no raw first_name/last_name/phone_primary
-    // leak) and drops the redundant guardians re-query.
-    const allowed = await this.getAllParents(userId, tenantId);
-    const requested = new Set(ids);
-    return allowed.filter((p) => requested.has(p.id));
+    // Scope and requested-id predicates meet on the same complete link query;
+    // INV-TRUTH-004 forbids filtering a capped getAllParents result as total.
+    const classes = await this.classesService.getMyClasses(userId, tenantId);
+    const studentIds = await this.enrolledStudentIds(
+      classes.map((c) => c.class_id),
+      tenantId,
+    );
+    return this.guardiansForStudents(studentIds, tenantId, ids);
   }
 }

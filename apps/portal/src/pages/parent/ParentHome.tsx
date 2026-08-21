@@ -44,7 +44,12 @@ export default function ParentHome() {
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
 
   // Get parent's children using the new hook
-  const { data: childrenData, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
+  const {
+    data: childrenData,
+    isLoading: childrenLoading,
+    error: childrenError,
+    refetch: refetchChildren,
+  } = useChildrenForParent(profile?.id || "");
 
   // Transform to ChildData format
   type StudentWithProfile = {
@@ -143,8 +148,17 @@ export default function ParentHome() {
     sender_id: "",
     profiles: { full_name: msg.sender_name },
   })) || [];
+  // INV-TRUTH-004: unreadForParent returns at most 100 communication rows; this
+  // is a loaded-window count, never the parent's complete unread total.
+  const unreadMessagesLoaded = recentCommunications.length;
 
-  const criticalError = !childrenLoading && !childrenData && !children;
+  // INV-TRUTH-001: this guard was dead code. `children` is `childrenData?.map(...) || []`,
+  // so it is ALWAYS an array and `!children` is always false — the ErrorState below
+  // could never render, and a rejected GET /parents/:id/children (a live 403 case:
+  // parents.controller.ts throws ForbiddenException, which raises no toast and is not
+  // retried by the query client) fell through to "No children linked to your account".
+  // The condition must test the QUERY's error, not the derived array's truthiness.
+  const criticalError = !childrenLoading && !!childrenError;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -152,9 +166,10 @@ export default function ParentHome() {
 
       {criticalError && (
         <ErrorState
+          error={childrenError}
           title="Failed to load dashboard"
           message="We couldn't load your children's information. Please try again."
-          retry={() => window.location.reload()}
+          retry={() => refetchChildren()}
         />
       )}
 
@@ -165,7 +180,8 @@ export default function ParentHome() {
       )}
 
       {!children || children.length === 0 ? (
-        !childrenLoading && (
+        // Only a SUCCESSFUL read of zero children may print the "not linked" copy.
+        !childrenLoading && !criticalError && (
           <Card>
             <CardContent sx={{ py: 6, textAlign: 'center' }}>
               <PersonIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
@@ -214,7 +230,7 @@ export default function ParentHome() {
                 feeCurrency={feeCurrency}
                 academicPerformance={academicPerformance}
                 attendanceSummary={attendanceSummary}
-                unreadCount={recentCommunications?.filter((c: { status?: string }) => c.status !== "read").length || 0}
+                unreadCount={unreadMessagesLoaded}
                 onNavigate={navigate}
               />
 

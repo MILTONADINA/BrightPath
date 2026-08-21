@@ -46,6 +46,11 @@ describe('ActivitiesSportsFacadeService', () => {
     sports_team_members: {
       count: jest.fn(),
     },
+    // R120-25: createSportsEvent resolves the TENANT's IANA zone before
+    // interpreting an offset-less `datetime-local` value (INV-TIME-001).
+    tenants: {
+      findUnique: jest.fn(),
+    },
     sports_events: {
       findMany: jest.fn(),
       create: jest.fn(),
@@ -55,6 +60,9 @@ describe('ActivitiesSportsFacadeService', () => {
   };
 
   beforeEach(async () => {
+    mockPrismaService.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ActivitiesSportsFacadeService,
@@ -114,6 +122,34 @@ describe('ActivitiesSportsFacadeService', () => {
       const result = await facade.getHousePointsLeaderboard('tenant-1');
 
       expect(result[0].totalPoints).toBe(0);
+    });
+
+    it('INV-TRUTH-004 ranks houses from every candidate page', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `h-${String(index).padStart(3, '0')}`,
+        name: `House ${index}`,
+        tenant_id: 'tenant-1',
+      }));
+      mockPrismaService.houses.findMany
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce([
+          { id: 'h-100', name: 'True leader', tenant_id: 'tenant-1' },
+        ]);
+      mockPrismaService.house_points.groupBy.mockResolvedValue([
+        { house_id: 'h-100', _sum: { points: 999 } },
+      ]);
+
+      const result = await facade.getHousePointsLeaderboard('tenant-1');
+
+      expect(result).toHaveLength(101);
+      expect(result[0]).toMatchObject({
+        house: { id: 'h-100' },
+        totalPoints: 999,
+      });
+      expect(mockPrismaService.houses.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ cursor: { id: 'h-099' }, skip: 1 }),
+      );
     });
   });
 
@@ -715,6 +751,66 @@ describe('ActivitiesSportsFacadeService', () => {
           opponent: 'Rivals FC',
         }),
       });
+    });
+
+    // ---- R120-25 (INV-TIME-001): kickoff must be the TENANT's wall clock ----
+    const storedEventDate = () => {
+      const calls = mockPrismaService.sports_events.create.mock.calls;
+      return (calls[calls.length - 1][0] as { data: { event_date: Date } }).data
+        .event_date;
+    };
+
+    const createAt = async (eventDate: string) => {
+      mockPrismaService.sports_events.create.mockResolvedValue({ id: 'se1' });
+      await facade.createSportsEvent('tenant-1', {
+        name: 'Match vs Rivals',
+        sport: 'Football',
+        event_date: eventDate,
+      });
+      return storedEventDate();
+    };
+
+    it('REGRESSION: an offset-less kickoff is resolved in the TENANT zone, not the server zone', async () => {
+      // `<input type="datetime-local">` emits a naive wall clock. Vercel runs
+      // UTC, so the old `new Date('2026-09-01T15:30')` stored 15:30Z and the
+      // Nairobi (UTC+3) coach's 3:30 PM fixture re-rendered as 6:30 PM.
+      expect((await createAt('2026-09-01T15:30')).toISOString()).toBe(
+        '2026-09-01T12:30:00.000Z',
+      );
+    });
+
+    it('REGRESSION: a late kickoff stays on the SAME tenant-local calendar day', async () => {
+      // 21:30 EAT is 18:30Z — same day. Parsed as 21:30Z it would render as
+      // 00:30 on 2 Sep in EAT, so the fixture card's "EEE, MMM d" was wrong.
+      expect((await createAt('2026-09-01T21:30')).toISOString()).toBe(
+        '2026-09-01T18:30:00.000Z',
+      );
+    });
+
+    it('resolves against the tenant zone that is actually configured (Lagos, UTC+1)', async () => {
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Lagos',
+      });
+      expect((await createAt('2026-09-01T15:30')).toISOString()).toBe(
+        '2026-09-01T14:30:00.000Z',
+      );
+    });
+
+    it('honours a string that already carries an explicit offset', async () => {
+      // An absolute instant names itself; the tenant zone must not shift it.
+      expect((await createAt('2026-09-01T15:30:00Z')).toISOString()).toBe(
+        '2026-09-01T15:30:00.000Z',
+      );
+      expect((await createAt('2026-09-01T15:30:00+03:00')).toISOString()).toBe(
+        '2026-09-01T12:30:00.000Z',
+      );
+    });
+
+    it('falls back to UTC when the tenant row carries no usable zone', async () => {
+      mockPrismaService.tenants.findUnique.mockResolvedValue(null);
+      expect((await createAt('2026-09-01T15:30')).toISOString()).toBe(
+        '2026-09-01T15:30:00.000Z',
+      );
     });
   });
 

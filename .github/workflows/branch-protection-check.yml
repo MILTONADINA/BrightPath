@@ -59,6 +59,13 @@ jobs:
             const problems = [];
             const unverified = [];
             let sawAnyRule = false;
+            // INV-VERIFY-007 / INV-VERIFY-001 / INV-VERIFY-013: the old
+            // ruleset branch only compared contexts when a
+            // required_status_checks rule already existed, so deleting that
+            // rule made the verifier greener. Collect every readable source
+            // first, then compare unconditionally: an absent rule is evidence
+            // of every expected context being absent, never a satisfied rule.
+            const requiredContexts = new Set();
 
             // ---- Source 1: repository rulesets (always readable) ------------
             let rules = [];
@@ -79,17 +86,11 @@ jobs:
             const ruleTypes = new Set(rules.map((r) => r.type));
             if (rules.length > 0) {
               sawAnyRule = true;
-              const checkRule = rules.find((r) => r.type === 'required_status_checks');
-              const required = new Set(
-                (checkRule?.parameters?.required_status_checks ?? []).map(
-                  (c) => c.context,
-                ),
-              );
-              const missing = EXPECTED_CHECKS.filter((c) => !required.has(c));
-              if (checkRule && missing.length > 0) {
-                problems.push(
-                  `Ruleset required status checks missing: ${missing.join(', ')}.`,
-                );
+              for (const rule of rules) {
+                if (rule.type !== 'required_status_checks') continue;
+                for (const check of rule.parameters?.required_status_checks ?? []) {
+                  if (check?.context) requiredContexts.add(check.context);
+                }
               }
               if (!ruleTypes.has('pull_request')) {
                 problems.push('No ruleset requires a pull request to merge to main.');
@@ -120,14 +121,11 @@ jobs:
                   branch: 'main',
                 });
                 sawAnyRule = true;
-                const required = new Set(
-                  protection.required_status_checks?.contexts ?? [],
-                );
-                const missing = EXPECTED_CHECKS.filter((c) => !required.has(c));
-                if (missing.length > 0) {
-                  problems.push(
-                    `Classic protection is missing required status checks: ${missing.join(', ')}.`,
-                  );
+                for (const context of protection.required_status_checks?.contexts ?? []) {
+                  requiredContexts.add(context);
+                }
+                for (const check of protection.required_status_checks?.checks ?? []) {
+                  if (check?.context) requiredContexts.add(check.context);
                 }
                 const reviews =
                   protection.required_pull_request_reviews
@@ -160,6 +158,15 @@ jobs:
                   'Administration:read, which GITHUB_TOKEN cannot hold. Set the ' +
                   'BRANCH_PROTECTION_TOKEN secret (fine-grained PAT or App token) ' +
                   'to cover it.',
+              );
+            }
+
+            const missingChecks = EXPECTED_CHECKS.filter(
+              (context) => !requiredContexts.has(context),
+            );
+            if (missingChecks.length > 0) {
+              problems.push(
+                `No rule requires these checks to merge to main: ${missingChecks.join(', ')}.`,
               );
             }
 

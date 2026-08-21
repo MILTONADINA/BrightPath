@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 
 // Issued-and-owing invoices — the reminder target. Uses the canonical set
@@ -34,15 +38,27 @@ export class FinanceFeeReminderTriggerService {
     const t = await this.tenant(userId);
     if (!t) return zero;
 
-    const rules = await this.prisma.fee_reminder_rules.findMany({
-      where: {
-        tenant_id: t,
-        is_active: true,
-        ...(ruleId ? { id: ruleId } : {}),
-      },
-      select: { id: true, reminder_type: true },
-      take: 100,
-    });
+    const rules: Array<{ id: string; reminder_type: string | null }> = [];
+    let ruleCursor: CreatedAtCursor | null = null;
+    for (;;) {
+      const page: Array<{ id: string; reminder_type: string | null }> =
+        await this.prisma.fee_reminder_rules.findMany({
+          // INV-TRUTH-004: every active rule causes side effects, so a full page
+          // is not a complete run; exhaust the stable rule set before fan-out.
+          where: {
+            tenant_id: t,
+            is_active: true,
+            ...(ruleId ? { id: ruleId } : {}),
+          },
+          select: { id: true, reminder_type: true },
+          orderBy: { id: 'asc' },
+          take: 100,
+          ...createdAtCursorArgs(ruleCursor),
+        });
+      rules.push(...page);
+      if (page.length < 100) break;
+      ruleCursor = { id: page[page.length - 1].id };
+    }
     if (!rules.length) return zero;
 
     // Cursor-paginate the FULL outstanding-invoice set. A fixed take:500 silently

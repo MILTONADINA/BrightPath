@@ -1,5 +1,11 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 
 const TENANT_WIDE_ROLES = new Set([
   'admin',
@@ -7,6 +13,30 @@ const TENANT_WIDE_ROLES = new Set([
   'deputy_vice_chancellor',
   'registrar',
 ]);
+const LEADERSHIP_PAGE_SIZE = 100;
+
+/** INV-TRUTH-004: exhaust stable pages before treating leadership scope as whole. */
+async function completeIdScan<
+  Row extends { id: string; created_at: Date | string | null },
+>(
+  load: (
+    cursorArgs: ReturnType<typeof createdAtCursorArgs>,
+    take: number,
+  ) => Promise<Row[]>,
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  let cursor: CreatedAtCursor | null = null;
+  for (;;) {
+    const page = toCursorPage(
+      await load(createdAtCursorArgs(cursor), LEADERSHIP_PAGE_SIZE + 1),
+      LEADERSHIP_PAGE_SIZE,
+      0,
+    );
+    rows.push(...page.data);
+    if (!page.meta.nextCursor) return rows;
+    cursor = decodeCreatedAtCursor(page.meta.nextCursor);
+  }
+}
 
 export interface UniversityLeaderScope {
   tenantWide: boolean;
@@ -31,11 +61,19 @@ export async function resolveUniversityLeaderScope(
       select: { id: true },
     });
     if (staff) {
-      const faculties = await prisma.faculties.findMany({
-        where: { tenant_id: tenantId, dean_id: staff.id, is_active: true },
-        select: { id: true },
-        take: 100,
-      });
+      const faculties = await completeIdScan((cursorArgs, take) =>
+        prisma.faculties.findMany({
+          ...cursorArgs,
+          where: {
+            tenant_id: tenantId,
+            dean_id: staff.id,
+            is_active: true,
+          },
+          select: { id: true, created_at: true },
+          orderBy: { id: 'asc' },
+          take,
+        }),
+      );
       facultyIds.push(...faculties.map((faculty) => faculty.id));
     }
   }
@@ -57,15 +95,19 @@ export async function resolveUniversityLeaderScope(
     });
   }
   const departments = leadershipPredicates.length
-    ? await prisma.academic_departments.findMany({
-        where: {
-          tenant_id: tenantId,
-          is_active: true,
-          OR: leadershipPredicates,
-        },
-        select: { id: true },
-        take: 100,
-      })
+    ? await completeIdScan((cursorArgs, take) =>
+        prisma.academic_departments.findMany({
+          ...cursorArgs,
+          where: {
+            tenant_id: tenantId,
+            is_active: true,
+            OR: leadershipPredicates,
+          },
+          select: { id: true, created_at: true },
+          orderBy: { id: 'asc' },
+          take,
+        }),
+      )
     : [];
   const departmentIds = [...new Set(departments.map((row) => row.id))];
   if (facultyIds.length === 0 && departmentIds.length === 0) {

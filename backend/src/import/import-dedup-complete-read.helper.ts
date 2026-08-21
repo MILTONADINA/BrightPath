@@ -1,0 +1,47 @@
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
+import { PrismaService } from '../prisma/prisma.service';
+
+const PAGE_SIZE = 1000;
+
+export interface NameDobCandidate {
+  id: string;
+  first_name: string;
+  middle_name: string | null;
+  last_name: string;
+}
+
+/** Exhaust DOB candidates before applying the normalized-name comparison. */
+export async function loadAllNameDobCandidates(
+  prisma: PrismaService,
+  tenantId: string,
+  dateOfBirth: Date,
+): Promise<NameDobCandidate[]> {
+  const candidates: NameDobCandidate[] = [];
+  let cursor: CreatedAtCursor | null = null;
+  for (;;) {
+    const page: NameDobCandidate[] = await prisma.students.findMany({
+      // INV-TRUTH-004: normalized full-name matching cannot be expressed by
+      // this Prisma query, so every stable DOB page must be exhausted first.
+      where: {
+        tenant_id: tenantId,
+        date_of_birth: dateOfBirth,
+        deleted_at: null,
+      },
+      select: {
+        id: true,
+        first_name: true,
+        middle_name: true,
+        last_name: true,
+      },
+      ...createdAtCursorArgs(cursor),
+      orderBy: { id: 'asc' },
+      take: PAGE_SIZE,
+    });
+    candidates.push(...page);
+    if (page.length < PAGE_SIZE) return candidates;
+    cursor = { id: page[page.length - 1].id };
+  }
+}

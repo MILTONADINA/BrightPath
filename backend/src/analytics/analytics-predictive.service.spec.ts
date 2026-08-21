@@ -72,6 +72,33 @@ describe('AnalyticsPredictiveService', () => {
       const out = await service.gradeTrends('u1', 's1');
       expect(out[0].average_grade).toBe(0);
     });
+
+    it('INV-TRUTH-004 exhausts grade pages before building monthly trends', async () => {
+      const firstPage = Array.from({ length: 1000 }, (_, index) => ({
+        id: `grade-${index}`,
+        percentage: 100,
+        marks_obtained: 100,
+        max_marks: 100,
+        created_at: new Date('2026-01-15T00:00:00Z'),
+        subjects: { name: 'Math' },
+      }));
+      const lateRow = {
+        id: 'grade-after-cap',
+        percentage: 0,
+        marks_obtained: 0,
+        max_marks: 100,
+        created_at: new Date('2026-02-15T00:00:00Z'),
+        subjects: { name: 'Math' },
+      };
+      prisma.grades.findMany.mockImplementation(async (args) => {
+        if (args.orderBy?.id !== 'asc') return firstPage;
+        return args.cursor ? [lateRow] : firstPage;
+      });
+
+      const out = await service.gradeTrends('u1', 's1', 6);
+
+      expect(out.map((trend) => trend.period)).toEqual(['2026-01', '2026-02']);
+    });
   });
 
   describe('attendancePatterns', () => {
@@ -95,6 +122,31 @@ describe('AnalyticsPredictiveService', () => {
       );
       expect(p.avg_attendance_rate).toBe(50);
       expect(p.consecutive_absences).toBe(1);
+    });
+
+    it('INV-TRUTH-004 exhausts attendance pages before deriving the pattern', async () => {
+      const firstPage = Array.from({ length: 1000 }, (_, index) => ({
+        id: `attendance-${index}`,
+        date: new Date('2026-01-01T00:00:00Z'),
+        status: 'PRESENT',
+      }));
+      const lateAbsences = Array.from({ length: 5 }, (_, index) => ({
+        id: `absence-${index}`,
+        date: new Date(
+          `2026-02-${String(index + 1).padStart(2, '0')}T00:00:00Z`,
+        ),
+        status: 'ABSENT',
+      }));
+      prisma.attendance.findMany.mockImplementation(async (args) => {
+        if (args.orderBy?.id !== 'asc') return firstPage;
+        return args.cursor ? lateAbsences : firstPage;
+      });
+
+      const pattern = await service.attendancePatterns('u1', 's1');
+
+      expect(pattern.consecutive_absences).toBe(5);
+      expect(pattern.pattern_type).toBe('concerning');
+      expect(pattern.avg_attendance_rate).toBeLessThan(100);
     });
   });
 

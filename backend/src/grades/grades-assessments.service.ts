@@ -22,6 +22,7 @@ import { currentAssessmentGradeWhere } from './grades-learner-visibility.helper'
 import { buildImportResult, upsertImportedGrade } from './grades-import.helper';
 import { deleteGradesAssessment } from './grades-assessment-delete.helper';
 import { updateAssessmentWithGradeFloor } from '../assessments/assessment-grade-floor-update.helper';
+import { exhaustIdCursorPages } from './grades-complete-read.helper';
 
 @Injectable()
 export class GradesAssessmentsService {
@@ -137,11 +138,16 @@ export class GradesAssessmentsService {
   }
 
   async getAssessmentScores(id: string, tenantId: string) {
-    const rows = await this.prisma.grades.findMany({
-      where: currentAssessmentGradeWhere(id, tenantId),
-      select: { marks_obtained: true },
-      take: 1000,
-    });
+    // INV-TRUTH-004: the score distribution consumes every row, so follow all
+    // stable id pages rather than presenting the first capped page as complete.
+    const rows = await exhaustIdCursorPages((page) =>
+      this.prisma.grades.findMany({
+        // prisma-scan-allow-unbounded: page supplies take:500 + id cursor.
+        where: currentAssessmentGradeWhere(id, tenantId),
+        select: { id: true, marks_obtained: true },
+        ...page,
+      }),
+    );
     return rows.map((r) => ({ score: Number(r.marks_obtained) }));
   }
 

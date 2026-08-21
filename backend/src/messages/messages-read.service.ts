@@ -20,24 +20,15 @@ export class MessagesReadService {
     userId: string,
     tenantId: string,
   ): Promise<ConversationResponseDto[]> {
-    const participations = await this.prisma.conversation_participants.findMany(
-      {
-        where: { user_id: userId, tenant_id: tenantId, left_at: null },
-        select: { conversation_id: true },
-        take: 100,
-      },
-    );
-
-    const conversationIds = participations.map((p) => p.conversation_id);
-    if (conversationIds.length === 0) return [];
-
     const conversations = await this.prisma.conversations.findMany({
-      // prisma-scan-allow-unbounded: bounded by in:conversationIds, itself
-      // capped at take: 100 above; a take here would drop joined conversations.
+      // INV-TRUTH-004: cap the final active-conversation set; capping
+      // participation rows first let archived memberships consume the page.
       where: {
-        id: { in: conversationIds },
         tenant_id: tenantId,
         is_archived: false,
+        conversation_participants: {
+          some: { tenant_id: tenantId, user_id: userId, left_at: null },
+        },
       },
       include: {
         conversation_participants: {
@@ -52,7 +43,12 @@ export class MessagesReadService {
         },
       },
       orderBy: { last_message_at: { sort: 'desc', nulls: 'last' } },
+      take: 100,
     });
+    const conversationIds = conversations.map(
+      (conversation) => conversation.id,
+    );
+    if (conversationIds.length === 0) return [];
 
     // Single grouped query instead of one count per conversation (BDB-6: the
     // old shape issued up to 100 COUNTs to render the messaging home screen).

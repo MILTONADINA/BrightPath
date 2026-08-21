@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 
 @Injectable()
 export class StatsClassService {
@@ -14,13 +18,23 @@ export class StatsClassService {
     const tenantId = profile?.tenant_id;
     if (!tenantId) return [];
 
-    const sections = await this.prisma.class_sections.findMany({
-      // is_active:true — a soft-deleted class must not reappear as a row on the
-      // class-comparison leaderboard with its historical grades/enrollments.
-      where: { tenant_id: tenantId, is_active: true },
-      select: { id: true, name: true },
-      take: 100,
-    });
+    const sections: Array<{ id: string; name: string }> = [];
+    let sectionCursor: CreatedAtCursor | null = null;
+    for (;;) {
+      const page: Array<{ id: string; name: string }> =
+        await this.prisma.class_sections.findMany({
+          // INV-TRUTH-004: average score is computed after this read; exhaust the
+          // stable candidate set so a later page can still lead the ranking.
+          where: { tenant_id: tenantId, is_active: true },
+          select: { id: true, name: true },
+          orderBy: { id: 'asc' },
+          take: 100,
+          ...createdAtCursorArgs(sectionCursor),
+        });
+      sections.push(...page);
+      if (page.length < 100) break;
+      sectionCursor = { id: page[page.length - 1].id };
+    }
 
     const sectionIds = sections.map((s) => s.id);
 
@@ -57,6 +71,9 @@ export class StatsClassService {
         where: {
           deleted_at: null,
           class_section_id: { in: sectionIds },
+          // INV-TENANCY-001: Prisma uses service_role, so even a scope-derived
+          // ID set does not replace the mandatory explicit tenant predicate.
+          tenant_id: tenantId,
           // Match BOTH 'active' (legacy prod rows) and 'enrolled' (canonical) — a
           // single literal undercounts, per the module-wide ENROLLED_STATUSES rule.
           status: { in: ENROLLED_STATUSES },

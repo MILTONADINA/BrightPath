@@ -150,7 +150,7 @@ describe('LibraryCirculationService', () => {
       expect(mockPrisma.user_roles.findMany).toHaveBeenCalledWith({
         where: { user_id: CALLER_PROFILE, tenant_id: TENANT },
         select: { role: true },
-        take: 50,
+        distinct: ['role'],
       });
       // ...and staff are never pinned to a students row
       expect(mockPrisma.students.findFirst).not.toHaveBeenCalled();

@@ -4,6 +4,9 @@ import '../domain/mpesa_payment_confirmation.dart';
 import '../domain/mpesa_payment_rules.dart';
 import '../domain/payment_model.dart';
 
+const _invoiceServerCap = 100;
+const _paymentsByInvoiceServerCap = 500;
+
 /// Payment API client — all calls go through NestJS backend
 class PaymentApi {
   final ApiClient _api;
@@ -24,22 +27,45 @@ class PaymentApi {
   /// backend resolves the authenticated caller's own children (parentScopeUserId)
   /// rather than passing a literal the DB can never match.
   ///
-  /// The backend `status` filter is an exact-equality match, so a comma list
-  /// would match nothing; instead we fetch all of the student's invoices and
-  /// filter the unpaid ones client-side.
+  /// The backend `status` filter is an exact-equality match, so each payable
+  /// state is requested separately. This moves the filter ahead of the
+  /// backend's `take: 100`; otherwise 100 newer settled rows can hide older
+  /// debt. Because the response has no completeness metadata, a page that
+  /// reaches that cap is rejected instead of being presented as a complete
+  /// balance (INV-TRUTH-004).
   Future<List<Invoice>> getStudentInvoices(String studentId) async {
+    final pages = await Future.wait([
+      for (final status in payableInvoiceStatuses)
+        _getInvoicesForStatus(studentId, status),
+    ]);
+    return [
+      for (final rows in pages)
+        ...rows.map(Invoice.fromJson).where(isOutstandingInvoice),
+    ];
+  }
+
+  Future<List<Map<String, dynamic>>> _getInvoicesForStatus(
+    String studentId,
+    String status,
+  ) async {
     final response = await _api.get<dynamic>(
       '/financial/invoices',
       queryParameters: {
         if (studentId.isNotEmpty && studentId != 'current')
           'studentId': studentId,
+        'status': status,
       },
     );
     final rows = parseStrictDataList(
       response.data,
-      responseName: 'Invoice response',
+      responseName: '$status invoice response',
     );
-    return rows.map(Invoice.fromJson).where(isOutstandingInvoice).toList();
+    if (rows.length >= _invoiceServerCap) {
+      throw StateError(
+        'Outstanding invoices exceed the complete response limit',
+      );
+    }
+    return rows;
   }
 
   /// Initiate an M-Pesa STK push. Backend: POST /finance/mpesa/initiate with a
@@ -92,7 +118,15 @@ class PaymentApi {
         break;
       }
     }
-    if (exactPayment == null) return null;
+    if (exactPayment == null) {
+      // The endpoint filters by invoice before an unpaged take:500. At that
+      // exact cap, absence is not authoritative; presence remains usable
+      // (INV-TRUTH-004, INV-SEC-003 preservation).
+      if (payments.length >= _paymentsByInvoiceServerCap) {
+        throw StateError('Payment confirmation response is incomplete');
+      }
+      return null;
+    }
     return MpesaPaymentConfirmation.tryFromApi(
       payment: exactPayment,
       invoice: _unwrap(responses[1].data),

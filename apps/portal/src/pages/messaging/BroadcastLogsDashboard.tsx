@@ -20,6 +20,7 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 interface BroadcastLog { id: string; subject: string; broadcast_type: string; channels?: string[]; recipient_count: number; sent_count: number; delivered_count: number; failed_count: number; created_at: string }
+const BROADCAST_WINDOW = 50;
 
 export default function BroadcastLogsDashboard() {
 
@@ -40,6 +41,8 @@ export default function BroadcastLogsDashboard() {
     );
   }
   const typedLogs = (logs || []) as BroadcastLog[];
+  // INV-TRUTH-004: the endpoint returns only its newest capped window; the
+  // derived sums and counts must say so rather than claim tenant-wide totals.
   const totalSent = typedLogs.reduce((s, l) => s + l.sent_count, 0);
   const totalDelivered = typedLogs.reduce((s, l) => s + l.delivered_count, 0);
   const totalFailed = typedLogs.reduce((s, l) => s + l.failed_count, 0);
@@ -53,28 +56,28 @@ export default function BroadcastLogsDashboard() {
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Broadcasts</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Broadcasts loaded ({BROADCAST_WINDOW} maximum)</CardTitle>
             <CampaignIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedLogs.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Messages Sent</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sent ({BROADCAST_WINDOW} most recent broadcasts)</CardTitle>
             <SendIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{totalSent.toLocaleString()}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Delivered</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Delivered ({BROADCAST_WINDOW} most recent broadcasts)</CardTitle>
             <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{totalDelivered.toLocaleString()}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Failed</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Failed ({BROADCAST_WINDOW} most recent broadcasts)</CardTitle>
             <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{totalFailed.toLocaleString()}</Box></CardContent>
@@ -82,7 +85,7 @@ export default function BroadcastLogsDashboard() {
       </Box>
 
       <Card>
-        <CardHeader><CardTitle>Broadcast History</CardTitle><CardDescription>{typedLogs.length} broadcasts</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Broadcast History</CardTitle><CardDescription>Showing {Math.min(typedLogs.length, 15)} rows from {typedLogs.length} loaded broadcasts ({BROADCAST_WINDOW} maximum)</CardDescription></CardHeader>
         <CardContent>
           {typedLogs.length > 0 ? (
             <Table>

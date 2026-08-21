@@ -108,6 +108,33 @@ describe('FinanceOrgMgmtService', () => {
     expect(prisma.tenants.findMany.mock.calls[0][0].where).toEqual({});
   });
 
+  it('INV-TRUTH-004 exhausts linked-tenant pages before the availability query', async () => {
+    const firstPage = Array.from({ length: 5000 }, (_, index) => ({
+      id: `link-${index}`,
+      tenant_id: `linked-${index}`,
+    }));
+    prisma.organization_institutions.findMany.mockImplementation(
+      async (args: any) => {
+        if (args.orderBy?.id !== 'asc') return firstPage;
+        return args.cursor
+          ? [{ id: 'late-link', tenant_id: 'linked-after-cap' }]
+          : firstPage;
+      },
+    );
+    prisma.tenants.findMany.mockImplementation(async (args: any) =>
+      args.where.id?.notIn?.includes('linked-after-cap')
+        ? []
+        : [{ id: 'linked-after-cap', name: 'Already linked' }],
+    );
+
+    const result = await service.availableTenants('o-1');
+
+    expect(result).toEqual([]);
+    expect(prisma.tenants.findMany.mock.calls[0][0].where.id.notIn).toContain(
+      'linked-after-cap',
+    );
+  });
+
   it('listInstitutions returns active links with tenant name + assigned_at', async () => {
     const joined = new Date('2026-01-02T00:00:00.000Z');
     prisma.organization_institutions.findMany.mockResolvedValueOnce([

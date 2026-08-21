@@ -17,11 +17,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { useFeeProfiles, useDeleteFeeProfile } from "@/hooks/useFees";
+import { useFeeProfiles, useDeleteFeeProfile, useFeeStats } from "@/hooks/useFees";
 import { CreateFeeProfileDialog } from "./FeeProfileDialog";
 import type { FeeProfile } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
 
 export function FeeProfilesTab() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -29,7 +30,10 @@ export function FeeProfilesTab() {
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const { data: feeProfiles, isLoading } = useFeeProfiles();
+  const { data: feeStats } = useFeeStats();
   const deleteMutation = useDeleteFeeProfile();
+  // INV-MONEY-001: fee_structures inherits the tenant ledger unit; it is not universally KES.
+  const feeCurrency = resolveNamedFeeCurrency(feeStats?.currency);
 
   const handleEdit = (profile: FeeProfile) => {
     setEditingProfile(profile);
@@ -120,7 +124,7 @@ export function FeeProfilesTab() {
                 {feeProfiles.map((profile: FeeProfile) => (
                   <TableRow key={profile.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{profile.name}</TableCell>
-                    <TableCell>KES {Number(profile.amount).toLocaleString()}</TableCell>
+                    <TableCell>{formatFeeAggregate(profile.amount, feeCurrency)}</TableCell>
                     <TableCell>All Classes</TableCell>
                     <TableCell>All Terms</TableCell>
                     <TableCell>
@@ -163,6 +167,7 @@ export function FeeProfilesTab() {
           if (!open) setEditingProfile(null);
         }}
         feeProfile={editingProfile || undefined}
+        currencyCode={feeCurrency.kind === "single" ? feeCurrency.currency : null}
       />
 
       <ConfirmationDialog

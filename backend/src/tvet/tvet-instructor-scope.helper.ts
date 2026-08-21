@@ -1,6 +1,10 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_ROLES, normalizeRole } from '../auth/app-roles';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { CompetencyAssessmentCaller } from './tvet-assessment-ownership';
 
@@ -104,22 +108,39 @@ export async function findInstructorAssignedUnits(
   tenantId: string,
   instructorId: string,
 ) {
-  const assignments = await prisma.tvet_unit_instructor_assignments.findMany({
-    where: {
-      tenant_id: tenantId,
-      instructor_id: instructorId,
-      is_active: true,
-    },
-    select: { competency_unit_id: true },
-    distinct: ['competency_unit_id'],
-    take: 100,
-  });
-  const unitIds = assignments.map((row) => row.competency_unit_id);
-  if (unitIds.length === 0) return [];
+  const unitIds = new Set<string>();
+  let cursor: CreatedAtCursor | null = null;
+  for (;;) {
+    const assignments: Array<{ id: string; competency_unit_id: string }> =
+      await prisma.tvet_unit_instructor_assignments.findMany({
+        // prisma-scan-allow-unbounded: take:100 plus a stable id cursor are
+        // exhausted; INV-TRUTH-004 forbids Prisma's in-memory `distinct` from
+        // letting duplicate assignment rows consume the authoritative cap.
+        where: {
+          tenant_id: tenantId,
+          instructor_id: instructorId,
+          is_active: true,
+          competency_units: { tenant_id: tenantId },
+        },
+        select: { id: true, competency_unit_id: true },
+        orderBy: { id: 'asc' },
+        take: 100,
+        ...createdAtCursorArgs(cursor),
+      });
+    for (const assignment of assignments) {
+      unitIds.add(assignment.competency_unit_id);
+    }
+    if (assignments.length < 100) break;
+    cursor = { id: assignments[assignments.length - 1].id };
+  }
+  const assignedUnitIds = [...unitIds];
+  if (assignedUnitIds.length === 0) return [];
   return prisma.competency_units.findMany({
-    where: { tenant_id: tenantId, id: { in: unitIds } },
+    where: { tenant_id: tenantId, id: { in: assignedUnitIds } },
     include: { programs: true },
-    take: 100,
+    // INV-TRUTH-004: competency_units.id is unique, so the distinct assignment
+    // ID list exactly bounds this final lookup without a second fixed cap.
+    take: assignedUnitIds.length,
   });
 }
 

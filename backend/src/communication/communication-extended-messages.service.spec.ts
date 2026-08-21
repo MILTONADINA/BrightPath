@@ -463,6 +463,38 @@ describe('CommunicationExtendedMessagesService', () => {
       const createArg = prisma.messages.create.mock.calls[0][0];
       expect(createArg.data.message_recipients.createMany.data).toHaveLength(2);
     });
+
+    it('INV-TRUTH-004: does not let duplicate role rows consume a pre-dedupe staff cap', async () => {
+      const rows = [
+        ...Array.from({ length: 200 }, () => ({ user_id: 'admin-1' })),
+        { user_id: 'admin-after-old-cap' },
+      ];
+      prisma.user_roles.findMany.mockImplementationOnce(async (args) => {
+        let selected = rows;
+        if (args.distinct?.includes('user_id')) {
+          selected = [
+            ...new Map(rows.map((row) => [row.user_id, row])).values(),
+          ];
+        }
+        return args.take ? selected.slice(0, args.take) : selected;
+      });
+
+      await service.parentToSchool('t-1', 'parent-1', {
+        studentId: 's-1',
+        body: 'Please help',
+      });
+
+      const recipients =
+        prisma.messages.create.mock.calls[0][0].data.message_recipients
+          .createMany.data;
+      expect(recipients).toEqual(
+        expect.arrayContaining([
+          { recipient_id: 'admin-1', tenant_id: 't-1' },
+          { recipient_id: 'admin-after-old-cap', tenant_id: 't-1' },
+        ]),
+      );
+      expect(notifications.sendNotification).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('archiveMessage', () => {

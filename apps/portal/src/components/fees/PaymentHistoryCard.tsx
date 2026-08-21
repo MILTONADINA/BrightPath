@@ -6,6 +6,7 @@ import ReceiptIcon from "@mui/icons-material/Receipt";
 import { Badge } from "@/components/ui/badge";
 import { useInvoicePayments } from "@/hooks/useMpesa";
 import { format } from "date-fns";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import {
   Table,
   TableBody,
@@ -93,7 +94,8 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
                   </Box>
                 </TableCell>
                 <TableCell sx={{ fontWeight: 500 }}>
-                  KES {Number(payment.amount).toLocaleString()}
+                  {/* INV-MONEY-001: payments carry their own currency; the invoice route may serve any tenant unit. */}
+                  {formatStoredFeeMoney(payment.amount, payment.currency)}
                 </TableCell>
                 <TableCell>{getStatusBadge(payment.status)}</TableCell>
               </TableRow>

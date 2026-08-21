@@ -291,6 +291,7 @@ describe('TvetIndustryFacade', () => {
             tenant_id: 't1',
             instructor_id: 'staff-99',
             is_active: true,
+            competency_units: { tenant_id: 't1' },
           },
         }),
       );

@@ -179,6 +179,52 @@ describe('AssignmentSubmissionsReadService', () => {
       expect(result.graded_by_profile).toBeNull();
     });
 
+    it('INV-TRUTH-004 follows every file cursor before grouping attachments', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findFirst.mockResolvedValue(fullRow());
+      const firstPage = Array.from({ length: 1000 }, (_, index) => ({
+        id: `file-${index}`,
+        submission_id: 'sub1',
+        file_name: `file-${index}.pdf`,
+        file_path: `/t1/file-${index}.pdf`,
+        mime_type: 'application/pdf',
+        file_size: index,
+      }));
+      const lateFile = {
+        id: 'file-late',
+        submission_id: 'sub1',
+        file_name: 'late.pdf',
+        file_path: '/t1/late.pdf',
+        mime_type: 'application/pdf',
+        file_size: 42,
+      };
+      prisma.submission_files.findMany.mockImplementation(({ cursor }) =>
+        Promise.resolve(cursor ? [lateFile] : firstPage),
+      );
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'grader1', full_name: 'Grader' },
+      ]);
+
+      const result = await service.getOne('admin-user', 'sub1', ['admin']);
+
+      expect(result.files).toHaveLength(1001);
+      expect(result.files.at(-1)).toEqual({
+        name: 'late.pdf',
+        url: '/t1/late.pdf',
+        type: 'application/pdf',
+        size: 42,
+      });
+      expect(prisma.submission_files.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          cursor: { id: 'file-999' },
+          skip: 1,
+          take: 1000,
+        }),
+      );
+    });
+
     it('404s a staff read whose parent assignment is unavailable', async () => {
       withTenant('t1');
       prisma.students.findFirst.mockResolvedValue(null);
@@ -353,8 +399,94 @@ describe('AssignmentSubmissionsReadService', () => {
           tenant_id: 't1',
           submission_id: { in: ['sub1', 'sub2'] },
         },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
+    });
+
+    it('INV-TRUTH-004 exhausts submissions before applying staff authorization', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      const hidden = Array.from({ length: 1000 }, (_, index) => ({
+        ...fullRow(),
+        id: `hidden-${index}`,
+        lms_assignments: {
+          ...fullRow().lms_assignments,
+          created_by: 'another-teacher',
+        },
+      }));
+      const lateOwned = {
+        ...fullRow(),
+        id: 'late-owned',
+        lms_assignments: {
+          ...fullRow().lms_assignments,
+          created_by: 'plain-teacher',
+        },
+      };
+      prisma.assignment_submissions.findMany.mockImplementation(({ cursor }) =>
+        Promise.resolve(cursor ? [lateOwned] : hidden),
+      );
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      prisma.submission_files.findMany.mockResolvedValue([]);
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'grader1', full_name: 'Grader' },
+      ]);
+
+      const result = await service.getForStudent('plain-teacher', 'stu1', [
+        'teacher',
+      ]);
+
+      expect(result.map((row) => row.id)).toEqual(['late-owned']);
+      expect(prisma.assignment_submissions.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          cursor: { id: 'hidden-999' },
+          skip: 1,
+          take: 1000,
+        }),
+      );
+    });
+
+    it('INV-TRUTH-004 and INV-TENANCY-001 resolve every in-tenant grader', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      const submissions = Array.from({ length: 1001 }, (_, index) => ({
+        ...fullRow(),
+        id: `submission-${index}`,
+        graded_by: `grader-${index}`,
+      }));
+      prisma.assignment_submissions.findMany.mockImplementation(({ cursor }) =>
+        Promise.resolve(
+          cursor ? submissions.slice(1000) : submissions.slice(0, 1000),
+        ),
+      );
+      prisma.submission_files.findMany.mockResolvedValue([]);
+      const profiles = submissions.map((_, index) => ({
+        id: `grader-${index}`,
+        full_name: `Grader ${index}`,
+      }));
+      prisma.profiles.findMany.mockImplementation(({ take }) =>
+        Promise.resolve(take ? profiles.slice(0, take) : profiles),
+      );
+
+      const result = await service.getForStudent('student-user', 'stu1');
+
+      expect(result).toHaveLength(1001);
+      expect(result.at(-1)?.graded_by_profile).toEqual({
+        id: 'grader-1000',
+        full_name: 'Grader 1000',
+      });
+      expect(prisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: { in: expect.arrayContaining(['grader-1000']) },
+            tenant_id: 't1',
+          },
+        }),
+      );
+      expect(prisma.profiles.findMany.mock.calls[0][0]).not.toHaveProperty(
+        'take',
+      );
     });
   });
 });

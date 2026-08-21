@@ -138,12 +138,18 @@ describe('offline attendance object identity', () => {
         ),
       },
       class_sections: {
-        findMany: jest.fn(async ({ where }: any) => [
-          {
+        findMany: jest.fn(async ({ where }: any) => {
+          const section = {
             id: where.class_id === CLASS_A ? 'section-a' : 'section-b',
             class_teacher_id: where.class_id === CLASS_A ? STAFF : 'staff-b',
-          },
-        ]),
+          };
+          // INV-TRUTH-004 moved the ownership filter into SQL; model that
+          // predicate so this stateful fake cannot invent a matching section.
+          return !where.class_teacher_id ||
+            section.class_teacher_id === where.class_teacher_id
+            ? [section]
+            : [];
+        }),
       },
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
       // The caller IS staff in this tenant; ownership is then decided by

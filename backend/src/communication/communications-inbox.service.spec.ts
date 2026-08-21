@@ -70,6 +70,38 @@ describe('CommunicationsInboxService', () => {
     expect(prisma.communications.findMany).not.toHaveBeenCalled();
   });
 
+  it('INV-TRUTH-004: applies the sent filter before the final inbox cap', async () => {
+    const links = [
+      ...Array.from({ length: 200 }, (_, i) => ({
+        communication_id: `draft-${i}`,
+      })),
+      { communication_id: 'sent-after-old-cap' },
+    ];
+    prisma.communication_recipients.findMany.mockImplementationOnce(
+      async (args) => {
+        let selected = links;
+        if (args.distinct?.includes('communication_id')) {
+          selected = [
+            ...new Map(
+              links.map((link) => [link.communication_id, link]),
+            ).values(),
+          ];
+        }
+        return args.take ? selected.slice(0, args.take) : selected;
+      },
+    );
+    prisma.communications.findMany.mockImplementationOnce(async (args) =>
+      args.where.id.in.includes('sent-after-old-cap')
+        ? [commRow({ id: 'sent-after-old-cap' })]
+        : [],
+    );
+
+    const result = await service.unreadForParent(TENANT, 'p-1');
+
+    expect(result.map((row) => row.id)).toEqual(['sent-after-old-cap']);
+    expect(prisma.communications.findMany.mock.calls[0][0].take).toBe(100);
+  });
+
   it('studentAnnouncements returns sent announcements/broadcasts', async () => {
     const res = await service.studentAnnouncements(TENANT);
     const where = prisma.communications.findMany.mock.calls[0][0].where;

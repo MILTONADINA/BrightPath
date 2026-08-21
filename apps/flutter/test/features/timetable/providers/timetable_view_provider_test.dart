@@ -108,6 +108,78 @@ class _DelayedScheduleApi extends MapApiClient {
   }
 }
 
+Map<String, dynamic> _entriesPage(List<Map<String, dynamic>> rows) => {
+      'success': true,
+      'data': {
+        'data': rows,
+        'meta': {
+          'total': rows.length,
+          'limit': 100,
+          'hasMore': false,
+          'nextCursor': null,
+        },
+      },
+      'meta': {'timestamp': '2026-08-21T00:00:00Z'},
+    };
+
+class _CursorEntriesApi extends MapApiClient {
+  _CursorEntriesApi({
+    required this.total,
+    this.repeatCursor = false,
+    this.changeTotal = false,
+    this.forceHasMore = false,
+  }) : super(const {});
+
+  final int total;
+  final bool repeatCursor;
+  final bool changeTotal;
+  final bool forceHasMore;
+
+  final List<Map<String, dynamic>?> queries = [];
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    requestedPaths.add(path);
+    queries.add(queryParameters);
+    final after = queryParameters?['after'] as String?;
+    final offset = after == null ? 0 : int.parse(after.split('-').last);
+    final end = (offset + 100).clamp(0, total);
+    final rows = [
+      for (var index = offset; index < end; index++)
+        {'id': 'slot-$index', 'day_of_week': 'monday'},
+    ];
+    final hasMore = forceHasMore || end < total;
+    final nextCursor = hasMore
+        ? repeatCursor
+            ? 'cursor-100'
+            : 'cursor-$end'
+        : null;
+    final reportedTotal = changeTotal && after != null ? total - 1 : total;
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+      data: {
+        // Exact production wire shape: the global interceptor wraps the
+        // controller's own paginated {data, meta} object.
+        'success': true,
+        'data': {
+          'data': rows,
+          'meta': {
+            'total': reportedTotal,
+            'limit': 100,
+            'hasMore': hasMore,
+            'nextCursor': nextCursor,
+          },
+        },
+        'meta': {'timestamp': '2026-08-21T00:00:00Z'},
+      } as T,
+    );
+  }
+}
+
 ProviderContainer _container(
   MapApiClient api, {
   List<String> roles = const [],
@@ -119,6 +191,10 @@ ProviderContainer _container(
   final db = database ?? AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
   final container = ProviderContainer(
+    // Riverpod retries FormatException by default, leaving these contract
+    // failures loading until teardown masks them. This suite needs the actual
+    // INV-TRUTH-004 failure to reach INV-VERIFY-014's full-run result.
+    retry: _noRetry,
     overrides: [
       apiClientProvider.overrideWithValue(api),
       authProvider.overrideWith(() => _FakeAuth(roles: roles, userId: userId)),
@@ -127,6 +203,26 @@ ProviderContainer _container(
   );
   addTearDown(container.dispose);
   return container;
+}
+
+Duration? _noRetry(int retryCount, Object error) => null;
+
+Future<void> _expectTimetableFormatFailure(ProviderContainer container) async {
+  // A bare read retains neither auto-dispose provider. Keep the screen-shaped
+  // subscription alive until the pager's terminal failure has been observed.
+  final subscription = container.listen(
+    timetableProvider,
+    (_, __) {},
+    fireImmediately: true,
+  );
+  try {
+    await expectLater(
+      container.read(timetableProvider.future),
+      throwsFormatException,
+    );
+  } finally {
+    subscription.close();
+  }
 }
 
 void main() {
@@ -167,11 +263,13 @@ void main() {
 
     test('administrator keeps the tenant entries feed', () async {
       final api = MapApiClient({
-        '/timetables/entries': {
-          'data': [
-            {'day_of_week': 'monday', 'start_time': '08:00'},
-          ],
-        },
+        '/timetables/entries': _entriesPage([
+          {
+            'id': 'entry-1',
+            'day_of_week': 'monday',
+            'start_time': '08:00',
+          },
+        ]),
       });
       final container = _container(api, roles: ['admin'], userId: 'admin-1');
 
@@ -181,13 +279,95 @@ void main() {
       expect(rows, hasLength(1));
     });
 
-    test('school_admin alias keeps the tenant entries feed', () async {
+    test('[INV-TRUTH-004] administrator drains every timetable entry page',
+        () async {
+      final api = _CursorEntriesApi(total: 101);
+      final container = _container(api, roles: ['admin'], userId: 'admin-1');
+
+      final rows = await container.read(timetableProvider.future);
+
+      expect(rows, hasLength(101));
+      expect(api.queries.map((query) => query?['after']), [null, 'cursor-100']);
+      expect(api.queries.every((query) => query?['limit'] == 100), isTrue);
+    });
+
+    test('[INV-TRUTH-004] exact-multiple total stops on authoritative hasMore',
+        () async {
+      final api = _CursorEntriesApi(total: 200);
+      final container = _container(api, roles: ['admin'], userId: 'admin-1');
+
+      final rows = await container.read(timetableProvider.future);
+
+      expect(rows, hasLength(200));
+      expect(api.queries, hasLength(2));
+    });
+
+    test('[INV-TRUTH-004] repeated continuation fails instead of looping',
+        () async {
+      final api = _CursorEntriesApi(total: 300, repeatCursor: true);
+      final container = _container(
+        api,
+        roles: ['admin'],
+        userId: 'admin-1',
+      );
+
+      await _expectTimetableFormatFailure(container);
+      expect(api.queries, hasLength(2));
+    });
+
+    test('[INV-TRUTH-004] changing total fails instead of following forever',
+        () async {
+      final api = _CursorEntriesApi(total: 201, changeTotal: true);
+      final container = _container(
+        api,
+        roles: ['admin'],
+        userId: 'admin-1',
+      );
+
+      await _expectTimetableFormatFailure(container);
+      expect(api.queries, hasLength(2));
+    });
+
+    test('[INV-TRUTH-004] continuation beyond total fails after one page',
+        () async {
+      final api = _CursorEntriesApi(total: 100, forceHasMore: true);
+      final container = _container(
+        api,
+        roles: ['admin'],
+        userId: 'admin-1',
+      );
+
+      await _expectTimetableFormatFailure(container);
+      expect(api.queries, hasLength(1));
+    });
+
+    test('[INV-TRUTH-004] refuses an unpaged schedule at its server cap',
+        () async {
       final api = MapApiClient({
-        '/timetables/entries': {
+        '/timetables/teacher/u1/schedule': {
           'data': [
-            {'day_of_week': 'monday', 'start_time': '08:00'},
+            for (var index = 0; index < 100; index++)
+              {'id': 'slot-$index', 'day_of_week': 'monday'},
           ],
         },
+      });
+      final container = _container(api, roles: ['teacher'], userId: 'u1');
+
+      await expectLater(
+        container.read(timetableProvider.future),
+        throwsStateError,
+      );
+    });
+
+    test('school_admin alias keeps the tenant entries feed', () async {
+      final api = MapApiClient({
+        '/timetables/entries': _entriesPage([
+          {
+            'id': 'entry-1',
+            'day_of_week': 'monday',
+            'start_time': '08:00',
+          },
+        ]),
       });
       final container = _container(
         api,
@@ -203,11 +383,13 @@ void main() {
     test('teacher with an administrative role keeps the tenant entries feed',
         () async {
       final api = MapApiClient({
-        '/timetables/entries': {
-          'data': [
-            {'day_of_week': 'monday', 'start_time': '08:00'},
-          ],
-        },
+        '/timetables/entries': _entriesPage([
+          {
+            'id': 'entry-1',
+            'day_of_week': 'monday',
+            'start_time': '08:00',
+          },
+        ]),
       });
       final container = _container(
         api,

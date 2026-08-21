@@ -27,6 +27,7 @@ vi.mock('@/hooks/useAcademicData', () => ({
 }));
 
 vi.mock('@/hooks/useFees', () => ({
+  useFeeStats: () => ({ data: { currency: 'NGN' } }),
   useFeeProfiles: () => ({
     data: [
       { id: 'fp1', name: 'Tuition', amount: 50000, description: 'Annual tuition' },
@@ -117,6 +118,7 @@ describe('BulkInvoiceDialog', () => {
     renderDialog();
     expect(screen.getByText('Tuition')).toBeInTheDocument();
     expect(screen.getByText('Activity Fee')).toBeInTheDocument();
+    expect(screen.getByText('₦ 50,000')).toBeInTheDocument();
   });
 
   it('should display term selector', () => {
@@ -138,6 +140,17 @@ describe('BulkInvoiceDialog', () => {
   it('should show total per invoice section', () => {
     renderDialog();
     expect(screen.getByText('Total per Invoice:')).toBeInTheDocument();
+  });
+
+  it('labels both the selected-fee total and bulk equation in the tenant currency', () => {
+    renderDialog();
+    const checkboxes = screen.getAllByRole('checkbox');
+    fireEvent.click(checkboxes[0]);
+    fireEvent.click(checkboxes[1]);
+    fireEvent.click(checkboxes[3]);
+    fireEvent.click(checkboxes[4]);
+    expect(screen.getByText('₦ 55,000')).toBeInTheDocument();
+    expect(screen.getByText(/2 students × ₦ 55,000 = ₦ 110,000/)).toBeInTheDocument();
   });
 
   it('should not render when closed', () => {

@@ -172,6 +172,39 @@ describe('OwnerAnalyticsService', () => {
         }),
       ]);
     });
+
+    it('INV-TRUTH-004 exhausts school pages before organization de-duplication', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `same-org-${index}`,
+        name: `Alpha ${index}`,
+        is_active: true,
+        organization_id: 'org1',
+        principal_id: null,
+      }));
+      mockPrisma.schools.findMany
+        .mockImplementationOnce(async () => firstPage)
+        .mockImplementationOnce(async () => [
+          {
+            id: 'second-org-after-cap',
+            name: 'Zulu',
+            is_active: true,
+            organization_id: 'org2',
+            principal_id: null,
+          },
+        ]);
+      mockPrisma.students.groupBy.mockResolvedValue([]);
+      mockPrisma.staff.groupBy.mockResolvedValue([]);
+
+      const result = await service.getSchoolComparison(mockTenantId);
+
+      expect(result.map((row) => row.school_id)).toContain(
+        'second-org-after-cap',
+      );
+      expect(mockPrisma.schools.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ cursor: { id: 'same-org-99' }, skip: 1 }),
+      );
+    });
   });
 
   /**

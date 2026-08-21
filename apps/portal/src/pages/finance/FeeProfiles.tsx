@@ -6,6 +6,7 @@ import {
   useUpdateFeeStructure,
   useDeleteFeeStructure,
   useAcademicYearsDirect,
+  useFeeStats,
   FeeStructure
 } from "@/hooks/useFees";
 import { Button } from "@/components/ui/button";
@@ -17,12 +18,18 @@ import {
   FeeStructureDialog,
   type FeeStructureForm,
 } from "./FeeProfilesComponents";
+import { resolveNamedFeeCurrency } from "@/lib/fee-currency";
 
 export default function FeeProfiles() {
   const { toast } = useToast();
 
   const { data: feeStructures, isLoading } = useFeeStructures();
+  const { data: feeStats } = useFeeStats();
   const { data: academicYears } = useAcademicYearsDirect();
+
+  // INV-MONEY-001: fee_structures has no currency column, so its unit must
+  // come from the tenant-scoped /finance/stats contract, never a formatter default.
+  const feeCurrency = resolveNamedFeeCurrency(feeStats?.currency);
 
   const createMutation = useCreateFeeStructure();
   const updateMutation = useUpdateFeeStructure();
@@ -146,6 +153,7 @@ export default function FeeProfiles() {
       <FeeStructureTable
         isLoading={isLoading}
         filteredStructures={filteredStructures}
+        feeCurrency={feeCurrency}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         onEdit={handleEdit}
@@ -160,6 +168,7 @@ export default function FeeProfiles() {
         setFormData={setFormData}
         onSubmit={handleSubmit}
         isBusy={isBusy}
+        feeCurrency={feeCurrency}
         academicYears={academicYears}
       />
 

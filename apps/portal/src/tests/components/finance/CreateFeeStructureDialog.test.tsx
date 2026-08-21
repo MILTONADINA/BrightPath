@@ -160,8 +160,8 @@ describe('CreateFeeStructureDialog', () => {
   });
 
   it('shows Amount field', () => {
-    wrap(<CreateFeeStructureDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Amount')).toBeInTheDocument();
+    wrap(<CreateFeeStructureDialog open={true} onOpenChange={vi.fn()} feeCurrency={{ kind: 'single', currency: 'NGN' }} />);
+    expect(screen.getByText('Amount (NGN)')).toBeInTheDocument();
   });
 
   it('shows Category field', () => {

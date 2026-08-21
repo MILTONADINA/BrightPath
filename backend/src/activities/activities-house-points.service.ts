@@ -2,6 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 
 @Injectable()
 export class ActivitiesHousePointsService {
@@ -98,10 +102,22 @@ export class ActivitiesHousePointsService {
       _sum: { points: true },
     });
 
-    const houses = await this.prisma.houses.findMany({
-      where: { tenant_id: tenantId },
-      take: 100,
-    });
+    const houses: Awaited<ReturnType<PrismaService['houses']['findMany']>> = [];
+    let houseCursor: CreatedAtCursor | null = null;
+    for (;;) {
+      const page: Awaited<ReturnType<PrismaService['houses']['findMany']>> =
+        await this.prisma.houses.findMany({
+          // INV-TRUTH-004: points are joined and sorted after this read, so a
+          // full house page is not a complete leaderboard candidate set.
+          where: { tenant_id: tenantId },
+          orderBy: { id: 'asc' },
+          take: 100,
+          ...createdAtCursorArgs(houseCursor),
+        });
+      houses.push(...page);
+      if (page.length < 100) break;
+      houseCursor = { id: page[page.length - 1].id };
+    }
 
     const leaderboard = houses.map((house) => ({
       house,

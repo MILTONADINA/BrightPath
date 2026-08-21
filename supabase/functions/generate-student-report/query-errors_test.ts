@@ -8,7 +8,10 @@ Deno.test("student reports distinguish authorization/read outages from absent ro
   assert(src.includes("if (studentError)"));
   assert(src.includes("if (!student)"));
   assert(src.indexOf("if (studentError)") < src.indexOf("if (!student)"));
-  assert(src.includes("data: link, error: linkError"));
-  assert(src.includes("if (linkError)"));
+  // F1152: the parent-link proof moved into _shared/guardian-link.ts, which
+  // resolves { ok: false, error } instead of throwing — the caller must still
+  // separate a failed read from "not linked" (INV-CONC-003).
+  assert(src.includes("const link = await isGuardianLinkedToStudent("));
+  assert(src.includes("if (!link.ok)"));
   assert(src.includes("return reportReadUnavailable(req)"));
 });

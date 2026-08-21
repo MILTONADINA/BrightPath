@@ -29,7 +29,7 @@ export class CreateFeeProfileDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
-  amount!: number;
+  amount!: number; // justified: INV-MONEY-002 — stored only in fee_profiles.fee_structures JSON; no Decimal binding or arithmetic.
 
   @ApiPropertyOptional()
   @IsOptional()

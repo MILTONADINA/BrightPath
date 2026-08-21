@@ -5,6 +5,12 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 
 /**
  * Object-level authorization for HOD department/grade writes.
@@ -32,6 +38,33 @@ const PRIVILEGED_DEPT_ROLES = [
   'org_admin',
   'platform_admin',
 ];
+const AUTHORIZED_DEPARTMENT_PAGE_SIZE = 100;
+
+/** INV-TRUTH-004: exhaust stable pages before an authz union is authoritative. */
+async function completeIdScan<
+  Row extends { id: string; created_at: Date | string | null },
+>(
+  load: (
+    cursorArgs: ReturnType<typeof createdAtCursorArgs>,
+    take: number,
+  ) => Promise<Row[]>,
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  let cursor: CreatedAtCursor | null = null;
+  for (;;) {
+    const page = toCursorPage(
+      await load(
+        createdAtCursorArgs(cursor),
+        AUTHORIZED_DEPARTMENT_PAGE_SIZE + 1,
+      ),
+      AUTHORIZED_DEPARTMENT_PAGE_SIZE,
+      0,
+    );
+    rows.push(...page.data);
+    if (!page.meta.nextCursor) return rows;
+    cursor = decodeCreatedAtCursor(page.meta.nextCursor);
+  }
+}
 
 export function isPrivilegedDeptRole(roles?: string[]): boolean {
   return (roles ?? []).some((r) => PRIVILEGED_DEPT_ROLES.includes(r));
@@ -124,26 +157,37 @@ export async function findAuthorizedDepartmentIds(
   const now = new Date();
   const [headed, delegated] = await Promise.all([
     staffId
-      ? prisma.departments.findMany({
-          where: { tenant_id: tenantId, head_of_department_id: staffId },
-          select: { id: true },
-          take: 100,
-        })
+      ? completeIdScan((cursorArgs, take) =>
+          prisma.departments.findMany({
+            ...cursorArgs,
+            where: {
+              tenant_id: tenantId,
+              head_of_department_id: staffId,
+            },
+            select: { id: true, created_at: true },
+            orderBy: { id: 'asc' },
+            take,
+          }),
+        )
       : [],
-    prisma.department_delegations.findMany({
-      where: {
-        tenant_id: tenantId,
-        delegate_id: userId,
-        permission_key: permissionKey,
-        is_active: true,
-        AND: [
-          { OR: [{ start_date: null }, { start_date: { lte: now } }] },
-          { OR: [{ end_date: null }, { end_date: { gte: now } }] },
-        ],
-      },
-      select: { department_id: true },
-      take: 100,
-    }),
+    completeIdScan((cursorArgs, take) =>
+      prisma.department_delegations.findMany({
+        ...cursorArgs,
+        where: {
+          tenant_id: tenantId,
+          delegate_id: userId,
+          permission_key: permissionKey,
+          is_active: true,
+          AND: [
+            { OR: [{ start_date: null }, { start_date: { lte: now } }] },
+            { OR: [{ end_date: null }, { end_date: { gte: now } }] },
+          ],
+        },
+        select: { id: true, department_id: true, created_at: true },
+        orderBy: { id: 'asc' },
+        take,
+      }),
+    ),
   ]);
   return [
     ...new Set([

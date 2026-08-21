@@ -3,7 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 import { timetableTimeToDate } from './timetable-time-coerce';
-
 const STANDARD_SLOTS = [
   { periodNumber: 1, start: '08:00', end: '08:40', name: 'Period 1' },
   { periodNumber: 2, start: '08:40', end: '09:20', name: 'Period 2' },
@@ -14,7 +13,6 @@ const STANDARD_SLOTS = [
   { periodNumber: 7, start: '13:00', end: '13:40', name: 'Period 7' },
   { periodNumber: 8, start: '13:40', end: '14:20', name: 'Period 8' },
 ];
-
 @Injectable()
 export class TimetableSchedulesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -133,15 +131,17 @@ export class TimetableSchedulesService {
       bookedConditions.push({ teacher_id: filters.teacherId });
     if (bookedConditions.length === 0) return allSlots;
 
-    const bookedEntries = await this.prisma.timetable_entries.findMany({
+    // INV-TRUTH-004: aggregate the final distinct period set in SQL; duplicate
+    // entries for one period must not consume a capped sample before the Set.
+    const bookedEntries = await this.prisma.timetable_entries.groupBy({
+      by: ['period_number'],
       where: {
         tenant_id: tenantId,
         timetable_id: activeTimetableId,
         day_of_week: filters.dayOfWeek,
         OR: bookedConditions,
+        period_number: { in: STANDARD_SLOTS.map((slot) => slot.periodNumber) },
       },
-      select: { period_number: true, start_time: true, end_time: true },
-      take: 200,
     });
 
     const bookedPeriods = new Set(bookedEntries.map((e) => e.period_number));

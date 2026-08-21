@@ -31,6 +31,7 @@ describe('TimetableService', () => {
       deleteMany: jest.fn(),
       createMany: jest.fn(),
       count: jest.fn(),
+      groupBy: jest.fn(),
     },
     staff: {
       findFirst: jest.fn(),
@@ -100,6 +101,10 @@ describe('TimetableService', () => {
     // Write-path conflict checks read all committed candidates in one query.
     // Individual read-path tests override this default as needed.
     mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
+    if (!mockPrismaService.timetable_entries.groupBy) {
+      (mockPrismaService.timetable_entries as any).groupBy = jest.fn();
+    }
+    mockPrismaService.timetable_entries.groupBy.mockResolvedValue([]);
     if (!mockPrismaService.timetable_entries.count) {
       (mockPrismaService.timetable_entries as any).count = jest.fn();
     }
@@ -398,9 +403,9 @@ describe('TimetableService', () => {
         is_active: true,
       });
       // Periods 1 and 3 are booked
-      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { period_number: 1, start_time: '08:00', end_time: '08:40' },
-        { period_number: 3, start_time: '09:20', end_time: '10:00' },
+      mockPrismaService.timetable_entries.groupBy.mockResolvedValue([
+        { period_number: 1 },
+        { period_number: 3 },
       ]);
 
       const slots = await service.getAvailableSlots('tenant-1', {
@@ -416,6 +421,38 @@ describe('TimetableService', () => {
       expect(
         slots.find((s: { name: string }) => s.name === 'Period 3'),
       ).toBeUndefined();
+    });
+
+    it('INV-TRUTH-004 groups booked periods before deriving available slots', async () => {
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue(
+        Array.from({ length: 200 }, () => ({ period_number: 1 })),
+      );
+      mockPrismaService.timetable_entries.groupBy.mockResolvedValue([
+        { period_number: 1 },
+        { period_number: 8 },
+      ]);
+
+      const slots = await service.getAvailableSlots('tenant-1', {
+        classId: 'class-1',
+        dayOfWeek: 'monday',
+      });
+
+      expect(slots.map((slot: { name: string }) => slot.name)).not.toContain(
+        'Period 8',
+      );
+      expect(mockPrismaService.timetable_entries.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by: ['period_number'],
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            period_number: { in: [1, 2, 3, 4, 5, 6, 7, 8] },
+          }),
+        }),
+      );
     });
   });
 

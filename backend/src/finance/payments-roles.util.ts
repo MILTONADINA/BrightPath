@@ -13,8 +13,6 @@ const PAYMENT_ROUTE_ROLE_SET = new Set<string>(PAYMENT_ROUTE_ROLES);
  * caller path supplies an empty/absent roles array — an empty array would
  * otherwise be treated as "staff, no restriction" by resolveAccessibleStudentIds.
  *
- * The catalogue of roles a single user holds in one tenant is inherently small;
- * the explicit take satisfies the unbounded-query gate.
  */
 export async function resolveCallerRoles(
   prisma: PrismaService,
@@ -22,9 +20,12 @@ export async function resolveCallerRoles(
   tenantId: string,
 ): Promise<string[]> {
   const rows = await prisma.user_roles.findMany({
+    // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every capability;
+    // DISTINCT bounds the complete result by the finite application-role set,
+    // regardless of duplicate role bindings across the tenant's schools.
     where: { user_id: userId, tenant_id: tenantId },
     select: { role: true },
-    take: 50,
+    distinct: ['role'],
   });
   return rows.map((r) => r.role);
 }

@@ -29,6 +29,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateFeeStructure, useAcademicYearsDirect } from "@/hooks/useFees";
 import { Box } from "@mui/material";
+import { feeCurrencyUnitLabel, type FeeCurrencyResolution } from "@/lib/fee-currency";
 
 const feeStructureSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -43,11 +44,13 @@ type FeeStructureFormData = z.infer<typeof feeStructureSchema>;
 interface CreateFeeStructureDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  feeCurrency?: FeeCurrencyResolution;
 }
 
 export function CreateFeeStructureDialog({
   open,
   onOpenChange,
+  feeCurrency,
 }: CreateFeeStructureDialogProps) {
   const createFeeStructure = useCreateFeeStructure();
   const isCreating = createFeeStructure.isPending;
@@ -116,7 +119,8 @@ export function CreateFeeStructureDialog({
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Amount</FormLabel>
+                  {/* INV-MONEY-001: an amount input must name the tenant ledger unit, never imply a universal default. */}
+                  <FormLabel>Amount ({feeCurrencyUnitLabel(feeCurrency)})</FormLabel>
                   <FormControl>
                     <Input
                       type="number"

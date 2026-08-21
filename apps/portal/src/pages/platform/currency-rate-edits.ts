@@ -16,8 +16,16 @@ export interface RateEditRow {
   draft: string;
 }
 
-/** Mirrors UpsertCurrencyRateDto's `@Matches` — Decimal(10,6), positive. */
-const RATE_PATTERN = /^\d+(\.\d{1,6})?$/;
+/**
+ * Mirrors UpsertCurrencyRateDto's `@Matches` — Decimal(10,6), positive.
+ *
+ * R120-30: the comment claimed Decimal(10,6) while the pattern only bounded the
+ * 6 decimal places — the integer part was an unbounded `\d+`, so a mistyped
+ * rate of 10000+ was posted, overflowed the column and came back as a 500 with
+ * no field named. Both halves of the column are bounded here now: at most 4
+ * integer digits (< 10000) and at most 6 decimal places.
+ */
+const RATE_PATTERN = /^\d{1,4}(\.\d{1,6})?$/;
 
 export function isValidRate(value: string): boolean {
   const trimmed = value.trim();

@@ -128,6 +128,42 @@ describe('ImportDedupService', () => {
       ).toEqual(CREATE);
     });
 
+    it('INV-TRUTH-004 exhausts DOB pages before normalized-name matching', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      const firstPage = Array.from({ length: 1000 }, (_, index) => ({
+        id: `other-${index}`,
+        first_name: 'Other',
+        middle_name: null,
+        last_name: 'Student',
+      }));
+      prisma.students.findMany.mockImplementation(async (args) => {
+        if (args.orderBy?.id !== 'asc') return firstPage;
+        return args.cursor
+          ? [
+              {
+                id: 'match-after-cap',
+                first_name: 'Jane',
+                middle_name: null,
+                last_name: 'Doe',
+              },
+            ]
+          : firstPage;
+      });
+
+      const result = await service.dedupStudent('u1', {
+        fullName: 'Jane Doe',
+        dateOfBirth: '2010-01-01',
+      });
+
+      expect(result).toEqual({
+        action: 'skip',
+        matchedId: 'match-after-cap',
+        matchReason: 'full_name+date_of_birth',
+        confidence: 'medium',
+      });
+    });
+
     it('creates when DOB is invalid', async () => {
       withTenant('t1');
       prisma.students.findFirst.mockResolvedValue(null);

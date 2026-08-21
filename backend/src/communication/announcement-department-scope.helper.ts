@@ -18,9 +18,13 @@ export async function announcementDepartmentScope(
   if (!userId) return { department_id: null };
   const roles =
     (await prisma.user_roles.findMany({
+      // INV-TRUTH-004: school-wide authorization must inspect the caller's
+      // complete tenant role set; a cap could hide the granting role and make
+      // a genuinely school-wide caller appear department-scoped.
       where: { tenant_id: tenantId, user_id: userId },
       select: { role: true },
-      take: 100,
+      // prisma-scan-allow-unbounded: every role held by this one tenant user is
+      // authoritative for the school-wide/dept-scoped decision.
     })) ?? [];
   if (
     roles.some(({ role }) => SCHOOL_WIDE_ROLES.has(normalizeRole(role) ?? role))

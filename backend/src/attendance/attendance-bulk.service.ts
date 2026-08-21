@@ -21,27 +21,23 @@ export class AttendanceBulkService {
     tenantId: string,
   ): Promise<void> {
     if (!studentIds.length) return;
-    // classId is a classes.id, but enrollments key on class_section_id.
-    const sections = await this.prisma.class_sections.findMany({
-      where: { class_id: classId, tenant_id: tenantId },
-      select: { id: true },
-      take: 200,
+    const enrollments = await this.prisma.student_enrollments.findMany({
+      // INV-TRUTH-004: constrain by the parent class in SQL; a capped section-id
+      // pre-read hid later enrolments and made enrolled students look absent.
+      where: {
+        student_id: { in: studentIds },
+        class_sections: { class_id: classId, tenant_id: tenantId },
+        tenant_id: tenantId,
+        status: { in: ENROLLED_STATUSES },
+        deleted_at: null,
+      },
+      select: { student_id: true },
+      // prisma-scan-allow-unbounded -- INV-TRUTH-004: Prisma applies
+      // `distinct` in JavaScript unless nativeDistinct is enabled. A `take`
+      // here capped duplicate candidate rows before de-duplication, so read the
+      // complete tenant/class-scoped candidates for this <=100-id request.
+      distinct: ['student_id'],
     });
-    const sectionIds = sections.map((section) => section.id);
-    const enrollments = sectionIds.length
-      ? await this.prisma.student_enrollments.findMany({
-          where: {
-            student_id: { in: studentIds },
-            class_section_id: { in: sectionIds },
-            tenant_id: tenantId,
-            status: { in: ENROLLED_STATUSES },
-            deleted_at: null,
-          },
-          select: { student_id: true },
-          distinct: ['student_id'],
-          take: studentIds.length,
-        })
-      : [];
     const enrolledIds = new Set(enrollments.map((row) => row.student_id));
     const unenrolled = studentIds.filter((id) => !enrolledIds.has(id));
     if (unenrolled.length > 0) {

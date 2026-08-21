@@ -1091,8 +1091,12 @@ describe('FinancialPaymentsService', () => {
       expect(result).toEqual(receipt);
       expect(mockPrismaService.student_guardians.findMany).toHaveBeenCalledWith(
         {
-          where: { tenant_id: 't1', guardians: { user_id: 'parent-user' } },
-          select: { student_id: true },
+          where: {
+            tenant_id: 't1',
+            guardians: { user_id: 'parent-user', tenant_id: 't1' },
+          },
+          select: { id: true, student_id: true },
+          orderBy: { id: 'asc' },
           take: 100,
         },
       );

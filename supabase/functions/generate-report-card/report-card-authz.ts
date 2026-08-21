@@ -18,16 +18,24 @@
 // does no hierarchy widening):
 //   GET /report-cards/student/:studentId
 //     -> @Roles(TEACHER, ADMIN, SCHOOL_ADMIN, PRINCIPAL, PARENT, STUDENT)
-// PARENT/STUDENT are handled by the ownership branch in index.ts (own record or
-// a verified parent_student_links row), so this module answers only the staff
-// half: which STAFF roles hold the academic-records capability.
+// PARENT/STUDENT are handled by the ownership branch in index.ts (own record, or
+// a guardian link proven through _shared/guardian-link.ts), so this module
+// answers only the staff half.
 //
-// Scope note (deliberate, not an oversight): the teaching tier (teacher 42,
-// class_teacher 40, lecturer 42, instructor 42, …) is NOT in this set. It sits
-// below MAX_INVITER_LEVEL and was therefore already denied before this fix, so
-// excluding it changes nothing. Granting teachers access belongs with the
-// assignment/ownership check the canonical bulk route performs
-// (report-card-class-authz.helper.ts) — never as a blanket tenant-wide grant.
+// FOURTH BUG (F1152, INV-CONTRACT-006): this file exports TWO staff sets, and
+// conflating them is what drifted.
+//   * REPORT_CARD_ROUTE_STAFF_ROLES mirrors the controller allowlist above and
+//     is the gate for generate-report-card. Nothing else may use it.
+//   * REPORT_CARD_STAFF_ROLES below is the broader "academic records staff"
+//     capability shared by generate-pdf-report (institution reports),
+//     get-class-performance and generate-student-report, whose canonical routes
+//     are different and wider.
+// generate-report-card used the BROAD set, so `owner`, `org_admin`, `registrar`,
+// `dean`, `hod`, the deputy tier and `exam_officer` could pull a report card the
+// API refuses them, while `teacher` — which the API allows — was denied. The
+// teaching tier is still absent from the BROAD set below on purpose: a blanket
+// tenant-wide teacher grant over institution reports and class performance is
+// not something any canonical route hands out.
 //
 // THIRD BUG (cross-ORGANIZATION leak, the reason this file now takes a second
 // argument): the role-string allowlist above is organization-blind, but
@@ -109,6 +117,50 @@ export function organizationScope(value: unknown): string | null {
 }
 
 /**
+ * The staff half of the CANONICAL report-card route, mirrored exactly:
+ *
+ *   backend/src/academic/report-cards/report-cards.controller.ts
+ *   @Get('student/:studentId')
+ *   @Roles(TEACHER, ADMIN, SCHOOL_ADMIN, PRINCIPAL, PARENT, STUDENT)
+ *   @UseGuards(ParentChildGuard)
+ *
+ * INV-CONTRACT-006 (F1152) — a rule MUST be implemented once, not per surface.
+ * This edge function is a SECOND implementation of that route, and the two had
+ * drifted in BOTH directions:
+ *
+ *   too wide  — `owner`, `org_admin`, `registrar`, `dean`, `hod`, the deputy
+ *               tier and `exam_officer` all passed here while `RolesGuard`
+ *               (exact normalised match, no hierarchy widening) rejects them on
+ *               the canonical route. A tenant-wide owner or a same-school HOD
+ *               could pull any student's name, admission number, marks and
+ *               remarks through the edge that the API refuses them.
+ *   too narrow — `teacher` is in the canonical allowlist and was absent here, so
+ *               the role that actually teaches the child was denied its own
+ *               report card while a registrar was not.
+ *
+ * `class_teacher` is included because the backend expands it: ROLE_IMPLICATIONS
+ * in `backend/src/auth/app-roles.ts` maps CLASS_TEACHER -> TEACHER before
+ * RolesGuard matches. `school_admin` / `head_teacher` etc. are absent because
+ * `normalizeRole` already folds them into `admin` / `principal`.
+ *
+ * Widening this set is a BACKEND change first: add the role to the controller's
+ * @Roles() allowlist, regenerate the OpenAPI document, then mirror it here.
+ * Editing only this file re-creates the drift the clause exists to stop.
+ *
+ * NOTE this is deliberately NARROWER than REPORT_CARD_STAFF_ROLES below, which
+ * stays as the broader "academic records staff" capability used by
+ * generate-pdf-report (institution reports), get-class-performance and
+ * generate-student-report — different canonical routes with their own, wider
+ * allowlists. Do not collapse the two sets.
+ */
+export const REPORT_CARD_ROUTE_STAFF_ROLES: ReadonlySet<string> = new Set([
+  "teacher",
+  "class_teacher",
+  "admin",
+  "principal",
+]);
+
+/**
  * Fail-closed staff gate over the caller's `user_roles` rows. A caller may hold
  * several roles and passes if ANY one carries the academic-records capability
  * AND that same row's organization scope covers the student's school:
@@ -131,10 +183,43 @@ export function hasReportCardStaffAccess(
   roles: ReadonlyArray<ReportCardRoleRow> | null | undefined,
   studentOrganizationId: string | null | undefined,
 ): boolean {
+  return hasScopedRoleAccess(
+    roles,
+    REPORT_CARD_STAFF_ROLES,
+    studentOrganizationId,
+  );
+}
+
+/**
+ * The gate for the report-card route specifically: the SAME same-row
+ * organization scoping, over the canonical @Roles allowlist rather than the
+ * broader academic-records set. Used by generate-report-card only.
+ */
+export function hasReportCardRouteStaffAccess(
+  roles: ReadonlyArray<ReportCardRoleRow> | null | undefined,
+  studentOrganizationId: string | null | undefined,
+): boolean {
+  return hasScopedRoleAccess(
+    roles,
+    REPORT_CARD_ROUTE_STAFF_ROLES,
+    studentOrganizationId,
+  );
+}
+
+/**
+ * INV-TENANCY-002 in one place: capability and organization scope come from the
+ * SAME `user_roles` row. Two allowlists share it so a future third caller cannot
+ * re-implement the scoping half slightly differently (INV-CONTRACT-006).
+ */
+function hasScopedRoleAccess(
+  roles: ReadonlyArray<ReportCardRoleRow> | null | undefined,
+  allowlist: ReadonlySet<string>,
+  studentOrganizationId: string | null | undefined,
+): boolean {
   const studentOrg = organizationScope(studentOrganizationId);
   return !!roles?.some((row) => {
     const normalized = normalizeRole(row?.role);
-    if (!normalized || !REPORT_CARD_STAFF_ROLES.has(normalized)) return false;
+    if (!normalized || !allowlist.has(normalized)) return false;
     const roleOrg = organizationScope(row?.organization_id);
     // An explicitly tenant-wide role row (owner / school_admin from
     // organization-init.steps.ts) keeps its tenant-wide reach.

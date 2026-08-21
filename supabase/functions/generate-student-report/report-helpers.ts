@@ -1,6 +1,8 @@
 // Pure helpers for generate-student-report. Extracted so the projections are
 // unit-testable without the network/serve() shell.
 
+import { summarizeWeightedSubjects } from "../_shared/weighted-subject-average.ts";
+
 // `selectCallerRole` lived here: it ranked the caller's user_roles rows by
 // hierarchy LEVEL and handed the highest to isReportPrivileged. Both are gone.
 // A level is a ranking, not a capability — it let every money/ops role at or
@@ -41,10 +43,12 @@ export interface StudentRemark {
 }
 
 export interface AcademicGradeSource {
+  subject_id?: string | null;
   marks_obtained?: string | number | null;
   percentage?: string | number | null;
   max_marks?: string | number | null;
   subject?: { name?: string | null } | null;
+  assessment?: { weight?: string | number | null } | null;
 }
 
 export interface AcademicAverageSummary {
@@ -56,46 +60,48 @@ export interface AcademicAverageSummary {
   }>;
 }
 
+/**
+ * INV-CONTRACT-006: this was the SAME defect the printed report card carried —
+ * an unweighted mean over assessment rows where the backend
+ * (`buildCardData`, backend/src/academic/report-cards/report-cards.helpers.ts)
+ * takes Σ(percentage × weight) / Σweight per subject. Two assessments in one
+ * subject, 50% at weight 70 and 100% at weight 30, were published as 75 where
+ * the canonical score is 65, and a subject with more tests dragged the overall
+ * average with it. The rule now comes from ../_shared/weighted-subject-average.ts
+ * so the printed card and this JSON report cannot drift apart again
+ * (INV-VERIFY-013).
+ *
+ * Grouping is by `subject_id` first, as the canonical helper does — two
+ * subjects that share a display name are two subjects.
+ *
+ * The unusable-mark policy stays `"skip"`: this report has always EXCLUDED a
+ * grade with neither a stored percentage nor usable marks/max_marks from its
+ * counts, rather than scoring it 0.
+ */
 export function calculateAcademicAverages(
   grades: AcademicGradeSource[] | null | undefined,
 ): AcademicAverageSummary {
-  const subjectScores = new Map<string, number[]>();
-  const allScores: number[] = [];
-
-  const finiteNumber = (value: string | number | null | undefined) => {
-    if (value === null || value === undefined || value === "") return null;
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  };
-
-  for (const grade of grades ?? []) {
-    const storedPercentage = finiteNumber(grade.percentage);
-    const marks = finiteNumber(grade.marks_obtained);
-    const maxMarks = finiteNumber(grade.max_marks);
-    const score = storedPercentage ??
-      (marks !== null && maxMarks !== null && maxMarks > 0
-        ? (marks / maxMarks) * 100
-        : null);
-    if (score === null) continue;
-
-    const subject = grade.subject?.name || "Unknown";
-    const scores = subjectScores.get(subject) ?? [];
-    scores.push(score);
-    subjectScores.set(subject, scores);
-    allScores.push(score);
-  }
-
-  const average = (scores: number[]) =>
-    scores.length === 0
-      ? 0
-      : scores.reduce((sum, score) => sum + score, 0) / scores.length;
+  const { subjects, overallAverage } = summarizeWeightedSubjects(
+    (grades ?? []).map((grade) => {
+      const name = grade.subject?.name;
+      return {
+        key: grade.subject_id ?? name ?? "Unknown",
+        name: name || "Unknown",
+        percentage: grade.percentage,
+        marksObtained: grade.marks_obtained,
+        maxMarks: grade.max_marks,
+        weight: grade.assessment?.weight,
+      };
+    }),
+    "skip",
+  );
 
   return {
-    overallAverage: average(allScores),
-    subjects: [...subjectScores.entries()].map(([subject, scores]) => ({
-      subject,
-      average: average(scores),
-      gradeCount: scores.length,
+    overallAverage,
+    subjects: subjects.map((subject) => ({
+      subject: subject.subject,
+      average: subject.score,
+      gradeCount: subject.markCount,
     })),
   };
 }

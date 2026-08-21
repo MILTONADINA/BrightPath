@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { APP_ROLES, normalizeRole } from '../auth/app-roles';
+import { APP_ROLES } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
 import { assertNoOverCredit } from './credit-overcredit-guard';
@@ -65,15 +65,19 @@ export async function assertPlatformAdminCaller(
   prisma: PrismaService,
   userId: string,
 ): Promise<void> {
-  const roles = await prisma.user_roles.findMany({
-    where: { user_id: userId },
-    select: { role: true },
-    take: 100,
+  // INV-TRUTH-004: push the capability predicate into the query; a capped role
+  // prefix could hide the authorizing platform_admin/super_admin row.
+  const grant = await prisma.user_roles.findFirst({
+    where: {
+      user_id: userId,
+      role: {
+        in: [APP_ROLES.PLATFORM_ADMIN, 'super_admin'],
+        mode: 'insensitive',
+      },
+    },
+    select: { id: true },
   });
-  const ok = roles.some(
-    (r) => normalizeRole(r.role) === APP_ROLES.PLATFORM_ADMIN,
-  );
-  if (!ok) {
+  if (!grant) {
     throw new ForbiddenException(
       'Only platform administrators can record subscription-invoice payments',
     );

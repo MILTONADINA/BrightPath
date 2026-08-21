@@ -220,6 +220,28 @@ describe('ReportCardEmailService', () => {
     expect(out).toEqual({ success: true, logId: 'log1', status: 'sent' });
   });
 
+  it('INV-TRUTH-004: honors a homeroom assignment beyond the old enrolment cap', async () => {
+    const enrollments = [
+      ...Array.from({ length: 100 }, (_, i) => ({
+        class_section_id: `historical-${i}`,
+        class_sections: { class_teacher_id: 'another-teacher' },
+      })),
+      {
+        class_section_id: 'assigned-after-old-cap',
+        class_sections: { class_teacher_id: USER },
+      },
+    ];
+    prisma.student_enrollments.findMany.mockImplementationOnce(async (args) =>
+      args.take ? enrollments.slice(0, args.take) : enrollments,
+    );
+
+    const result = await service.send(USER, dto, ['teacher']);
+
+    expect(result).toEqual({ success: true, logId: 'log1', status: 'sent' });
+    expect(email.sendEmail).toHaveBeenCalledTimes(1);
+    expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+  });
+
   it.each(['admin', 'school_admin', 'principal'] as const)(
     'preserves tenant-wide report delivery for %s',
     async (role) => {

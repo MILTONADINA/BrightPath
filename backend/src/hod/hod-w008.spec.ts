@@ -19,6 +19,27 @@ import {
 import { announcementDepartmentScope } from '../communication/announcement-department-scope.helper';
 import { subjectCreateData } from '../academic/subject-department-write.helper';
 
+function pageById<Row extends { id: string }>(
+  rows: Row[],
+  args: {
+    cursor?: { id: string };
+    skip?: number;
+    where: { id?: { gt?: string } };
+    take: number;
+  },
+): Row[] {
+  if (args.cursor) {
+    const start = rows.findIndex((row) => row.id === args.cursor!.id);
+    return rows.slice(
+      start + (args.skip ?? 0),
+      start + (args.skip ?? 0) + args.take,
+    );
+  }
+  const after = args.where.id?.gt;
+  const start = after ? rows.findIndex((row) => row.id === after) + 1 : 0;
+  return rows.slice(start, start + args.take);
+}
+
 const prisma = () => ({
   staff: { findFirst: jest.fn() },
   departments: { findFirst: jest.fn(), findMany: jest.fn() },
@@ -120,6 +141,50 @@ describe('W008 HOD authorization and scoping', () => {
       ),
     ).rejects.toThrow('You can only verify grades');
     expect(unrelated.grades.count).not.toHaveBeenCalled();
+  });
+
+  it('INV-TRUTH-004: includes a directly headed department after 100 rows', async () => {
+    const db = prisma();
+    const departments = Array.from({ length: 101 }, (_, index) => ({
+      id: `dept-${String(index).padStart(3, '0')}`,
+    }));
+    db.staff.findFirst.mockResolvedValue({ id: 'staff-HOD' });
+    db.departments.findMany.mockImplementation((args) =>
+      Promise.resolve(pageById(departments, args)),
+    );
+    db.department_delegations.findMany.mockResolvedValue([]);
+
+    const ids = await findAuthorizedDepartmentIds(
+      db as never,
+      'tenant-A',
+      'hod-A',
+      'verify_grades',
+    );
+
+    expect(ids).toContain('dept-100');
+    expect(db.departments.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('INV-TRUTH-004: includes a live delegation after 100 rows', async () => {
+    const db = prisma();
+    const delegations = Array.from({ length: 101 }, (_, index) => ({
+      id: `grant-${String(index).padStart(3, '0')}`,
+      department_id: `dept-${String(index).padStart(3, '0')}`,
+    }));
+    db.staff.findFirst.mockResolvedValue(null);
+    db.department_delegations.findMany.mockImplementation((args) =>
+      Promise.resolve(pageById(delegations, args)),
+    );
+
+    const ids = await findAuthorizedDepartmentIds(
+      db as never,
+      'tenant-A',
+      'teacher-A',
+      'verify_grades',
+    );
+
+    expect(ids).toContain('dept-100');
+    expect(db.department_delegations.findMany).toHaveBeenCalledTimes(2);
   });
 
   it('keeps different permissions as distinct active grants', async () => {

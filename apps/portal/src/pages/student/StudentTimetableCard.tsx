@@ -32,9 +32,13 @@ interface TimetableCardProps {
   currentPeriod: TimetableSlot | undefined;
   nextPeriod: TimetableSlot | undefined;
   todaySlots: TimetableSlot[];
+  // INV-TRUTH-001: the caller must tell us when the timetable READ failed. A
+  // rejected query leaves `todaySlots` empty, which is indistinguishable from a
+  // genuinely free day unless the error travels with the data.
+  timetableError?: boolean;
 }
 
-export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySlots }: TimetableCardProps) {
+export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySlots, timetableError = false }: TimetableCardProps) {
   const navigate = useNavigate();
 
   return (
@@ -77,7 +81,11 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
           </Box>
         )}
 
-        {todaySlots.length > 0 ? (
+        {timetableError ? (
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main', textAlign: 'center', py: 2 }}>
+            We couldn't load today's timetable. Your classes may not be shown.
+          </Box>
+        ) : todaySlots.length > 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {todaySlots.map((slot: TimetableSlot, index: number) => (
               <Box
@@ -131,11 +139,19 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
 }
 
 interface StatsCardsProps {
-  coursesCount: number;
-  todaySlotsCount: number;
-  recentGradesCount: number;
-  outstandingFees: number;
+  // INV-TRUTH-001: every tile below is a factual claim about the student, so a
+  // failed read MUST arrive as `null` and render as an unavailable marker. The
+  // previous `number` signature forced StudentHome to substitute 0, and a zero
+  // is a measurement: "Outstanding Fees: None — All clear" was printed to
+  // students during a fee-summary outage, and "My Courses 0" during a roster one.
+  coursesCount: number | null;
+  todaySlotsCount: number | null;
+  recentGradesCount: number | null;
+  outstandingFees: number | null;
 }
+
+/** `—` for an unavailable read; the real figure (including a genuine 0) otherwise. */
+const statValue = (n: number | null) => (n === null ? "\u2014" : n.toLocaleString());
 
 export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesCount, outstandingFees }: StatsCardsProps) {
   const navigate = useNavigate();
@@ -148,8 +164,8 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
           <MenuBookIcon sx={{ fontSize: 20, color: 'primary.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{coursesCount || 0}</Box>
-          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Enrolled courses</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statValue(coursesCount)}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{coursesCount === null ? "Unavailable" : "Enrolled courses"}</Box>
         </CardContent>
       </Card>
 
@@ -159,8 +175,8 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
           <CalendarTodayIcon sx={{ fontSize: 20, color: 'secondary.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{todaySlotsCount}</Box>
-          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Scheduled classes</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statValue(todaySlotsCount)}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{todaySlotsCount === null ? "Unavailable" : "Scheduled classes"}</Box>
         </CardContent>
       </Card>
 
@@ -170,8 +186,8 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
           <DescriptionIcon sx={{ fontSize: 20, color: 'success.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{recentGradesCount}</Box>
-          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Released grades</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statValue(recentGradesCount)}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{recentGradesCount === null ? "Unavailable" : "Released grades"}</Box>
         </CardContent>
       </Card>
 
@@ -182,12 +198,18 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-            {outstandingFees && outstandingFees > 0
-              ? `${outstandingFees.toLocaleString()}`
-              : "None"}
+            {outstandingFees === null
+              ? "\u2014"
+              : outstandingFees > 0
+                ? `${outstandingFees.toLocaleString()}`
+                : "None"}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-            {outstandingFees && outstandingFees > 0 ? "Payment required" : "All clear"}
+            {outstandingFees === null
+              ? "Balance unavailable"
+              : outstandingFees > 0
+                ? "Payment required"
+                : "All clear"}
           </Box>
         </CardContent>
       </Card>

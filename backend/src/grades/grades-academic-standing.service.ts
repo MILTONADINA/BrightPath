@@ -18,6 +18,10 @@ import {
   currentStudentGradeWhere,
   learnerGradeVisibilityWhere,
 } from './grades-learner-visibility.helper';
+import {
+  exhaustIdCursorPages,
+  loadCompleteGpaRows,
+} from './grades-complete-read.helper';
 
 const PASS_MARK = 50;
 
@@ -44,15 +48,20 @@ export class GradesAcademicStandingService {
   ): Promise<GpaRecordRow[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
-    const rows = await this.prisma.student_program_enrollments.findMany({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        ...(onlyActive ? { status: 'active' } : {}),
-      },
-      select: { id: true, cumulative_gpa: true, total_credits_earned: true },
-      take: 1000,
-    });
+    // INV-TRUTH-004: gpaRecords promises every program record; exhaust pages
+    // before mapping standings instead of presenting 1000 as a complete set.
+    const rows = await exhaustIdCursorPages((page) =>
+      this.prisma.student_program_enrollments.findMany({
+        // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
+        where: {
+          tenant_id: tenantId,
+          student_id: studentId,
+          ...(onlyActive ? { status: 'active' } : {}),
+        },
+        select: { id: true, cumulative_gpa: true, total_credits_earned: true },
+        ...page,
+      }),
+    );
     // Standing bands are fractions of the tenant's scale, so the scale maximum
     // has to be loaded before any of them can be applied.
     const scaleMax = maxScalePoints(
@@ -96,20 +105,8 @@ export class GradesAcademicStandingService {
     };
     const tenantId = await this.tenant(userId);
     if (!tenantId) return empty;
-    const rows = await this.prisma.student_course_enrollments.findMany({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        grade: { not: null },
-      },
-      select: {
-        grade: true,
-        credits_earned: true,
-        semester_id: true,
-        courses: { select: { credit_hours: true } },
-      },
-      take: 1000,
-    });
+    // INV-TRUTH-004: loadCompleteGpaRows follows every page before reduction.
+    const rows = await loadCompleteGpaRows(this.prisma, tenantId, studentId);
     const summary = calculateGpaSummary(
       rows,
       dto.termId,

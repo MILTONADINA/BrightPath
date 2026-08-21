@@ -6,6 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { GradesCrudService } from './grades-crud.service';
 import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
 import { calculateWeightedAverage } from './grades-average.helper';
+import { exhaustIdCursorPages } from './grades-complete-read.helper';
 
 interface SubjectResult {
   subject: string | null;
@@ -64,29 +65,33 @@ export class GradesReportsService {
       where: { id: termId, tenant_id: tenantId },
     });
 
-    const grades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        student_id: studentId,
-        term_id: termId,
-        tenant_id: tenantId,
-        ...learnerGradeVisibilityWhere(true),
-      },
-      include: {
-        subjects: { select: { id: true, name: true, code: true } },
-        assessments: {
-          select: {
-            id: true,
-            name: true,
-            type: true,
-            max_marks: true,
-            weight: true,
+    // INV-TRUTH-004: a report card is a complete term record; cursor exhaustion
+    // prevents a 1000-row sample from silently dropping subjects or assessments.
+    const grades = await exhaustIdCursorPages((page) =>
+      this.prisma.grades.findMany({
+        // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
+        where: {
+          deleted_at: null,
+          student_id: studentId,
+          term_id: termId,
+          tenant_id: tenantId,
+          ...learnerGradeVisibilityWhere(true),
+        },
+        include: {
+          subjects: { select: { id: true, name: true, code: true } },
+          assessments: {
+            select: {
+              id: true,
+              name: true,
+              type: true,
+              max_marks: true,
+              weight: true,
+            },
           },
         },
-      },
-      orderBy: { subjects: { name: 'asc' } },
-      take: 1000,
-    });
+        ...page,
+      }),
+    );
 
     const subjectResults = new Map<string, SubjectResult>();
 
@@ -126,8 +131,9 @@ export class GradesReportsService {
 
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
 
-    const calculatedSubjects = Array.from(subjectResults.values()).map(
-      (subj) => {
+    const calculatedSubjects = Array.from(subjectResults.values())
+      .sort((a, b) => (a.subject ?? '').localeCompare(b.subject ?? ''))
+      .map((subj) => {
         // A 10/10 quiz at weight 30 and 50/100 exam at weight 70 is 65%,
         // not SUM(marks)/SUM(max)=54.55%. Keep Decimal math in the canonical
         // helper and strip its internal inputs from the JSON response.
@@ -149,8 +155,7 @@ export class GradesReportsService {
             ),
           },
         };
-      },
-    );
+      });
     const reportCardSubjects = calculatedSubjects.map(({ subject }) => subject);
     // Decimal half-up avoids the visible 64.22 result from Number arithmetic
     // when exact subject percentages average to the midpoint 64.225.

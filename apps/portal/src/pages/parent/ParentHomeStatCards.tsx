@@ -94,7 +94,8 @@ export function ParentHomeStatCards({
 
       <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} role="button" tabIndex={0} onClick={() => onNavigate("/parent/messages")} onKeyDown={onActivate(() => onNavigate("/parent/messages"))}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Unread Messages</CardTitle>
+          {/* INV-TRUTH-004: this prop is the capped inbox page, not an all-inbox aggregate. */}
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Unread messages loaded (100 maximum)</CardTitle>
           <ChatIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
         </CardHeader>
         <CardContent>

@@ -69,4 +69,10 @@ describe('ParentHomeStatCards', () => {
     const { getByText } = renderCards({ kind: 'single', currency: 'KES' });
     expect(getByText('Outstanding balance')).toBeTruthy();
   });
+
+  it('labels unread messages as the capped loaded inbox window', () => {
+    const { getByText, queryByText } = renderCards({ kind: 'single', currency: 'KES' });
+    expect(getByText('Unread messages loaded (100 maximum)')).toBeTruthy();
+    expect(queryByText('Unread Messages')).toBeNull();
+  });
 });

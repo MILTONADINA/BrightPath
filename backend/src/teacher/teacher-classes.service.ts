@@ -40,6 +40,7 @@ export class TeacherClassesService {
   async getTeacherClasses(userId: string, tenantId: string) {
     const staffId = await this.getStaffId(userId, tenantId);
     return this.prisma.timetable_entries.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 — Prisma distinct runs after raw-row take, so repeated periods require this complete teacher timetable.
       where: { teacher_id: staffId, tenant_id: tenantId },
       select: {
         class_section_id: true,
@@ -54,7 +55,6 @@ export class TeacherClassesService {
         subjects: { select: { id: true, name: true, code: true } },
       },
       distinct: ['class_section_id', 'subject_id'],
-      take: 100,
     });
   }
 
@@ -85,6 +85,7 @@ export class TeacherClassesService {
   async getMyClasses(userId: string, tenantId: string) {
     const staffId = await this.getStaffId(userId, tenantId);
     const entries = await this.prisma.timetable_entries.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every teacher-owned pair; this complete set is reused as authorization scope.
       where: { teacher_id: staffId, tenant_id: tenantId },
       select: {
         class_section_id: true,
@@ -104,7 +105,6 @@ export class TeacherClassesService {
         subjects: { select: { id: true, name: true } },
       },
       distinct: ['class_section_id', 'subject_id'],
-      take: 100,
     });
     return entries.map((e) => ({
       class_id: e.class_section_id,
@@ -144,6 +144,7 @@ export class TeacherClassesService {
     const staffId = await this.getStaffIdOrNull(userId, tenantId);
     if (!staffId) return [];
     const entries = await this.prisma.timetable_entries.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 — Prisma distinct runs after raw-row take, so repeated periods require this complete teacher timetable.
       where: { teacher_id: staffId, tenant_id: tenantId },
       select: {
         subject_id: true,
@@ -152,7 +153,6 @@ export class TeacherClassesService {
         },
       },
       distinct: ['subject_id'],
-      take: 100,
     });
     // Shape satisfies both portal consumers: Subject ({id,name,code,category})
     // and TeacherCourse ({id,name,subject_id}).

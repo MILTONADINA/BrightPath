@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { fetchStudentGrades } from "@/lib/api/grades";
@@ -21,7 +22,7 @@ const ChildGrades = () => {
   const [selectedChildId, setSelectedChildId] = useState<string>("");
 
   // Get parent's children
-  const { data: childrenData, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
+  const { data: childrenData, isLoading: childrenLoading, error: childrenError, refetch: refetchChildren } = useChildrenForParent(profile?.id || "");
 
   // Transform children data
   type StudentWithProfile = {
@@ -56,7 +57,7 @@ const ChildGrades = () => {
   // Get selected child's grades across ALL terms (grouped client-side by
   // gradesByTerm). Fire without a termId — the shared term-scoped
   // useStudentGrades gate would keep this query permanently disabled here.
-  const { data: grades, isLoading: gradesLoading } = useQuery({
+  const { data: grades, isLoading: gradesLoading, error: gradesError, refetch: refetchGrades } = useQuery({
     queryKey: ["child-grades", selectedChildId],
     queryFn: () => fetchStudentGrades(selectedChildId),
     enabled: !!selectedChildId,
@@ -92,6 +93,14 @@ const ChildGrades = () => {
         <Skeleton sx={{ height: 128, width: '100%' }} />
       </Box>
     );
+  }
+
+  // INV-TRUTH-001: `children` is `childrenData?.map(...) || []`, so a rejected
+  // GET /parents/:id/children (5xx, or the live untoasted 403 from
+  // parents.controller.ts) collapsed to length 0 and told a parent their child is
+  // not linked. Only a SUCCESSFUL empty read may print that copy.
+  if (childrenError) {
+    return <ErrorState error={childrenError} retry={() => refetchChildren()} />;
   }
 
   if (children.length === 0) {
@@ -152,6 +161,9 @@ const ChildGrades = () => {
             Please select a child to view their grades.
           </AlertDescription>
         </Alert>
+      ) : gradesError ? (
+        // Covers the summary tiles too: "Average Score 0%" is a measurement (INV-TRUTH-001).
+        <ErrorState error={gradesError} retry={() => refetchGrades()} />
       ) : (
         <>
           {/* Summary Cards */}

@@ -16,7 +16,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (val: number) => `KES ${val.toLocaleString()}`,
+  formatCurrency: (val: number, currency = 'KES') => `${currency} ${val.toLocaleString()}`,
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
 }));
 
@@ -107,6 +107,7 @@ describe('FeeStructureTable', () => {
       <FeeStructureTable
         isLoading={true}
         filteredStructures={[]}
+        feeCurrency={{ kind: 'unavailable' }}
         searchQuery=""
         setSearchQuery={vi.fn()}
         onEdit={vi.fn()}
@@ -121,6 +122,7 @@ describe('FeeStructureTable', () => {
       <FeeStructureTable
         isLoading={false}
         filteredStructures={[]}
+        feeCurrency={{ kind: 'unavailable' }}
         searchQuery=""
         setSearchQuery={vi.fn()}
         onEdit={vi.fn()}
@@ -130,18 +132,19 @@ describe('FeeStructureTable', () => {
     expect(getByTestId('table')).toBeTruthy();
   });
 
-  it('renders fee structures', () => {
-    const { getByTestId } = wrap(
+  it('renders fee structures in the tenant-resolved currency (INV-MONEY-001)', () => {
+    const { getByText } = wrap(
       <FeeStructureTable
         isLoading={false}
         filteredStructures={[mockStructure as any]}
+        feeCurrency={{ kind: 'single', currency: 'NGN' }}
         searchQuery=""
         setSearchQuery={vi.fn()}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
       />
     );
-    expect(getByTestId('table')).toBeTruthy();
+    expect(getByText('NGN 15,000')).toBeInTheDocument();
   });
 
   it('renders without crashing', () => {
@@ -149,6 +152,7 @@ describe('FeeStructureTable', () => {
       <FeeStructureTable
         isLoading={false}
         filteredStructures={undefined}
+        feeCurrency={{ kind: 'unavailable' }}
         searchQuery=""
         setSearchQuery={vi.fn()}
         onEdit={vi.fn()}
@@ -190,6 +194,23 @@ describe('FeeStructureDialog', () => {
       />
     );
     expect(getByTestId('dialog')).toBeTruthy();
+  });
+
+  it('names the resolved tenant currency beside the editable amount (INV-MONEY-001)', () => {
+    const { getByText } = wrap(
+      <FeeStructureDialog
+        isOpen={true}
+        setIsOpen={vi.fn()}
+        editingId="fee-1"
+        formData={{ ...defaultFormData, amount: 15000 }}
+        setFormData={vi.fn()}
+        onSubmit={vi.fn()}
+        isBusy={false}
+        feeCurrency={{ kind: 'single', currency: 'NGN' }}
+        academicYears={[{ id: 'ay1', name: '2025', is_current: true }]}
+      />
+    );
+    expect(getByText('Amount (NGN)')).toBeInTheDocument();
   });
 
   it('shows the min-0.01 inline error when amount is the default 0 (mirrors backend @Min(0.01))', () => {

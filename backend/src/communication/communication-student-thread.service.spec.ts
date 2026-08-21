@@ -23,28 +23,24 @@ describe('CommunicationStudentThreadService', () => {
       },
       guardians: { findFirst: jest.fn().mockResolvedValue({ id: 'g-1' }) },
       messages: {
-        findMany: jest
-          .fn()
-          // 1st call: root ids; 2nd call: thread rows
-          .mockResolvedValueOnce([{ id: 'root-1' }])
-          .mockResolvedValueOnce([
-            {
-              id: 'root-1',
-              body: 'Please call me',
-              sent_at: new Date('2026-06-01T10:00:00Z'),
-              sender_id: 'parent-1',
-              users: { first_name: 'Pat', last_name: 'Parent' },
-              message_recipients: [],
-            },
-            {
-              id: 'reply-1',
-              body: 'We will call this afternoon',
-              sent_at: new Date('2026-06-01T11:00:00Z'),
-              sender_id: 'admin-1',
-              users: { first_name: 'Sam', last_name: 'Staff' },
-              message_recipients: [{ read_at: new Date() }],
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'root-1',
+            body: 'Please call me',
+            sent_at: new Date('2026-06-01T10:00:00Z'),
+            sender_id: 'parent-1',
+            users: { first_name: 'Pat', last_name: 'Parent' },
+            message_recipients: [],
+          },
+          {
+            id: 'reply-1',
+            body: 'We will call this afternoon',
+            sent_at: new Date('2026-06-01T11:00:00Z'),
+            sender_id: 'admin-1',
+            users: { first_name: 'Sam', last_name: 'Staff' },
+            message_recipients: [{ read_at: new Date() }],
+          },
+        ]),
       },
     };
 
@@ -64,17 +60,37 @@ describe('CommunicationStudentThreadService', () => {
       'parent',
     ]);
 
-    // root-message lookup is tenant + child-subject + participant scoped
-    const rootWhere = prisma.messages.findMany.mock.calls[0][0].where;
-    expect(rootWhere).toMatchObject({
+    // Roots and replies are selected as one final relation-scoped set.
+    const threadWhere = prisma.messages.findMany.mock.calls[0][0].where;
+    expect(threadWhere).toMatchObject({
       tenant_id: 't-1',
-      subject: 'Parent message re: Ada Lovelace',
     });
-    expect(rootWhere.OR).toEqual([
-      { sender_id: 'parent-1' },
+    expect(threadWhere.OR).toEqual([
       {
-        message_recipients: {
-          some: { recipient_id: 'parent-1', deleted_at: null },
+        subject: 'Parent message re: Ada Lovelace',
+        OR: [
+          { sender_id: 'parent-1' },
+          {
+            message_recipients: {
+              some: { recipient_id: 'parent-1', deleted_at: null },
+            },
+          },
+        ],
+      },
+      {
+        messages: {
+          is: {
+            tenant_id: 't-1',
+            subject: 'Parent message re: Ada Lovelace',
+            OR: [
+              { sender_id: 'parent-1' },
+              {
+                message_recipients: {
+                  some: { recipient_id: 'parent-1', deleted_at: null },
+                },
+              },
+            ],
+          },
         },
       },
     ]);
@@ -99,7 +115,7 @@ describe('CommunicationStudentThreadService', () => {
     ]);
   });
 
-  it('returns an empty list when there are no root messages', async () => {
+  it('returns an empty list when there are no thread messages', async () => {
     prisma.messages.findMany.mockReset();
     prisma.messages.findMany.mockResolvedValueOnce([]);
 
@@ -108,7 +124,6 @@ describe('CommunicationStudentThreadService', () => {
     ]);
 
     expect(res).toEqual([]);
-    // no second query when there is nothing to expand
     expect(prisma.messages.findMany).toHaveBeenCalledTimes(1);
   });
 
@@ -130,22 +145,48 @@ describe('CommunicationStudentThreadService', () => {
 
   it('marks an unread recipient message as delivered', async () => {
     prisma.messages.findMany.mockReset();
-    prisma.messages.findMany
-      .mockResolvedValueOnce([{ id: 'root-1' }])
-      .mockResolvedValueOnce([
-        {
-          id: 'root-1',
-          body: 'Notice',
-          sent_at: new Date('2026-06-02T09:00:00Z'),
-          sender_id: 'admin-1',
-          users: { first_name: 'Sam', last_name: 'Staff' },
-          message_recipients: [{ read_at: null }],
-        },
-      ]);
+    prisma.messages.findMany.mockResolvedValueOnce([
+      {
+        id: 'root-1',
+        body: 'Notice',
+        sent_at: new Date('2026-06-02T09:00:00Z'),
+        sender_id: 'admin-1',
+        users: { first_name: 'Sam', last_name: 'Staff' },
+        message_recipients: [{ read_at: null }],
+      },
+    ]);
 
     const res = await service.studentThread('t-1', 'parent-1', 's-1', [
       'parent',
     ]);
     expect(res[0].status).toBe('delivered');
+  });
+
+  it('INV-TRUTH-004 exhausts final thread pages instead of capping roots first', async () => {
+    const row = (index: number) => ({
+      id: `message-${index}`,
+      body: `Message ${index}`,
+      sent_at: new Date(1_800_000_000_000 + index),
+      sender_id: 'parent-1',
+      users: { first_name: 'Pat', last_name: 'Parent' },
+      message_recipients: [],
+    });
+    prisma.messages.findMany.mockReset();
+    prisma.messages.findMany
+      .mockResolvedValueOnce(
+        Array.from({ length: 200 }, (_, index) => row(index)),
+      )
+      .mockResolvedValueOnce([row(200)]);
+
+    const result = await service.studentThread('t-1', 'parent-1', 's-1', [
+      'parent',
+    ]);
+
+    expect(result).toHaveLength(201);
+    expect(result.at(-1)?.id).toBe('message-200');
+    expect(prisma.messages.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ cursor: { id: 'message-199' }, skip: 1 }),
+    );
   });
 });

@@ -67,10 +67,13 @@ Deno.test("REGRESSION: handler checks the tenant timezone SELECT", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
-  assert(source.includes('.select("timezone")'));
+  // The tenants read now also carries the tenant's OWN plan limits (F1152:
+  // the response used to hard-code 1000/100/50), so pin the columns rather
+  // than the exact single-column string.
+  assert(source.includes('.select("timezone, max_students, max_staff")'));
   assert(source.includes("if (tenantError || !tenant?.timezone)"));
   assert(
-    /new Date\(\),\s*tenant\.timezone,\s*\)/.test(source),
+    /new Date\(\),\s*tenant\.timezone,\s*\{/.test(source),
     "the tenant timezone must be passed to the snapshot computation",
   );
 });

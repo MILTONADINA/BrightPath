@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -72,5 +72,8 @@ describe('CommunicationsHub', () => {
     // Per-row recipient cells render the individual counts
     expect(getAllByText('3').length).toBeGreaterThan(0);
     expect(getAllByText('5').length).toBeGreaterThan(0);
+    expect(screen.getByText('Recipients (50 most recent communications)')).toBeInTheDocument();
+    expect(screen.getByText('Messages loaded (50 maximum)')).toBeInTheDocument();
+    expect(screen.getByText('Showing 2 rows from 2 loaded communications (50 maximum)')).toBeInTheDocument();
   });
 });

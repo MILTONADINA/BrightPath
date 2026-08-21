@@ -7,7 +7,7 @@ describe('PrincipalApprovalsListService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
-    user_roles: { findMany: jest.fn() },
+    user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     assessments: { findMany: jest.fn() },
     staff_leave_requests: { findMany: jest.fn() },
     communications: { findMany: jest.fn() },
@@ -33,9 +33,9 @@ describe('PrincipalApprovalsListService', () => {
       organization_id: 'school-a-tag',
       school_id: 'legacy-school-a-tag',
     });
-    mockPrisma.user_roles.findMany.mockResolvedValue([
-      { role: 'principal', organization_id: 'school-a-tag' },
-    ]);
+    mockPrisma.user_roles.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ organization_id: 'school-a-tag' });
   };
   const noTenant = () => mockPrisma.profiles.findUnique.mockResolvedValue(null);
 
@@ -170,9 +170,10 @@ describe('PrincipalApprovalsListService', () => {
 
     it('preserves tenant-wide approval reads for an explicit organization admin', async () => {
       withTenant();
-      mockPrisma.user_roles.findMany.mockResolvedValue([
-        { role: 'org_admin', organization_id: null },
-      ]);
+      mockPrisma.user_roles.findFirst
+        .mockReset()
+        .mockResolvedValueOnce({ id: 'tenant-grant-tag' })
+        .mockResolvedValueOnce(null);
       mockPrisma.assessments.findMany.mockResolvedValue([
         { id: 'network-assessment-tag', name: 'Network tagged', terms: null },
       ]);

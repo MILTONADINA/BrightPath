@@ -3259,7 +3259,7 @@ describe('GradesService', () => {
             deleted_at: null,
             students: { deleted_at: null },
           },
-          select: { marks_obtained: true },
+          select: { id: true, marks_obtained: true },
         }),
       );
     });
@@ -3267,6 +3267,28 @@ describe('GradesService', () => {
     it('returns [] when there are no grades', async () => {
       mockPrismaService.grades.findMany.mockResolvedValue([]);
       expect(await service.getAssessmentScores('a1', 'tenant-1')).toEqual([]);
+    });
+
+    it('exhausts every grade page before returning the score distribution', async () => {
+      const grades = Array.from({ length: 1001 }, (_, index) => ({
+        id: `grade-${String(index).padStart(4, '0')}`,
+        marks_obtained: String(index),
+      }));
+      mockPrismaService.grades.findMany.mockImplementation(
+        (args: { cursor?: { id: string }; skip?: number; take: number }) => {
+          const start = args.cursor
+            ? grades.findIndex((row) => row.id === args.cursor?.id) +
+              (args.skip ?? 0)
+            : 0;
+          return Promise.resolve(grades.slice(start, start + args.take));
+        },
+      );
+
+      const result = await service.getAssessmentScores('a1', 'tenant-1');
+
+      expect(result).toHaveLength(1001);
+      expect(result.at(-1)).toEqual({ score: 1000 });
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledTimes(3);
     });
   });
 

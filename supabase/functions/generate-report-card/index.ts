@@ -5,9 +5,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { visibleReportGrades } from "../_shared/report-grade-visibility.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
-import { requireGrades, summarizeGrades } from "./report-data.ts";
 import {
-  hasReportCardStaffAccess,
+  letterForPercentage,
+  parseGradeRanges,
+} from "../_shared/report-grade-scale.ts";
+import { requireGrades, summarizeGrades } from "./report-data.ts";
+import { isGuardianLinkedToStudent } from "../_shared/guardian-link.ts";
+import {
+  hasReportCardRouteStaffAccess,
   organizationScope,
 } from "./report-card-authz.ts";
 
@@ -179,34 +184,41 @@ serve(async (req: Request) => {
     // below treats as a denial for organization-bound staff — never as "any".
     const studentOrganizationId = organizationScope(student.organization_id);
 
-    // Fail-closed authZ gate. Only staff holding the ACADEMIC-RECORDS capability
-    // (report-card-authz.ts: school/university/TVET academic leadership, mirroring
-    // the canonical @Roles allowlist on GET /report-cards/student/:studentId) may
-    // pull any tenant-scoped student's report card. An invitation-rank check used
-    // to stand here, which handed tenant-wide grade access to every money role at
-    // hierarchy level 35 (bursar / finance / university_bursar) and to `vendor`.
+    // Fail-closed authZ gate. The staff half now mirrors the CANONICAL route
+    // exactly — GET /report-cards/student/:studentId is
+    // @Roles(TEACHER, ADMIN, SCHOOL_ADMIN, PRINCIPAL, PARENT, STUDENT) and
+    // RolesGuard matches normalised roles with no hierarchy widening
+    // (INV-CONTRACT-006). It previously used the broader academic-records set,
+    // which admitted owner / org_admin / registrar / dean / hod / exam_officer
+    // that the API refuses, while omitting `teacher`, which the API allows.
     // Otherwise the caller may only pull their OWN report card (student.profile_id
-    // === callerUserId) or that of a child they are verifiably linked to via
-    // parent_student_links. Everyone else (other students, unrelated parents,
-    // finance-only staff, weak support staff, unknown roles) is denied.
+    // === callerUserId) or that of a child they are verifiably linked to as a
+    // guardian. Everyone else (other students, unrelated parents, finance-only
+    // staff, weak support staff, unknown roles) is denied.
     //
     // The staff branch is also ORGANIZATION-scoped: an academic role bound to
     // school A does not authorize a student of school B in the same tenant. Only
     // a role row with a NULL organization_id is tenant-wide.
-    if (!hasReportCardStaffAccess(callerRoles, studentOrganizationId)) {
+    if (!hasReportCardRouteStaffAccess(callerRoles, studentOrganizationId)) {
       let allowed = student.profile_id === callerUserId;
       if (!allowed) {
-        const { data: link, error: linkError } = await supabase
-          .from("parent_student_links")
-          .select("id")
-          .eq("parent_id", callerUserId)
-          .eq("student_id", studentId)
-          .eq("tenant_id", tenantId)
-          .maybeSingle();
-        if (linkError) {
+        // INV-CONTRACT-006 (F1152): this used to read only the LEGACY
+        // `parent_student_links` table. Guardian linking writes
+        // `student_guardians` (guardians-links.service.ts) and the canonical
+        // ParentChildGuard reads guardians -> student_guardians, so a parent
+        // linked through POST /guardians/link was invisible here and got 403 on
+        // their own child's report card. The shared helper checks the canonical
+        // chain first and the legacy table second, and distinguishes a failed
+        // read from "not linked" (INV-CONC-003).
+        const link = await isGuardianLinkedToStudent(supabase, {
+          userId: callerUserId,
+          studentId,
+          tenantId,
+        });
+        if (!link.ok) {
           return reportCardReadUnavailable(req);
         }
-        allowed = !!link;
+        allowed = link.linked;
       }
       if (!allowed) {
         return new Response(
@@ -277,7 +289,18 @@ serve(async (req: Request) => {
       });
     }
 
-    // Fetch student's enrollment and class - FIXED: use 'student_enrollments' not 'enrollments'
+    // INV-CONTRACT-006: the class printed on a report card is the class the
+    // student sat in FOR THE REQUESTED TERM. The canonical loader
+    // (backend/src/academic/report-cards/report-cards.service.ts) selects
+    // `student_enrollments` with `{ deleted_at: null, term_id: termId }`,
+    // newest first, take 1. This query filtered on `status = 'enrolled'` and no
+    // term at all, so it resolved the student's CURRENT enrolment: after a
+    // promotion, the Grade-7 Term-1 card printed "Class: Grade 8". Note the
+    // status filter is gone deliberately — the canonical loader does not filter
+    // status either, and a completed/withdrawn enrolment is still the class the
+    // student sat in that term (soft-delete keeps academic history by design).
+    // `student_enrollments.term_id` is a nullable UUID in schema.prisma and in
+    // 0_baseline/migration.sql; applied-ddl.sql only adds `deleted_at`.
     const { data: enrollment, error: enrollmentError } = await supabase
       .from("student_enrollments")
       .select(
@@ -287,8 +310,10 @@ serve(async (req: Request) => {
       )
       .eq("student_id", studentId)
       .eq("tenant_id", tenantId)
-      .eq("status", "enrolled")
+      .eq("term_id", termId)
       .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
     if (enrollmentError) {
       return reportCardReadUnavailable(req);
@@ -299,14 +324,14 @@ serve(async (req: Request) => {
       .from("grades")
       .select(
         `
+        subject_id,
         marks_obtained,
         max_marks,
         percentage,
-        letter_grade,
         remarks,
         verified_at,
         subjects(name),
-        assessments!inner(term_id, status)
+        assessments!inner(term_id, status, weight)
       `,
       )
       .eq("student_id", studentId)
@@ -315,13 +340,35 @@ serve(async (req: Request) => {
       .eq("assessments.term_id", termId);
 
     const gradesList = visibleReportGrades(requireGrades(grades, gradesError));
-    const { totalScore, averagePercentage } = summarizeGrades(gradesList);
+    const { totalScore, averagePercentage, subjects } = summarizeGrades(
+      gradesList,
+    );
+
+    // INV-CONTRACT-006: the canonical card letters each COLLAPSED subject row
+    // with the tenant's own scale (report-card-grading.helper.ts ->
+    // grades-scale.helper.ts `loadGradeRanges`), because a stored
+    // `grades.letter_grade` describes ONE assessment and cannot describe the
+    // weighted subject mean printed beside it. Read the same rows here: the
+    // tenant's active default grading system, else any active one. A read
+    // OUTAGE must not degrade to the fallback ladder on an official document —
+    // an absent row legitimately means "unconfigured", a PostgREST error does
+    // not.
+    const { data: gradingSystems, error: gradingSystemsError } = await supabase
+      .from("grading_systems")
+      .select("grade_ranges, is_default")
+      .eq("tenant_id", tenantId)
+      .eq("is_active", true)
+      .order("is_default", { ascending: false, nullsFirst: false })
+      .limit(1);
+    if (gradingSystemsError) {
+      return reportCardReadUnavailable(req);
+    }
+    const gradeRanges = parseGradeRanges(
+      (gradingSystems ?? [])[0]?.grade_ranges,
+    );
 
     // Type definitions for query results
     interface ClassSectionData {
-      name?: string;
-    }
-    interface SubjectData {
       name?: string;
     }
     interface AcademicYearData {
@@ -344,14 +391,16 @@ serve(async (req: Request) => {
       school: {
         name: escapeHtml(organization?.name || "School"),
       },
-      grades: gradesList.map((g) => ({
-        subject: escapeHtml(
-          (g.subjects as SubjectData | null)?.name || "Unknown",
-        ),
-        score: Number(g.marks_obtained) || 0,
-        grade: g.letter_grade || "N/A",
+      // One row PER SUBJECT carrying the weighted mean — the shape
+      // buildCardData produces. Emitting one row per assessment both duplicated
+      // subjects on the document and made a subject with more tests weigh more
+      // in the overall average.
+      grades: subjects.map((subject) => ({
+        subject: escapeHtml(subject.subject),
+        score: subject.score,
+        grade: letterForPercentage(subject.exactScore, gradeRanges),
         teacher: "",
-        remarks: escapeHtml(g.remarks || ""),
+        remarks: escapeHtml(subject.remarks),
       })),
       summary: {
         total_score: totalScore,

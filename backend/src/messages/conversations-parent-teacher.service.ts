@@ -63,19 +63,19 @@ export class ConversationsParentTeacherService {
     userId: string,
   ): Promise<Array<{ id: string; first_name: string; last_name: string }>> {
     const tenantId = await this.resolveTenant(userId);
-    const roles = await this.prisma.user_roles.findMany({
-      where: { tenant_id: tenantId, role: 'teacher' },
-      select: { user_id: true },
-      take: 1000,
-    });
-    const teacherIds = [...new Set(roles.map((r) => r.user_id))];
-    if (teacherIds.length === 0) return [];
     const profiles = await this.prisma.profiles.findMany({
-      where: { id: { in: teacherIds }, tenant_id: tenantId },
+      // INV-TRUTH-004: cap unique profile rows, not school-scoped role rows;
+      // duplicate teacher grants used to evict other teachers from the page.
+      where: {
+        tenant_id: tenantId,
+        users: {
+          user_roles: { some: { tenant_id: tenantId, role: 'teacher' } },
+        },
+      },
       // R115: name only — the recipient picker never displays email, and this
       // @SkipRoles endpoint is reachable by any role (don't leak teacher PII).
       select: { id: true, full_name: true },
-      take: teacherIds.length,
+      take: 1000,
     });
     return profiles.map((p) => {
       const [first, ...rest] = (p.full_name ?? '').trim().split(/\s+/);

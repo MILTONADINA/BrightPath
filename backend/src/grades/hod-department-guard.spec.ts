@@ -4,6 +4,27 @@ import {
   assertHodAuthorityAudited,
 } from './hod-department-guard';
 
+function pageById<Row extends { id: string }>(
+  rows: Row[],
+  args: {
+    cursor?: { id: string };
+    skip?: number;
+    where: { id?: { gt?: string } };
+    take: number;
+  },
+): Row[] {
+  if (args.cursor) {
+    const start = rows.findIndex((row) => row.id === args.cursor!.id);
+    return rows.slice(
+      start + (args.skip ?? 0),
+      start + (args.skip ?? 0) + args.take,
+    );
+  }
+  const after = args.where.id?.gt;
+  const start = after ? rows.findIndex((row) => row.id === after) + 1 : 0;
+  return rows.slice(start, start + args.take);
+}
+
 // R75 decision: department-bind the HOD verify/reject workflow. The guard
 // derives the caller's headships (hod_assignments ∪ departments.head_of_
 // department_id) and the assessment's departments (subject -> staff_subject_
@@ -80,6 +101,120 @@ describe('assertHodDepartmentAuthority', () => {
     expect(where.tenant_id).toBe('t-1');
     expect(where.user_id).toBe('u-1');
     expect(where.start_date.lte).toBeInstanceOf(Date);
+  });
+
+  it('INV-TRUTH-004: sees an active HOD assignment after 50 rows', async () => {
+    const assignments = Array.from({ length: 51 }, (_, index) => ({
+      id: `assignment-${String(index).padStart(2, '0')}`,
+      department_id: index === 50 ? 'dept-sci' : `dept-${index}`,
+    }));
+    const prisma = mockPrisma({
+      hod_assignments: {
+        findMany: jest
+          .fn()
+          .mockImplementation((args) =>
+            Promise.resolve(pageById(assignments, args)),
+          ),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+    });
+
+    await expect(
+      assertHodDepartmentAuthority(prisma, { ...base, roles: ['hod'] }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('INV-TRUTH-004: sees a direct department headship after 50 rows', async () => {
+    const departments = Array.from({ length: 51 }, (_, index) => ({
+      id: index === 50 ? 'dept-sci' : `dept-${index}`,
+    }));
+    const prisma = mockPrisma({
+      hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      departments: {
+        findMany: jest
+          .fn()
+          .mockImplementation((args) =>
+            Promise.resolve(pageById(departments, args)),
+          ),
+      },
+    });
+
+    await expect(
+      assertHodDepartmentAuthority(prisma, { ...base, roles: ['hod'] }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('INV-TRUTH-004: sees a TVET headship after 50 rows', async () => {
+    const departments = Array.from({ length: 51 }, (_, index) => ({
+      id: index === 50 ? 'dept-sci' : `trade-${index}`,
+    }));
+    const prisma = mockPrisma({
+      hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      trade_departments: {
+        findMany: jest
+          .fn()
+          .mockImplementation((args) =>
+            Promise.resolve(pageById(departments, args)),
+          ),
+      },
+    });
+
+    await expect(
+      assertHodDepartmentAuthority(prisma, { ...base, roles: ['hod_tvet'] }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('INV-TRUTH-004: follows a subject teacher beyond 500 assignments', async () => {
+    const teachers = Array.from({ length: 501 }, (_, index) => ({
+      id: `teacher-assignment-${String(index).padStart(3, '0')}`,
+      staff_id: index === 500 ? 'staff-late' : `staff-${index}`,
+    }));
+    const prisma = mockPrisma({
+      staff_subject_assignments: {
+        findMany: jest
+          .fn()
+          .mockImplementation((args) =>
+            Promise.resolve(pageById(teachers, args)),
+          ),
+      },
+      staff_departments: {
+        findMany: jest.fn().mockImplementation(({ where }) =>
+          Promise.resolve([
+            {
+              id: 'staff-department-1',
+              department_id: where.staff_id.in.includes('staff-late')
+                ? 'dept-sci'
+                : 'dept-other',
+            },
+          ]),
+        ),
+      },
+    });
+
+    await expect(
+      assertHodDepartmentAuthority(prisma, { ...base, roles: ['hod'] }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('INV-TRUTH-004: sees a teacher department beyond 500 memberships', async () => {
+    const memberships = Array.from({ length: 501 }, (_, index) => ({
+      id: `membership-${String(index).padStart(3, '0')}`,
+      department_id: index === 500 ? 'dept-sci' : `dept-other-${index}`,
+    }));
+    const prisma = mockPrisma({
+      staff_departments: {
+        findMany: jest
+          .fn()
+          .mockImplementation((args) =>
+            Promise.resolve(pageById(memberships, args)),
+          ),
+      },
+    });
+
+    await expect(
+      assertHodDepartmentAuthority(prisma, { ...base, roles: ['hod'] }),
+    ).resolves.toBeUndefined();
   });
 
   it('refuses when the subject maps ONLY to another department (the Science-HOD-verifies-History case)', async () => {

@@ -9,13 +9,17 @@ import {
   resolveBulkInvoiceRequestId,
 } from './bulk-invoice-idempotency.helper';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 
 const moneyCents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
 const amount = (value: unknown) => Number(value ?? 0);
 
 interface BulkLine {
   description: string;
-  amount: number;
+  amount: number; // justified: INV-MONEY-002 — compared only via moneyCents() (integer cents), never accumulated
   fee_profile_id: string;
 }
 
@@ -64,28 +68,38 @@ async function findLogicalInvoice(
     lines: BulkLine[];
   },
 ): Promise<ExistingBulkInvoice | null> {
-  const rows = await prisma.invoices.findMany({
-    where: {
-      tenant_id: args.tenantId,
-      student_id: args.studentId,
-      academic_year_id: args.academicYearId,
-      term_id: args.termId ?? null,
-      due_date: new Date(args.dueDate),
-      deleted_at: null,
-      status: { notIn: TERMINAL_CREDIT_STATUSES },
-    },
-    select: {
-      id: true,
-      total_amount: true,
-      amount_paid: true,
-      status: true,
-      invoiceItems: {
-        select: { fee_structure_id: true, amount: true },
+  let cursor: CreatedAtCursor | null = null;
+  for (;;) {
+    const rows: ExistingBulkInvoice[] = await prisma.invoices.findMany({
+      // INV-TRUTH-004: fee-set equality is evaluated in memory, so a full page
+      // is not absence; follow the stable cursor until a match or a short page.
+      where: {
+        tenant_id: args.tenantId,
+        student_id: args.studentId,
+        academic_year_id: args.academicYearId,
+        term_id: args.termId ?? null,
+        due_date: new Date(args.dueDate),
+        deleted_at: null,
+        status: { notIn: TERMINAL_CREDIT_STATUSES },
       },
-    },
-    take: 50,
-  });
-  return rows.find((row) => sameFeeSet(row, args.lines)) ?? null;
+      select: {
+        id: true,
+        total_amount: true,
+        amount_paid: true,
+        status: true,
+        invoiceItems: {
+          select: { fee_structure_id: true, amount: true },
+        },
+      },
+      orderBy: { id: 'asc' },
+      take: 50,
+      ...createdAtCursorArgs(cursor),
+    });
+    const match = rows.find((row) => sameFeeSet(row, args.lines));
+    if (match) return match;
+    if (rows.length < 50) return null;
+    cursor = { id: rows[rows.length - 1].id };
+  }
 }
 
 async function amendUncollectedInvoice(

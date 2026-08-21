@@ -1,6 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import {
+  CreatedAtCursor,
+  createdAtCursorArgs,
+} from '../common/keyset-pagination.helper';
 
 /** Wire shape consumed by the portal parent Communication Center. */
 export interface StudentCommunicationMessage {
@@ -74,33 +78,42 @@ export class CommunicationStudentThreadService {
       },
     ];
 
-    const roots = await this.prisma.messages.findMany({
-      where: { tenant_id: tenantId, subject, OR: participantOr },
-      select: { id: true },
-      take: 200,
-    });
-    const rootIds = roots.map((r) => r.id);
-    if (rootIds.length === 0) return [];
-
-    const rows = await this.prisma.messages.findMany({
-      where: {
-        tenant_id: tenantId,
-        OR: [{ id: { in: rootIds } }, { parent_message_id: { in: rootIds } }],
-      },
-      select: {
-        id: true,
-        body: true,
-        sent_at: true,
-        sender_id: true,
-        users: { select: { first_name: true, last_name: true } },
-        message_recipients: {
-          where: { recipient_id: userId, deleted_at: null },
-          select: { read_at: true },
+    const rows: ThreadRow[] = [];
+    let cursor: CreatedAtCursor | null = null;
+    for (;;) {
+      const page: ThreadRow[] = await this.prisma.messages.findMany({
+        // INV-TRUTH-004: select roots and their replies as the final set before
+        // paging; duplicate/unrelated roots cannot consume a hidden first cap.
+        where: {
+          tenant_id: tenantId,
+          OR: [
+            { subject, OR: participantOr },
+            {
+              messages: {
+                is: { tenant_id: tenantId, subject, OR: participantOr },
+              },
+            },
+          ],
         },
-      },
-      orderBy: { sent_at: 'asc' },
-      take: 200,
-    });
+        select: {
+          id: true,
+          body: true,
+          sent_at: true,
+          sender_id: true,
+          users: { select: { first_name: true, last_name: true } },
+          message_recipients: {
+            where: { recipient_id: userId, deleted_at: null },
+            select: { read_at: true },
+          },
+        },
+        orderBy: [{ sent_at: 'asc' }, { id: 'asc' }],
+        take: 200,
+        ...createdAtCursorArgs(cursor),
+      });
+      rows.push(...page);
+      if (page.length < 200) break;
+      cursor = { id: page[page.length - 1].id };
+    }
 
     return rows.map((row) => this.toMessage(row, userId));
   }

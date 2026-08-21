@@ -32,7 +32,7 @@ export { RecordPaymentDto } from './record-payment.dto';
 export class InitiateMpesaPaymentDto {
   @IsNotEmpty() @IsUUID() invoice_id!: string;
   @IsNotEmpty() @IsString() phone_number!: string;
-  @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
+  @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number; // justified: INV-MONEY-002 — safe-integer guarded before Daraja/Decimal.
 }
 
 @ApiTags('Financial')

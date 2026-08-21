@@ -215,17 +215,6 @@ export function useAuditLogEntityTypes() {
   });
 }
 
-// ========== ONBOARDING STATUS ==========
-import { fetchTenantsOnboardingStatus } from '@/lib/api/platform';
-
-export function useOnboardingStatus() {
-  return useQuery({
-    queryKey: ['platform-onboarding-status'],
-    queryFn: () => fetchTenantsOnboardingStatus(),
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
 // ========== CUSTOM REPORTS ==========
 import { fetchCustomReports, type ReportDefinition } from '@/lib/api/platform';
 

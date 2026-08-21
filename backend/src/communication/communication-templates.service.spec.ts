@@ -70,6 +70,38 @@ describe('CommunicationTemplatesService', () => {
     expect(prisma.communication_templates.create).toHaveBeenCalledTimes(1);
   });
 
+  it('INV-TRUTH-004: filters requested names before deciding a default is absent', async () => {
+    const stored = [
+      ...Array.from({ length: 500 }, (_, i) => ({
+        template_name: `Unrelated ${i}`,
+      })),
+      { template_name: 'Welcome' },
+    ];
+    prisma.communication_templates.findMany.mockImplementationOnce(
+      async (args) => {
+        const names = args.where.template_name?.in as string[] | undefined;
+        let selected = names
+          ? stored.filter((item) => names.includes(item.template_name))
+          : stored;
+        if (args.distinct?.includes('template_name')) {
+          selected = [
+            ...new Map(
+              selected.map((item) => [item.template_name, item]),
+            ).values(),
+          ];
+        }
+        return args.take ? selected.slice(0, args.take) : selected;
+      },
+    );
+
+    const result = await service.setupDefaults(TENANT, 'user-1', {
+      templates: [tpl('Welcome')],
+    });
+
+    expect(result).toEqual({ created: 0, skipped: 1 });
+    expect(prisma.communication_templates.create).not.toHaveBeenCalled();
+  });
+
   it('falls back to a null creator when userId is empty', async () => {
     await service.setupDefaults(TENANT, '', { templates: [tpl('Welcome')] });
     expect(

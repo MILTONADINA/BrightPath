@@ -14,14 +14,17 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useUsageTracking } from "@/hooks/useUsageTracking";
+import { usePlanFeatures } from "@/hooks/usePlanFeatures";
+import { resolveUsagePlanLimit, usagePlanPercentage } from "@/lib/usage-plan-limits";
 
 import Box from "@mui/material/Box";
 
 export default function UsageDashboard() {
 
   const { currentUsage, isLoading, error } = useUsageTracking();
+  const { effectiveParameters, isLoading: planLoading } = usePlanFeatures();
 
-  if (isLoading) {
+  if (isLoading || planLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />
@@ -39,17 +42,16 @@ export default function UsageDashboard() {
       />
     );
   }
-  // Define limits (these would typically come from subscription plan)
+  // INV-TRUTH-002 / INV-VERIFY-013: limits come from this tenant's persisted
+  // entitlement rows under the backend's canonical counter keys. Missing
+  // limits stay unknown instead of becoming fixtures.
   const limits = {
-    seats: 500,
-    sms: 1000,
-    whatsapp: 500,
-    storage_gb: 50,
-    api_calls: 10000,
+    seats: resolveUsagePlanLimit(effectiveParameters.max_students),
+    sms: resolveUsagePlanLimit(effectiveParameters.sms_messages),
+    whatsapp: resolveUsagePlanLimit(effectiveParameters.whatsapp_messages),
+    storage_gb: resolveUsagePlanLimit(effectiveParameters.storage_gb),
+    api_calls: resolveUsagePlanLimit(effectiveParameters.api_calls),
   };
-
-  const usagePercent = (current: number, limit: number) =>
-    Math.min(Math.round((current / limit) * 100), 100);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -70,12 +72,9 @@ export default function UsageDashboard() {
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {currentUsage?.seats_used?.toLocaleString() || 0}
             </Box>
-            <Progress
-              value={usagePercent(currentUsage?.seats_used || 0, limits.seats)}
-              sx={{ mt: 1 }}
-            />
+            {limits.seats !== null && <Progress value={usagePlanPercentage(currentUsage?.seats_used || 0, limits.seats)} sx={{ mt: 1 }} />}
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-              {currentUsage?.seats_used || 0} of {limits.seats.toLocaleString()} seats
+              {currentUsage?.seats_used || 0} of {limits.seats === null ? "—" : limits.seats.toLocaleString()} seats
             </Box>
           </CardContent>
         </Card>
@@ -106,12 +105,9 @@ export default function UsageDashboard() {
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {currentUsage?.sms_sent?.toLocaleString() || 0}
             </Box>
-            <Progress
-              value={usagePercent(currentUsage?.sms_sent || 0, limits.sms)}
-              sx={{ mt: 1 }}
-            />
+            {limits.sms !== null && <Progress value={usagePlanPercentage(currentUsage?.sms_sent || 0, limits.sms)} sx={{ mt: 1 }} />}
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-              {currentUsage?.sms_sent || 0} of {limits.sms.toLocaleString()} daily limit
+              {currentUsage?.sms_sent || 0} of {limits.sms === null ? "—" : limits.sms.toLocaleString()} daily limit
             </Box>
           </CardContent>
         </Card>
@@ -126,12 +122,9 @@ export default function UsageDashboard() {
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {currentUsage?.whatsapp_sent?.toLocaleString() || 0}
             </Box>
-            <Progress
-              value={usagePercent(currentUsage?.whatsapp_sent || 0, limits.whatsapp)}
-              sx={{ mt: 1 }}
-            />
+            {limits.whatsapp !== null && <Progress value={usagePlanPercentage(currentUsage?.whatsapp_sent || 0, limits.whatsapp)} sx={{ mt: 1 }} />}
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-              {currentUsage?.whatsapp_sent || 0} of {limits.whatsapp.toLocaleString()} daily limit
+              {currentUsage?.whatsapp_sent || 0} of {limits.whatsapp === null ? "—" : limits.whatsapp.toLocaleString()} daily limit
             </Box>
           </CardContent>
         </Card>
@@ -146,16 +139,10 @@ export default function UsageDashboard() {
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {(currentUsage?.storage_gb || 0).toFixed(1)} GB
             </Box>
-            <Progress
-              value={usagePercent(
-                currentUsage?.storage_gb || 0,
-                limits.storage_gb
-              )}
-              sx={{ mt: 1 }}
-            />
+            {limits.storage_gb !== null && <Progress value={usagePlanPercentage(currentUsage?.storage_gb || 0, limits.storage_gb)} sx={{ mt: 1 }} />}
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {(currentUsage?.storage_gb || 0).toFixed(1)} of{" "}
-              {limits.storage_gb} GB
+              {limits.storage_gb === null ? "—" : limits.storage_gb} GB
             </Box>
           </CardContent>
         </Card>
@@ -168,14 +155,13 @@ export default function UsageDashboard() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {currentUsage?.api_calls?.toLocaleString() || 0}
+              {currentUsage?.api_calls == null ? "Not tracked" : currentUsage.api_calls.toLocaleString()}
             </Box>
-            <Progress
-              value={usagePercent(currentUsage?.api_calls || 0, limits.api_calls)}
-              sx={{ mt: 1 }}
-            />
+            {currentUsage?.api_calls != null && limits.api_calls !== null && (
+              <Progress value={usagePlanPercentage(currentUsage.api_calls, limits.api_calls)} sx={{ mt: 1 }} />
+            )}
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-              {currentUsage?.api_calls || 0} of {limits.api_calls.toLocaleString()} daily limit
+              {currentUsage?.api_calls == null ? "Not tracked" : currentUsage.api_calls.toLocaleString()} of {limits.api_calls === null ? "—" : limits.api_calls.toLocaleString()} daily limit
             </Box>
           </CardContent>
         </Card>

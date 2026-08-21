@@ -22,18 +22,21 @@ import { useToast } from '@/hooks/useToast';
 import { backendApi } from '@/lib/backend-api';
 import { useQueryClient } from '@tanstack/react-query';
 import { Box } from '@mui/material';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
 
 interface SendInvoiceReminderProps {
   invoiceId: string;
   studentId: string;
   invoiceNumber: string;
-  balance: number;
+  balance: number | string;
+  currency?: string | null;
 }
 
 export function SendInvoiceReminder({
   invoiceId,
   invoiceNumber,
   balance,
+  currency,
 }: SendInvoiceReminderProps) {
   const [open, setOpen] = useState(false);
   const [channel, setChannel] = useState<'sms' | 'whatsapp' | 'email'>('sms');
@@ -94,7 +97,8 @@ export function SendInvoiceReminder({
             <DialogTitle>Send Invoice Reminder</DialogTitle>
             <DialogDescription>
               Send a reminder notification for invoice {invoiceNumber} (Balance:{' '}
-              {balance.toLocaleString()} KES)
+              {/* INV-MONEY-001: the reminder uses this invoice row's unit, never a KES literal. */}
+              {formatStoredFeeMoney(balance, currency)})
             </DialogDescription>
           </DialogHeader>
 

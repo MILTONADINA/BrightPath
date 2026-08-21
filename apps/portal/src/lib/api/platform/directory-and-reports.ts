@@ -160,24 +160,6 @@ export async function fetchAuditLogEntityTypes(): Promise<string[]> {
 }
 
 // ============================================================================
-// ONBOARDING STATUS
-// ============================================================================
-
-export interface TenantOnboarding {
-  tenant_id: string;
-  tenant_name: string;
-  steps_completed: string[];
-  total_steps: number;
-  completion_percentage: number;
-  last_activity?: string;
-}
-
-export async function fetchTenantsOnboardingStatus(): Promise<TenantOnboarding[]> {
-  const { data } = await backendApi.get<TenantOnboarding[]>('/platform/onboarding-status');
-  return data;
-}
-
-// ============================================================================
 // CUSTOM REPORTS
 // ============================================================================
 

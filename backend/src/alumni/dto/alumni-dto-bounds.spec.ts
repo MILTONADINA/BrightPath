@@ -12,8 +12,9 @@ import {
 /**
  * Regression guard for the "Unbounded alumni-contribution DTO" audit finding
  * (LOW): CreateContributionDto previously declared `@IsOptional() @IsNumber()
- * amount?: number` with no @Min/@Max, and bare @IsString() (no @MaxLength) on
- * the free-text fields. The whole DTO is spread raw into
+ * amount?: number`; // justified: INV-MONEY-002 — quoted removed code, not an executable money field.
+ * It had no @Min/@Max, and used bare @IsString() (no @MaxLength) on the
+ * free-text fields. The whole DTO is spread raw into
  * prisma.alumni_contributions.create, so a caller could submit a negative /
  * absurd amount or oversized strings. Bounds now match the underlying columns:
  *   - amount            -> Decimal(12,2): 0 .. 1_000_000_000, max 2 decimals

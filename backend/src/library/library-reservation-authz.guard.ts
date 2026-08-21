@@ -82,12 +82,13 @@ export async function resolveReservationCaller(
     throw new ForbiddenException('Caller identity could not be resolved');
   }
 
-  // Role catalogue for one user in one tenant is inherently small; the explicit
-  // take satisfies the unbounded-query gate.
   const roleRows = await prisma.user_roles.findMany({
+    // prisma-scan-allow-unbounded: INV-TRUTH-004 requires the complete
+    // authorization set; DB-side DISTINCT bounds it by the finite role catalogue
+    // without letting duplicate school-scoped rows consume a pre-filter cap.
     where: { user_id: userId, tenant_id: tenantId },
     select: { role: true },
-    take: 50,
+    distinct: ['role'],
   });
 
   const roles = roleRows

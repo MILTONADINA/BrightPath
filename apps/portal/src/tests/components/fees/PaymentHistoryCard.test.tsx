@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+let paymentsResult: { data: any; isLoading: boolean } = { data: null, isLoading: true };
 vi.mock('@/hooks/useMpesa', () => ({
-  useInvoicePayments: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useInvoicePayments: () => ({ ...paymentsResult, error: null, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -39,5 +40,18 @@ describe('PaymentHistoryCard', () => {
   it('renders PaymentHistoryCard without crashing', () => {
     const { container } = wrap(<PaymentHistoryCard invoiceId="id1" />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a Decimal-string payment in its stored currency', () => {
+    paymentsResult = {
+      isLoading: false,
+      data: [{
+        id: 'p1', amount: '5000.00', currency: 'NGN', created_at: '2026-08-01T10:00:00Z',
+        method: 'cash', transaction_ref: 'REF-1', payment_reference: 'REF-1', status: 'completed',
+      }],
+    };
+    wrap(<PaymentHistoryCard invoiceId="id1" />);
+    expect(screen.getByText('₦ 5,000')).toBeInTheDocument();
+    expect(screen.queryByText(/KES 5,000/)).toBeNull();
   });
 });

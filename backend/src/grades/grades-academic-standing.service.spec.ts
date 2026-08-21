@@ -96,6 +96,40 @@ describe('GradesAcademicStandingService', () => {
     ]);
   });
 
+  it('gpaRecords returns every program enrollment beyond the old 1000-row cap', async () => {
+    const rows = Array.from({ length: 1001 }, (_, index) => ({
+      id: `program-enrollment-${index}`,
+      cumulative_gpa: 3,
+      total_credits_earned: 10,
+    }));
+    prisma.student_program_enrollments.findMany.mockImplementation(
+      ({
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const cursorIndex = cursor
+          ? rows.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(rows.slice(start, start + take));
+      },
+    );
+
+    const result = await service.gpaRecords(U, 'stu-1');
+
+    // INV-TRUTH-004 regression: "all" records must include the 1001st row.
+    expect(result).toHaveLength(1001);
+    expect(result[1000].id).toBe('program-enrollment-1000');
+    expect(prisma.student_program_enrollments.findMany).toHaveBeenCalledTimes(
+      3,
+    );
+  });
+
   // ---- calculateGpa ----------------------------------------------------
   it('calculateGpa returns a zero result without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
@@ -201,6 +235,43 @@ describe('GradesAcademicStandingService', () => {
       total_credits: 0,
       term_gpa: 0,
     });
+  });
+
+  it('calculateGpa includes course enrollments beyond the former 1000-row cap', async () => {
+    const rows = Array.from({ length: 1001 }, (_, index) => ({
+      id: `enrollment-${index}`,
+      grade: index === 1000 ? 'F' : 'A',
+      credits_earned: index === 1000 ? 999 : 1,
+      semester_id: 'sem-1',
+      courses: { credit_hours: 1 },
+    }));
+    prisma.student_course_enrollments.findMany.mockImplementation(
+      ({
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const cursorIndex = cursor
+          ? rows.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(rows.slice(start, start + take));
+      },
+    );
+
+    const result = await service.calculateGpa(U, 'stu-1', {});
+
+    // INV-TRUTH-004 regression: the final 999-credit F materially changes GPA.
+    expect(result).toMatchObject({
+      cumulative_gpa: 2,
+      total_credits: 1999,
+      total_grade_points: 4000,
+    });
+    expect(prisma.student_course_enrollments.findMany).toHaveBeenCalledTimes(3);
   });
 
   // ---- performance -----------------------------------------------------

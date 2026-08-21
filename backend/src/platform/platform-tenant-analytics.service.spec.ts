@@ -93,6 +93,37 @@ describe('PlatformTenantAnalyticsService', () => {
       ]);
     });
 
+    it('INV-TRUTH-004 exhausts tenant pages before joining complete aggregates', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `tenant-${String(index).padStart(3, '0')}`,
+        name: `Tenant ${String(index).padStart(3, '0')}`,
+        type: 'k12',
+      }));
+      prisma.tenants.findMany
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce([
+          { id: 'tenant-100', name: 'Tenant 100', type: 'university' },
+        ]);
+      prisma.students.groupBy.mockResolvedValue([]);
+      prisma.staff.groupBy.mockResolvedValue([]);
+      prisma.$queryRaw.mockResolvedValue([]);
+
+      const result = await service.getTenantAnalyticsComparison();
+
+      expect(result).toHaveLength(101);
+      expect(result[100]).toMatchObject({
+        id: 'tenant-100',
+        level: 'university',
+      });
+      expect(prisma.tenants.findMany).toHaveBeenCalledTimes(2);
+      expect(prisma.tenants.findMany.mock.calls[1][0]).toEqual(
+        expect.objectContaining({
+          cursor: { id: 'tenant-099' },
+          skip: 1,
+        }),
+      );
+    });
+
     it('converts each tenant to ONE currency so the comparison is comparable', async () => {
       // The bug: a Nigerian school collecting 500,000 NGN (~USD 320) was listed
       // as EQUAL to a Kenyan school collecting 500,000 KES (~USD 3,850), and the

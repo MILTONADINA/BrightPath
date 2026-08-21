@@ -39,39 +39,127 @@ export async function resolveTenantTimezone(
  */
 export function tenantDayStartUtc(tz: string, now: Date = new Date()): Date {
   try {
-    const fmt = new Intl.DateTimeFormat('en-US', {
-      timeZone: tz,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    });
-    const parts = fmt.formatToParts(now);
-    const get = (type: string) =>
-      Number(parts.find((p) => p.type === type)?.value);
-    const y = get('year');
-    const mo = get('month');
-    const d = get('day');
-    let h = get('hour');
-    if (h === 24) h = 0; // some engines emit '24' for midnight
-    const mi = get('minute');
-    const s = get('second');
-    // The wall-clock the tenant sees, expressed as if it were UTC.
-    const asUtc = Date.UTC(y, mo - 1, d, h, mi, s);
-    // offsetMs = (tenant wall-clock - real UTC). For UTC+3 this is +3h.
-    const offsetMs = asUtc - now.getTime();
+    const { y, mo, d, offsetMs } = tenantWallClock(tz, now);
     // Local midnight (same Y-M-D, 00:00:00) as a UTC instant, then shift back
     // by the offset to land on the true UTC moment of tenant-local midnight.
-    const localMidnightAsUtc = Date.UTC(y, mo - 1, d, 0, 0, 0);
-    return new Date(localMidnightAsUtc - offsetMs);
+    return new Date(Date.UTC(y, mo - 1, d, 0, 0, 0) - offsetMs);
   } catch {
     const fallback = new Date(now);
     fallback.setUTCHours(0, 0, 0, 0);
     return fallback;
   }
+}
+
+/** The tenant's wall clock at `at`, plus the UTC offset in force there then. */
+interface TenantWallClock {
+  y: number;
+  mo: number;
+  d: number;
+  h: number;
+  mi: number;
+  s: number;
+  /** The wall clock the tenant sees, expressed as if it were UTC. */
+  asUtc: number;
+  /** (tenant wall clock - real UTC). For UTC+3 this is +3h. */
+  offsetMs: number;
+}
+
+/**
+ * Single place that turns an instant into a tenant wall clock + UTC offset.
+ * Extracted from `tenantDayStartUtc` so `tenantWallClockToUtc` reuses exactly
+ * the same offset derivation instead of duplicating it (INV-CONTRACT-006 — a
+ * rule implemented once). Throws (RangeError) on an unusable timezone; callers
+ * decide the fallback.
+ */
+function tenantWallClock(tz: string, at: Date): TenantWallClock {
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+  const parts = fmt.formatToParts(at);
+  const get = (type: string) =>
+    Number(parts.find((p) => p.type === type)?.value);
+  const y = get('year');
+  const mo = get('month');
+  const d = get('day');
+  let h = get('hour');
+  if (h === 24) h = 0; // some engines emit '24' for midnight
+  const mi = get('minute');
+  const s = get('second');
+  const asUtc = Date.UTC(y, mo - 1, d, h, mi, s);
+  return { y, mo, d, h, mi, s, asUtc, offsetMs: asUtc - at.getTime() };
+}
+
+/**
+ * An OFFSET-LESS local date-time — what `<input type="datetime-local">` emits
+ * and what `@IsDateString()` (validator.js `isISO8601`) happily accepts.
+ * Anything with a trailing `Z` or `±HH:MM` deliberately does NOT match: that
+ * string already names an instant and must be honoured as written.
+ */
+const OFFSETLESS_LOCAL_DATETIME =
+  /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d{1,9})?$/;
+
+/**
+ * R120-25 — INV-TIME-001. Convert a naive wall-clock string ("2026-09-01T15:30")
+ * into the UTC instant it denotes IN THE TENANT'S ZONE, for writing to a
+ * `@db.Timestamptz` column.
+ *
+ * ECMAScript interprets a date-TIME form with no offset in the RUNTIME's local
+ * zone. The backend runs on Vercel (UTC), so `new Date('2026-09-01T15:30')`
+ * silently becomes 15:30Z — a Nairobi (UTC+3) coach who types 15:30 gets a
+ * fixture stored at 18:30 local, and a 21:30 entry lands on the FOLLOWING
+ * calendar day. The device zone is not the answer either: INV-TIME-001 forbids
+ * deriving the day from the device, so a travelling admin would enter a
+ * different instant for the same kickoff. The tenant's configured IANA zone is
+ * the only authority.
+ *
+ * Two passes: the first resolves the offset in force at the approximate
+ * instant, the second re-resolves it at that instant so a wall clock on the
+ * far side of a DST transition lands on the correct offset. A string that is
+ * already absolute (or is not a date-time at all) is passed through to
+ * `new Date` unchanged.
+ */
+export function tenantWallClockToUtc(tz: string, value: string): Date {
+  const m = OFFSETLESS_LOCAL_DATETIME.exec(value.trim());
+  if (!m) return new Date(value);
+  const asUtc = Date.UTC(
+    Number(m[1]),
+    Number(m[2]) - 1,
+    Number(m[3]),
+    Number(m[4]),
+    Number(m[5]),
+    m[6] ? Number(m[6]) : 0,
+  );
+  try {
+    const firstPass = asUtc - tenantWallClock(tz, new Date(asUtc)).offsetMs;
+    return new Date(asUtc - tenantWallClock(tz, new Date(firstPass)).offsetMs);
+  } catch {
+    // Unusable zone: treat the wall clock as UTC, which is what the old code
+    // did on Vercel anyway — never throw a RangeError out of a write path.
+    return new Date(asUtc);
+  }
+}
+
+/**
+ * Prisma-aware wrapper: resolve the tenant zone, then interpret `value` in it.
+ * Use this for every client-supplied datetime that lands in a `@db.Timestamptz`
+ * column (INV-TIME-001).
+ */
+export async function resolveTenantInstant(
+  prisma: PrismaService,
+  tenantId: string,
+  value: string,
+): Promise<Date> {
+  return tenantWallClockToUtc(
+    await resolveTenantTimezone(prisma, tenantId),
+    value,
+  );
 }
 
 /**
@@ -116,4 +204,41 @@ export async function startOfTenantLocalDay(
   at: Date = new Date(),
 ): Promise<Date> {
   return new Date(await resolveTenantLocalDate(prisma, tenantId, at));
+}
+
+/**
+ * R120-26 / R120-27 — INV-TIME-001. The tenant-local calendar MONTH, expressed
+ * as `@db.Date`-compatible boundaries (UTC midnight on each calendar day).
+ *
+ * Both defects this replaces built the window from the SERVER instant:
+ *   - `const start = new Date(); start.setDate(1)` keeps the current
+ *     time-of-day, so `end_date >= start` dropped every event ending on the 1st
+ *     (a `@db.Date` value is 00:00:00+00 and 00:00 < 09:15).
+ *   - `new Date(now.getFullYear(), now.getMonth(), 1)` is UTC month-start on
+ *     Vercel, which disagrees with `payment_date` — written as the TENANT-local
+ *     calendar date — for the offset-sized window at each month boundary.
+ *
+ * `monthEnd` is `Date.UTC(y, m, 0)`: the last day of the tenant-local month at
+ * UTC midnight, so it is inclusive on a `@db.Date` column without dragging in
+ * the following day. `nextMonthStart` is the exclusive upper bound to use with
+ * `lt` on a half-open window.
+ */
+export async function tenantLocalMonthBounds(
+  prisma: PrismaService,
+  tenantId: string,
+  at: Date = new Date(),
+): Promise<{
+  monthStart: Date;
+  monthEnd: Date;
+  nextMonthStart: Date;
+  prevMonthStart: Date;
+}> {
+  const localToday = await resolveTenantLocalDate(prisma, tenantId, at);
+  const [y, m] = localToday.split('-').map(Number);
+  return {
+    monthStart: new Date(Date.UTC(y, m - 1, 1)),
+    monthEnd: new Date(Date.UTC(y, m, 0)),
+    nextMonthStart: new Date(Date.UTC(y, m, 1)),
+    prevMonthStart: new Date(Date.UTC(y, m - 2, 1)),
+  };
 }

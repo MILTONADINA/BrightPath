@@ -1189,6 +1189,49 @@ describe('AssetsService', () => {
 
       expect(result.byCategory[0].categoryName).toBe('Unknown');
     });
+
+    it('INV-TRUTH-004: enriches every grouped category beyond the former 200-row cap', async () => {
+      const categories = Array.from({ length: 201 }, (_, index) => ({
+        id: `cat-${String(index).padStart(3, '0')}`,
+        category_name: `Category ${index}`,
+      }));
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.count.mockResolvedValue(201);
+      mockPrismaService.assets.groupBy.mockResolvedValue(
+        categories.map((category) => ({
+          asset_category_id: category.id,
+          _count: 1,
+        })),
+      );
+      mockPrismaService.asset_categories.findMany.mockImplementation(
+        (args: any) => {
+          const ids = args.where.id?.in as string[] | undefined;
+          const matching = ids
+            ? categories.filter((category) => ids.includes(category.id))
+            : categories;
+          return Promise.resolve(matching.slice(0, args.take));
+        },
+      );
+
+      const result = await service.getStats(userId);
+
+      expect(result.byCategory).toHaveLength(201);
+      expect(result.byCategory[200]).toEqual({
+        categoryId: 'cat-200',
+        categoryName: 'Category 200',
+        count: 1,
+      });
+      expect(mockPrismaService.asset_categories.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: tenantId,
+          id: { in: categories.map((row) => row.id) },
+        },
+        select: { id: true, category_name: true },
+        take: 201,
+      });
+    });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

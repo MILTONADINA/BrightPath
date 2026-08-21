@@ -7,7 +7,7 @@ describe('PrincipalApprovalsService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
-    user_roles: { findMany: jest.fn() },
+    user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     assessments: { count: jest.fn() },
     staff_leave_requests: { count: jest.fn() },
   };
@@ -119,9 +119,9 @@ describe('PrincipalApprovalsService', () => {
         organization_id: 'school-a-tag',
         school_id: null,
       });
-      mockPrisma.user_roles.findMany.mockResolvedValue([
-        { role: 'principal', organization_id: 'school-a-tag' },
-      ]);
+      mockPrisma.user_roles.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ organization_id: 'school-a-tag' });
       mockPrisma.assessments.count.mockResolvedValue(2);
       mockPrisma.staff_leave_requests.count.mockResolvedValue(3);
 
@@ -153,9 +153,9 @@ describe('PrincipalApprovalsService', () => {
         organization_id: 'school-a-tag',
         school_id: null,
       });
-      mockPrisma.user_roles.findMany.mockResolvedValue([
-        { role: 'owner', organization_id: null },
-      ]);
+      mockPrisma.user_roles.findFirst
+        .mockResolvedValueOnce({ id: 'tenant-grant-tag' })
+        .mockResolvedValueOnce(null);
       mockPrisma.assessments.count.mockResolvedValue(7);
       mockPrisma.staff_leave_requests.count.mockResolvedValue(8);
 

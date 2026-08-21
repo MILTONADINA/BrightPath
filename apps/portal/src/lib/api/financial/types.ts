@@ -253,7 +253,8 @@ export interface PaymentPlanWithDetails {
 
 export interface PaymentHistoryItem {
   id: string;
-  amount: number;
+  amount: number | string;
+  currency?: string | null;
   payment_method: string;
   payment_date: string;
   transaction_id: string;

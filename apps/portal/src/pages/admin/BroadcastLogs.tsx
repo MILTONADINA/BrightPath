@@ -30,12 +30,13 @@ const broadcastTypeLabels: Record<string, string> = {
   organization_wide: "Organization",
 };
 
-const channelColors: Record<string, string> = {
-  email: "bg-blue-100 text-blue-800",
-  sms: "bg-green-100 text-green-800",
-  push: "bg-purple-100 text-purple-800",
-  whatsapp: "bg-emerald-100 text-emerald-800",
+const channelColors: Record<string, { bgcolor: string; color: string }> = {
+  email: { bgcolor: 'info.light', color: 'info.dark' },
+  sms: { bgcolor: 'success.light', color: 'success.dark' },
+  push: { bgcolor: 'secondary.light', color: 'secondary.dark' },
+  whatsapp: { bgcolor: 'success.light', color: 'success.dark' },
 };
+const BROADCAST_WINDOW = 50;
 
 export default function BroadcastLogs() {
 
@@ -59,9 +60,10 @@ export default function BroadcastLogs() {
       />
     );
   }
+  // INV-TRUTH-004 / INV-VERIFY-013: the backend caps this newest-first page;
+  // sums and delivery rate describe that window, never the complete tenant log.
   const totalSent = logs?.reduce((sum, log) => sum + log.sent_count, 0) || 0;
   const totalDelivered = logs?.reduce((sum, log) => sum + log.delivered_count, 0) || 0;
-  const _totalFailed = logs?.reduce((sum, log) => sum + log.failed_count, 0) || 0;
   const deliveryRate = totalSent > 0 ? Math.round((totalDelivered / totalSent) * 100) : 0;
 
   return (
@@ -75,7 +77,7 @@ export default function BroadcastLogs() {
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Broadcasts</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Broadcasts loaded ({BROADCAST_WINDOW} maximum)</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{logs?.length || 0}</Box>
@@ -83,7 +85,7 @@ export default function BroadcastLogs() {
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'primary.main' }}>Messages Sent</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'primary.main' }}>Sent ({BROADCAST_WINDOW} most recent broadcasts)</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{totalSent.toLocaleString()}</Box>
@@ -91,7 +93,7 @@ export default function BroadcastLogs() {
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Delivered</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Delivered ({BROADCAST_WINDOW} most recent broadcasts)</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
@@ -101,7 +103,7 @@ export default function BroadcastLogs() {
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'secondary.main' }}>Delivery Rate</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'secondary.main' }}>Delivery rate ({BROADCAST_WINDOW} most recent broadcasts)</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{deliveryRate}%</Box>
@@ -113,7 +115,7 @@ export default function BroadcastLogs() {
       <Card>
         <CardHeader>
           <CardTitle>Broadcast History</CardTitle>
-          <CardDescription>Recent communication broadcasts and their delivery status</CardDescription>
+          <CardDescription>{logs?.length ?? 0} most recent broadcasts shown ({BROADCAST_WINDOW} maximum)</CardDescription>
         </CardHeader>
         <CardContent>
           {logs && logs.length > 0 ? (
@@ -146,7 +148,7 @@ export default function BroadcastLogs() {
                         {log.channels?.map((channel) => (
                           <Badge
                             key={channel}
-                            className={channelColors[channel] || "bg-gray-100 text-gray-800"}
+                            sx={channelColors[channel] ?? { bgcolor: 'grey.100', color: 'grey.800' }}
                           >
                             {channel}
                           </Badge>

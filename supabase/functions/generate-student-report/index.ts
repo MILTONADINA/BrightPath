@@ -6,7 +6,13 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { visibleReportGrades } from "../_shared/report-grade-visibility.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { hasReportCardStaffAccess } from "../generate-report-card/report-card-authz.ts";
-import { fetchAllAttendanceEntries } from "./attendance-entries.ts";
+import { isGuardianLinkedToStudent } from "../_shared/guardian-link.ts";
+import {
+  type AttendanceQuery,
+  fetchAllAttendanceEntries,
+  studentAttendancePage,
+  termAttendanceBounds,
+} from "./attendance-entries.ts";
 import {
   buildRemarks,
   buildStudentName,
@@ -118,7 +124,7 @@ serve(async (req: Request) => {
     // Fail-closed authZ gate. STAFF pass only on the academic-records
     // capability, scoped to the student's school; otherwise the caller may pull
     // their OWN report (student.profile_id === callerUserId) or that of a child
-    // they are verifiably linked to via parent_student_links.
+    // they are verifiably linked to as a guardian.
     //
     // The staff half used to be `isReportPrivileged(callerRole)` ->
     // `getRoleLevel(role) <= MAX_INVITER_LEVEL` (35). A hierarchy level is a
@@ -137,17 +143,22 @@ serve(async (req: Request) => {
       let allowed =
         (student as { profile_id?: string }).profile_id === callerUserId;
       if (!allowed) {
-        const { data: link, error: linkError } = await supabase
-          .from("parent_student_links")
-          .select("id")
-          .eq("parent_id", callerUserId)
-          .eq("student_id", studentId)
-          .eq("tenant_id", tenantId)
-          .maybeSingle();
-        if (linkError) {
+        // INV-CONTRACT-006 (F1152): the legacy `parent_student_links` table is
+        // no longer written by anything — POST /guardians/link writes
+        // `student_guardians`, and ParentChildGuard reads guardians ->
+        // student_guardians. Reading only the legacy table denied every parent
+        // linked since that migration. The shared helper checks the canonical
+        // chain first, the legacy table second, and reports a failed read
+        // distinctly from "not linked" (INV-CONC-003).
+        const link = await isGuardianLinkedToStudent(supabase, {
+          userId: callerUserId,
+          studentId,
+          tenantId,
+        });
+        if (!link.ok) {
           return reportReadUnavailable(req);
         }
-        allowed = !!link;
+        allowed = link.linked;
       }
       if (!allowed) {
         return new Response(
@@ -175,6 +186,7 @@ serve(async (req: Request) => {
       .from("grades")
       .select(
         `
+        subject_id,
         marks_obtained,
         max_marks,
         percentage,
@@ -182,7 +194,7 @@ serve(async (req: Request) => {
         entered_at,
         verified_at,
         subject:subjects(name, code),
-        assessment:assessments(name, type, status)
+        assessment:assessments(name, type, status, weight)
       `,
       )
       .eq("student_id", studentId)
@@ -212,6 +224,38 @@ serve(async (req: Request) => {
         },
       );
     }
+    // INV-CONTRACT-006: when the response is stamped with a term
+    // (`period: { term_id: termId }` below), the attendance underneath it MUST
+    // be that term's. The canonical loader
+    // (backend/src/academic/report-cards/report-cards.helpers.ts
+    // `attendanceWhere`) bounds `attendance_records.date` by the term's
+    // start/end, so resolve the term here and fail closed on an unknown one: an
+    // unresolvable period rendered an authoritative report over the student's
+    // LIFETIME history under a term heading (8 present / 2 absent inside a
+    // 20/20 lifetime was published as 40 days at 50%, not 10 days at 80%).
+    let termBounds = termAttendanceBounds(null);
+    if (termId) {
+      const { data: term, error: termError } = await supabase
+        .from("terms")
+        .select("start_date, end_date")
+        .eq("id", termId)
+        .eq("tenant_id", tenantId)
+        .maybeSingle();
+      if (termError) {
+        return reportReadUnavailable(req);
+      }
+      if (!term) {
+        return new Response(JSON.stringify({ error: "Term not found" }), {
+          status: 404,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        });
+      }
+      termBounds = termAttendanceBounds(term);
+    }
+
     // Current attendance marking writes one class/day parent row to
     // attendance_records and one per-student status to attendance_entries. The
     // standalone legacy `attendance` table is not written by that workflow.
@@ -220,21 +264,20 @@ serve(async (req: Request) => {
     // query. A resolved PostgREST error is not an empty attendance history.
     let attendance;
     try {
-      attendance = await fetchAllAttendanceEntries((from, to) =>
-        supabase
-          .from("attendance_entries")
-          .select(
-            `
+      attendance = await fetchAllAttendanceEntries(
+        studentAttendancePage(
+          () =>
+            supabase
+              .from("attendance_entries")
+              .select(
+                `
             id,
             status,
             attendance_record:attendance_records!inner(date)
           `,
-          )
-          .eq("student_id", studentId)
-          .eq("tenant_id", tenantId)
-          .eq("attendance_record.tenant_id", tenantId)
-          .order("id", { ascending: true })
-          .range(from, to)
+              ) as unknown as AttendanceQuery,
+          { studentId, tenantId, bounds: termBounds },
+        ),
       );
     } catch (attendanceError) {
       console.error(

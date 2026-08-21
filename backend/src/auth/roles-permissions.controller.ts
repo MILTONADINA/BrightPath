@@ -18,6 +18,27 @@ import { AuthenticatedRequest } from './authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckRolePermissionDto } from './dto/check-role-permission.dto';
 
+const ROLE_PERMISSIONS: Record<string, Record<string, string[]>> = {
+  platform_admin: { '*': ['*'] },
+  owner: { '*': ['*'] },
+  org_admin: {
+    schools: ['create', 'read', 'update'],
+    students: ['read'],
+    staff: ['read'],
+  },
+  principal: { students: ['read', 'update'], staff: ['read', 'update'] },
+  teacher: {
+    students: ['read'],
+    assessments: ['create', 'read', 'update'],
+    grades: ['create', 'read', 'update'],
+  },
+  finance: {
+    invoices: ['create', 'read', 'update', 'delete'],
+    payments: ['create', 'read', 'update'],
+  },
+  parent: { students: ['read'], grades: ['read'], invoices: ['read'] },
+};
+
 /**
  * Roles Permissions Controller
  * Handles permission checks and identity lookups
@@ -45,59 +66,31 @@ export class RolesPermissionsController {
     // target -> zero rows -> deny, no existence leak. (tenant_id IS NULL = global.)
     const tenantId = req.tenantId ?? req.user?.tenant_id;
     if (!tenantId) return { allowed: false, reason: 'Permission denied' };
-    const roles = await this.prisma.user_roles.findMany({
+    const permittedRoles = Object.entries(ROLE_PERMISSIONS)
+      .filter(([, permissions]) => {
+        const wildcard = permissions['*'];
+        const entity = permissions[data.entityType];
+        return (
+          wildcard?.includes('*') ||
+          wildcard?.includes(data.action) ||
+          entity?.includes('*') ||
+          entity?.includes(data.action)
+        );
+      })
+      .map(([role]) => role);
+    // INV-TRUTH-004: capability and tenant scope are evaluated on one DB row;
+    // a capped role prefix must never turn a later authorizing grant into deny.
+    const grant = await this.prisma.user_roles.findFirst({
       where: {
         user_id: data.userId,
         OR: [{ tenant_id: tenantId }, { tenant_id: null }],
+        role: { in: permittedRoles },
       },
-      select: { role: true },
-      take: 100,
+      select: { id: true },
     });
-
-    const roleNames = roles.map((r) => r.role);
-
-    if (roleNames.includes('platform_admin')) {
-      return { allowed: true };
-    }
-
-    const permissions: Record<string, Record<string, string[]>> = {
-      owner: { '*': ['*'] },
-      org_admin: {
-        schools: ['create', 'read', 'update'],
-        students: ['read'],
-        staff: ['read'],
-      },
-      principal: { students: ['read', 'update'], staff: ['read', 'update'] },
-      teacher: {
-        students: ['read'],
-        assessments: ['create', 'read', 'update'],
-        grades: ['create', 'read', 'update'],
-      },
-      finance: {
-        invoices: ['create', 'read', 'update', 'delete'],
-        payments: ['create', 'read', 'update'],
-      },
-      parent: { students: ['read'], grades: ['read'], invoices: ['read'] },
-    };
-
-    for (const role of roleNames) {
-      const rolePerms = permissions[role];
-      if (!rolePerms) continue;
-
-      if (
-        rolePerms['*']?.includes('*') ||
-        rolePerms['*']?.includes(data.action)
-      ) {
-        return { allowed: true };
-      }
-
-      const entityPerms = rolePerms[data.entityType];
-      if (entityPerms?.includes('*') || entityPerms?.includes(data.action)) {
-        return { allowed: true };
-      }
-    }
-
-    return { allowed: false, reason: 'Permission denied' };
+    return grant
+      ? { allowed: true }
+      : { allowed: false, reason: 'Permission denied' };
   }
 
   /**

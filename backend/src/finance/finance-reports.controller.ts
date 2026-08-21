@@ -14,6 +14,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { Response } from 'express';
 import { buildFinanceReportWorkbook } from './finance-report-workbook.helper';
+import { loadCompleteFinanceReportData } from './finance-report-data.helper';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -65,26 +66,11 @@ export class FinanceReportsController {
     if (gte) dateFilter.gte = gte;
     if (lte) dateFilter.lte = lte;
 
-    const [invoices, payments] = await Promise.all([
-      this.prisma.invoices.findMany({
-        where: {
-          tenant_id: tenantId,
-          deleted_at: null,
-          created_at: startDate || endDate ? dateFilter : undefined,
-        },
-        include: { students: { include: { profiles: true } } },
-        take: 10000,
-      }),
-      this.prisma.payments.findMany({
-        where: {
-          tenant_id: tenantId,
-          deleted_at: null,
-          created_at: startDate || endDate ? dateFilter : undefined,
-        },
-        include: { students: { include: { profiles: true } } },
-        take: 10000,
-      }),
-    ]);
+    const { invoices, payments } = await loadCompleteFinanceReportData(
+      this.prisma,
+      tenantId,
+      startDate || endDate ? dateFilter : undefined,
+    );
 
     const workbook = buildFinanceReportWorkbook(invoices, payments);
 

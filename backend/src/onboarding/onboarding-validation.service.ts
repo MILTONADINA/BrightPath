@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 
 /** Steps that must be completed before a tenant may enter the main app. */
 export const REQUIRED_ONBOARDING_STEPS = [
@@ -39,12 +43,30 @@ export class OnboardingValidationService {
   constructor(private readonly prisma: PrismaService) {}
 
   async validate(userId: string): Promise<OnboardingValidationResult> {
-    const states = await this.prisma.onboarding_state.findMany({
-      where: { user_id: userId },
-      orderBy: { last_updated_at: 'desc' },
-      select: { completed_steps: true, completed_at: true },
-      take: 100,
-    });
+    const states: Array<{
+      id: string;
+      completed_steps: string[];
+      completed_at: Date | null;
+    }> = [];
+    let cursor: CreatedAtCursor | null = null;
+    for (;;) {
+      const page: Array<{
+        id: string;
+        completed_steps: string[];
+        completed_at: Date | null;
+      }> = await this.prisma.onboarding_state.findMany({
+        // INV-TRUTH-004: validation unions every persona's state, so a full
+        // page is not proof that later personas add no required completion.
+        where: { user_id: userId },
+        orderBy: { id: 'asc' },
+        select: { id: true, completed_steps: true, completed_at: true },
+        take: 100,
+        ...createdAtCursorArgs(cursor),
+      });
+      states.push(...page);
+      if (page.length < 100) break;
+      cursor = { id: page[page.length - 1].id };
+    }
 
     const completed = new Set<string>();
     let anyCompleted = false;

@@ -80,9 +80,11 @@ export class UsersRolesService {
     };
     const [roles, activeHod] = await Promise.all([
       this.prisma.user_roles.findMany({
+        // prisma-scan-allow-unbounded: INV-TRUTH-004 requires the complete
+        // self-role response; DISTINCT bounds it by role catalogue x tenant scope.
         where: roleWhere,
         select: { role: true, tenant_id: true },
-        take: 100,
+        distinct: ['role', 'tenant_id'],
       }),
       this.prisma.hod_assignments.findFirst({
         where: hodWhere,
@@ -117,9 +119,11 @@ export class UsersRolesService {
     callerTenant?: string,
   ): Promise<{ maxLevel: number }> {
     const roles = await this.prisma.user_roles.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every distinct role
+      // before taking the most-privileged level; duplicate school rows collapse.
       where: this.scopedWhere(userId, callerSub, callerTenant),
       select: { role: true },
-      take: 100,
+      distinct: ['role'],
     });
 
     if (roles.length === 0) {

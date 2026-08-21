@@ -36,7 +36,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/utils";
+import { feeCurrencyUnitLabel, formatFeeAggregate, type FeeCurrencyResolution } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 
 export interface FeeStructureForm {
@@ -52,6 +52,7 @@ export interface FeeStructureForm {
 interface FeeStructureTableProps {
   isLoading: boolean;
   filteredStructures?: FeeStructure[];
+  feeCurrency: FeeCurrencyResolution;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   onEdit: (structure: FeeStructure) => void;
@@ -61,6 +62,7 @@ interface FeeStructureTableProps {
 export function FeeStructureTable({
   isLoading,
   filteredStructures,
+  feeCurrency,
   searchQuery,
   setSearchQuery,
   onEdit,
@@ -117,7 +119,8 @@ export function FeeStructureTable({
                       {structure.name}
                       {!structure.is_active && <Badge variant="secondary" sx={{ ml: 1 }}>Inactive</Badge>}
                     </TableCell>
-                    <TableCell>{formatCurrency(structure.amount)}</TableCell>
+                    {/* INV-MONEY-001: the parent resolves the tenant unit; never default this Decimal fee to KES. */}
+                    <TableCell>{formatFeeAggregate(structure.amount, feeCurrency)}</TableCell>
                     <TableCell sx={{ textTransform: 'capitalize' }}>{structure.category}</TableCell>
                     <TableCell sx={{ textTransform: 'capitalize' }}>{structure.billing_frequency.replace('_', ' ')}</TableCell>
                     <TableCell>
@@ -152,6 +155,7 @@ interface FeeStructureDialogProps {
   setFormData: (data: FeeStructureForm) => void;
   onSubmit: (e: React.FormEvent) => void;
   isBusy: boolean;
+  feeCurrency?: FeeCurrencyResolution;
   academicYears?: Array<{ id: string; name: string; is_current?: boolean }>;
 }
 
@@ -163,6 +167,7 @@ export function FeeStructureDialog({
   setFormData,
   onSubmit,
   isBusy,
+  feeCurrency,
   academicYears,
 }: FeeStructureDialogProps) {
   return (
@@ -204,7 +209,8 @@ export function FeeStructureDialog({
 
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Amount</Label>
+              {/* INV-MONEY-001: editing a fee without its resolved unit is not an honest money control. */}
+              <Label>Amount ({feeCurrencyUnitLabel(feeCurrency)})</Label>
               <Input
                 type="number"
                 min="0.01"

@@ -6,6 +6,16 @@ export type FeeCurrencyResolution =
   | { kind: "single"; currency: string }
   | { kind: "empty" | "mixed" | "unavailable" };
 
+export function feeCurrencyUnitLabel(resolution?: FeeCurrencyResolution): string {
+  return resolution?.kind === "single" ? resolution.currency : "currency unavailable";
+}
+
+/** Resolve a server-named aggregate currency without applying a legacy default. */
+export function resolveNamedFeeCurrency(value: unknown): FeeCurrencyResolution {
+  const currency = normalizeCurrencyCode(value);
+  return currency ? { kind: "single", currency } : { kind: "unavailable" };
+}
+
 /** Validate a currency code without inventing a denomination. */
 export function normalizeCurrencyCode(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -21,7 +31,7 @@ export function resolveStoredFeeCurrency(value: unknown): string | null {
   return value === null ? LEGACY_FEE_CURRENCY : normalizeCurrencyCode(value);
 }
 
-function finiteMoneyValue(value: number | string | null | undefined): number | null {
+export function parseStoredFeeNumber(value: number | string | null | undefined): number | null {
   if (value == null || (typeof value === "string" && value.trim() === "")) return null;
   if (typeof value !== "number" && typeof value !== "string") return null;
   if (typeof value === "string" && !/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim())) return null;
@@ -33,7 +43,7 @@ export function formatStoredFeeMoney(
   value: number | string | null | undefined,
   currency: unknown,
 ): string {
-  const numericAmount = finiteMoneyValue(value);
+  const numericAmount = parseStoredFeeNumber(value);
   const resolvedCurrency = resolveStoredFeeCurrency(currency);
   if (numericAmount === null) return "Amount unavailable";
   if (!resolvedCurrency) return "Currency unavailable";
@@ -45,8 +55,8 @@ export function formatStoredFeeBalance(
   paidValue: number | string | null | undefined,
   currency: unknown,
 ): string {
-  const total = finiteMoneyValue(totalValue);
-  const paid = paidValue === null ? 0 : finiteMoneyValue(paidValue);
+  const total = parseStoredFeeNumber(totalValue);
+  const paid = paidValue === null ? 0 : parseStoredFeeNumber(paidValue);
   if (total === null || paid === null) return "Amount unavailable";
   return formatStoredFeeMoney(total - paid, currency);
 }
@@ -84,19 +94,19 @@ export function feeLedgerMatchesSummary(
   let invoicedCents = 0;
   let paidCents = 0;
   for (const row of rows) {
-    const total = finiteMoneyValue(row.total_amount as number | string | null | undefined);
+    const total = parseStoredFeeNumber(row.total_amount as number | string | null | undefined);
     const paidValue = row.amount_paid !== undefined ? row.amount_paid : row.paid_amount;
     const paid = paidValue === null
       ? 0
-      : finiteMoneyValue(paidValue as number | string | null | undefined);
+      : parseStoredFeeNumber(paidValue as number | string | null | undefined);
     if (total === null || paid === null) return false;
     invoicedCents += Math.round(total * 100);
     paidCents += Math.round(paid * 100);
   }
 
-  const summaryInvoiced = finiteMoneyValue(summary.totalInvoiced as number | string | null | undefined);
-  const summaryPaid = finiteMoneyValue(summary.totalPaid as number | string | null | undefined);
-  const summaryOutstanding = finiteMoneyValue(summary.totalOutstanding as number | string | null | undefined);
+  const summaryInvoiced = parseStoredFeeNumber(summary.totalInvoiced as number | string | null | undefined);
+  const summaryPaid = parseStoredFeeNumber(summary.totalPaid as number | string | null | undefined);
+  const summaryOutstanding = parseStoredFeeNumber(summary.totalOutstanding as number | string | null | undefined);
   return summaryInvoiced !== null && summaryPaid !== null && summaryOutstanding !== null &&
     invoicedCents === Math.round(summaryInvoiced * 100) &&
     paidCents === Math.round(summaryPaid * 100) &&
@@ -107,7 +117,7 @@ export function formatFeeAggregate(
   value: number | string | null | undefined,
   resolution: FeeCurrencyResolution,
 ): string {
-  const numericAmount = finiteMoneyValue(value);
+  const numericAmount = parseStoredFeeNumber(value);
   if (numericAmount === null) return "Amount unavailable";
   if (resolution.kind === "single") {
     return formatCurrency(numericAmount, resolution.currency);

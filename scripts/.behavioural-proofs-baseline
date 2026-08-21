@@ -1,0 +1,3 @@
+# 2026-08-21 first measurement for INV-VERIFY-024.
+# This records observed debt, not a target or allowance; it may only decrease.
+exported_injectable_text_only=0

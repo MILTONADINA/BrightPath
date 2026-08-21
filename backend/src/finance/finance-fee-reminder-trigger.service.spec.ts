@@ -115,6 +115,28 @@ describe('FinanceFeeReminderTriggerService', () => {
     expect(res).toEqual({ triggered: 4, errors: 0, processed: 4 });
   });
 
+  it('INV-TRUTH-004 exhausts active-rule pages before reminder fan-out', async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({
+      id: `r-${String(index).padStart(3, '0')}`,
+      reminder_type: 'sms',
+    }));
+    prisma.fee_reminder_rules.findMany
+      .mockResolvedValueOnce(firstPage)
+      .mockResolvedValueOnce([{ id: 'r-100', reminder_type: 'email' }]);
+    prisma.fee_reminder_logs.createMany.mockResolvedValueOnce({ count: 101 });
+
+    const result = await service.trigger(U);
+
+    expect(prisma.fee_reminder_rules.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ cursor: { id: 'r-099' }, skip: 1 }),
+    );
+    expect(
+      prisma.fee_reminder_logs.createMany.mock.calls[0][0].data,
+    ).toHaveLength(101);
+    expect(result).toEqual({ triggered: 101, errors: 0, processed: 101 });
+  });
+
   it('reports errors when createMany writes fewer than requested', async () => {
     prisma.fee_reminder_logs.createMany.mockResolvedValueOnce({ count: 0 });
     const res = await service.trigger(U);

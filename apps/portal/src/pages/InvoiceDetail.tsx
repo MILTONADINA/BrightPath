@@ -29,6 +29,7 @@ import { getInvoiceStatusColor } from "./invoiceStatusUtils";
 import { InvoiceDetailLoadState } from "@/hooks/invoice-detail-state";
 import { resolveInvoiceDetailState } from "@/hooks/invoice-detail-status";
 import { useInvoicePdfDownload } from "@/hooks/useInvoicePdfDownload";
+import { formatStoredFeeBalance, formatStoredFeeMoney, parseStoredFeeNumber } from "@/lib/fee-currency";
 
 const InvoiceDetail = () => {
   // The route is `/invoice/:id` (finance.routes.tsx) — the ONLY mount — and
@@ -67,7 +68,16 @@ const InvoiceDetail = () => {
     );
   }
 
-  const balance = invoice.total_amount - (invoice.amount_paid || 0);
+  // INV-MONEY-001/002 + INV-VERIFY-011/013: currency is per invoice row and
+  // Prisma Decimals arrive as strings. Canonical helpers replace five literal
+  // KES renders; the number-only payment dialogs receive validated conversions
+  // rather than raw strings that blanked their amount and bypassed comparisons.
+  const balance = parseStoredFeeNumber(invoice.balance) ?? 0;
+  const paymentInvoice = {
+    ...invoice,
+    total_amount: parseStoredFeeNumber(invoice.total_amount) ?? 0,
+    paid_amount: parseStoredFeeNumber(invoice.amount_paid) ?? 0,
+  };
   const isPaid = invoice.status === "paid";
 
   return (
@@ -102,6 +112,7 @@ const InvoiceDetail = () => {
                     studentId={invoice.student_id}
                     invoiceNumber={invoice.invoice_number}
                     balance={balance}
+                    currency={invoice.currency}
                   />
                 )}
               </>
@@ -190,14 +201,14 @@ const InvoiceDetail = () => {
                       <TableRow key={item.id}>
                         <TableCell>{item.description}</TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>
-                          KES {item.amount.toLocaleString()}
+                          {formatStoredFeeMoney(item.amount, invoice.currency)}
                         </TableCell>
                       </TableRow>
                     ))}
                     <TableRow sx={{ fontWeight: 500 }}>
                       <TableCell>Total</TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        KES {invoice.total_amount.toLocaleString()}
+                        {formatStoredFeeMoney(invoice.total_amount, invoice.currency)}
                       </TableCell>
                     </TableRow>
                   </TableBody>
@@ -228,7 +239,7 @@ const InvoiceDetail = () => {
                       Total Amount
                     </Box>
                     <Box component="span" sx={{ fontWeight: 500 }}>
-                      KES {invoice.total_amount.toLocaleString()}
+                      {formatStoredFeeMoney(invoice.total_amount, invoice.currency)}
                     </Box>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -236,7 +247,7 @@ const InvoiceDetail = () => {
                       Amount Paid
                     </Box>
                     <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>
-                      KES {(invoice.amount_paid || 0).toLocaleString()}
+                      {formatStoredFeeMoney(invoice.amount_paid ?? 0, invoice.currency)}
                     </Box>
                   </Box>
                   <Separator />
@@ -246,7 +257,7 @@ const InvoiceDetail = () => {
                       component="span"
                       sx={{ fontSize: '1.25rem', fontWeight: 700, color: balance > 0 ? 'error.main' : 'success.main' }}
                     >
-                      KES {balance.toLocaleString()}
+                      {formatStoredFeeBalance(invoice.total_amount, invoice.amount_paid, invoice.currency)}
                     </Box>
                   </Box>
                 </Box>
@@ -261,14 +272,14 @@ const InvoiceDetail = () => {
       <RecordPaymentDialog
         open={isPaymentDialogOpen}
         onOpenChange={setIsPaymentDialogOpen}
-        invoice={invoice}
+        invoice={paymentInvoice}
         balance={balance}
       />
 
       <MpesaPaymentDialog
         open={isMpesaDialogOpen}
         onOpenChange={setIsMpesaDialogOpen}
-        invoice={invoice}
+        invoice={paymentInvoice}
         balance={balance}
       />
 

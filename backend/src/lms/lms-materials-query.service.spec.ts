@@ -248,7 +248,6 @@ describe('LmsMaterialsQueryService', () => {
           status: { in: ['active', 'enrolled'] },
         },
         select: { course_id: true },
-        take: 1000,
       });
     });
   });

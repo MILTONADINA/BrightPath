@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
+import { exhaustIdCursorPages } from './grades-complete-read.helper';
 
 /**
  * Batch grade reads for the teacher analytics + grade-entry surfaces
@@ -29,21 +30,27 @@ export class GradesAssessmentReadsService {
     { score: number | null; percentage: number | null; assessment_id: string }[]
   > {
     if (assessmentIds.length === 0) return [];
-    const rows = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        tenant_id: tenantId,
-        assessment_id: { in: assessmentIds },
-        ...currentStudentGradeWhere(),
-      },
-      select: {
-        marks_obtained: true,
-        percentage: true,
-        max_marks: true,
-        assessment_id: true,
-      },
-      take: 5000,
-    });
+    // INV-TRUTH-004: teacher analytics consumes this as the complete score set,
+    // so a single capped page cannot be returned as an authoritative total.
+    const rows = await exhaustIdCursorPages((page) =>
+      this.prisma.grades.findMany({
+        // prisma-scan-allow-unbounded: page supplies take:500 + id cursor.
+        where: {
+          deleted_at: null,
+          tenant_id: tenantId,
+          assessment_id: { in: assessmentIds },
+          ...currentStudentGradeWhere(),
+        },
+        select: {
+          id: true,
+          marks_obtained: true,
+          percentage: true,
+          max_marks: true,
+          assessment_id: true,
+        },
+        ...page,
+      }),
+    );
     return rows.map((r) => ({
       score: r.marks_obtained == null ? null : Number(r.marks_obtained),
       // Fall back to computing it when the generated column is null (rows

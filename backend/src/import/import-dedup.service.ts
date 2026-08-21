@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DedupGuardianDto } from './dto/import-dedup.dto';
 import { DedupStaffDto } from './dto/import-dedup.dto';
 import { DedupStudentDto } from './dto/import-dedup.dto';
+import { loadAllNameDobCandidates } from './import-dedup-complete-read.helper';
 
 export interface DedupResult {
   action: 'create' | 'update' | 'skip';
@@ -105,16 +106,11 @@ export class ImportDedupService {
   ): Promise<string | null> {
     const dob = new Date(dateOfBirth);
     if (Number.isNaN(dob.getTime())) return null;
-    const candidates = await this.prisma.students.findMany({
-      where: { tenant_id: tenantId, date_of_birth: dob, deleted_at: null },
-      select: {
-        id: true,
-        first_name: true,
-        middle_name: true,
-        last_name: true,
-      },
-      take: 1000,
-    });
+    const candidates = await loadAllNameDobCandidates(
+      this.prisma,
+      tenantId,
+      dob,
+    );
     const target = fullName.trim().toLowerCase().replace(/\s+/g, ' ');
     for (const c of candidates) {
       const name = [c.first_name, c.middle_name, c.last_name]

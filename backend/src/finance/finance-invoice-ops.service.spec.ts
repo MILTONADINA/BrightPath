@@ -119,6 +119,46 @@ describe('FinanceInvoiceOpsService', () => {
     expect(dto.invoice_number).toMatch(/^BULK-1700000000000-[0-9A-F]+-0$/);
   });
 
+  it('INV-TRUTH-004 follows logical-invoice pages before creating a duplicate', async () => {
+    prisma.fee_structures.findMany.mockResolvedValue([
+      { id: 'f1', name: 'Tuition', amount: 8000 },
+    ]);
+    const candidate = (index: number, feeId: string) => ({
+      id: `invoice-${index}`,
+      total_amount: 8000,
+      amount_paid: 0,
+      status: 'pending',
+      invoiceItems: [{ fee_structure_id: feeId, amount: 8000 }],
+    });
+    prisma.invoices.findMany.mockImplementation(({ cursor }) =>
+      Promise.resolve(
+        cursor
+          ? [candidate(50, 'f1')]
+          : Array.from({ length: 50 }, (_, index) =>
+              candidate(index, `other-${index}`),
+            ),
+      ),
+    );
+
+    const result = await service.bulkGenerate(
+      U,
+      {
+        studentIds: ['s1'],
+        academicYearId: 'ay1',
+        feeStructureIds: ['f1'],
+        dueDate: '2026-07-31',
+      },
+      1_700_000_000_000,
+    );
+
+    expect(result).toEqual({ created: 1, failed: 0, errors: [] });
+    expect(invoices.create).not.toHaveBeenCalled();
+    expect(prisma.invoices.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ cursor: { id: 'invoice-49' }, skip: 1 }),
+    );
+  });
+
   it('rejects an empty or entirely retired fee selection instead of creating zero-value invoices', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([]);
 

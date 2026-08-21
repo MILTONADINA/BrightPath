@@ -53,12 +53,25 @@ export class UpsertCurrencyRateDto {
   to!: string;
 
   @ApiProperty({
-    description: 'Positive decimal rate, up to 6 decimal places',
+    description:
+      'Positive decimal rate below 10000, up to 6 decimal places ' +
+      '(currency_rates.rate is DECIMAL(10,6))',
     example: '153.500000',
   })
   @IsString()
-  @Matches(/^\d+(\.\d{1,6})?$/, {
-    message: 'rate must be a positive decimal with at most 6 decimal places',
+  // R120-30: the integer part used to be an unbounded `\d+`, so the validator
+  // bounded the SCALE of the column but not its PRECISION. `currency_rates.rate`
+  // is DECIMAL(10,6) (baseline DDL + schema.prisma, no post-baseline widening in
+  // applied-ddl.sql), i.e. max 9999.999999. A larger value passed validation,
+  // reached Postgres, raised 22003 numeric_field_overflow — which
+  // prisma-error.mapper.ts has no case for, so http-exception.filter.ts took the
+  // generic branch and the platform admin got a 500 instead of a 400 naming the
+  // field. Same shape the library DTO already caps with `@Max(1_000_000)`.
+  // A pair that genuinely needs >= 10000 needs a widening migration on the
+  // column, not a relaxed validator.
+  @Matches(/^\d{1,4}(\.\d{1,6})?$/, {
+    message:
+      'rate must be a positive decimal below 10000 with at most 6 decimal places',
   })
   rate!: string;
 

@@ -41,9 +41,14 @@ export class ParentsProfileService {
     }
 
     const timetableEntries = await this.prisma.timetable_entries.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires the complete
+      // class timetable before Prisma's in-memory distinct; a raw-row take
+      // lets repeated periods hide later teacher/subject pairs.
       where: {
         class_section_id: enrollment.class_section_id,
         tenant_id: tenantId,
+        // Active in-tenant teachers qualify before the complete read.
+        staff: { tenant_id: tenantId, deleted_at: null },
       },
       select: {
         teacher_id: true,
@@ -51,7 +56,6 @@ export class ParentsProfileService {
         subjects: { select: { name: true } },
       },
       distinct: ['teacher_id', 'subject_id'],
-      take: 200,
     });
 
     const uniqueTeacherIds = [
@@ -71,7 +75,10 @@ export class ParentsProfileService {
               deleted_at: null,
             },
             include: { profiles: { select: { full_name: true, email: true } } },
-            take: 500,
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 — this exact lookup is
+            // bounded by unique IDs from the complete timetable read above, so
+            // one staff row per requested primary key is the final enrichment.
+            take: uniqueTeacherIds.length,
           })
         : [];
 

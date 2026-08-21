@@ -75579,7 +75579,7 @@
           },
           "rate": {
             "type": "string",
-            "description": "Positive decimal rate, up to 6 decimal places",
+            "description": "Positive decimal rate below 10000, up to 6 decimal places (currency_rates.rate is DECIMAL(10,6))",
             "example": "153.500000"
           },
           "effective_date": {

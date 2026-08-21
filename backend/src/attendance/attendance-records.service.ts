@@ -6,7 +6,10 @@ import {
   ATTENDANCE_ENTRIES_INCLUDE,
   ATTENDANCE_LIST_INCLUDE,
 } from './attendance-entries-include';
-import { assertAttendanceRecordMutable } from './attendance-record-authz.helper';
+import {
+  assertAttendanceRecordMutable,
+  assertAttendanceRecordUpdatable,
+} from './attendance-record-authz.helper';
 import {
   createAttendanceRecord,
   assertCanMarkEntries,
@@ -154,13 +157,8 @@ export class AttendanceRecordsService {
     userId?: string,
     roles?: string[],
   ) {
-    await assertAttendanceRecordMutable(
-      this.prisma,
-      id,
-      tenantId,
-      userId,
-      roles,
-    );
+    // Mutability AND the tenant-calendar day bound (INV-VERIFY-013).
+    await assertAttendanceRecordUpdatable(this.prisma, id, tenantId, data, userId, roles); // prettier-ignore
     return this.prisma.attendance_records.update({
       where: { id },
       data: {

@@ -219,7 +219,12 @@ export const handleGenerateSubscriptionInvoice = async (
     // would 403 EVERY legitimate caller), keyed by the JWT user.id. Mirror the
     // sibling sync-bank-account / get-integration-credentials functions. 403
     // unless the caller holds a finance/admin role (or platform_admin operator).
-    const { data: callerRoles } = await supabase
+    // INV-CONC-003: supabase-js RESOLVES with { error }; it never throws, so an
+    // undestructured error left `callerRoles` null and this gate read a
+    // PostgREST outage as "this caller holds no roles" -> a flat 403 for a
+    // legitimate tenant-wide owner. The outer try/catch could never see it. A
+    // failed authorization read is UNAVAILABLE (503), never a denial.
+    const { data: callerRoles, error: callerRolesError } = await supabase
       .from("user_roles")
       .select("role, tenant_id")
       .eq("user_id", user.id)
@@ -227,6 +232,18 @@ export const handleGenerateSubscriptionInvoice = async (
       // This creates a tenant-wide SaaS invoice, so a role for school A must
       // never authorize billing changes that affect every school in the tenant.
       .is("organization_id", null);
+    if (callerRolesError) {
+      return new Response(
+        JSON.stringify({ error: "Unable to verify user permissions" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     const FINANCE_ADMIN_ROLES = [
       "admin",
@@ -273,11 +290,28 @@ export const handleGenerateSubscriptionInvoice = async (
     // Resolve the tenant + billed amount server-side from the plan instance —
     // never trust a client-supplied tenantId/amount. A missing instance is a
     // 404, not a fabricated invoice.
-    const { data: planInstance } = await supabase
+    // INV-CONC-003: the same defect in read form. `.maybeSingle()` resolves as
+    // { data: null, error } on an outage, so an unchecked read turned a
+    // transient PostgREST failure into a confident "Plan instance not found"
+    // 404 for a plan that exists — the client then stops retrying.
+    const { data: planInstance, error: planInstanceError } = await supabase
       .from("plan_instances")
       .select("tenant_id, plan_definition_id, billing_cycle")
       .eq("id", planInstanceId)
       .maybeSingle();
+
+    if (planInstanceError) {
+      return new Response(
+        JSON.stringify({ error: "Unable to load the plan instance" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     if (!planInstance?.tenant_id) {
       return new Response(

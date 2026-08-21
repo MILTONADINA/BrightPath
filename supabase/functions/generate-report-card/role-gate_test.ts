@@ -61,10 +61,17 @@ Deno.test("role gate: privilege check uses the report-card capability over the r
   const src = await readSource();
   // The gate takes the student's organization as its second argument: the
   // one-argument form (asserted here before) was organization-blind.
+  //
+  // NOTE (F1152, INV-CONTRACT-006): this used to pin `hasReportCardStaffAccess`,
+  // the BROAD academic-records set shared with generate-pdf-report and
+  // get-class-performance. That set admits owner / org_admin / registrar /
+  // dean / hod / exam_officer, none of which the canonical route
+  // GET /report-cards/student/:studentId accepts, and omits `teacher`, which it
+  // does. The report-card route must use the route-specific mirror.
   assert(
-    /if\s*\(\s*!hasReportCardStaffAccess\(\s*callerRoles\s*,\s*studentOrganizationId\s*\)\s*\)/
+    /if\s*\(\s*!hasReportCardRouteStaffAccess\(\s*callerRoles\s*,\s*studentOrganizationId\s*\)\s*\)/
       .test(src),
-    "the authZ gate must branch on !hasReportCardStaffAccess(callerRoles, studentOrganizationId)",
+    "the authZ gate must branch on !hasReportCardRouteStaffAccess(callerRoles, studentOrganizationId)",
   );
   // The dead single-role helper must no longer drive the gate.
   assert(

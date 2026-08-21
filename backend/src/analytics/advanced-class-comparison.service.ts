@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
 
 // Cross-class performance comparison extracted from
 // AdvancedPerformanceService for Q-10. Builds a ranked leaderboard
@@ -22,16 +26,27 @@ export class AdvancedClassComparisonService {
     const tenantId = profile?.tenant_id;
     if (!tenantId) return [];
 
-    const classSections = await this.prisma.class_sections.findMany({
-      // is_active:true — keep soft-deleted classes off the performance leaderboard.
-      where: {
-        academic_year_id: academicYearId,
-        tenant_id: tenantId,
-        is_active: true,
-      },
-      select: { id: true, name: true },
-      take: 100,
-    });
+    const classSections: Array<{ id: string; name: string }> = [];
+    let sectionCursor: CreatedAtCursor | null = null;
+    for (;;) {
+      const page: Array<{ id: string; name: string }> =
+        await this.prisma.class_sections.findMany({
+          // INV-TRUTH-004: the leaderboard ranks after aggregation, so an
+          // arbitrary first page cannot define the complete candidate set.
+          where: {
+            academic_year_id: academicYearId,
+            tenant_id: tenantId,
+            is_active: true,
+          },
+          select: { id: true, name: true },
+          orderBy: { id: 'asc' },
+          take: 100,
+          ...createdAtCursorArgs(sectionCursor),
+        });
+      classSections.push(...page);
+      if (page.length < 100) break;
+      sectionCursor = { id: page[page.length - 1].id };
+    }
     const sectionIds = classSections.map((cs) => cs.id);
     if (sectionIds.length === 0) return [];
 

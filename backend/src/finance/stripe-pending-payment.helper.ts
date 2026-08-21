@@ -12,8 +12,12 @@ export async function createStripePendingPayment(
     reference: string;
     currency: string;
   },
-): Promise<void> {
-  await prisma.payments.create({
+): Promise<string> {
+  // Returns the created row's id so the caller can hand it back: the portal
+  // page tracks the payment by our OWN payments.id, not by the Stripe
+  // `pi_…` intent id (GET /finance/payments/:id is behind a ParseUUIDPipe and
+  // would 400 on one). The id was selected and thrown away.
+  const row = await prisma.payments.create({
     data: {
       tenant_id: args.tenantId,
       invoice_id: args.invoiceId,
@@ -32,4 +36,5 @@ export async function createStripePendingPayment(
     },
     select: { id: true },
   });
+  return row.id;
 }

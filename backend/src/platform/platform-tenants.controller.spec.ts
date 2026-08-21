@@ -229,6 +229,16 @@ describe('PlatformTenantsController', () => {
       );
     });
 
+    it('excludes decommissioned tenants from the tier mix', async () => {
+      await controller.getSubscriptionSummary();
+      const where = (prisma.tenants.groupBy as jest.Mock).mock.calls[0][0]
+        .where;
+      // The decommission path writes status/is_active, not subscription_status
+      // — which nothing in the backend writes at all.
+      expect(where.status).toEqual({ not: 'decommissioned' });
+      expect(where.is_active).toEqual({ not: false });
+    });
+
     it('excludes cancelled subscriptions from both figures', async () => {
       await controller.getSubscriptionSummary();
       const renewalWhere = (prisma.tenant_subscription.count as jest.Mock).mock

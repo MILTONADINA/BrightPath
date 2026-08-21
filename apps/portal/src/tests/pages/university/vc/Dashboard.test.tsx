@@ -10,7 +10,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Vice Chancellor' }, roles: [{ role: 'vc' }], hasRole: () => true, isLoading: false, user: { id: 'u1', email: 'vc@university.edu' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Vice Chancellor' }, roles: [{ role: 'vc' }], hasRole: () => true, isLoading: false, user: { id: 'u1', email: 'vc@university.edu' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({

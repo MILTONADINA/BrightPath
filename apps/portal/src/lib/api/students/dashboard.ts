@@ -169,10 +169,31 @@ export async function fetchStudentPayments(studentId: string): Promise<StudentPa
 }
 
 /**
+ * The shape GET /finance/students/:studentId/summary actually returns
+ * (backend/src/finance/finance-student-finance.controller.ts) — the outstanding
+ * figure is `summary.balance`, NOT a top-level `totalOutstanding`. Typed
+ * explicitly because the untyped `data` let the student home read a field that
+ * has never existed and report "None / All clear" over a real debt.
+ */
+export interface StudentFeeSummary {
+  invoices: unknown[];
+  payments: unknown[];
+  summary: {
+    totalInvoiced: number;
+    totalPaid: number;
+    balance: number;
+  };
+}
+
+/**
  * Fetch student fee summary
  */
-export async function fetchStudentFeeSummary(studentId: string) {
-  const { data } = await backendApi.get(`/finance/students/${studentId}/summary`);
+export async function fetchStudentFeeSummary(
+  studentId: string,
+): Promise<StudentFeeSummary> {
+  const { data } = await backendApi.get<StudentFeeSummary>(
+    `/finance/students/${studentId}/summary`,
+  );
   return data;
 }
 

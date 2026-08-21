@@ -91,6 +91,7 @@ describe('FinanceGatewayStripeService', () => {
       clientSecret: 'cs_123',
       paymentIntentId: 'pi_123',
       publishableKey: 'pk_test_tenant',
+      paymentId: 'pay-1',
     });
     const body = mockedAxios.post.mock.calls[0][1] as string;
     expect(body).toContain('amount=5000'); // cents
@@ -231,6 +232,8 @@ describe('FinanceGatewayStripeService', () => {
       clientSecret: 'cs-old',
       paymentIntentId: 'pi-old',
       publishableKey: 'pk_test_tenant',
+      // The replay path returns the EXISTING row's id, not a new one.
+      paymentId: 'pay-old',
     });
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
@@ -437,6 +440,9 @@ describe('FinanceGatewayStripeService', () => {
       clientSecret: 'cs_ok',
       paymentIntentId: 'pi_ok',
       publishableKey: 'pk_test_tenant',
+      // OUR payments row id — the portal tracks status with this, never with
+      // the Stripe `pi_…` id (GET /finance/payments/:id is ParseUUIDPipe'd).
+      paymentId: 'pay-1',
     });
     expect(prisma.payments.create).toHaveBeenCalledTimes(1);
   });

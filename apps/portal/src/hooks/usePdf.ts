@@ -99,7 +99,7 @@ export function generateInvoiceHTML(
   const admissionNumber = escapeHtml(
     invoice.students?.admission_number || "N/A"
   );
-  const items = invoice.invoice_items || [];
+  const items = invoice.invoiceItems || [];
   // Numbers/dates are produced by our own formatting — inherently safe.
   const total = invoice.total_amount || 0;
   const paid = invoice.amount_paid || invoice.paid_amount || 0;

@@ -26,7 +26,7 @@ const result = <T,>(key: string, data: T) => ({
 
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({
-    tenantId: "W002-TENANT",
+    tenantId: "W002-TENANT", getCurrentTenantId: () => 'W002-TENANT',
     profile: { tenant_id: "W002-TENANT" },
     hasAnyRole: () => mocks.canListAttachments,
   }),

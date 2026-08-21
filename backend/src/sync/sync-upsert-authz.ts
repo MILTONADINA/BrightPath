@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { SyncableTable } from './sync-helper.service';
+import { expandSyncRoles } from './sync-role-expansion.helper';
 
 /**
  * Per-table role authorization for the offline-sync UPSERT (push) path
@@ -47,7 +48,10 @@ export function assertSyncUpsertAuthorized(
   roles: string[] | undefined,
 ): void {
   const allowed = UPSERT_ROLE_MAP[table];
-  if (allowed && !hasAnyRole(roles, allowed)) {
+  // EXPANDED, like the route gate and like the online CREATE's @Roles set.
+  // Matching the raw assigned set 403'd a class_teacher whose register the
+  // online endpoint accepts — and offline that 403 dead-letters the push.
+  if (allowed && !hasAnyRole(expandSyncRoles(roles), allowed)) {
     throw new ForbiddenException(`Your role may not push '${table}' records`);
   }
 }

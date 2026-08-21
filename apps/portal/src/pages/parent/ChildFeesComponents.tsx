@@ -19,16 +19,25 @@ import Box from "@mui/material/Box";
 import { useGenerateReceiptPDF } from "@/hooks/usePdf";
 import { getStatusIcon, getStatusBadgeVariant } from "./ChildFeesComponents.helpers";
 
+/**
+ * A widened view of the rows GET /finance/students/:id/invoices returns
+ * (StudentInvoice). Kept structural rather than importing the API type so the
+ * table stays usable from either fee page, but every field the wire actually
+ * sends must be OPTIONAL here — narrowing one to a required field is what
+ * stopped the real payload assigning to this prop.
+ */
 interface Invoice {
   id: string;
   invoice_number?: string;
+  currency?: string | null;
   description?: string;
   due_date?: string;
   total_amount?: number;
   paid_amount?: number;
   status: string;
-  terms?: { name?: string };
-  academic_years?: { name?: string };
+  terms?: { name?: string } | null;
+  academic_years?: { name?: string } | null;
+  [key: string]: unknown;
 }
 
 interface InvoicesTableProps {
@@ -120,7 +129,7 @@ export function InvoicesTable({ invoices, isLoading, childName }: InvoicesTableP
 interface Payment {
   id: string;
   payment_date?: string;
-  created_at: string;
+  created_at?: string;
   payment_method?: string;
   payment_reference?: string;
   amount?: number;
@@ -128,7 +137,8 @@ interface Payment {
   invoices?: {
     invoice_number?: string;
     notes?: string;
-  };
+  } | null;
+  [key: string]: unknown;
 }
 
 interface PaymentHistoryTableProps {
@@ -183,7 +193,9 @@ export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTable
                   <TableCell>
                     {payment.payment_date
                       ? formatCalendarDate(payment.payment_date)
-                      : format(new Date(payment.created_at), "MMM d, yyyy")}
+                      : payment.created_at
+                        ? format(new Date(payment.created_at), "MMM d, yyyy")
+                        : "\u2014"}
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>

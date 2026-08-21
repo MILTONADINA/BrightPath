@@ -16,8 +16,13 @@
 import { readFileSync } from 'node:fs';
 
 const SCRIPT = 'scripts/ci-local-gates.sh';
-const WALKS = /\bfind \S|os\.walk\(|readdirSync|glob\.glob|\bgrep -r/;
-const FLOORED = /require_files|scanned only|MIN_FILES|files_scanned|MIN_BLOCKS|scanned </;
+// `git ls-files` / `git status --porcelain` enumerate the tree through a
+// SUBPROCESS, which the original pattern could not see — gate [14a] walked
+// 8,926 tracked paths that way and had no floor at all.
+const WALKS =
+  /\bfind \S|os\.walk\(|readdirSync|glob\.glob|\bgrep -r|git ls-files|"ls-files"|git status --porcelain/;
+const FLOORED =
+  /require_files|scanned only|MIN_FILES|files_scanned|MIN_BLOCKS|scanned <|audited only|len\(candidates\) </;
 /** Gates that legitimately do not walk a tree are simply never flagged. */
 
 const lines = readFileSync(SCRIPT, 'utf8').split('\n');

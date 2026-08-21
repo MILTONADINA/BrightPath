@@ -21,7 +21,12 @@ import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
 
 export default function InstructorDashboard() {
-  const { user, tenantId, } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { user, getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("units");
 

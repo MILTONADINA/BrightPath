@@ -226,7 +226,7 @@ export async function stripeDuplicatePendingPaymentRef(
     amount: number; // justified: validated Stripe amount is used only for replay lookup.
     nowMs: number;
   },
-): Promise<string | null> {
+): Promise<{ reference: string; paymentId: string } | null> {
   if (!Number.isFinite(args.amount) || args.amount <= 0) return null;
   // Unlike a mobile-money prompt, a Stripe PaymentIntent does not expire when
   // our five-minute UI replay window ends. Keep reusing the durable pending row
@@ -244,5 +244,10 @@ export async function stripeDuplicatePendingPaymentRef(
     select: { id: true, payment_reference: true },
     orderBy: { created_at: 'desc' },
   });
-  return dup?.payment_reference ?? null;
+  // The row ID travels with the reference: the caller hands it back so the
+  // client tracks OUR payments.id (GET /finance/payments/:id is behind a
+  // ParseUUIDPipe and would 400 on a Stripe `pi_…` id).
+  return dup?.payment_reference
+    ? { reference: dup.payment_reference, paymentId: dup.id }
+    : null;
 }

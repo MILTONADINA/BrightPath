@@ -71,8 +71,12 @@ jobs:
           # unreachable probe becomes a failed deploy instead of a silent skip.
           pnpm --filter @brightpath/portal test:e2e
         env:
-          E2E_REQUIRE_API: ${{ vars.E2E_REQUIRE_API }}
-          API_URL: ${{ vars.E2E_API_URL }}
+          # `|| default` on BOTH: an unset repository variable expands to the
+          # empty string, not to nothing, so a bare `${{ vars.X }}` hands the
+          # suite `API_URL=''` — which is not "no API URL", it is a relative
+          # one, and every probe then hits the Vite dev server instead.
+          E2E_REQUIRE_API: ${{ vars.E2E_REQUIRE_API || 'false' }}
+          API_URL: ${{ vars.E2E_API_URL || 'http://localhost:3000/api/v1' }}
 
       - name: Build application
         run: pnpm --filter @brightpath/portal build

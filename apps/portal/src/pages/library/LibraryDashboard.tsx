@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLibraryBooks, useLibraryBorrowings, useLibraryStats } from "@/hooks/useLibrary";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { EmptyState } from "@/components/common/EmptyState";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
@@ -25,6 +26,9 @@ interface Book { id: string; title: string; author: string; isbn?: string; categ
 interface Borrowing { id: string; borrowed_date: string; due_date: string; returned_date?: string | null; library_books?: { title: string } }
 
 export default function LibraryDashboard() {
+  // library_fines are recorded in the tenant's currency; the tile printed a
+  // hard-coded "$" over a KES/NGN ledger.
+  const { formatCurrency } = useTenantConfig();
   const navigate = useNavigate();
   const { data: books, isLoading: booksLoading, } = useLibraryBooks();
   const { data: borrowings, isLoading: borrowingsLoading, error, } = useLibraryBorrowings();
@@ -85,7 +89,7 @@ export default function LibraryDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Fines</CardTitle>
             <HistoryIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>${(typedStats.pendingFinesAmount || 0).toFixed(2)}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{formatCurrency(typedStats.pendingFinesAmount || 0)}</Box></CardContent>
         </Card>
       </Box>
 

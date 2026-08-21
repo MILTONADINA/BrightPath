@@ -252,13 +252,27 @@ echo "     run on any commit since: that hook is the staged-secret scan (service
 echo "     -role keys, live payment keys, private-key blocks) plus the backend"
 echo "     manifest/lock consistency check. A planted credential confirmed the"
 echo "     hook was inert, and confirmed it blocks again after chmod +x."
+# 2026-08-20: `[ -f "$h" ] || continue` also made ABSENCE pass. In a fresh
+# clone, after `pnpm install --ignore-scripts`, or after `rm -rf .husky/_`,
+# neither path exists, HOOK_BAD stays empty, and the gate certified a tree with
+# NO pre-commit hook at all — i.e. the staged-secret scan not running reads
+# exactly like it running clean. Presence is now mandatory.
 HOOK_BAD=""
+HOOK_MISSING=""
 HOOKS_DIR=$(git config core.hooksPath 2>/dev/null || echo ".git/hooks")
+# The tracked source of the scan, and the installed hook git will actually run.
 for h in .husky/pre-commit "$HOOKS_DIR"/pre-commit; do
-  [ -f "$h" ] || continue
-  [ -x "$h" ] || HOOK_BAD="$HOOK_BAD $h"
+  if [ ! -f "$h" ]; then
+    HOOK_MISSING="$HOOK_MISSING $h"
+  elif [ ! -x "$h" ]; then
+    HOOK_BAD="$HOOK_BAD $h"
+  fi
 done
-if [ -n "$HOOK_BAD" ]; then
+if [ -n "$HOOK_MISSING" ]; then
+  echo "FAIL: no pre-commit hook installed at:$HOOK_MISSING"
+  echo "  The staged-secret scan is NOT running. fix: pnpm install (runs husky)"
+  fail=1
+elif [ -n "$HOOK_BAD" ]; then
   echo "FAIL: hook(s) present but NOT executable (git will skip them):$HOOK_BAD"
   echo "  fix: chmod +x$HOOK_BAD"
   fail=1
@@ -288,6 +302,18 @@ try:
         stdout=subprocess.PIPE,
     ).stdout.split(b"\0")
     candidates = [path for path in tracked if path and source_path.match(path)]
+    # FLOOR. Without it this gate fed git check-ignore an EMPTY list and
+    # printed PASS: a renamed tree (or a regex that stopped matching it) reads
+    # exactly like "no rule hides a source file". Measured 8,926 tracked paths
+    # across the four trees on 2026-08-20; the floor sits just under it, the
+    # same convention as MIN_BLOCKS.
+    if len(candidates) < 8000:
+        print(
+            f"FAIL: audited only {len(candidates)} tracked source paths "
+            "(floor 8000) — the source-path regex no longer matches the tree, "
+            "so an empty result is NOT a pass."
+        )
+        sys.exit(1)
     result = subprocess.run(
         ["git", "check-ignore", "--no-index", "--verbose", "-z", "--stdin"],
         input=b"\0".join(candidates) + (b"\0" if candidates else b""),
@@ -685,9 +711,12 @@ echo "     apps/portal/src. A backend it() with NO assertion and NO swallow was"
 echo "     invisible to both while still feeding the 99/99/99/80 coverage gate."
 echo "     Same detector as [34], pointed at backend/src with the swallow blocks"
 echo "     excluded so the number is actionable rather than a shadow of [11]."
+echo "     Floors sit JUST under the measured values (1,333 files / 19,636"
+echo "     parsed blocks on 2026-08-20), for the reason the ratchet documents:"
+echo "     slack lets a parser regression report PASS while it is going blind."
 BE_VACUOUS_OUT=$(SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend \
   EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline \
-  MIN_FILES=1200 MIN_BLOCKS=15000 \
+  MIN_FILES=1300 MIN_BLOCKS=19000 \
   sh scripts/portal-vacuous-test-ratchet.sh 2>&1)
 BE_VACUOUS_STATUS=$?
 printf '%s\n' "$BE_VACUOUS_OUT"

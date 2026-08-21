@@ -1,3 +1,4 @@
+export type { MobileMoneyPaymentResult } from './mobile-money-types';
 /**
  * Financial API — Shared Types
  */
@@ -81,6 +82,8 @@ export interface Payment {
     invoice_id?: string | null;
     guardian_id?: string | null;
     amount: number;
+    /** ISO-4217 unit of `amount` (`payments.currency`, default KES). */
+    currency?: string | null;
     payment_method: 'mpesa' | 'bank_transfer' | 'cash' | 'cheque' | 'card' | 'airtel_money' | 'mtn_momo' | 'orange_money' | 'tigopesa';
     payment_reference?: string | null;
     phone_number?: string | null;
@@ -193,13 +196,6 @@ export interface MpesaPaymentResult {
 }
 
 export type { StripePaymentIntentResult } from './stripe-types';
-
-export interface MobileMoneyPaymentResult {
-  success: boolean;
-  transaction_id?: string;
-  error_message?: string;
-  status: 'pending' | 'completed' | 'failed';
-}
 
 export interface StudentFeeSearchResult {
   id: string;

@@ -78,6 +78,8 @@ export async function fetchStudentGradesWithDetails(
 export interface StudentInvoice {
   id: string;
   invoice_number: string;
+  /** ISO-4217 unit of this row's amounts (`invoices.currency`). */
+  currency?: string | null;
   total_amount: number;
   paid_amount: number;
   status: string;

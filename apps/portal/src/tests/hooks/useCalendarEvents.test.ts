@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: vi.fn().mockResolvedValue({ data: [] }),
-    post: vi.fn().mockResolvedValue({ data: { id: 'evt-1', tenantId: 't1', title: 'Test', startDate: new Date(), endDate: new Date(), type: 'academic' } }),
+    post: vi.fn().mockResolvedValue({ data: { id: 'evt-1', tenantId: 't1', getCurrentTenantId: () => 't1', title: 'Test', startDate: new Date(), endDate: new Date(), type: 'academic' } }),
     put: vi.fn().mockResolvedValue({ data: {} }),
     patch: vi.fn().mockResolvedValue({}),
     delete: vi.fn().mockResolvedValue({}),

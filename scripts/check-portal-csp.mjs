@@ -42,16 +42,29 @@ function fail(message) {
   process.exitCode = 1;
 }
 
+/**
+ * Vercel route patterns that actually cover every page.
+ *
+ * The gate used to read `route.headers` and never `route.source`, so a policy
+ * attached to a path nothing requests still counted as "the authoritative
+ * CSP". Reproduced: changing ONLY the source to `/never-requested-path/(.*)`,
+ * with the policy string byte-identical, still exited 0 — while in production
+ * every page would have received no policy at all.
+ */
+const CATCH_ALL_SOURCES = new Set(['/(.*)', '/:path*', '/(.*)?', '/(.*)/?']);
+
 function collectCspHeaders(config) {
   if (!Array.isArray(config.headers)) return [];
 
   return config.headers.flatMap((route) => {
     if (!Array.isArray(route.headers)) return [];
-    return route.headers.filter(
-      (header) =>
-        typeof header?.key === 'string' &&
-        header.key.toLowerCase() === 'content-security-policy',
-    );
+    return route.headers
+      .filter(
+        (header) =>
+          typeof header?.key === 'string' &&
+          header.key.toLowerCase() === 'content-security-policy',
+      )
+      .map((header) => ({ ...header, source: route.source }));
   });
 }
 
@@ -95,6 +108,12 @@ const cspHeaders = collectCspHeaders(config);
 if (cspHeaders.length !== 1) {
   fail(
     `expected exactly one authoritative Content-Security-Policy header in ${CONFIG_PATH}, found ${cspHeaders.length}`,
+  );
+}
+if (cspHeaders.length === 1 && !CATCH_ALL_SOURCES.has(cspHeaders[0].source)) {
+  fail(
+    `the authoritative CSP is scoped to "${cspHeaders[0].source ?? '(no source)'}", ` +
+      `not a catch-all route in ${CONFIG_PATH} — most pages would receive no policy`,
   );
 }
 

@@ -21,9 +21,28 @@ import { useAlumniStats } from "@/hooks/useAlumni";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 
 interface Donation { id: string; donor_name: string; amount: number; currency: string; donation_type: string; donation_date: string; thank_you_sent: boolean; }
-interface DonationStats { totalDonations: number; totalAmount: number; byType?: Record<string, number>; }
+/**
+ * The real /alumni/stats/donations payload (backend/src/alumni/
+ * alumni-stats.service.ts). `totalAmount` is `null` ON PURPOSE when the gifts
+ * span more than one denomination or any of them has no currency recorded —
+ * alumni_contributions.currency is `String? @db.VarChar(3)` with NO default and
+ * the write DTO makes it optional. The old local type declared it `number`, so
+ * the null was typed away and `null?.toLocaleString() || 0` printed "$0" over
+ * real money.
+ */
+interface DonationStats {
+  totalDonations: number;
+  totalAmount: number | null;
+  currency?: string | null;
+  mixedCurrency?: boolean;
+  unknownCurrency?: boolean;
+  amountsByCurrency?: Array<{ currency: string | null; amount: number }>;
+  byType?: Record<string, number>;
+}
 
 export default function AlumniDonations() {
   const [year, setYear] = useState<number | undefined>(new Date().getFullYear());
@@ -52,6 +71,36 @@ export default function AlumniDonations() {
   const typedStats = (donationStats || { totalDonations: 0, totalAmount: 0 }) as DonationStats;
   const activeAlumni = alumniStats?.activeAlumni ?? 0;
 
+  // A `null` total is the server saying "there is no single number that means
+  // anything here" — never 0, and never a dollar sign over a shilling ledger.
+  const donationTotal = (): string => {
+    const buckets = typedStats.amountsByCurrency ?? [];
+    if (typedStats.totalAmount === null || typedStats.totalAmount === undefined) {
+      return buckets.length > 0
+        ? buckets
+            .map((b) => formatStoredFeeMoney(b.amount, b.currency))
+            .join(" + ")
+        : "Amount unavailable";
+    }
+    return formatCurrency(typedStats.totalAmount, typedStats.currency ?? "KES");
+  };
+
+  const averageDonation = (): string => {
+    // Dividing a coerced 0 by the count produced a confident "$0" average for a
+    // tenant whose gifts simply span two currencies.
+    if (
+      typedStats.totalAmount === null ||
+      typedStats.totalAmount === undefined ||
+      !typedStats.totalDonations
+    ) {
+      return "—";
+    }
+    return formatCurrency(
+      Math.round(typedStats.totalAmount / typedStats.totalDonations),
+      typedStats.currency ?? "KES",
+    );
+  };
+
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
@@ -65,7 +114,7 @@ export default function AlumniDonations() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Donations</CardTitle>
             <VolunteerActivismIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${typedStats.totalAmount?.toLocaleString() || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{donationTotal()}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -79,7 +128,7 @@ export default function AlumniDonations() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Average Donation</CardTitle>
             <VolunteerActivismIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>${typedStats.totalDonations ? Math.round((typedStats.totalAmount || 0) / typedStats.totalDonations) : 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{averageDonation()}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

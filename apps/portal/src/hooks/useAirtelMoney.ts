@@ -26,8 +26,17 @@ export function useInitiateAirtelPayment() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["payments"] });
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      if (data?.success) toast.success("Airtel Money payment request sent! Please check your phone.");
-      else if (data?.error) toast.error(data.error);
+      if (data?.success) {
+        toast.success("Airtel Money payment request sent! Please check your phone.");
+      } else {
+        // The backend answers 200 with `{ success: false, error_message }` on a
+        // domain failure ("Gateway not configured", "Invalid amount", "Payment
+        // already pending for invoice"), by design — so react-query's onError
+        // never runs. This branch read `data.error`, a field the envelope has
+        // never carried, and an UNCONDITIONAL else is what makes a missing or
+        // renamed message impossible to swallow.
+        toast.error(data?.error_message ?? "Payment request failed. Please try again.");
+      }
     },
     onError: (error: unknown) => {
       const errorMessage = getErrorMessage(error);

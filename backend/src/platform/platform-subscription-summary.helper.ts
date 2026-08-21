@@ -46,6 +46,16 @@ export async function platformSubscriptionSummary(
     prisma.tenants.groupBy({
       by: ['subscription_tier'],
       where: {
+        // The platform's own decommission path writes `status` and `is_active`
+        // (platform-tenant-decommission.helper.ts) and leaves
+        // subscription_status untouched — in fact NOTHING in the backend ever
+        // writes subscription_status, so a filter on it alone excludes nobody
+        // and a decommissioned school kept its tier bucket under a heading
+        // that reads "Active subscriptions by tier".
+        status: { not: 'decommissioned' },
+        // `not: false` rather than `true`: the column is nullable with a true
+        // default, and `is_active: true` would drop every row that predates it.
+        is_active: { not: false },
         OR: [
           { subscription_status: null },
           {

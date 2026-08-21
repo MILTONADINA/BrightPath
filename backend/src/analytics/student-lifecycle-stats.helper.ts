@@ -56,34 +56,40 @@ export async function studentLifecycleStats(
   const localDay = await resolveTenantLocalDate(prisma, tenantId, at);
   const monthStart = startOfMonthUtc(localDay);
   const yearStart = monthsBefore(monthStart, 12);
+  // CLOSED interval. Nothing stops a future enrolment/withdrawal/graduation
+  // date being recorded — create-student.dto.ts validates the format only, and
+  // the portal's date input carries no `max` — so a `{ gte }` with no upper
+  // bound counts next term's admissions in THIS month's intake, and counts
+  // them again every month until they arrive.
+  const nextMonthStart = monthsBefore(monthStart, -1);
 
   const [newEnrollments, withdrawals, graduated, left] = await Promise.all([
     prisma.students.count({
       where: {
         tenant_id: tenantId,
         deleted_at: null,
-        enrollment_date: { gte: monthStart },
+        enrollment_date: { gte: monthStart, lt: nextMonthStart },
       },
     }),
     prisma.students.count({
       where: {
         tenant_id: tenantId,
         deleted_at: null,
-        withdrawal_date: { gte: monthStart },
+        withdrawal_date: { gte: monthStart, lt: nextMonthStart },
       },
     }),
     prisma.students.count({
       where: {
         tenant_id: tenantId,
         deleted_at: null,
-        graduation_date: { gte: yearStart },
+        graduation_date: { gte: yearStart, lt: nextMonthStart },
       },
     }),
     prisma.students.count({
       where: {
         tenant_id: tenantId,
         deleted_at: null,
-        withdrawal_date: { gte: yearStart },
+        withdrawal_date: { gte: yearStart, lt: nextMonthStart },
       },
     }),
   ]);

@@ -5,13 +5,12 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { visibleReportGrades } from "../_shared/report-grade-visibility.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
-import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
+import { hasReportCardStaffAccess } from "../generate-report-card/report-card-authz.ts";
 import { fetchAllAttendanceEntries } from "./attendance-entries.ts";
 import {
   buildRemarks,
   buildStudentName,
   calculateAcademicAverages,
-  selectCallerRole,
 } from "./report-helpers.ts";
 
 interface ReportRequest {
@@ -57,14 +56,15 @@ serve(async (req: Request) => {
     // reading another student's profile/grades/attendance.
     //
     // Roles live in the canonical `user_roles` table (the `profiles` table has
-    // NO `role` column), scoped to the caller's tenant. Take the most
-    // privileged role so isReportPrivileged() reflects their highest authority.
+    // NO `role` column), scoped to the caller's tenant. organization_id comes
+    // along because user_roles rows are SCHOOL-scoped and a tenant holds many
+    // schools — the staff gate below has to prove the caller's scope covers
+    // this student's school.
     const { data: callerRoles } = await supabase
       .from("user_roles")
-      .select("role")
+      .select("role, organization_id")
       .eq("user_id", callerUserId)
       .eq("tenant_id", tenantId);
-    const callerRole = selectCallerRole(callerRoles);
 
     const body: ReportRequest = await req.json().catch(
       () => ({} as ReportRequest),
@@ -109,13 +109,25 @@ serve(async (req: Request) => {
       });
     }
 
-    // Fail-closed authZ gate. Privileged staff (admin/school_admin/principal/
-    // finance tier) may pull any tenant-scoped student's report. Otherwise the
-    // caller may only pull their OWN report (student.profile_id ===
-    // callerUserId) or that of a child they are verifiably linked to via
-    // parent_student_links. Everyone else (other students, unrelated parents,
-    // weak support staff, unknown roles) is denied.
-    if (!isReportPrivileged(callerRole)) {
+    // Fail-closed authZ gate. STAFF pass only on the academic-records
+    // capability, scoped to the student's school; otherwise the caller may pull
+    // their OWN report (student.profile_id === callerUserId) or that of a child
+    // they are verifiably linked to via parent_student_links.
+    //
+    // The staff half used to be `isReportPrivileged(callerRole)` ->
+    // `getRoleLevel(role) <= MAX_INVITER_LEVEL` (35). A hierarchy level is a
+    // RANKING, not a capability: bursar/finance (35, plus the
+    // university_bursar / finance_officer / accountant aliases), professor
+    // (35), games_master and discipline_master (32), industrial_liaison (33),
+    // attachment_coordinator (34) and even vendor (1) skipped the ownership
+    // branch entirely and pulled any student's grades, attendance and remarks
+    // by id — across schools, because the check was organization-blind.
+    if (
+      !hasReportCardStaffAccess(
+        callerRoles,
+        (student as { organization_id?: string }).organization_id,
+      )
+    ) {
       let allowed =
         (student as { profile_id?: string }).profile_id === callerUserId;
       if (!allowed) {

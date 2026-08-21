@@ -157,6 +157,40 @@ describe('security.spec.ts asserts what it claims to assert', () => {
     );
   });
 
+  /**
+   * `process.env.X ?? default` is wrong for anything CI supplies.
+   *
+   * A GitHub `${{ vars.SOMETHING }}` for an UNSET repository variable expands
+   * to the EMPTY STRING, and `'' ?? default` is `''`. Wiring API_URL that way
+   * turned every absolute API probe into a request relative to playwright's
+   * baseURL — the Vite dev server — which answers the SPA html with 200, so
+   * requireApi() saw a truthy response and ran the security assertions against
+   * the wrong server instead of reporting NOT VERIFIED.
+   */
+  it('e2e specs use || for env defaults, so a blank CI variable is absence', () => {
+    const dir = dirname(fileURLToPath(import.meta.url));
+    const specs = readdirSync(dir).filter((f) => /\.(spec|fixture)\.ts$/.test(f));
+    assert.ok(
+      specs.length >= 2,
+      `scanned only ${specs.length} e2e specs — an empty walk must not read as clean`,
+    );
+
+    const offenders: string[] = [];
+    for (const file of specs) {
+      const text = readFileSync(join(dir, file), 'utf8');
+      text.split('\n').forEach((line, i) => {
+        if (/process\.env\.\w+\s*\?\?/.test(line)) {
+          offenders.push(`${file}:${i + 1}: ${line.trim()}`);
+        }
+      });
+    }
+    assert.deepEqual(
+      offenders,
+      [],
+      `use || rather than ?? for an env default — an unset CI variable is '' , not undefined:\n  ${offenders.join('\n  ')}`,
+    );
+  });
+
   it('requires the X-Content-Type-Options header to exist, not merely to be correct when present', () => {
     const block = testBlocks().find((candidate) =>
       candidate.body.includes("headers['x-content-type-options']"),

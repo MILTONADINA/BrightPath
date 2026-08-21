@@ -23,7 +23,12 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function LecturerDashboard() {
-  const { user, tenantId, } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { user, getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const [activeTab, setActiveTab] = useState("courses");
 
   // Use hooks instead of inline queries

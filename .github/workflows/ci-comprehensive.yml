@@ -348,8 +348,12 @@ jobs:
           # is today's behaviour. Setting E2E_REQUIRE_API=true (once something
           # serves API_URL) makes an unreachable probe fail here too, without a
           # second YAML edit. See docs/OWNER_ACTIONS.md §5b.
-          E2E_REQUIRE_API: ${{ vars.E2E_REQUIRE_API }}
-          API_URL: ${{ vars.E2E_API_URL }}
+          # `|| default` on BOTH: an unset repository variable expands to the
+          # empty string, not to nothing, so a bare `${{ vars.X }}` hands the
+          # suite `API_URL=''` — which is not "no API URL", it is a relative
+          # one, and every probe then hits the Vite dev server instead.
+          E2E_REQUIRE_API: ${{ vars.E2E_REQUIRE_API || 'false' }}
+          API_URL: ${{ vars.E2E_API_URL || 'http://localhost:3000/api/v1' }}
           # Why it is not simply set to true here. Setting it makes
           # require-api.ts throw when a probe cannot reach the API — which is
           # correct only once something actually serves it. An earlier version

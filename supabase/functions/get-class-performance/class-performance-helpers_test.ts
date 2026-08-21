@@ -15,7 +15,7 @@ import {
   assert,
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { anyRolePrivileged } from "../generate-pdf-report/report-projection.ts";
+import { hasReportCardStaffAccess } from "../generate-report-card/report-card-authz.ts";
 import {
   computeClassStats,
   toScore,
@@ -86,10 +86,62 @@ Deno.test("computeClassStats: no grades -> zeros with 0/100 high/low fallback", 
   assertEquals(stats.lowestScore, 100);
 });
 
-Deno.test("role gate: anyRolePrivileged over user_roles (not profiles.role)", () => {
-  // A privileged management role passes; non-privileged / empty is denied.
-  assert(anyRolePrivileged([{ role: "teacher" }, { role: "principal" }]));
-  assertEquals(anyRolePrivileged([{ role: "student" }]), false);
-  assertEquals(anyRolePrivileged([]), false);
-  assertEquals(anyRolePrivileged(null), false);
+// The gate used to be `anyRolePrivileged` -> `getRoleLevel(role) <=
+// MAX_INVITER_LEVEL` (35). A hierarchy level is a RANKING, not a capability, so
+// every money/ops role at or above rank 35 read the full roster and every
+// student's marks. It was also organization-blind while user_roles rows are
+// school-scoped. It is now the academic-records capability the report-card
+// route uses.
+Deno.test("role gate: academic-records capability, not a hierarchy rank", () => {
+  const ORG = "org-a";
+  // Management roles for the right school pass.
+  assert(
+    hasReportCardStaffAccess(
+      [{ role: "principal", organization_id: ORG }],
+      ORG,
+    ),
+  );
+  // A NULL organization_id role row is explicitly tenant-wide.
+  assert(
+    hasReportCardStaffAccess([{ role: "admin", organization_id: null }], ORG),
+  );
+
+  // exam_officer IS on the academic-records allowlist deliberately — it is an
+  // academic role, not a money/ops one — so it stays admitted.
+  assert(
+    hasReportCardStaffAccess([{ role: "exam_officer", organization_id: null }], ORG),
+  );
+
+  // REGRESSION: money/ops roles that out-rank MAX_INVITER_LEVEL are refused.
+  for (const role of [
+    "bursar",
+    "finance",
+    "accountant",
+    "university_bursar",
+    "vendor",
+    "platform_admin",
+    "games_master",
+    "discipline_master",
+    "industrial_liaison",
+    "attachment_coordinator",
+  ]) {
+    assertEquals(
+      hasReportCardStaffAccess([{ role, organization_id: null }], ORG),
+      false,
+      `${role} must not read class performance`,
+    );
+  }
+
+  // REGRESSION: a principal provisioned for another school in the same tenant.
+  assertEquals(
+    hasReportCardStaffAccess(
+      [{ role: "principal", organization_id: "org-b" }],
+      ORG,
+    ),
+    false,
+  );
+
+  assertEquals(hasReportCardStaffAccess([{ role: "student" }], ORG), false);
+  assertEquals(hasReportCardStaffAccess([], ORG), false);
+  assertEquals(hasReportCardStaffAccess(null, ORG), false);
 });

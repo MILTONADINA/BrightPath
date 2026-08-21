@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { expandSyncRoles } from './sync-role-expansion.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertRowInTenant } from './sync-tenant-scope.helper';
 import { assertAttendanceRecordMutable } from '../attendance/attendance-record-authz.helper';
@@ -72,7 +73,10 @@ export class SyncDeleteAuthzService {
   constructor(private readonly prisma: PrismaService) {}
 
   private hasAnyRole(roles: string[] | undefined, allowed: string[]): boolean {
-    return (roles ?? []).some((r) => allowed.includes(r));
+    // Same expansion as the upsert gate and the route gate: request.userRoles
+    // is the ASSIGNED set, while the online DELETE's @Roles is evaluated after
+    // ROLE_IMPLICATIONS are applied.
+    return expandSyncRoles(roles).some((r) => allowed.includes(r));
   }
 
   /**

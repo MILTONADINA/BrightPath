@@ -5,20 +5,22 @@
 //      students row (first_name/last_name), so buildStudentName must produce a
 //      real name from those columns.
 //   2. callerRole was read from a non-existent `profiles.role` column → always
-//      null → the privileged-staff authZ branch was dead. selectCallerRole now
-//      resolves the caller's most-privileged role from user_roles rows.
+//      null → the privileged-staff authZ branch was dead. Roles now come from
+//      user_roles rows — and are consumed RAW: the selectCallerRole ranking
+//      that replaced it was itself the next defect (a hierarchy level is not a
+//      capability, and collapsing many rows to one discarded the per-row
+//      organization_id that confines a school-scoped role to its own school).
 //
 // Run: deno test supabase/functions/generate-student-report/report-helpers_test.ts
 import {
   assert,
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
+import { hasReportCardStaffAccess } from "../generate-report-card/report-card-authz.ts";
 import {
   buildRemarks,
   buildStudentName,
   calculateAcademicAverages,
-  selectCallerRole,
 } from "./report-helpers.ts";
 
 Deno.test("calculateAcademicAverages: normalizes mixed assessment scales", () => {
@@ -94,23 +96,60 @@ Deno.test("buildStudentName: never references first_name/last_name on profile", 
   assertEquals(buildStudentName({}), "");
 });
 
-Deno.test("selectCallerRole: picks the most-privileged user_roles row", () => {
-  const role = selectCallerRole([{ role: "teacher" }, { role: "admin" }]);
-  assertEquals(role, "admin");
-  assert(isReportPrivileged(role));
+// The staff half of the authZ gate is an academic-records CAPABILITY scoped to
+// the student's school, not a hierarchy rank. `getRoleLevel(role) <=
+// MAX_INVITER_LEVEL` (35) admitted every money/ops role at or above rank 35 —
+// and even vendor at rank 1 — to any student's grades, attendance and remarks.
+Deno.test("staff gate: admits an academic role for the student's school", () => {
+  const ORG = "org-a";
+  assert(
+    hasReportCardStaffAccess([{ role: "principal", organization_id: ORG }], ORG),
+  );
+  // A NULL organization_id role row is explicitly tenant-wide.
+  assert(
+    hasReportCardStaffAccess([{ role: "admin", organization_id: null }], ORG),
+  );
 });
 
-Deno.test("selectCallerRole: returns a held non-privileged role (gate then denies)", () => {
-  const role = selectCallerRole([{ role: "student" }]);
-  assertEquals(role, "student");
-  assertEquals(isReportPrivileged(role), false);
+Deno.test("staff gate: REGRESSION refuses money/ops roles that out-rank 35", () => {
+  const ORG = "org-a";
+  for (const role of [
+    "bursar",
+    "finance",
+    "accountant",
+    "university_bursar",
+    "vendor",
+    "platform_admin",
+    "games_master",
+    "discipline_master",
+    "industrial_liaison",
+    "attachment_coordinator",
+  ]) {
+    assertEquals(
+      hasReportCardStaffAccess([{ role, organization_id: null }], ORG),
+      false,
+      `${role} must not read a student's academic record`,
+    );
+  }
 });
 
-Deno.test("selectCallerRole: fail-closed null for empty / null / missing roles", () => {
-  assertEquals(selectCallerRole([]), null);
-  assertEquals(selectCallerRole(null), null);
-  assertEquals(selectCallerRole(undefined), null);
-  assertEquals(selectCallerRole([{ role: null }]), null);
+Deno.test("staff gate: REGRESSION confines a school-scoped role to its school", () => {
+  assertEquals(
+    hasReportCardStaffAccess(
+      [{ role: "principal", organization_id: "org-b" }],
+      "org-a",
+    ),
+    false,
+  );
+});
+
+Deno.test("staff gate: fail-closed for empty / null / missing roles", () => {
+  assertEquals(hasReportCardStaffAccess([], "org-a"), false);
+  assertEquals(hasReportCardStaffAccess(null, "org-a"), false);
+  assertEquals(hasReportCardStaffAccess(undefined, "org-a"), false);
+  assertEquals(hasReportCardStaffAccess([{ role: null }], "org-a"), false);
+  // A student is never staff — the ownership branch handles their own record.
+  assertEquals(hasReportCardStaffAccess([{ role: "student" }], "org-a"), false);
 });
 
 // Remarks are sourced from grades.remarks (the `student_remarks` table does not

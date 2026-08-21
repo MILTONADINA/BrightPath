@@ -45,6 +45,9 @@ export function useInitiateStripePayment() {
         clientSecret: data.clientSecret,
         paymentIntentId: data.paymentIntentId,
         publishableKey: data.publishableKey,
+        // OUR payments row id. Status tracking must use this, not the Stripe
+        // `pi_…` id: GET /finance/payments/:id is behind a ParseUUIDPipe.
+        paymentId: data.paymentId,
       };
     },
     onSuccess: (data) => {

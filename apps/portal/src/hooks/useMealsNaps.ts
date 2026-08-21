@@ -51,7 +51,12 @@ export function napDurationMinutes(
  * Hook to fetch ECD children
  */
 export function useEcdChildren() {
-  const { tenantId } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   return useQuery({
     queryKey: ["ecd-children", tenantId],
     queryFn: () => fetchEcdChildren(tenantId!),
@@ -88,7 +93,12 @@ export function useNapLogs(studentId?: string, date?: string) {
  * Hook to log meal
  */
 export function useLogMeal(studentId: string, resetForm: () => void) {
-  const { user, tenantId } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { user, getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const queryClient = useQueryClient();
   const today = format(new Date(), "yyyy-MM-dd");
   const mealTime = format(new Date(), "HH:mm:ss");
@@ -123,7 +133,12 @@ export function useLogMeal(studentId: string, resetForm: () => void) {
  * Hook to log nap
  */
 export function useLogNap(studentId: string, resetForm: () => void) {
-  const { user, tenantId } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { user, getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const queryClient = useQueryClient();
   const today = format(new Date(), "yyyy-MM-dd");
 

@@ -22,7 +22,14 @@ export interface InvoiceWithDetails {
   paid_amount?: number | null;
   due_date?: string | null;
   created_at: string;
-  invoice_items?: Array<{ description?: string | null; amount?: number | null }>;
+  /**
+   * The Prisma RELATION field name, camelCase — `invoiceItems`, not
+   * `invoice_items`. schema.prisma declares `invoiceItems invoice_items[]`
+   * with no @map, so that is the JSON key on the wire; reading the snake_case
+   * name rendered the fallback invoice with a total and an EMPTY line-item
+   * table.
+   */
+  invoiceItems?: Array<{ description?: string | null; amount?: number | null }>;
   students?: {
     admission_number?: string | null;
     profiles?: { full_name?: string | null } | null;

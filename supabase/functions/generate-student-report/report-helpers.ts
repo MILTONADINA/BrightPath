@@ -1,24 +1,14 @@
-// Pure helpers for generate-student-report. Extracted so the schema-correct
-// role resolution and student-name projection are unit-testable without the
-// network/serve() shell.
-import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
+// Pure helpers for generate-student-report. Extracted so the projections are
+// unit-testable without the network/serve() shell.
 
-export interface UserRoleRow {
-  role: string | null | undefined;
-}
-
-// Roles live in the canonical `user_roles` table (the `profiles` table has NO
-// `role` column). Pick the caller's most privileged role so the downstream
-// isReportPrivileged() gate reflects their highest authority; fall back to the
-// first held role, then null (fail-closed).
-export function selectCallerRole(
-  callerRoles: UserRoleRow[] | null | undefined,
-): string | null {
-  const rows = callerRoles ?? [];
-  const privileged = rows.find((r) => isReportPrivileged(r.role));
-  if (privileged?.role) return privileged.role;
-  return rows[0]?.role ?? null;
-}
+// `selectCallerRole` lived here: it ranked the caller's user_roles rows by
+// hierarchy LEVEL and handed the highest to isReportPrivileged. Both are gone.
+// A level is a ranking, not a capability — it let every money/ops role at or
+// above rank 35 read any student's full academic record — and collapsing many
+// rows to one also threw away the organization_id each row carries, which is
+// what confines a school-scoped role to its own school. The gate now consumes
+// the raw rows through hasReportCardStaffAccess (generate-report-card/
+// report-card-authz.ts).
 
 export interface StudentNameSource {
   first_name?: string | null;

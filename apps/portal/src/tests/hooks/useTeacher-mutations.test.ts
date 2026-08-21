@@ -247,7 +247,7 @@ describe('useTeacher Mutation Hooks', () => {
 
       await act(async () => {
         result.current.mutate({
-          tenantId: 'tenant1',
+          tenantId: 'tenant1', getCurrentTenantId: () => 'tenant1',
           assessmentId: 'a1',
           classId: 'c1',
           subjectId: 's1',

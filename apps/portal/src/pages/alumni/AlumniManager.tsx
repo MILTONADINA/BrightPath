@@ -18,6 +18,9 @@ import { useAlumni, useAlumniEvents, useAlumniStats } from "@/hooks/useAlumni";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import type { AlumniOverview } from "@/hooks/useAlumni";
 
 // `current_employer` dropped: no such column on the alumni table and nothing
 // derives it — the employer is the joined alumni_employment company_name, which
@@ -49,7 +52,34 @@ export default function AlumniManager() {
   }
   const typedAlumni = (alumni || []) as Alumni[];
   const typedEvents = (events || []) as Event[];
-  const typedStats = stats || { totalAlumni: 0, activeAlumni: 0, upcomingEvents: 0, totalContributionAmount: 0 };
+  const typedStats: AlumniOverview = stats ?? {
+    totalAlumni: 0,
+    activeAlumni: 0,
+    totalContributions: 0,
+    totalContributionAmount: 0,
+    contributionCurrency: null,
+    mixedCurrency: false,
+    contributionAmountsByCurrency: [],
+    upcomingEvents: 0,
+    graduationYearBreakdown: [],
+  };
+
+  // The backend sets totalContributionAmount to `null` ON PURPOSE when gifts
+  // span more than one denomination (alumni-events-stats.helper.ts). `(null ||
+  // 0)` printed a confident "$0" over real money — and the "$" was wrong even
+  // in the single-currency case, because the server states the unit.
+  const contributionsTotal = (): string => {
+    const buckets = typedStats.contributionAmountsByCurrency ?? [];
+    if (typedStats.totalContributionAmount == null) {
+      return buckets.length > 0
+        ? buckets.map((b) => formatStoredFeeMoney(b.amount, b.currency)).join(" + ")
+        : "Amount unavailable";
+    }
+    return formatCurrency(
+      typedStats.totalContributionAmount,
+      typedStats.contributionCurrency ?? "KES",
+    );
+  };
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline" };
 
@@ -84,7 +114,7 @@ export default function AlumniManager() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Contributions</CardTitle>
             <WorkIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>${(typedStats.totalContributionAmount || 0).toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{contributionsTotal()}</Box></CardContent>
         </Card>
       </Box>
 

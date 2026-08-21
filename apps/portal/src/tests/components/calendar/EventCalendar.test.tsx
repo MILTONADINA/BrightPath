@@ -8,7 +8,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     isLoading: false,
     roles: [{ role: 'admin' }],
     hasRole: () => true,

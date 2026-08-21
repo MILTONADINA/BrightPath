@@ -27,7 +27,7 @@ import Box from "@mui/material/Box";
 import { AddPartnerDialog } from "./AddPartnerDialog";
 
 export default function LiaisonDashboard() {
-  const { tenantId } = useAuth();
+  const tenantId = useAuth().getCurrentTenantId() ?? undefined;
   const [activeTab, setActiveTab] = useState("partners");
   const [addPartnerOpen, setAddPartnerOpen] = useState(false);
 

@@ -50,6 +50,12 @@ export class FinanceGatewayStripeService {
     clientSecret: string;
     paymentIntentId: string;
     publishableKey?: string;
+    /**
+     * OUR `payments` row id for the pending charge. The portal tracks status
+     * with this, not with the Stripe `pi_…` intent id — GET /finance/payments/
+     * :id is behind a ParseUUIDPipe. Empty only on the no-op paths below.
+     */
+    paymentId?: string;
   }> {
     const empty = { clientSecret: '', paymentIntentId: '' };
     const t = await this.tenant(userId);
@@ -88,10 +94,12 @@ export class FinanceGatewayStripeService {
     if (dupRef) {
       const existing = await fetchStripePendingIntent(
         secretKey,
-        dupRef,
+        dupRef.reference,
         this.logger,
       );
-      if (existing) return { ...existing, publishableKey };
+      if (existing) {
+        return { ...existing, publishableKey, paymentId: dupRef.paymentId };
+      }
     }
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId: t,
@@ -158,8 +166,9 @@ export class FinanceGatewayStripeService {
     // against — the payment would be lost to the invoice. Surface it (502
     // PAYMENT_GATEWAY_ERROR) AND log the orphaned intent id so an operator can
     // reconcile, rather than returning a silent empty success-shaped result.
+    let paymentId: string;
     try {
-      await createStripePendingPayment(this.prisma, {
+      paymentId = await createStripePendingPayment(this.prisma, {
         tenantId: t,
         invoiceId: dto.invoiceId,
         studentId: ctx.studentId,
@@ -178,6 +187,6 @@ export class FinanceGatewayStripeService {
       );
     }
 
-    return { clientSecret, paymentIntentId, publishableKey };
+    return { clientSecret, paymentIntentId, publishableKey, paymentId };
   }
 }

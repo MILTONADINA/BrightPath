@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import * as financialApi from '@/lib/api/financial';
 import React from 'react';
@@ -13,7 +13,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -28,6 +28,7 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+import { toast } from 'sonner';
 
 vi.mock('@/lib/config', () => ({
   getConfig: vi.fn().mockReturnValue({
@@ -84,5 +85,50 @@ describe('useMTNPaymentStatus', () => {
   it('is disabled when paymentId is null', () => {
     const { result } = renderHook(() => useMTNPaymentStatus(null), { wrapper });
     expect(result.current.fetchStatus).toBe('idle');
+  });
+});
+
+// The backend answers 200 with { success: false, error_message } on a domain
+// failure — "Gateway not configured", "Invalid amount", "Payment already
+// pending for invoice" — so react-query's onError never runs. The hook read
+// `data.error`, which the envelope has never carried, so the operator saw
+// nothing at all: no toast, no error state, and a payment that never started.
+describe('mtn initiation failure is never silent', () => {
+  beforeEach(() => {
+    // The suite shares module-level mocks; clear so "not called" means this test.
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
+  });
+
+  it('REGRESSION: surfaces the backend error_message', async () => {
+    (financialApi.initiateMTNPayment as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      success: false,
+      status: 'failed',
+      error_message: 'Payment already pending for invoice',
+    });
+    const { result } = renderHook(() => useInitiateMTNPayment(), { wrapper });
+    await act(async () => {
+      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: 100 });
+    });
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Payment already pending for invoice'),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('still reports failure when the envelope carries no message', async () => {
+    (financialApi.initiateMTNPayment as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      success: false,
+      status: 'failed',
+    });
+    const { result } = renderHook(() => useInitiateMTNPayment(), { wrapper });
+    await act(async () => {
+      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: 100 });
+    });
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Payment request failed. Please try again.',
+      ),
+    );
   });
 });

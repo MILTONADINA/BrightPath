@@ -30,7 +30,12 @@ import Box from "@mui/material/Box";
 import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function HODTVETDashboard() {
-  const { tenantId, hasAnyRole } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { hasAnyRole, getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   useToast();
   const [activeTab, setActiveTab] = useState("overview");
 

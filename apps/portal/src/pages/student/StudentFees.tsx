@@ -18,7 +18,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { useAuth } from "@/contexts/AuthContext";
 // import { supabase } from "@/integrations/supabase/client"; // Removed
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
@@ -26,6 +25,7 @@ import { useStudentProfile, useStudentInvoices, useStudentPayments } from "@/hoo
 import { StudentPaymentHistory } from "./StudentPaymentHistory";
 
 import Box from "@mui/material/Box";
+import { NON_OWING_INVOICE_STATUSES } from "@/lib/constants/finance";
 
 /*
 interface Invoice { ... } // Replaced by StudentInvoice
@@ -38,7 +38,6 @@ interface Payment { ... } // Leaving implicitly typed or using 'any' from servic
 
 const StudentFees = () => {
 
-  const { profile } = useAuth(); // Used for currency and tenant_id check indirectly
 
   // Get student ID
   const { data: studentData, isLoading: studentLoading, error: studentError, refetch: retryStudent } = useStudentProfile();
@@ -129,9 +128,19 @@ const StudentFees = () => {
     );
   }
 
-  const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
-  const totalPaid = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
+  // VOIDED invoices are not debt. The feed carries every status (the endpoint
+  // passes `undefined` for status, so invoice-list-where.helper adds no
+  // predicate), and reducing over all of it counted cancelled, refunded and
+  // draft invoices into what the student owes.
+  const owing = (invoices ?? []).filter(
+    (inv) => !NON_OWING_INVOICE_STATUSES.has(String(inv.status ?? "").toLowerCase()),
+  );
+  const totalInvoiced = owing.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
+  const totalPaid = owing.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0);
   const totalOutstanding = totalInvoiced - totalPaid;
+  // Each row states its own unit; `profile.currency` is not a field the
+  // profile endpoint returns, so every amount fell through to a KES literal.
+  const summaryCurrency = owing[0]?.currency ?? "KES";
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -149,7 +158,7 @@ const StudentFees = () => {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {formatCurrency(totalInvoiced, profile?.currency || "KES")}
+              {formatCurrency(totalInvoiced, summaryCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -161,7 +170,7 @@ const StudentFees = () => {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {formatCurrency(totalPaid, profile?.currency || "KES")}
+              {formatCurrency(totalPaid, summaryCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -173,7 +182,7 @@ const StudentFees = () => {
           </CardHeader>
           <CardContent>
             <div className={`text-2xl font-bold ${totalOutstanding > 0 ? "text-destructive" : "text-green-600"}`}>
-              {formatCurrency(totalOutstanding, profile?.currency || "KES")}
+              {formatCurrency(totalOutstanding, summaryCurrency)}
             </div>
             {totalOutstanding > 0 && (
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Contact parent for payment</Box>
@@ -234,13 +243,13 @@ const StudentFees = () => {
                         {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "—"}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        {formatCurrency(total, profile?.currency || "KES")}
+                        {formatCurrency(total, invoice.currency ?? "KES")}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        {formatCurrency(paid, profile?.currency || "KES")}
+                        {formatCurrency(paid, invoice.currency ?? "KES")}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                        {formatCurrency(balance, profile?.currency || "KES")}
+                        {formatCurrency(balance, invoice.currency ?? "KES")}
                       </TableCell>
                       <TableCell>
                         <Badge variant={getStatusBadgeVariant(invoice.status)} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: 'fit-content' }}>
@@ -258,7 +267,7 @@ const StudentFees = () => {
       </Card>
 
       {/* Payment History */}
-      <StudentPaymentHistory payments={payments} currency={profile?.currency || "KES"} />
+      <StudentPaymentHistory payments={payments} currency={summaryCurrency} />
 
       {/* Info Notice */}
       <Alert>

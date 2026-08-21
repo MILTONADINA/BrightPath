@@ -34,7 +34,7 @@ vi.mock('@/contexts/AuthContext', () => ({
     hasRole: () => true,
     isLoading: false,
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
   }),
 }));
 

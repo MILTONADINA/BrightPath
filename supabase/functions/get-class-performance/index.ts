@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
-import { anyRolePrivileged } from "../generate-pdf-report/report-projection.ts";
+import { hasReportCardStaffAccess } from "../generate-report-card/report-card-authz.ts";
 import { computeClassStats, toScore } from "./class-performance-helpers.ts";
 
 interface ClassPerformanceDependencies {
@@ -54,41 +54,25 @@ export function createClassPerformanceHandler(
 
       // SECURITY (R-edge HIGH read-IDOR): tenant-membership alone is NOT enough —
       // any tenant member (student/parent/nurse) could enumerate a class_section_id
-      // and read the full roster + individual grade scores of any class. Fail-closed:
-      // fetch the caller's role via the service client and deny unless management-
-      // tier-or-above (isReportPrivileged: admin/school_admin/principal/finance tier).
-      // Unknown roles -> denied. Mirrors the generate-pdf-report gate.
-      // FOLLOWUP: scope teachers to only the sections they teach rather than the
-      // whole tenant once privileged.
+      // and read the full roster + individual grade scores of any class.
+      //
+      // The gate used to be `anyRolePrivileged` -> `getRoleLevel(role) <=
+      // MAX_INVITER_LEVEL` (35). A hierarchy level is a RANKING, not a
+      // capability: bursar/finance (35, plus the university_bursar /
+      // finance_officer / accountant aliases), exam_officer (35), professor
+      // (35), games_master and discipline_master (32), industrial_liaison (33),
+      // attachment_coordinator (34), platform_admin (5) and even vendor (1) all
+      // out-rank it and read every roster and per-student mark in the tenant.
+      // It was also organization-blind: user_roles rows are school-scoped, and
+      // a tenant holds many schools.
+      //
+      // Now the same academic-records capability + organization scope the
+      // report-card route uses (generate-report-card/report-card-authz.ts).
       //
       // Roles live in the canonical `user_roles` table (the `profiles` table has
       // NO `role` column — selecting it 42703'd and 403'd EVERY legitimate caller).
       // Scope to the caller's tenant; a caller passes if ANY held role is
       // report-privileged.
-      const { data: callerRoles, error: rolesError } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", caller.userId)
-        .eq("tenant_id", tenantId);
-
-      if (rolesError) throw rolesError;
-
-      if (!anyRolePrivileged(callerRoles)) {
-        return new Response(
-          JSON.stringify({
-            success: false,
-            error: "Insufficient privilege to read class performance reports",
-          }),
-          {
-            headers: {
-              ...corsHeaders(req.headers.get("origin")),
-              "Content-Type": "application/json",
-            },
-            status: 403,
-          },
-        );
-      }
-
       // Read params from POST body
       const body = await req.json().catch(() => ({}));
       const classSectionId = body.class_section_id;
@@ -110,11 +94,20 @@ export function createClassPerformanceHandler(
         );
       }
 
-      // 0. Authorize: the requested class section MUST belong to the caller's tenant.
-      //    404 (not 403) so we never leak the existence of another tenant's section.
+      const { data: callerRoles, error: rolesError } = await supabase
+        .from("user_roles")
+        .select("role, organization_id")
+        .eq("user_id", caller.userId)
+        .eq("tenant_id", tenantId);
+
+      if (rolesError) throw rolesError;
+
+      // 0. The requested section MUST belong to the caller's tenant, and we
+      //    need its SCHOOL to scope the role rows. 404 (not 403) so we never
+      //    leak the existence of another tenant's section.
       const { data: section, error: sectionError } = await supabase
         .from("class_sections")
-        .select("id")
+        .select("id, class_id, classes(organization_id)")
         .eq("id", classSectionId)
         .eq("tenant_id", tenantId)
         .maybeSingle();
@@ -133,6 +126,28 @@ export function createClassPerformanceHandler(
           },
         );
       }
+
+      const sectionOrganizationId =
+        (section as { classes?: { organization_id?: string } | null })?.classes
+          ?.organization_id ?? null;
+
+      if (!hasReportCardStaffAccess(callerRoles, sectionOrganizationId)) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: "Insufficient privilege to read class performance reports",
+          }),
+          {
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+            status: 403,
+          },
+        );
+      }
+
+
 
       // 1. Get students enrolled in this class for this academic year (tenant-scoped, honor soft-delete)
       const { data: enrollments, error: enrollError } = await supabase

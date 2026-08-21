@@ -179,7 +179,7 @@ describe('usePdf hooks', () => {
       created_at: '2025-01-01',
       due_date: '2025-02-01',
       students: { profiles: { full_name: 'Test Student' }, admission_number: 'STU001' },
-      invoice_items: [{ description: 'Tuition', amount: 5000 }],
+      invoiceItems: [{ description: 'Tuition', amount: 5000 }],
     };
 
     it('generates invoice PDF via edge and opens the returned URL string', async () => {
@@ -265,7 +265,7 @@ describe('usePdf hooks', () => {
         profiles: { full_name: '<img src=x onerror=alert(document.cookie)>' },
         admission_number: '"><svg/onload=alert(2)>',
       },
-      invoice_items: [
+      invoiceItems: [
         { description: '<iframe src=javascript:alert(3)>', amount: 5000 },
       ],
     };
@@ -307,7 +307,7 @@ describe('usePdf hooks', () => {
       total_amount: 15000,
       amount_paid: 5000,
       created_at: '2026-01-01',
-      invoice_items: [{ description: 'Tuition', amount: 15000 }],
+      invoiceItems: [{ description: 'Tuition', amount: 15000 }],
       students: { profiles: { full_name: 'Ada' }, admission_number: 'A1' },
     });
 

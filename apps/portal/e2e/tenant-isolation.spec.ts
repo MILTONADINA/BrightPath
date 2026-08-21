@@ -1,7 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { requireApi } from './require-api';
 
-const API_URL = process.env.API_URL ?? 'http://localhost:3000/api/v1';
+// `||`, NOT `??`. A GitHub `${{ vars.X }}` for an UNSET repository variable
+// expands to the empty string, and `'' ?? fallback` is `''` — which turned
+// every absolute API probe below into a request relative to playwright's
+// baseURL (the Vite dev server on :8080). Vite answers the SPA html fallback
+// with 200, so `requireApi(response)` saw a truthy response and ran the
+// security assertions against the wrong server instead of reporting NOT
+// VERIFIED. An empty URL is absence, not a value.
+const API_URL = process.env.API_URL || 'http://localhost:3000/api/v1';
 
 /**
  * Tenant Isolation E2E Tests

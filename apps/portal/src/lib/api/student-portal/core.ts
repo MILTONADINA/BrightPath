@@ -8,6 +8,8 @@ import { backendApi } from '../backendApi';
 import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 import { prodConsole } from "@/lib/production-logger";
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
+import type { StudentInvoice } from './student-rows';
+export type { StudentInvoice } from './student-rows';
 
 // ============= INTERFACES =============
 
@@ -71,23 +73,6 @@ export interface DetailedGrade {
       name: string;
     };
   };
-}
-
-export interface StudentInvoice {
-  id: string;
-  invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
-  status: string;
-  due_date: string;
-  created_at: string;
-  description: string | null;
-  terms: {
-    name: string;
-  } | null;
-  academic_years: {
-    name: string;
-  } | null;
 }
 
 export interface CourseMaterial {

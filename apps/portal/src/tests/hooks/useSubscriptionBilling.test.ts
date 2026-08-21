@@ -111,7 +111,7 @@ describe('useSubscriptionBilling', () => {
   it('generateInvoice calls the API client with (tenantId, { amount, description, due_date })', async () => {
     const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
     await result.current.generateInvoice.mutateAsync({
-      tenantId: 't1',
+      tenantId: 't1', getCurrentTenantId: () => 't1',
       amount: 500,
       description: 'June subscription',
       due_date: '2026-07-15',

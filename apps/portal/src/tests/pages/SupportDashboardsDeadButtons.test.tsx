@@ -21,7 +21,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'u1' },
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: ['bursar'],
   }),
 }));

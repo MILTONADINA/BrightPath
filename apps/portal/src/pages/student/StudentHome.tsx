@@ -81,7 +81,9 @@ export default function StudentHome() {
 
   const { data: assignmentsData } = useStudentAssignments(studentData?.id || "");
   const { data: announcements } = useStudentAnnouncements(studentData?.id || "");
-  const feeSummary = useStudentFeeSummary(studentData?.id || "");
+  // `data`, not the query object: `useStudentFeeSummary(...)` returns the
+  // react-query result, so reading a payload field off it is always undefined.
+  const { data: feeSummary } = useStudentFeeSummary(studentData?.id || "");
 
   type Assignment = { status?: string; [key: string]: unknown };
   const assignments = assignmentsData ? {
@@ -89,7 +91,10 @@ export default function StudentHome() {
     submitted: (assignmentsData as Assignment[]).filter((a: Assignment) => a.status === "released").length,
   } : { pending: 0, submitted: 0 };
 
-  const outstandingFees = feeSummary?.totalOutstanding || 0;
+  // The endpoint names it `summary.balance`; `totalOutstanding` appears
+  // nowhere in the payload, so this card reported "None / All clear" to every
+  // student regardless of what they owed.
+  const outstandingFees = Number(feeSummary?.summary?.balance ?? 0);
   const criticalError = studentError && !studentData && !studentLoading;
 
   return (

@@ -20,7 +20,8 @@ import {
  * different units for identical numbers, and the dialog stated a unit the
  * downloadable version deliberately refuses to state.
  */
-export const NON_OWING_STATUSES = new Set(["draft", "cancelled", "refunded"]);
+export { NON_OWING_INVOICE_STATUSES as NON_OWING_STATUSES } from "@/lib/constants/finance";
+import { NON_OWING_INVOICE_STATUSES } from "@/lib/constants/finance";
 
 interface LedgerRow {
   status: string;
@@ -42,7 +43,9 @@ export function resolveStatementSummaryCurrency(
 ): FeeCurrencyResolution {
   // Only the invoices that represent a real obligation feed the summary:
   // draft/cancelled/refunded rows keep a total_amount the server excluded.
-  const owing = invoices.filter((invoice) => !NON_OWING_STATUSES.has(invoice.status));
+  const owing = invoices.filter(
+    (invoice) => !NON_OWING_INVOICE_STATUSES.has(invoice.status),
+  );
   const hasCompleteLedger = feeLedgerMatchesSummary(owing, summary);
   return resolveFeeAggregateCurrency(owing, hasCompleteLedger);
 }

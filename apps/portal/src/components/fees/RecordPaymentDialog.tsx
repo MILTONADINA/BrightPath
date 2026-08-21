@@ -47,6 +47,13 @@ export function RecordPaymentDialog({
   const generateReceiptMutation = useGenerateReceiptPDF();
   const { sendSMSAsync } = useSMS();
   const { profile } = useAuth();
+  // The INVOICE carries the unit the charge was raised in. `profile.currency`
+  // does not exist — /users/me/profile selects id, tenant_id, school_id,
+  // organization_id, full_name, email, phone, gender, avatar_url, status,
+  // onboarding_complete, consents and the timestamps — so every read fell
+  // through to the "KES" literal and the receipt SMS stated the wrong unit for
+  // any school outside Kenya.
+  const invoiceCurrency = invoice?.currency ?? "KES";
 
   const [formData, setFormData] = useState<{
     amount: number;
@@ -76,7 +83,7 @@ export function RecordPaymentDialog({
       toast.error(
         `Payment amount cannot exceed balance of ${formatCurrency(
           balance,
-          profile?.currency || "KES"
+          invoiceCurrency
         )}`
       );
       return;
@@ -153,7 +160,7 @@ export function RecordPaymentDialog({
               invoice.invoice_number
             }, Amount: ${formatCurrency(
               formData.amount,
-              profile?.currency || "KES"
+              invoiceCurrency
             )}, Reference: ${paymentRef}`,
           });
           toast.success("SMS receipt sent");
@@ -187,7 +194,7 @@ export function RecordPaymentDialog({
             <RecordPaymentForm
               invoice={invoice}
               balance={balance}
-              currency={profile?.currency || "KES"}
+              currency={invoiceCurrency}
               formData={formData}
               onFormDataChange={setFormData}
             />

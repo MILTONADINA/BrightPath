@@ -67,13 +67,20 @@ export async function lockRefundPayment(
  * possible; only a cumulative refund equal to the captured amount is terminal.
  * The unbounded DB aggregate avoids a take:N undercount.
  */
+/**
+ * This module computes in integer cents (see `cents()`); `cumulativeAmount` is
+ * that cents value converted back for the caller, never a float accumulation.
+ */
+export interface ManualRefundOutcome {
+  cumulativeAmount: number; // justified: integer-cents value converted for the caller
+  fullyRefunded: boolean;
+}
+
 export async function recordManualRefundOnPayment(
   tx: Tx,
   tenantId: string,
   payment: RefundPaymentState,
-  // justified: this module computes in integer cents (`cents()`); the returned
-  // cumulativeAmount is that cents value converted back for the caller.
-): Promise<{ cumulativeAmount: number; fullyRefunded: boolean }> {
+): Promise<ManualRefundOutcome> {
   // justified: integer-cents result
   const aggregate = await tx.refunds.aggregate({
     _sum: { amount: true },

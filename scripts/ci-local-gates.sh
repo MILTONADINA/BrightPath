@@ -833,6 +833,18 @@ else
   fi
 fi
 
+hr; echo "[41] Spec-driven development: every rule is a clause, every gate"
+echo "     is traceable to one. docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+echo "     is the loop's source of truth. Forty-two gates had accumulated with"
+echo "     no written statement of WHICH guarantee each one protects, so a"
+echo "     weakened gate was indistinguishable from a deliberately narrowed"
+echo "     one, and the invariants in CLAUDE.md were violated dozens of times"
+echo "     because prose in a rules file is not a check. This closes both"
+echo "     directions and ratchets the UNENFORCED count so that marking a"
+echo "     clause unenforced cannot become the cheap way to pass."
+node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[35] Every tree-walking gate asserts it scanned something."
 # Enforced mechanically because fixing it by sweep failed three times: gates
 # 1/2/4, then 3 + the backend ratchet, then 5/10/16 — each pass covered the

@@ -228,6 +228,36 @@ pnpm --filter backend swagger        # Generate OpenAPI spec
   (`--no-check` required: `deno check` fails on a pre-existing npm:@types/node
   resolution issue unrelated to your change).
 
+### Spec-driven development (the loop's operating contract)
+
+`docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` is the **source of truth**
+for every rule the audit loop enforces. It is clause-addressable
+(`INV-MONEY-002`, `INV-VERIFY-014`, …), each clause is normative and falsifiable,
+and each clause names the gate or file that enforces it — or admits `UNENFORCED`.
+
+Every round runs **DETECT → CLASSIFY → SPECIFY → FIX → VERIFY → RECORD**:
+
+- **CLASSIFY** — every verified finding names the clause it violates. A finding
+  matching no clause is a *spec gap*, recorded as `NEW-CLAUSE`.
+- **SPECIFY** — a `NEW-CLAUSE` finding gets its clause written **before or in the
+  same commit as** its fix. The clause states the general shape, not the instance.
+- **FIX** — satisfy the *clause*, then sweep for its other violations. The reason
+  a clause exists is that one instance was found and the rest were not
+  (`INV-VERIFY-013`).
+- **VERIFY** — the mutation proof (revert → watch fail → restore → watch pass) IS
+  the conformance proof for the clause.
+- **RECORD** — the round entry in `scripts/masterpiece/state.json` carries
+  `spec_clauses` (clause id per finding) and `spec_clauses_added`.
+
+Two rules that bite:
+- **No gate without a clause.** Gate `[41]` fails if any gate in
+  `ci-local-gates.sh` is cited by no clause, so a new check must say which
+  guarantee it protects. Weakening a check therefore requires editing a normative
+  statement rather than quietly editing a shell script.
+- **`UNENFORCED` may never grow.** It is an honest admission of debt, ratcheted by
+  `scripts/.spec-unenforced-baseline`, so marking a clause unenforced can never
+  become the cheap way to pass.
+
 ### Recurring correctness invariants (75 audit rounds keep re-finding these)
 
 - Backend Prisma connects as **service_role → BYPASSES RLS**. An explicit

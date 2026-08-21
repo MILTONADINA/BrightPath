@@ -991,5 +991,33 @@
     ],
     "critical": "The Codex Flutter lane mutation-proved every individual finding but its sandbox blocked the test runner, so it shipped 2615 pass / 196 FAIL and analyze exit 1. Worst of it: signIn/resetPassword were moved onto `extension AuthActions on AuthNotifier` to fit the 200-line cap \u2014 extension methods dispatch STATICALLY, so every test fake's @override went inert and the live Supabase call ran. Only flutter analyze's override_on_non_overriding_member reported it. A lane whose test runner was blocked is UNVERIFIED whatever its per-finding proofs say.",
     "note": "101 is by far the highest yield of the loop, because two surfaces (flutter, edge) got their first dedicated deep pass in many rounds. The count is NOT converging."
+  },
+  "spec_driven": {
+    "adopted_round": 120,
+    "spec": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+    "gate": "[41] scripts/check-spec-traceability.mjs",
+    "phases": [
+      "DETECT",
+      "CLASSIFY",
+      "SPECIFY",
+      "FIX",
+      "VERIFY",
+      "RECORD"
+    ],
+    "rules": [
+      "CLASSIFY: every verified finding names the clause it violates, or NEW-CLAUSE with a proposed normative statement.",
+      "SPECIFY: a NEW-CLAUSE finding gets its clause written BEFORE or in the same commit as its fix, never after.",
+      "FIX: satisfy the CLAUSE, then sweep for its other violations (INV-VERIFY-013 \u2014 a fix addresses the class, not the instance).",
+      "VERIFY: the mutation proof IS the conformance proof for the clause; the clause cites the test.",
+      "RECORD: each round entry carries spec_clauses (clause id per finding) and spec_clauses_added.",
+      "No gate without a clause; no clause without an enforcement reference or an honest UNENFORCED.",
+      "UNENFORCED is ratcheted by scripts/.spec-unenforced-baseline and may never grow."
+    ],
+    "seeded_from": "the 16 learned_failure_classes, CLAUDE.md's recurring invariants, the 42 gates in ci-local-gates.sh, and the semgrep invariants",
+    "at_adoption": {
+      "clauses": 57,
+      "gates": 43,
+      "unenforced": 23
+    }
   }
 }

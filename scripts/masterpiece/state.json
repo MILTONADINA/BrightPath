@@ -888,5 +888,35 @@
     "new_angle": "fabricated-data \u2014 literals typed into the JSX and rendered as the tenant's own measurements. Added after R114 found the Procurement Analytics tab; it returned SIX findings on its first run, the largest of any angle this round.",
     "new_gate": "[34b] backend vacuous-test ratchet (residue gate [11] cannot see, baseline 97); vacuity detector parameterised by SCAN_ROOT/TEST_SUFFIXES/EXCLUDE_CATCH_SWALLOW",
     "note": "19 is the highest count since R105 \u2014 because a NEW detection angle was added, not because quality regressed. One finding was self-inflicted: R114's own credential scanner matched assignment syntax only, so a credential seeded the canonical INSERT\u2026VALUES way passed the gate it was written to enforce. Its selftest fixtures had been fitted to the regexes instead of to real SQL, which is exactly how the blind spot survived."
+  },
+  "round_116_result": {
+    "adjudicated": 29,
+    "confirmed": 24,
+    "refuted": 5,
+    "by_angle": {
+      "self-review": 4,
+      "fabricated-data": 3,
+      "contract-drift": 5,
+      "dead-checks": 5,
+      "tenant-isolation": 0,
+      "money": 4,
+      "edge-writes": 0,
+      "destructive": 0,
+      "authz": 3
+    },
+    "all_fixed": true,
+    "commit": "17fdb7c39",
+    "verified": {
+      "backend_docker": "1319/1319 suites, 20491 tests, cov 99.36/99.07/99.05/83.02",
+      "portal": 21247,
+      "edge_deno": 1350,
+      "flutter_core": 1123,
+      "gates": "38/38 ALL PASS"
+    },
+    "trend": "R110=6, R111=5, R112=8, R113=6, R114=9, R115=19, R116=24",
+    "self_inflicted": 4,
+    "new_angle": "contract-drift \u2014 mine the REAL tsc output (the portal typecheck script compiles zero files) for TS2305/TS2339/TS2554/TS2551 that mean a runtime contract is wrong. 5 confirmed on its first run, including a student fee card that always read 'None'.",
+    "critical": "R115 wired API_URL from an unset repository variable; GitHub expands that to '' and `?? default` does not fall back on empty string, so every API security probe silently ran against the Vite dev server instead of reporting NOT VERIFIED.",
+    "note": "24 is the highest yet, and the trend is UP for a third round \u2014 because each new angle opens a surface the previous ones could not see, not because quality is falling. FOUR findings were self-inflicted by R115, the highest self-inflicted count of the loop: a large round needs its own review pass. Systemic fixture defect found: 988 test files mocked useAuth with a `tenantId` member the real context never exposed, which is what let nine dead dashboards survive."
   }
 }

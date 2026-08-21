@@ -1,5 +1,5 @@
 {
-  "round": 113,
+  "round": 117,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -75,6 +75,14 @@
       "fixed": 41,
       "refuted": 0,
       "note": "10 angles; 41/43 fixed; 2 RLS findings STILL OPEN (fix rejected as unsafe by external review)"
+    },
+    {
+      "round": 117,
+      "findings": 27,
+      "high": 7,
+      "fixed": 27,
+      "refuted": 0,
+      "note": "money-without-a-unit (7), fabricated data (5), contract drift (3), lifecycle release drift (2), gates that checked nothing (4: portal typecheck TS18003 vacuous pass, edge suite no floor, orphan gate type-only imports, rbac suite re-implementing its own subject). New: currency_rates read/write endpoint replaces the platform's hand-typed FX copy; shared releaseStudentMemberships; gate [37] role-rank; .deno-test-baseline floor 1354."
     }
   ],
   "angle_yield": {

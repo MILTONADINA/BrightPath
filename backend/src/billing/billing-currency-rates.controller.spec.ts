@@ -6,7 +6,7 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('BillingCurrencyRatesController', () => {
   let controller: BillingCurrencyRatesController;
-  const svc = { getRate: jest.fn() };
+  const svc = { getRate: jest.fn(), listLatest: jest.fn(), upsert: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -28,5 +28,35 @@ describe('BillingCurrencyRatesController', () => {
     const query: any = { from: 'USD', to: 'KES' };
     expect(controller.getRate(query)).toEqual({ rate: 130 });
     expect(svc.getRate).toHaveBeenCalledWith(query);
+  });
+
+  it('listLatest delegates the query to the service', () => {
+    svc.listLatest.mockReturnValue([]);
+    const query: any = { to: 'USD' };
+    expect(controller.listLatest(query)).toEqual([]);
+    expect(svc.listLatest).toHaveBeenCalledWith(query);
+  });
+
+  it('upsert delegates the body to the service', () => {
+    const dto: any = { from: 'KES', to: 'USD', rate: '0.007752' };
+    svc.upsert.mockReturnValue(dto);
+    expect(controller.upsert(dto)).toEqual(dto);
+    expect(svc.upsert).toHaveBeenCalledWith(dto);
+  });
+
+  /**
+   * The reads are open to any authenticated user (every surface converts), but
+   * the WRITE feeds PlatformRevenueFxService — the table every tenant's revenue
+   * is converted with — so it must stay PLATFORM_ADMIN.
+   */
+  it('gates the write on PLATFORM_ADMIN and leaves the reads open', () => {
+    const rolesOf = (m: string) =>
+      Reflect.getMetadata(
+        'roles',
+        BillingCurrencyRatesController.prototype[m as 'upsert'],
+      );
+    expect(rolesOf('upsert')).toEqual(['platform_admin']);
+    expect(rolesOf('getRate')).toBeUndefined();
+    expect(rolesOf('listLatest')).toBeUndefined();
   });
 });

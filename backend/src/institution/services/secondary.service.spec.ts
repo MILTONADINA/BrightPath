@@ -375,6 +375,58 @@ describe('SecondaryService', () => {
         }),
       );
     });
+
+    /**
+     * The portal's "Total Students" tile and each combination card read
+     * `student_count`. It is neither a column on subject_combinations
+     * (baseline migration.sql has no such column, and applied-ddl.sql never
+     * adds one) nor anything this method returned — so every school saw 0
+     * students on every combination, which reads as "nobody has chosen this"
+     * rather than "we never counted".
+     */
+    it('REGRESSION: returns the real active-enrolment count per combination', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.subject_combinations.findMany.mockResolvedValue([
+        {
+          id: 'sc-1',
+          combination_name: 'Sciences',
+          _count: { student_subject_combinations: 37 },
+        },
+      ]);
+
+      const rows = (await service.getSubjectCombinations(userId)) as Array<
+        Record<string, unknown>
+      >;
+
+      expect(rows[0].student_count).toBe(37);
+      // The raw Prisma aggregate is not leaked onto the wire shape.
+      expect(rows[0]._count).toBeUndefined();
+      expect(rows[0].combination_name).toBe('Sciences');
+    });
+
+    /**
+     * A row survives a combination CHANGE (`change_reason` exists for exactly
+     * that), so an unfiltered count would keep charging a leaver against the
+     * combination's max_capacity.
+     */
+    it('counts only CURRENT members, not historical rows', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.subject_combinations.findMany.mockResolvedValue([]);
+
+      await service.getSubjectCombinations(userId);
+
+      expect(mockPrisma.subject_combinations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: {
+            _count: {
+              select: {
+                student_subject_combinations: { where: { status: 'active' } },
+              },
+            },
+          },
+        }),
+      );
+    });
   });
 
   // ====================================================================

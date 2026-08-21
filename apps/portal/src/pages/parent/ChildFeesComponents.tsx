@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { formatCalendarDate } from "@/lib/format-calendar-date";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 import { useGenerateReceiptPDF } from "@/hooks/usePdf";
 import { getStatusIcon, getStatusBadgeVariant } from "./ChildFeesComponents.helpers";
@@ -87,7 +87,6 @@ export function InvoicesTable({ invoices, isLoading, childName }: InvoicesTableP
               {invoices.map((invoice) => {
                 const total = Number(invoice.total_amount || 0);
                 const paid = Number(invoice.paid_amount || 0);
-                const balance = total - paid;
 
                 return (
                   <TableRow key={invoice.id}>
@@ -106,9 +105,16 @@ export function InvoicesTable({ invoices, isLoading, childName }: InvoicesTableP
                     {/* due_date is invoices.due_date (@db.Date): a calendar date, so it
                         must not be shifted by the viewer's timezone. */}
                     <TableCell>{formatCalendarDate(invoice.due_date)}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(total)}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(paid)}</TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>{formatCurrency(balance)}</TableCell>
+                    {/* Each row carries its OWN unit: invoices.currency is
+                        VARCHAR(3) DEFAULT 'KES', not a constant. These three
+                        cells used to omit the argument entirely and so labelled
+                        every school's fees "KSh" — while the tiles on the same
+                        page already read invoice.currency. A stored NULL is a
+                        legacy KES row; a MISSING field fails closed rather than
+                        inventing a denomination. */}
+                    <TableCell sx={{ textAlign: 'right' }}>{formatStoredFeeMoney(total, invoice.currency)}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>{formatStoredFeeMoney(paid, invoice.currency)}</TableCell>
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>{formatStoredFeeBalance(total, paid, invoice.currency)}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusBadgeVariant(invoice.status)} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: 'fit-content' }}>
                         {getStatusIcon(invoice.status)}
@@ -133,6 +139,9 @@ interface Payment {
   payment_method?: string;
   payment_reference?: string;
   amount?: number;
+  /** payments.currency is its own column — a payment need not match the
+   *  invoice's unit (a refund/settlement can be booked in another). */
+  currency?: string | null;
   status: string;
   invoices?: {
     invoice_number?: string;
@@ -210,7 +219,7 @@ export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTable
                   <TableCell sx={{ textTransform: 'capitalize' }}>{payment.payment_method || "\u2014"}</TableCell>
                   <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{payment.payment_reference || "\u2014"}</TableCell>
                   <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                    {formatCurrency(Number(payment.amount || 0))}
+                    {formatStoredFeeMoney(payment.amount, payment.currency)}
                   </TableCell>
                   <TableCell>
                     <Badge variant={payment.status === "completed" ? "default" : "secondary"}>

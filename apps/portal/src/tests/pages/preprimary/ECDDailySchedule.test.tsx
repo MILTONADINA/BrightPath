@@ -66,8 +66,25 @@ describe('ECDDailySchedule', () => {
     expect(getByText('Upcoming')).toBeTruthy();
   });
 
-  it('renders empty schedule without crashing', () => {
-    const { getByTestId } = wrap(<ECDDailySchedule schedule={[]} />);
+  /**
+   * ECDDashboard used to substitute an eleven-row literal timetable whenever
+   * the fetch came back empty — and `fetchECDSchedule` returns [] on every
+   * load, so the invented day was what every nursery saw under "Today's
+   * Schedule". This card now has to state that nothing is configured.
+   */
+  it('REGRESSION: an empty schedule says so instead of rendering rows', () => {
+    const { getByTestId, queryAllByTestId } = wrap(
+      <ECDDailySchedule schedule={[]} />,
+    );
     expect(getByTestId('card')).toBeTruthy();
+    expect(getByTestId('schedule-empty').textContent).toContain(
+      'No schedule configured',
+    );
+    expect(queryAllByTestId('badge')).toHaveLength(0);
+  });
+
+  it('does not render the empty state when there are rows', () => {
+    const { queryByTestId } = wrap(<ECDDailySchedule schedule={mockSchedule} />);
+    expect(queryByTestId('schedule-empty')).toBeNull();
   });
 });

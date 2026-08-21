@@ -7,12 +7,21 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import Box from "@mui/material/Box";
 
+/*
+ * The "Translation" column is gone. It drew a coloured bar and an "N%" label
+ * from `completion_percent`, seeded 100 / 85 / 70 / 45 / 30 / 25 in the parent
+ * page's DEFAULT_LANGUAGES literal and then persisted by Save Changes. Nothing
+ * measured it — the only real coverage figure in the repo is the locale-parity
+ * suite's missing-key ratchet, which is a build-time artefact and was never
+ * connected to this screen. A column that states an unmeasured number is worse
+ * than no column.
+ */
+
 interface Language {
   code: string;
   name: string;
   native_name: string;
   is_enabled: boolean;
-  completion_percent: number;
 }
 
 interface LanguagesTabContentProps {
@@ -38,7 +47,7 @@ export function LanguagesTabContent({
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <CardTitle>Supported Languages</CardTitle>
-            <CardDescription>Enable languages and view translation progress</CardDescription>
+            <CardDescription>Enable the languages this platform offers</CardDescription>
           </div>
           <Button onClick={onSave} disabled={isSaving}>
             {isSaving ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
@@ -66,7 +75,6 @@ export function LanguagesTabContent({
               <TableRow>
                 <TableHead>Language</TableHead>
                 <TableHead>Native Name</TableHead>
-                <TableHead>Translation</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead sx={{ textAlign: 'right' }}>Enabled</TableHead>
               </TableRow>
@@ -78,17 +86,6 @@ export function LanguagesTabContent({
                     <Box sx={{ fontWeight: 500 }}>{lang.name}</Box>
                   </TableCell>
                   <TableCell>{lang.native_name}</TableCell>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Box sx={{ width: '96px', height: '8px', bgcolor: 'gray.200', borderRadius: '9999px', overflow: 'hidden' }}>
-                        <Box
-                          className={`h-full ${lang.completion_percent === 100 ? "bg-green-500" : lang.completion_percent >= 70 ? "bg-yellow-500" : "bg-red-500"}`}
-                          sx={{ width: `${lang.completion_percent}%` }}
-                        />
-                      </Box>
-                      <Box component="span" sx={{ fontSize: '0.875rem' }}>{lang.completion_percent}%</Box>
-                    </Box>
-                  </TableCell>
                   <TableCell>
                     {defaultLanguage === lang.code && (
                       <Badge variant="default">Default</Badge>

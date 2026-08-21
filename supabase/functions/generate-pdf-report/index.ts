@@ -5,6 +5,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { anyRoleHasAttendanceReportPrivilege } from "../_shared/attendance-report-roles.ts";
 import {
+  hasAcademicReportAccess,
+  hasFinanceReportAccess,
+} from "./report-authz.ts";
+import {
   anyRolePrivileged,
   FINANCIAL_REPORT_INVOICE_STATUSES,
   type SafeAttendanceRow,
@@ -35,6 +39,17 @@ interface ReportRequest {
 interface ReportHandlerDependencies {
   createClient: typeof createClient;
   now: () => Date;
+}
+
+/** A 403 in the shape every branch of this function already returns. */
+function denyReport(req: Request, error: string): Response {
+  return new Response(JSON.stringify({ error }), {
+    status: 403,
+    headers: {
+      ...corsHeaders(req.headers.get("origin")),
+      "Content-Type": "application/json",
+    },
+  });
 }
 
 export function createGeneratePdfReportHandler(
@@ -122,17 +137,22 @@ export function createGeneratePdfReportHandler(
       // info-disclosure hole. Mirror the bulk-create-users role-gate convention.
       const { data: callerRoles, error: callerRolesError } = await supabase
         .from("user_roles")
-        .select("role")
+        // organization_id comes along because user_roles rows are SCHOOL-scoped
+        // and a tenant holds many schools: the academic gate has to prove the
+        // caller's scope covers this school.
+        .select("role, organization_id")
         .eq("user_id", user.id)
         .eq("tenant_id", profile.tenant_id);
 
       if (callerRolesError) throw callerRolesError;
 
-      // Fail-closed report-privilege gate: only management-tier-or-above accounts
-      // (admin/school_admin/principal/finance/bursar/exam_officer — all at the
-      // MAX_INVITER_LEVEL=35 tier or stronger) may generate institution-wide
-      // reports. End users (parent/student) and weaker support staff (nurse,
-      // librarian, etc.) are denied outright. Unknown roles -> denied.
+      // Coarse fail-closed gate: end users (parent/student) and weak support
+      // staff never reach any report. This is a FLOOR, not the authorization —
+      // it is a hierarchy LEVEL comparison, so bursar/finance/exam_officer/
+      // professor/vendor and every other role at or above rank 35 pass it. Each
+      // branch below applies the capability its data actually requires; the
+      // attendance branch has done so since the get-attendance-report fix, and
+      // the academic and money branches now do too.
       if (!anyRolePrivileged(callerRoles)) {
         return new Response(
           JSON.stringify({
@@ -171,6 +191,12 @@ export function createGeneratePdfReportHandler(
 
       switch (type) {
         case "fee_collection": {
+          // Money reports need the FINANCE mandate, not a rank: a dean or an
+          // exam officer out-ranks MAX_INVITER_LEVEL and has no business
+          // reading the school's collections.
+          if (!hasFinanceReportAccess(callerRoles)) {
+            return denyReport(req, "Insufficient privilege to read finance reports");
+          }
           reportTitle = "Fee Collection Report";
           const filters = financeFilters!;
           const fees = await fetchAllReportRows((from, to) => {
@@ -204,6 +230,12 @@ export function createGeneratePdfReportHandler(
         }
 
         case "student_list": {
+          // The roster is a student record: it needs the academic-records
+          // capability AND the caller's school scope, exactly as the
+          // report-card route requires. bursar/finance/vendor are refused.
+          if (!hasAcademicReportAccess(callerRoles, profile.school_id)) {
+            return denyReport(req, "Insufficient privilege to read student records");
+          }
           reportTitle = "Student List Report";
           // PII clamp (R-edge): identity-only projection + soft-delete filter.
           // NEVER select('*') here — the raw students row carries national_id,
@@ -270,6 +302,9 @@ export function createGeneratePdfReportHandler(
         }
 
         case "grades": {
+          if (!hasAcademicReportAccess(callerRoles, profile.school_id)) {
+            return denyReport(req, "Insufficient privilege to read student records");
+          }
           reportTitle = "Grades Report";
           const { data: grades, error: gradesError } = await supabase
             .from("grades")
@@ -293,6 +328,9 @@ export function createGeneratePdfReportHandler(
         }
 
         case "financial": {
+          if (!hasFinanceReportAccess(callerRoles)) {
+            return denyReport(req, "Insufficient privilege to read finance reports");
+          }
           reportTitle = "Financial Summary";
           const filters = financeFilters!;
           // Query and projector both enforce the real invoice-ledger set. The

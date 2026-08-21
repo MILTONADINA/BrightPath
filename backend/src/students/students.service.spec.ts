@@ -37,8 +37,9 @@ describe('StudentsService', () => {
       delete: jest.fn(),
       count: jest.fn(),
     },
-    // softDeleteStudentCascade cascades the soft-delete to enrollments, and
-    // (R67) releases the student's bed + deactivates transport, all in a tx.
+    // Both lifecycle paths (soft-delete and withdraw/graduate/transfer) cascade
+    // through releaseStudentMemberships: enrolments, bed, transport, clubs, and
+    // the raw-SQL boarding-house allocation — all in one tx.
     student_enrollments: {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
@@ -48,6 +49,10 @@ describe('StudentsService', () => {
     transport_assignments: {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
+    club_memberships: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    $executeRaw: jest.fn().mockResolvedValue(0),
     $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
       cb(mockPrismaService),
     ),

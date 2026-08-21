@@ -9,3 +9,4 @@ export * from './revenue';
 export * from './subscription-summary';
 export * from './settings-json';
 export * from './integration-health';
+export * from './currency-rates';

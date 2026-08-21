@@ -92,6 +92,7 @@ describe('FinanceGatewayStripeService', () => {
       paymentIntentId: 'pi_123',
       publishableKey: 'pk_test_tenant',
       paymentId: 'pay-1',
+      currency: 'KES',
     });
     const body = mockedAxios.post.mock.calls[0][1] as string;
     expect(body).toContain('amount=5000'); // cents
@@ -127,6 +128,45 @@ describe('FinanceGatewayStripeService', () => {
     ]);
 
     expect(prisma.payments.create.mock.calls[0][0].data.currency).toBe('UGX');
+  });
+
+  /**
+   * The card-confirmation UI (apps/portal StripeCardForm) printed a "KES"
+   * literal on the amount and the pay button, because this response carried no
+   * unit for it to use. A Ugandan parent was asked to confirm "Pay 250,000 KES"
+   * for a UGX charge. The unit is not the client's to guess — it comes from the
+   * invoice, here.
+   */
+  it('returns the invoice currency so the confirmation UI can label the charge', async () => {
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-1',
+      total_amount: 1000,
+      amount_paid: 0,
+      currency: 'UGX',
+      status: 'pending',
+    });
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_ugx', id: 'pi_ugx' },
+    } as any);
+
+    const res = await service.createStripeIntent(
+      U,
+      { invoiceId: 'inv-ugx', amount: 100 },
+      ['admin'],
+    );
+
+    // Upper-cased for display; Stripe itself was sent the lower-cased form.
+    expect(res.currency).toBe('UGX');
+    expect(
+      new URLSearchParams(mockedAxios.post.mock.calls[0][1] as string).get(
+        'currency',
+      ),
+    ).toBe('ugx');
   });
 
   it('charges exactly 50,000 UGX at Stripe while persisting 50,000 UGX in the ledger', async () => {
@@ -234,6 +274,9 @@ describe('FinanceGatewayStripeService', () => {
       publishableKey: 'pk_test_tenant',
       // The replay path returns the EXISTING row's id, not a new one.
       paymentId: 'pay-old',
+      // …and the unit the ORIGINAL intent was raised in, so the replayed
+      // confirmation UI labels the same charge the same way.
+      currency: 'KES',
     });
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
@@ -443,6 +486,7 @@ describe('FinanceGatewayStripeService', () => {
       // OUR payments row id — the portal tracks status with this, never with
       // the Stripe `pi_…` id (GET /finance/payments/:id is ParseUUIDPipe'd).
       paymentId: 'pay-1',
+      currency: 'KES',
     });
     expect(prisma.payments.create).toHaveBeenCalledTimes(1);
   });

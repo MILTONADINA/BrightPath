@@ -16,9 +16,9 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { DataTable } from "@/components/table/DataTable";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRecentInvoices, useRecentPayments, useFinanceStats } from "@/hooks/useFinance";
-import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { FinanceMetricsCards } from "./FinanceMetricsCards";
 import { RecentPaymentsCard } from "./RecentPaymentsCard";
 import { FinanceQuickActions } from "./FinanceQuickActions";
@@ -30,6 +30,16 @@ interface InvoiceRow {
   total_amount: number;
   paid_amount: number;
   balance: number;
+  /**
+   * The invoice's own unit. The tiles above are narrowed to ONE currency by
+   * invoice-stats.helper; this table is not filtered at all.
+   *
+   * `null` and `undefined` are DIFFERENT here and must not be collapsed: a
+   * stored NULL is a legacy pre-multi-currency row (KES), while an absent
+   * field means the wire never carried the column, which fails closed rather
+   * than inventing a denomination.
+   */
+  currency: string | null | undefined;
   due_date: string | null;
   status: string;
 }
@@ -58,6 +68,7 @@ export default function FinanceDashboard() {
       total_amount: totalAmount,
       paid_amount: paidAmount,
       balance: totalAmount - paidAmount,
+      currency: inv.currency,
       due_date: inv.due_date || "",
       status: inv.status,
     };
@@ -99,9 +110,9 @@ export default function FinanceDashboard() {
       ),
     },
     { accessorKey: "student_name", header: "Student" },
-    { accessorKey: "total_amount", header: "Amount", cell: ({ row }: { row: { original: InvoiceRow } }) => formatCurrency(row.original.total_amount) },
-    { accessorKey: "paid_amount", header: "Paid", cell: ({ row }: { row: { original: InvoiceRow } }) => formatCurrency(row.original.paid_amount) },
-    { accessorKey: "balance", header: "Balance", cell: ({ row }: { row: { original: InvoiceRow } }) => formatCurrency(row.original.balance) },
+    { accessorKey: "total_amount", header: "Amount", cell: ({ row }: { row: { original: InvoiceRow } }) => formatStoredFeeMoney(row.original.total_amount, row.original.currency) },
+    { accessorKey: "paid_amount", header: "Paid", cell: ({ row }: { row: { original: InvoiceRow } }) => formatStoredFeeMoney(row.original.paid_amount, row.original.currency) },
+    { accessorKey: "balance", header: "Balance", cell: ({ row }: { row: { original: InvoiceRow } }) => formatStoredFeeMoney(row.original.balance, row.original.currency) },
     { accessorKey: "due_date", header: "Due Date", cell: ({ row }: { row: { original: InvoiceRow } }) => row.original.due_date ? format(new Date(row.original.due_date), "MMM d, yyyy") : "N/A" },
     {
       accessorKey: "status",

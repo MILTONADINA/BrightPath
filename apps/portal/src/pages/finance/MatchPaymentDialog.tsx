@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { UnmatchedPayment } from "@/lib/api/finance";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 
 interface MatchPaymentDialogProps {
@@ -25,7 +25,16 @@ interface MatchPaymentDialogProps {
   selectedPayment: UnmatchedPayment | null;
   selectedInvoiceId: string;
   setSelectedInvoiceId: (id: string) => void;
-  studentInvoices: Array<{ id: string; invoice_number: string; balance: number | null }> | undefined;
+  studentInvoices:
+    | Array<{
+        id: string;
+        invoice_number: string;
+        balance: number | null;
+        /** Each option states its own unit; matching across currencies must
+         *  be visible, not hidden behind a shared "KSh". */
+        currency?: string | null;
+      }>
+    | undefined;
   onMatch: () => void;
   isPending: boolean;
 }
@@ -60,7 +69,7 @@ export function MatchPaymentDialog({
                     {selectedPayment.students?.first_name} {selectedPayment.students?.last_name}
                   </Box>
                 </div>
-                <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{formatCurrency(selectedPayment.amount)}</Box>
+                <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{formatStoredFeeMoney(selectedPayment.amount, selectedPayment.currency)}</Box>
               </Box>
             </Box>
 
@@ -75,7 +84,7 @@ export function MatchPaymentDialog({
                 <SelectContent>
                   {studentInvoices?.map((invoice) => (
                     <SelectItem key={invoice.id} value={invoice.id}>
-                      {invoice.invoice_number} - Balance: {formatCurrency(invoice.balance || 0)}
+                      {invoice.invoice_number} - Balance: {formatStoredFeeMoney(invoice.balance || 0, invoice.currency)}
                     </SelectItem>
                   ))}
                 </SelectContent>

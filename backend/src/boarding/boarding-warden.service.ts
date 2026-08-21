@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { liveStudentSql } from './boarding-live-student.sql';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -36,8 +37,7 @@ export class BoardingWardenService {
         (SELECT count(*) FROM public.boarding_house_allocations a
            JOIN public.students s
              ON s.id = a.student_id
-            AND s.tenant_id = a.tenant_id
-            AND s.deleted_at IS NULL
+            ${liveStudentSql('s', 'a')}
            JOIN public.academic_years y
              ON y.id = a.academic_year_id
             AND y.tenant_id = a.tenant_id
@@ -46,8 +46,7 @@ export class BoardingWardenService {
         (SELECT count(*) FROM public.boarding_house_allocations a
            JOIN public.students s
              ON s.id = a.student_id
-            AND s.tenant_id = a.tenant_id
-            AND s.deleted_at IS NULL
+            ${liveStudentSql('s', 'a')}
            JOIN public.academic_years y
              ON y.id = a.academic_year_id
             AND y.tenant_id = a.tenant_id
@@ -76,8 +75,7 @@ export class BoardingWardenService {
        AND EXISTS (
          SELECT 1 FROM public.students s
          WHERE s.id = a.student_id
-           AND s.tenant_id = a.tenant_id
-           AND s.deleted_at IS NULL
+           ${liveStudentSql('s', 'a')}
        )
        AND EXISTS (
          SELECT 1 FROM public.academic_years y
@@ -98,7 +96,7 @@ export class BoardingWardenService {
       SELECT a.*,
         json_build_object('first_name', s.first_name, 'last_name', s.last_name) AS students
       FROM public.hostel_attendance a
-      JOIN public.students s ON s.id = a.student_id AND s.deleted_at IS NULL
+      JOIN public.students s ON s.id = a.student_id ${liveStudentSql('s', 'a')}
       WHERE a.tenant_id = ${tenantId}::uuid
       ORDER BY a.marked_at DESC
       LIMIT ${take}

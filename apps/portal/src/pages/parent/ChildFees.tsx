@@ -12,7 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
-import { formatCurrency } from "@/lib/utils";
+import { formatFeeAggregate, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 import { InvoicesTable, PaymentHistoryTable } from "./ChildFeesComponents";
 import { NON_OWING_INVOICE_STATUSES } from "@/lib/constants/finance";
@@ -105,8 +105,12 @@ const ChildFees = () => {
 
   const totalPaid = owing.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0);
   const totalInvoiced = owing.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
-  // Each invoice states its own unit; formatCurrency defaults to KES.
-  const feeCurrency = owing[0]?.currency ?? "KES";
+  // These three tiles sum across EVERY owing invoice, so no single row's unit
+  // describes them. Taking owing[0].currency stamped whichever invoice happened
+  // to sort first onto a cross-currency sum — a school billing both KES and USD
+  // saw "KSh 1,300,000" for KES 300,000 + USD 10,000. The resolver renders
+  // "Mixed currencies" instead, exactly as StatementDialog already does.
+  const feeCurrency = resolveFeeAggregateCurrency(owing);
 
   if (childrenLoading) {
     return (
@@ -202,7 +206,7 @@ const ChildFees = () => {
                 <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
               </CardHeader>
               <CardContent>
-                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalOwed, feeCurrency)}</Box>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatFeeAggregate(totalOwed, feeCurrency)}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Amount due</Box>
               </CardContent>
             </Card>
@@ -213,7 +217,7 @@ const ChildFees = () => {
                 <CheckCircleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
               </CardHeader>
               <CardContent>
-                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalPaid, feeCurrency)}</Box>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatFeeAggregate(totalPaid, feeCurrency)}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Payments received</Box>
               </CardContent>
             </Card>
@@ -224,7 +228,7 @@ const ChildFees = () => {
                 <ReceiptIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
               </CardHeader>
               <CardContent>
-                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalInvoiced, feeCurrency)}</Box>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatFeeAggregate(totalInvoiced, feeCurrency)}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{selectedChild?.name}</Box>
               </CardContent>
             </Card>

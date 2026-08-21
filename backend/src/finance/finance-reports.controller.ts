@@ -12,9 +12,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import * as ExcelJS from 'exceljs';
 import { Response } from 'express';
-import { neutralizeSpreadsheetValue } from '../export/spreadsheet-injection.util';
+import { buildFinanceReportWorkbook } from './finance-report-workbook.helper';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -87,51 +86,7 @@ export class FinanceReportsController {
       }),
     ]);
 
-    const workbook = new ExcelJS.Workbook();
-
-    const invoiceSheet = workbook.addWorksheet('Invoices');
-    invoiceSheet.columns = [
-      { header: 'Date', key: 'date', width: 15 },
-      { header: 'Invoice #', key: 'number', width: 20 },
-      { header: 'Student', key: 'student', width: 20 },
-      { header: 'Amount', key: 'amount', width: 15 },
-      { header: 'Status', key: 'status', width: 15 },
-    ];
-    invoices.forEach((inv) => {
-      invoiceSheet.addRow({
-        // CWE-1236: neutralize formula-injection in user-controlled text cells.
-        date: inv.created_at,
-        number: neutralizeSpreadsheetValue(inv.invoice_number),
-        student: neutralizeSpreadsheetValue(
-          inv.students?.profiles?.full_name || 'N/A',
-        ),
-        amount: Number(inv.total_amount),
-        status: inv.status,
-      });
-    });
-
-    const paymentSheet = workbook.addWorksheet('Payments');
-    paymentSheet.columns = [
-      { header: 'Date', key: 'date', width: 15 },
-      { header: 'Reference', key: 'ref', width: 20 },
-      { header: 'Student', key: 'student', width: 20 },
-      { header: 'Amount', key: 'amount', width: 15 },
-      { header: 'Method', key: 'method', width: 15 },
-      { header: 'Status', key: 'status', width: 15 },
-    ];
-    payments.forEach((pay) => {
-      paymentSheet.addRow({
-        // CWE-1236: neutralize formula-injection in user-controlled text cells.
-        date: pay.created_at,
-        ref: neutralizeSpreadsheetValue(pay.payment_reference),
-        student: neutralizeSpreadsheetValue(
-          pay.students?.profiles?.full_name || 'N/A',
-        ),
-        amount: Number(pay.amount),
-        method: neutralizeSpreadsheetValue(pay.payment_method),
-        status: pay.status,
-      });
-    });
+    const workbook = buildFinanceReportWorkbook(invoices, payments);
 
     res.setHeader(
       'Content-Type',

@@ -113,18 +113,31 @@ describe('DevicesTab', () => {
 });
 
 describe('NetworkTab', () => {
-  it('renders network status cards', () => {
-    const { getByText } = wrap(<NetworkTab />);
+  // The four "Main Internet / Backup Line / Staff WiFi / Student WiFi" cards
+  // were a literal array: permanently "online", with fixed speeds, uptimes and
+  // client counts, identical on every tenant. BrightPath collects no link
+  // telemetry, so the honest render is the DevicesTab empty state.
+  it('REGRESSION: reports no monitoring rather than four invented links', () => {
+    const { getByText, getByTestId, queryByText } = wrap(<NetworkTab />);
     expect(getByText('Network Status')).toBeTruthy();
-    expect(getByText('Main Internet')).toBeTruthy();
+    expect(getByTestId('network-empty')).toBeTruthy();
+    expect(queryByText('Main Internet')).toBeNull();
+    expect(queryByText('Student WiFi')).toBeNull();
+    expect(document.body.textContent).not.toContain('99.9%');
   });
 });
 
 describe('SecurityTab', () => {
-  it('renders security overview', () => {
-    const { getByText } = wrap(<SecurityTab />);
+  // Five rows, every one carrying `ok: true`, so the green tick was hard-coded
+  // — including "Last Backup: Today 03:00 AM". A tick that cannot go red is
+  // worse than no tick: an IT officer reading "Firewall: Active" does not check.
+  it('REGRESSION: states no posture data rather than five green ticks', () => {
+    const { getByText, getByTestId, queryByText } = wrap(<SecurityTab />);
     expect(getByText('Security Overview')).toBeTruthy();
-    expect(getByText('Firewall')).toBeTruthy();
+    expect(getByTestId('security-posture-empty')).toBeTruthy();
+    expect(queryByText('Firewall')).toBeNull();
+    expect(queryByText('Up to date')).toBeNull();
+    expect(document.body.textContent).not.toContain('Today 03:00 AM');
   });
 });
 

@@ -36,8 +36,14 @@ export interface InvoiceSummary { id: string; invoice_number: string; total_amou
 // RECENT INVOICES & PAYMENTS (Dashboard)
 // ============================================================================
 
+// `currency` on both: neither findRecent uses a `select`, so every scalar
+// column is on the wire. The dashboard TILES already state the tenant's unit
+// (invoice-stats.helper narrows them to ONE currency); the table and the
+// payments card beneath them are NOT currency-filtered at all, so they must
+// carry each row's own.
 export interface RecentInvoice {
   id: string; invoice_number: string; total_amount: number; amount_paid?: number | null; status: string;
+  currency?: string | null;
   due_date: string | null; created_at: string;
   students?: { first_name: string; last_name: string } | null;
 }
@@ -45,6 +51,7 @@ export interface RecentInvoice {
 export interface RecentPayment {
   id: string; amount: number; payment_date: string; payment_method: string | null;
   status: string; receipt_number: string | null;
+  currency?: string | null;
   students?: { first_name: string; last_name: string } | null;
   invoices?: { invoice_number: string } | null;
 }
@@ -97,21 +104,30 @@ export async function fetchFeeCollectionByGrade(_tenantId?: string) {
 // RECONCILIATION PAGE
 // ============================================================================
 
+// `currency` on both: findUnmatched/findUnpaid `include` relations without a
+// `select`, so every scalar is on the wire. Reconciliation compares a payment
+// against an invoice, which is precisely where an unlabelled amount is
+// dangerous — matching a UGX receipt to a KES invoice looks arithmetically
+// sensible when both read "KSh".
 export interface UnmatchedPayment {
   id: string; receipt_number: string; amount: number; payment_date: string;
   payment_method: string; payment_reference: string | null; status: string; student_id: string;
+  currency?: string | null;
   students?: { first_name: string; last_name: string; admission_number: string } | null;
 }
 
 export interface UnpaidInvoice {
   id: string; invoice_number: string; total_amount: number; amount_paid: number | null;
   balance: number | null; due_date: string; status: string; student_id: string;
+  currency?: string | null;
   students?: { first_name: string; last_name: string; admission_number: string } | null;
 }
 
 export interface StudentInvoiceForMatch {
   id: string; invoice_number: string; total_amount: number;
   balance: number | null; amount_paid: number | null; due_date: string;
+  /** So the match dialog cannot show a UGX receipt against a "KSh" balance. */
+  currency?: string | null;
 }
 
 export async function fetchUnmatchedPayments(_tenantId?: string): Promise<UnmatchedPayment[]> {

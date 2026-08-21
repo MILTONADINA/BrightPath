@@ -1,16 +1,22 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingCurrencyRatesService } from './billing-currency-rates.service';
+import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('BillingCurrencyRatesService', () => {
   let service: BillingCurrencyRatesService;
-  let prisma: { currency_rates: { findFirst: jest.Mock } };
+  let prisma: {
+    currency_rates: { findFirst: jest.Mock; upsert: jest.Mock };
+    $queryRaw: jest.Mock;
+  };
 
   beforeEach(async () => {
     prisma = {
       currency_rates: {
         findFirst: jest.fn().mockResolvedValue({ rate: '129.5' }),
+        upsert: jest.fn(),
       },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -47,6 +53,87 @@ describe('BillingCurrencyRatesService', () => {
     prisma.currency_rates.findFirst.mockResolvedValueOnce(null);
     expect(await service.getRate({ from: 'USD', to: 'XYZ' })).toEqual({
       rate: null,
+    });
+  });
+
+  /**
+   * The platform's Currency & Localization screen seeded nine hand-typed
+   * `rate_to_usd` values into component state and persisted them to
+   * `platform_settings` — a second copy of the FX table that diverged from
+   * `currency_rates`, which is what PlatformRevenueFxService actually converts
+   * every tenant's revenue with. These two methods make that screen read and
+   * write the real table.
+   */
+  describe('listLatest', () => {
+    it('returns one row per base currency, rate kept as a string', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([
+        {
+          from_currency: 'KES',
+          rate: '0.007752',
+          effective_date: new Date('2026-08-01T00:00:00.000Z'),
+        },
+      ]);
+      const res = await service.listLatest({ to: 'usd' });
+      expect(res).toEqual([
+        {
+          from: 'KES',
+          to: 'USD',
+          // A string, never a float: the column is Decimal(10,6).
+          rate: '0.007752',
+          effective_date: '2026-08-01',
+        },
+      ]);
+    });
+
+    it('is empty when nothing has been recorded (no invented rate)', async () => {
+      expect(await service.listLatest({ to: 'USD' })).toEqual([]);
+    });
+  });
+
+  describe('upsert', () => {
+    const row = {
+      from_currency: 'KES',
+      to_currency: 'USD',
+      rate: '0.007752',
+      effective_date: new Date('2026-08-20T00:00:00.000Z'),
+    };
+
+    it('writes the operator rate to the unique (from,to,date) key', async () => {
+      prisma.currency_rates.upsert.mockResolvedValueOnce(row);
+      const res = await service.upsert({
+        from: 'kes',
+        to: 'usd',
+        rate: '0.007752',
+        effective_date: '2026-08-20',
+      });
+      const arg = prisma.currency_rates.upsert.mock.calls[0][0];
+      expect(arg.where.from_currency_to_currency_effective_date).toEqual({
+        from_currency: 'KES',
+        to_currency: 'USD',
+        effective_date: new Date('2026-08-20'),
+      });
+      // The string reaches the Decimal column unchanged.
+      expect(arg.create.rate).toBe('0.007752');
+      expect(arg.update.rate).toBe('0.007752');
+      expect(res.rate).toBe('0.007752');
+    });
+
+    it('re-saving the same day CORRECTS it rather than stacking a row', async () => {
+      prisma.currency_rates.upsert.mockResolvedValueOnce(row);
+      await service.upsert({ from: 'KES', to: 'USD', rate: '0.008' });
+      // An upsert on the unique key, not a create — otherwise `DISTINCT ON`
+      // would have two rows for the same day to arbitrate between.
+      expect(prisma.currency_rates.upsert).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a self-pair and a non-positive rate', async () => {
+      await expect(
+        service.upsert({ from: 'USD', to: 'usd', rate: '1' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.upsert({ from: 'KES', to: 'USD', rate: '0' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.currency_rates.upsert).not.toHaveBeenCalled();
     });
   });
 });

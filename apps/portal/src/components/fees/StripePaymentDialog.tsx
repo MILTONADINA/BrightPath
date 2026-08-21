@@ -26,6 +26,8 @@ interface StripeIntentView {
   clientSecret: string;
   paymentIntentId: string;
   publishableKey: string;
+  /** Unit the backend raised the intent in — the invoice's own currency. */
+  currency: string;
 }
 
 export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: StripePaymentDialogProps) {
@@ -34,6 +36,9 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
   const initiateStripeMutation = useInitiateStripePayment();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  // invoices.currency is `VARCHAR(3) DEFAULT 'KES'` and nullable on legacy
+  // rows; a stored NULL means the pre-multi-currency default.
+  const invoiceCurrency = invoice.currency ?? "KES";
 
   const handleClose = useCallback(() => {
     setIntent(null);
@@ -53,6 +58,9 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
           clientSecret: result.clientSecret,
           paymentIntentId: result.paymentIntentId,
           publishableKey: result.publishableKey,
+          // The server-resolved unit. Fall back to the invoice's own column
+          // rather than a literal, so an older backend still labels correctly.
+          currency: result.currency ?? invoiceCurrency,
         });
         return;
       }
@@ -82,8 +90,8 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
           </DialogTitle>
           <DialogDescription>
             {intent
-              ? `Complete the secure card form for ${formatCurrency(balance)}`
-              : `Pay ${formatCurrency(balance)} using a credit or debit card`}
+              ? `Complete the secure card form for ${formatCurrency(balance, invoiceCurrency)}`
+              : `Pay ${formatCurrency(balance, invoiceCurrency)} using a credit or debit card`}
           </DialogDescription>
         </DialogHeader>
 
@@ -101,6 +109,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
           >
             <StripeCardForm
               amount={balance}
+              currency={intent.currency}
               onSuccess={handleConfirmed}
               onError={setErrorMessage}
             />
@@ -117,7 +126,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Box component="span" sx={{ color: 'text.secondary' }}>Amount to pay:</Box>
                 <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>
-                  {formatCurrency(balance)}
+                  {formatCurrency(balance, invoiceCurrency)}
                 </Box>
               </Box>
             </Box>

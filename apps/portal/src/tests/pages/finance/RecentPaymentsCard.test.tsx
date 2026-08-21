@@ -13,8 +13,13 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// This stub was `formatCurrency: vi.fn()` — it returned UNDEFINED, so no
+// assertion about a rendered amount (or its unit) was even possible. It now
+// honours the real signature: (amount, currency = "KES").
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: (amount: number, currency = 'KES') =>
+    `${currency} ${amount.toLocaleString()}`,
+  cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -81,5 +86,34 @@ describe('RecentPaymentsCard', () => {
     );
     expect(getByText('Unknown Student')).toBeTruthy();
     expect(getByText(/N\/A/)).toBeTruthy();
+  });
+
+  /**
+   * `payments.currency` is its own VARCHAR(3) column and this card is not
+   * currency-filtered anywhere on its path, yet every amount was rendered by
+   * `formatCurrency(paymentAmount)` — the one-argument form, whose default is
+   * KES. A Nigerian school's receipts were labelled in Kenyan shillings.
+   */
+  it("REGRESSION: labels each payment in the ROW's own currency", () => {
+    const payments = [
+      { id: 'p1', amount: 2500, currency: 'NGN', payment_method: 'cash', payment_date: '2026-03-01' },
+      { id: 'p2', amount: 700, currency: 'KES', payment_method: 'mpesa', payment_date: '2026-03-02' },
+    ];
+    const { getByText, queryByText } = wrap(
+      <RecentPaymentsCard payments={payments as any} error={undefined as any} onViewAll={() => {}} />,
+    );
+    expect(getByText('NGN 2,500')).toBeTruthy();
+    expect(getByText('KES 700')).toBeTruthy();
+    expect(queryByText('KES 2,500')).toBeNull();
+  });
+
+  it('treats a stored NULL currency as the legacy KES default', () => {
+    const payments = [
+      { id: 'p1', amount: 100, currency: null, payment_method: 'cash', payment_date: '2026-03-01' },
+    ];
+    const { getByText } = wrap(
+      <RecentPaymentsCard payments={payments as any} error={undefined as any} onViewAll={() => {}} />,
+    );
+    expect(getByText('KES 100')).toBeTruthy();
   });
 });

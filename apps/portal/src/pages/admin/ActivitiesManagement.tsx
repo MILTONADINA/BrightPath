@@ -47,7 +47,16 @@ export default function ActivitiesManagementPage() {
 
     const stats = useMemo(() => {
         if (!Array.isArray(activities)) return { total: 0, sports: 0, clubs: 0, totalParticipants: 0 };
-        const totalParticipants = activities.reduce((sum, a) => sum + (a.participants?.[0]?.count || 0), 0);
+        // `a.participants?.[0]?.count` was a Supabase `select('participants(count)')`
+        // shape the NestJS endpoint has never emitted. No `participants` member
+        // exists on Activity, so the optional chain was undefined on every row
+        // and this tile read 0 for every school. The server DOES send the
+        // aggregate — activities-core.service.ts includes
+        // `_count.activity_participation` filtered to `status: 'active'`.
+        const totalParticipants = activities.reduce(
+            (sum, a) => sum + (a._count?.activity_participation ?? 0),
+            0,
+        );
         return {
             total: activities.length,
             sports: activities.filter((a) => a.activity_type === 'sports').length,

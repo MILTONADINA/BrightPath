@@ -10,6 +10,8 @@ import StorageIcon from "@mui/icons-material/Storage";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchActivePlanInstance } from "@/lib/api/settings";
+import { formatCurrency } from "@/lib/utils";
+import { annualSaving } from "./plan-pricing";
 import { useUsageTracking, type UsageData } from "@/hooks/useUsageTracking";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,6 +50,14 @@ export function PlanSettings() {
     features?: Record<string, unknown>;
     parameters?: Record<string, unknown>;
   };
+
+  // `tenants.currency` is VarChar(3) DEFAULT 'KES'; a legacy NULL means that
+  // default. It is NOT a display guess — it is what the tenant is billed in.
+  const planCurrency = planInstance?.currency ?? "KES";
+  const annualSavingPercent = annualSaving(
+    planInstance?.monthly_price,
+    planInstance?.annual_price,
+  );
 
   const templateSnapshot = planInstance?.template_snapshot as TemplateSnapshot | null;
   const features = (templateSnapshot?.features || {}) as Record<string, unknown>;
@@ -126,16 +136,23 @@ export function PlanSettings() {
 
           <Separator />
 
-          {/* Pricing */}
+          {/* Pricing.
+              The unit used to be a "KES" literal on both lines, for all 54
+              markets — plan_definitions has no currency column, so the payload
+              carried none and the component supplied one. It now comes from
+              `tenants.currency`. The "(save 15%)" was a literal too: it stated
+              a discount nobody computed, and it was printed even when the
+              annual price was DEARER than twelve months. */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Current Price</Box>
             <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
-              KES {Number(planInstance?.monthly_price || 0).toLocaleString()}
+              {formatCurrency(Number(planInstance?.monthly_price || 0), planCurrency)}
               <Box component="span" sx={{ fontSize: '1rem', fontWeight: 400, color: 'text.secondary' }}>/month</Box>
             </Box>
             {planInstance?.cadence === "annual" && planInstance?.annual_price && (
               <Box sx={{ fontSize: '0.875rem', color: 'success.main' }}>
-                or KES {Number(planInstance.annual_price).toLocaleString()}/year (save 15%)
+                or {formatCurrency(Number(planInstance.annual_price), planCurrency)}/year
+                {annualSavingPercent !== null && ` (save ${annualSavingPercent}%)`}
               </Box>
             )}
           </Box>

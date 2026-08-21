@@ -21,8 +21,14 @@ interface AttendanceHeatmapProps {
 }
 
 export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps) {
-  // Fetch real attendance data
-  const { data: attendanceRecords, isLoading } = useAttendance({
+  // Fetch real attendance data.
+  //
+  // Same defect as TeacherAttendance had: useAttendance returns
+  // { attendanceRecords, pagination, isLoading, … } and has no `data` key, so
+  // `data: attendanceRecords` was permanently undefined and this heatmap
+  // returned [] on every render — twelve weeks of "no attendance recorded" for
+  // a class whose register had been marked every day.
+  const { attendanceRecords, isLoading } = useAttendance({
     classId,
   });
 

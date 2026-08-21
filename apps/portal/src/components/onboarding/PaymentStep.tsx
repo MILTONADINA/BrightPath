@@ -16,7 +16,16 @@ import {
 import { getPlatformStripeSettings, getCurrentProfile } from "@/lib/api/payments";
 import { subscribeToPlan } from "@/lib/entitlements/planService";
 import { Box } from "@mui/material";
+import { formatCurrency } from "@/lib/utils";
 import { CardPaymentForm, MpesaPaymentForm } from "./PaymentMethodForms";
+
+/**
+ * Platform subscription billing is KES-denominated: initializeStripe() raises
+ * the PaymentIntent with `currency: "kes"` explicitly. Naming it once keeps the
+ * charge and its label from drifting apart the way the card form's hardcoded
+ * "KES" did on the tenant fee path, where the unit comes from the invoice.
+ */
+const SUBSCRIPTION_CURRENCY = "KES";
 
 interface PaymentStepProps {
   onNext: () => void;
@@ -128,7 +137,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
 
     let stripeData: { client_secret?: string } | null = null;
     let stripeErr: Error | null = null;
-    try { stripeData = await createStripePaymentIntent({ amount: Math.ceil(amount * 100), currency: "kes", invoice_id: invoiceData.invoice.id }); } catch (err) { stripeErr = err instanceof Error ? err : new Error(String(err)); }
+    try { stripeData = await createStripePaymentIntent({ amount: Math.ceil(amount * 100), currency: SUBSCRIPTION_CURRENCY.toLowerCase(), invoice_id: invoiceData.invoice.id }); } catch (err) { stripeErr = err instanceof Error ? err : new Error(String(err)); }
 
     if (stripeErr || !stripeData?.client_secret) {
       toast({ title: "Payment Gateway Not Configured", description: "Stripe is not configured. Subscription created but payment must be completed later." });
@@ -155,7 +164,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
       const invoiceData = await generateSubscriptionInvoice({ planInstanceId: planId, billingPeriodStart: new Date().toISOString(), billingPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() });
       if (!invoiceData?.invoice?.id) throw new Error("Failed to generate invoice");
 
-      const paymentIntentData = await createStripePaymentIntent({ invoiceId: invoiceData.invoice.id, amount: Math.ceil(amount * 100), currency: "kes", description: `${planDetails?.name} subscription` });
+      const paymentIntentData = await createStripePaymentIntent({ invoiceId: invoiceData.invoice.id, amount: Math.ceil(amount * 100), currency: SUBSCRIPTION_CURRENCY.toLowerCase(), description: `${planDetails?.name} subscription` });
       if (!paymentIntentData?.client_secret) throw new Error("Failed to create payment intent");
 
       setStripeClientSecret(paymentIntentData.client_secret);
@@ -183,7 +192,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
       <Card>
         <CardHeader>
           <CardTitle>Payment Details</CardTitle>
-          <CardDescription>Amount: {amount.toLocaleString()} KES/month</CardDescription>
+          <CardDescription>Amount: {formatCurrency(amount, SUBSCRIPTION_CURRENCY)}/month</CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as "card" | "mpesa")}>
@@ -204,6 +213,10 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
               stripeInitializing={stripeInitializing}
               stripeError={stripeError}
               amount={amount}
+              // initializeStripe() raises this intent with `currency: "kes"`
+              // explicitly (subscription billing is KES-denominated), so this
+              // is the unit the charge is in — not a display guess.
+              currency={SUBSCRIPTION_CURRENCY}
               onSuccess={() => { toast({ title: "Payment Successful", description: "Your subscription has been activated!" }); setTimeout(() => onNext(), 1500); }}
               onError={(error) => { toast({ title: "Payment Failed", description: error, variant: "destructive" }); }}
             />

@@ -58,10 +58,39 @@ jobs:
       # would stay green if the file were accidentally deleted.
       - name: Stripe fee-settlement idempotency behavior
         run: deno test --no-lock --no-check --allow-all supabase/functions/stripe-webhook/fee-settlement-idempotency_test.ts
+      # setup-tests.ts delegates the portal's HMAC boundary to exactly these two
+      # files, so name them: a directory-only run stays green if either is
+      # renamed or deleted.
+      - name: process-notifications HMAC boundary
+        run: |
+          deno test --no-lock --no-check --allow-all \
+            supabase/functions/process-notifications/hmac-auth_test.ts \
+            supabase/functions/process-notifications/index-auth_test.ts
       # --no-check: `deno check` fails on a pre-existing npm:@types/node
       # resolution issue unrelated to any change under test.
+      #
+      # The count is asserted against .deno-test-baseline, not printed: Deno
+      # discovers by the `*_test.ts` suffix, so a rename or deletion shrinks the
+      # suite silently and still exits 0.
       - name: Full edge-function suite
-        run: deno test --no-lock --no-check --allow-all supabase/functions/
+        run: |
+          set -o pipefail
+          out=$(deno test --no-lock --no-check --allow-all supabase/functions/ 2>&1) || {
+            printf '%s\n' "$out"; exit 1;
+          }
+          printf '%s\n' "$out" | tail -5
+          passed=$(printf '%s\n' "$out" | grep -oE '[0-9]+ passed' | tail -1 | awk '{print $1}')
+          ignored=$(printf '%s\n' "$out" | grep -oE '[0-9]+ ignored' | tail -1 | awk '{print $1}')
+          floor=$(cat .deno-test-baseline)
+          if [ "${passed:-0}" -lt "$floor" ]; then
+            echo "FAIL: edge suite shrank — ${passed:-0} passed, floor $floor."
+            exit 1
+          fi
+          if [ "${ignored:-0}" -gt 0 ]; then
+            echo "FAIL: ${ignored} edge test(s) IGNORED — a skipped test is not a passing one."
+            exit 1
+          fi
+          echo "PASS ($passed passed, floor $floor)"
 
   openapi-freshness:
     name: OpenAPI spec freshness

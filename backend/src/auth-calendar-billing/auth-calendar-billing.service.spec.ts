@@ -223,6 +223,7 @@ describe('AuthCalendarBillingService', () => {
         monthly_price: '49.99',
         yearly_price: '499.00',
       });
+      prisma.tenants.findUnique.mockResolvedValue({ currency: 'NGN' });
       const result = await service.getActivePlanInstance('t-1');
       expect(result).toEqual({
         id: 'pi-1',
@@ -234,7 +235,42 @@ describe('AuthCalendarBillingService', () => {
         start_date: '2026-01-01',
         end_date: '2026-12-31',
         template: { name: 'Pro' },
+        currency: 'NGN',
       });
+    });
+
+    /**
+     * `plan_definitions` has monthly_price/yearly_price and NO currency column,
+     * so this payload carried no unit and the portal's plan card supplied a
+     * "KES" literal — for all 54 markets. The unit is the TENANT's.
+     */
+    it('carries the tenant billing currency, not a KES literal', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValue(instance);
+      prisma.plan_definitions.findUnique.mockResolvedValue({
+        name: 'Pro',
+        monthly_price: '49.99',
+        yearly_price: '499.00',
+      });
+      prisma.tenants.findUnique.mockResolvedValue({ currency: 'UGX' });
+      const result = await service.getActivePlanInstance('t-1');
+      expect(result?.currency).toBe('UGX');
+      expect(prisma.tenants.findUnique.mock.calls.at(-1)?.[0]).toMatchObject({
+        where: { id: 't-1' },
+        select: { currency: true },
+      });
+    });
+
+    it('falls back to KES only for a legacy NULL tenant currency', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValue(instance);
+      prisma.plan_definitions.findUnique.mockResolvedValue({
+        name: 'Pro',
+        monthly_price: '49.99',
+        yearly_price: '499.00',
+      });
+      prisma.tenants.findUnique.mockResolvedValue({ currency: null });
+      expect((await service.getActivePlanInstance('t-1'))?.currency).toBe(
+        'KES',
+      );
     });
 
     it('handles an instance with no plan definition id', async () => {

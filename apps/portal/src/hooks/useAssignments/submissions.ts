@@ -97,7 +97,9 @@ export function useStudentAssignmentsHook(studentId: string) {
     queryKey: ["student-assignments", studentId],
     queryFn: async () => {
       if (!studentId || !profile?.tenant_id) return [];
-      return assignmentsApi.fetchStudentAssignmentsWithSubmissions(studentId, profile.tenant_id);
+      // One argument: tenant scope is server-side from the JWT. The extra one
+      // was silently discarded.
+      return assignmentsApi.fetchStudentAssignmentsWithSubmissions(studentId);
     },
     enabled: !!studentId && !!profile?.tenant_id,
   });

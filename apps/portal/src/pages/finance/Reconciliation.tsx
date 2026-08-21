@@ -27,7 +27,7 @@ import {
   autoMatchPayments,
 } from "@/lib/api/finance";
 import type { UnmatchedPayment } from "@/lib/api/finance";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
@@ -194,7 +194,7 @@ const Reconciliation = () => {
                         </Box>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{formatCurrency(payment.amount)}</Box>
+                        <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{formatStoredFeeMoney(payment.amount, payment.currency)}</Box>
                         <Button size="sm" onClick={() => openMatchDialog(payment)}>
                           <LinkIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           Match
@@ -251,10 +251,10 @@ const Reconciliation = () => {
                       </Box>
                       <Box sx={{ textAlign: 'right' }}>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          Paid: {formatCurrency(invoice.amount_paid || 0)} / {formatCurrency(invoice.total_amount)}
+                          Paid: {formatStoredFeeMoney(invoice.amount_paid || 0, invoice.currency)} / {formatStoredFeeMoney(invoice.total_amount, invoice.currency)}
                         </Box>
                         <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem', color: 'error.main' }}>
-                          Balance: {formatCurrency(invoice.balance || 0)}
+                          Balance: {formatStoredFeeMoney(invoice.balance || 0, invoice.currency)}
                         </Box>
                       </Box>
                     </Box>

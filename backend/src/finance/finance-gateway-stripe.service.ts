@@ -17,6 +17,7 @@ import {
 } from './pending-payment-idempotency.helper';
 import { fetchStripePendingIntent } from './stripe-pending-intent.helper';
 import { createStripePendingPayment } from './stripe-pending-payment.helper';
+import { StripeIntentResult } from './stripe-intent-result';
 
 /**
  * Stripe student-fee PaymentIntent creation. Split out of
@@ -46,17 +47,7 @@ export class FinanceGatewayStripeService {
     userId: string,
     dto: { invoiceId: string; amount: number }, // justified: charge context validates this before minor-unit conversion.
     authorizedRoles?: string[],
-  ): Promise<{
-    clientSecret: string;
-    paymentIntentId: string;
-    publishableKey?: string;
-    /**
-     * OUR `payments` row id for the pending charge. The portal tracks status
-     * with this, not with the Stripe `pi_…` intent id — GET /finance/payments/
-     * :id is behind a ParseUUIDPipe. Empty only on the no-op paths below.
-     */
-    paymentId?: string;
-  }> {
+  ): Promise<StripeIntentResult> {
     const empty = { clientSecret: '', paymentIntentId: '' };
     const t = await this.tenant(userId);
     const cfg = await this.gateways.getForCharge(userId, 'stripe');
@@ -98,7 +89,12 @@ export class FinanceGatewayStripeService {
         this.logger,
       );
       if (existing) {
-        return { ...existing, publishableKey, paymentId: dupRef.paymentId };
+        return {
+          ...existing,
+          publishableKey,
+          paymentId: dupRef.paymentId,
+          currency: ctx.currency.toUpperCase(),
+        };
       }
     }
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
@@ -187,6 +183,12 @@ export class FinanceGatewayStripeService {
       );
     }
 
-    return { clientSecret, paymentIntentId, publishableKey, paymentId };
+    return {
+      clientSecret,
+      paymentIntentId,
+      publishableKey,
+      paymentId,
+      currency: ctx.currency.toUpperCase(),
+    };
   }
 }

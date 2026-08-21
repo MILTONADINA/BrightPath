@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, fireEvent } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -82,14 +82,39 @@ vi.mock('@/components/ui/tabs', () => ({
 }));
 
 vi.mock('@/pages/platform/LanguagesTabContent', () => ({
-  LanguagesTabContent: (props: any) => <div data-testid="LanguagesTabContent">LanguagesTabContent</div>
+  LanguagesTabContent: () => <div data-testid="LanguagesTabContent">LanguagesTabContent</div>
+}));
+
+/**
+ * Exchange rates come from `currency_rates` — the same table
+ * PlatformRevenueFxService converts tenant revenue with — not from a literal in
+ * the component. The stub returns what the endpoint returns, including the
+ * empty array a fresh platform gets.
+ */
+const rates = vi.hoisted(() => ({
+  latest: [] as Array<{ from: string; to: string; rate: string; effective_date: string }>,
+  save: vi.fn(),
+  fail: null as unknown,
+}));
+
+vi.mock('@/lib/api/platform/currency-rates', () => ({
+  fetchLatestCurrencyRates: vi.fn(async () => {
+    if (rates.fail) throw rates.fail;
+    return rates.latest;
+  }),
+  saveCurrencyRate: (...args: unknown[]) => rates.save(...args),
 }));
 
 import CurrencyLocalizationSettings from '@/pages/platform/CurrencyLocalizationSettings';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+// A per-render client: a shared one would carry the rates query's cache from
+// one test's fixture into the next.
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider
+    client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}
+  >
+    <MemoryRouter>{ui}</MemoryRouter>
+  </QueryClientProvider>
 );
 
 const rowFor = (code: string) =>
@@ -98,6 +123,9 @@ const rowFor = (code: string) =>
 beforeEach(() => {
   settings.byKey = {};
   settings.save = { mutate: vi.fn(), isPending: false };
+  rates.latest = [];
+  rates.fail = null;
+  rates.save = vi.fn().mockResolvedValue({});
 });
 
 describe('CurrencyLocalizationSettings', () => {
@@ -110,28 +138,59 @@ describe('CurrencyLocalizationSettings', () => {
     expect(screen.getByTestId('LanguagesTabContent')).toBeTruthy();
   });
 
-  it('renders the built-in African currency table', () => {
+  it('renders the ISO currency catalog', () => {
     wrap(<CurrencyLocalizationSettings />);
     for (const code of ['KES', 'UGX', 'TZS', 'NGN', 'GHS', 'ZAR', 'USD', 'EUR', 'GBP']) {
       expect(rowFor(code)).toBeTruthy();
     }
     expect(within(rowFor('KES')).getByText('Kenyan Shilling')).toBeTruthy();
     expect(within(rowFor('NGN')).getByText('₦')).toBeTruthy();
-    expect((within(rowFor('KES')).getByTestId('input') as HTMLInputElement).value).toBe('153.5');
   });
 
-  it('marks the default currency and locks its enable switch', () => {
+  /**
+   * THE DEFECT. `DEFAULT_CURRENCIES` carried `rate_to_usd: 153.50` for KES and
+   * eight more hand-typed numbers. The settings reader returns null for an
+   * unset key and the load effect only overwrites on a truthy value, so on a
+   * fresh platform those literals were displayed as "Rate to USD" — and "Save
+   * Changes" persisted them as though an operator had entered them.
+   */
+  it('REGRESSION: a currency with no stored rate shows nothing, not 153.5', async () => {
     wrap(<CurrencyLocalizationSettings />);
-    expect(within(rowFor('KES')).getByText('Default')).toBeTruthy();
-    expect(within(rowFor('UGX')).queryByText('Default')).toBeNull();
-    expect((within(rowFor('KES')).getByRole('switch') as HTMLInputElement).disabled).toBe(true);
-    expect((within(rowFor('UGX')).getByRole('switch') as HTMLInputElement).disabled).toBe(false);
+    // The placeholder only becomes "Not set" once the rates query has actually
+    // answered — while it is in flight the field says nothing at all, which is
+    // also the point: no number is shown before one is known.
+    await waitFor(() =>
+      expect(
+        (within(rowFor('KES')).getByTestId('input') as HTMLInputElement).placeholder,
+      ).toBe('Not set'),
+    );
+    expect(
+      (within(rowFor('KES')).getByTestId('input') as HTMLInputElement).value,
+    ).toBe('');
+    expect(screen.queryByDisplayValue('153.5')).toBeNull();
+    expect(screen.queryByDisplayValue('3750')).toBeNull();
+    expect(screen.queryByDisplayValue('1550')).toBeNull();
   });
 
-  it('locks the USD rate field — USD is the peg', () => {
+  it('shows the rate actually stored in currency_rates, with its date', async () => {
+    rates.latest = [
+      { from: 'KES', to: 'USD', rate: '0.007752', effective_date: '2026-08-01' },
+    ];
     wrap(<CurrencyLocalizationSettings />);
-    expect((within(rowFor('USD')).getByTestId('input') as HTMLInputElement).disabled).toBe(true);
-    expect((within(rowFor('EUR')).getByTestId('input') as HTMLInputElement).disabled).toBe(false);
+    await waitFor(() =>
+      expect(
+        (within(rowFor('KES')).getByTestId('input') as HTMLInputElement).value,
+      ).toBe('0.007752'),
+    );
+    expect(within(rowFor('KES')).getByText('2026-08-01')).toBeTruthy();
+    // A currency with no row still says so.
+    expect(within(rowFor('NGN')).getByText('—')).toBeTruthy();
+  });
+
+  it('does not offer a rate field for the quote currency itself', () => {
+    wrap(<CurrencyLocalizationSettings />);
+    expect(within(rowFor('USD')).queryByTestId('input')).toBeNull();
+    expect(within(rowFor('EUR')).getByTestId('input')).toBeTruthy();
   });
 
   it('toggles a currency on', () => {
@@ -142,37 +201,74 @@ describe('CurrencyLocalizationSettings', () => {
     expect((within(rowFor('EUR')).getByRole('switch') as HTMLInputElement).checked).toBe(true);
   });
 
-  it('edits an exchange rate in place', () => {
+  it('writes an edited rate to currency_rates, and the toggles to settings', async () => {
     wrap(<CurrencyLocalizationSettings />);
-    const input = within(rowFor('GHS')).getByTestId('input') as HTMLInputElement;
-    fireEvent.change(input, { target: { value: '16.25' } });
-    expect((within(rowFor('GHS')).getByTestId('input') as HTMLInputElement).value).toBe('16.25');
-  });
-
-  it('saves the edited currency list under the currencies key', () => {
-    wrap(<CurrencyLocalizationSettings />);
-    fireEvent.change(within(rowFor('GHS')).getByTestId('input'), { target: { value: '16.25' } });
+    fireEvent.change(within(rowFor('GHS')).getByTestId('input'), {
+      target: { value: '0.0645' },
+    });
     fireEvent.click(screen.getByText('Save Changes'));
-    expect(settings.save.mutate).toHaveBeenCalledTimes(1);
+
+    await waitFor(() => expect(rates.save).toHaveBeenCalledTimes(1));
+    // A STRING reaches the Decimal(10,6) column — never a float.
+    expect(rates.save).toHaveBeenCalledWith({
+      from: 'GHS',
+      to: 'USD',
+      rate: '0.0645',
+    });
+
+    await waitFor(() => expect(settings.save.mutate).toHaveBeenCalled());
     const [payload] = (settings.save.mutate as any).mock.calls[0];
     expect(payload.key).toBe('currencies');
-    expect(payload.value).toHaveLength(9);
-    expect(payload.value.find((c: any) => c.code === 'GHS').rate_to_usd).toBe(16.25);
+    // The persisted setting carries enablement ONLY: the rate has exactly one
+    // home now, and it is not platform_settings.
+    expect(Object.keys(payload.value[0]).sort()).toEqual(['code', 'is_enabled']);
+    expect(JSON.stringify(payload.value)).not.toContain('rate');
   });
 
-  it('adopts persisted currencies and default over the built-in list', () => {
+  it('REGRESSION: an untouched rate is not restamped with today', async () => {
+    rates.latest = [
+      { from: 'KES', to: 'USD', rate: '0.007752', effective_date: '2026-08-01' },
+    ];
+    wrap(<CurrencyLocalizationSettings />);
+    await waitFor(() =>
+      expect(
+        (within(rowFor('KES')).getByTestId('input') as HTMLInputElement).value,
+      ).toBe('0.007752'),
+    );
+    fireEvent.click(screen.getByText('Save Changes'));
+    await waitFor(() => expect(settings.save.mutate).toHaveBeenCalled());
+    expect(rates.save).not.toHaveBeenCalled();
+  });
+
+  it('refuses to save a rate that is not a positive decimal', async () => {
+    wrap(<CurrencyLocalizationSettings />);
+    fireEvent.change(within(rowFor('GHS')).getByTestId('input'), {
+      target: { value: 'abc' },
+    });
+    fireEvent.click(screen.getByText('Save Changes'));
+    expect(rates.save).not.toHaveBeenCalled();
+    expect(settings.save.mutate).not.toHaveBeenCalled();
+  });
+
+  it('adopts persisted enablement and the persisted default', () => {
     settings.byKey = {
       currencies: {
-        data: [{ code: 'ZMW', name: 'Zambian Kwacha', symbol: 'ZK', rate_to_usd: 26.4, is_enabled: true }],
+        data: [{ code: 'NGN', is_enabled: true }],
         isLoading: false,
         error: null,
       },
-      default_currency: { data: 'ZMW', isLoading: false, error: null },
+      default_currency: { data: 'NGN', isLoading: false, error: null },
     };
     wrap(<CurrencyLocalizationSettings />);
-    expect(within(rowFor('ZMW')).getByText('Zambian Kwacha')).toBeTruthy();
-    expect(within(rowFor('ZMW')).getByText('Default')).toBeTruthy();
-    expect(screen.queryByText('Kenyan Shilling')).toBeNull();
+    expect((within(rowFor('NGN')).getByRole('switch') as HTMLInputElement).checked).toBe(true);
+    expect((within(rowFor('KES')).getByRole('switch') as HTMLInputElement).checked).toBe(false);
+    expect(within(rowFor('NGN')).getByText('Default')).toBeTruthy();
+    expect((within(rowFor('NGN')).getByRole('switch') as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('says so when no currency is enabled instead of an empty picker', () => {
+    wrap(<CurrencyLocalizationSettings />);
+    expect(screen.getByTestId('no-enabled-currencies')).toBeTruthy();
   });
 
   it('shows the loading shell while either settings query is in flight', () => {

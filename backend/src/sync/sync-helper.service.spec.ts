@@ -24,6 +24,12 @@ describe('SyncHelperService', () => {
       transport_assignments: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      club_memberships: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      // releaseStudentMemberships ends the boarding-HOUSE allocation with raw
+      // SQL — that table has no Prisma model.
+      $executeRaw: jest.fn().mockResolvedValue(1),
       // the class cascade deactivates the class and its sections in one tx
       classes: {
         update: jest.fn().mockResolvedValue({ id: 'id-1' }),
@@ -250,7 +256,23 @@ describe('SyncHelperService', () => {
             data: expect.objectContaining({ is_active: false }),
           }),
         );
-        // No bare raw UPDATE any more — the cascade IS the delete.
+        // …and the two releases the two lifecycle paths BOTH used to miss: a
+        // leaver kept a club place and a boarding-house place that no writer
+        // in the codebase could clear.
+        expect(tx.club_memberships.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { student_id: 'id-1', tenant_id: 't-1', is_active: true },
+            data: expect.objectContaining({ is_active: false }),
+          }),
+        );
+        expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+        expect(
+          (tx.$executeRaw.mock.calls[0][0] as { strings: string[] }).strings.join(
+            '?',
+          ),
+        ).toContain('public.boarding_house_allocations');
+        // No bare raw UPDATE on the PRISMA client any more — the cascade IS the
+        // delete. (The tx-scoped raw above is part of the cascade.)
         expect(prisma.$executeRaw).not.toHaveBeenCalled();
       });
 

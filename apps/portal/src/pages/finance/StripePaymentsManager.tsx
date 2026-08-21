@@ -30,6 +30,10 @@ export default function StripePaymentsManager() {
   const [intent, setIntent] = useState<{
     clientSecret: string;
     publishableKey: string;
+    // The charge is raised in the INVOICE's currency, which this page cannot
+    // know before the intent comes back — the operator only types an id and a
+    // number. The card form must label the amount with the server's answer.
+    currency: string;
   } | null>(null);
 
   const initiatePayment = useInitiateStripePayment();
@@ -52,6 +56,7 @@ export default function StripePaymentsManager() {
           setIntent({
             clientSecret: data.clientSecret,
             publishableKey: data.publishableKey,
+            currency: data.currency ?? "KES",
           });
         }
       }
@@ -139,6 +144,7 @@ export default function StripePaymentsManager() {
             >
               <StripeCardForm
                 amount={parseFloat(amount) || 0}
+                currency={intent.currency}
                 onSuccess={handleConfirmed}
                 onError={() => undefined}
               />

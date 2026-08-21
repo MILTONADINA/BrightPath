@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { liveStudentSql } from './boarding-live-student.sql';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockCurrentBoardingAcademicYear } from './boarding-academic-year-lock.helper';
@@ -160,8 +161,7 @@ export async function transitionBoardingHouseAllocationAtomic(
               FROM public.boarding_house_allocations x
               JOIN public.students s
                 ON s.id = x.student_id
-               AND s.tenant_id = x.tenant_id
-               AND s.deleted_at IS NULL
+               ${liveStudentSql('s', 'x')}
               WHERE x.boarding_house_id = a.boarding_house_id
                 AND x.tenant_id = a.tenant_id
                 AND x.status = 'active'

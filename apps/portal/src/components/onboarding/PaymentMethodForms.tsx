@@ -13,6 +13,8 @@ interface CardPaymentFormProps {
   stripeInitializing: boolean;
   stripeError: string | null;
   amount: number;
+  /** Unit of the PaymentIntent this form confirms. */
+  currency: string;
   onSuccess: () => void;
   onError: (error: string) => void;
 }
@@ -23,6 +25,7 @@ export function CardPaymentForm({
   stripeInitializing,
   stripeError,
   amount,
+  currency,
   onSuccess,
   onError,
 }: CardPaymentFormProps) {
@@ -32,6 +35,7 @@ export function CardPaymentForm({
         <StripeProvider clientSecret={stripeClientSecret} publishableKey={stripePublishableKey}>
           <StripeCardForm
             amount={amount}
+            currency={currency}
             onSuccess={onSuccess}
             onError={onError}
           />

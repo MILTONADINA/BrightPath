@@ -68,11 +68,30 @@ export class SecondaryPrefectService {
   async getSubjectCombinations(userId: string) {
     const tenantId = await this.requireTenantId(userId);
 
-    return this.prisma.subject_combinations.findMany({
+    // The portal's "Total Students" tile and per-card count read
+    // `student_count`, which is neither a column on subject_combinations nor
+    // anything this method used to return — so both rendered 0 for every
+    // school. The number exists as a relation; count it here rather than
+    // printing a zero that looks like a real enrolment figure.
+    const rows = await this.prisma.subject_combinations.findMany({
       where: { tenant_id: tenantId },
       orderBy: { combination_name: 'asc' },
       take: 100,
+      include: {
+        _count: {
+          select: {
+            // Only CURRENT members: a row is kept when a student changes
+            // combination (`change_reason` exists for exactly that), so an
+            // unfiltered count would keep charging a leaver against capacity.
+            student_subject_combinations: { where: { status: 'active' } },
+          },
+        },
+      },
     });
+    return rows.map(({ _count, ...row }) => ({
+      ...row,
+      student_count: _count.student_subject_combinations,
+    }));
   }
 
   async createSubjectCombination(

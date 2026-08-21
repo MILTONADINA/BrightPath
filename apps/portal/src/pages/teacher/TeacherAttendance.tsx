@@ -21,7 +21,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
-import { useAttendance } from "@/hooks/useAttendance";
+import { useAttendance, type AttendanceRecord } from "@/hooks/useAttendance";
 import { format } from "date-fns";
 import {
   Select,
@@ -72,8 +72,18 @@ const TeacherAttendance = () => {
     ).values()
   );
 
-  // Get attendance sessions for selected date
-  const { data: attendanceSessions } = useAttendance({ date: selectedDate });
+  // Get attendance sessions for selected date.
+  //
+  // This destructured `data`, which useAttendance does not return — its single
+  // return is { attendanceRecords, pagination, isLoading, error, … }; the
+  // `{ records, pagination }` shape belongs to the queryFn and is only ever
+  // reachable as query.data. So `attendanceSessions` was permanently
+  // undefined: every class on the page rendered as unmarked (the `isMarked`
+  // border never appeared, even minutes after a register was submitted) and
+  // Today's Summary never rendered at all.
+  const { attendanceRecords: attendanceSessions } = useAttendance({
+    date: selectedDate,
+  });
 
   const isLoading = timetableLoading;
 
@@ -156,9 +166,11 @@ const TeacherAttendance = () => {
           {daySlots.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {uniqueClasses.map((classItem: { id: string; name?: string;[key: string]: unknown }) => {
-                type AttendanceSession = { class_id?: string;[key: string]: unknown };
-                const session = (attendanceSessions as AttendanceSession[] | undefined)?.find(
-                  (s: AttendanceSession) => s.class_id === classItem.id
+                // The hook's own AttendanceRecord — no local re-declaration
+                // and no cast, so a shape change on the hook is a compile
+                // error here rather than a silently-unmarked class.
+                const session = attendanceSessions.find(
+                  (s: AttendanceRecord) => s.class_id === classItem.id,
                 );
                 const isMarked = !!session;
 

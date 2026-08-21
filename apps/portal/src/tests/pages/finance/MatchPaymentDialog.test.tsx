@@ -13,8 +13,23 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Was `formatCurrency: vi.fn()` — it returned UNDEFINED, so no assertion about
+// a rendered amount was possible at all.
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: (amount: number, currency = 'KES') => `${currency} ${amount}`,
+  cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
+}));
+
+// The real Select renders its options only in an open portal, so the option
+// LABEL — which is where the invoice balance and its unit are printed — would
+// never reach the DOM under test. This stub renders them inline; it changes
+// nothing about the labels themselves.
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children }: any) => <div data-testid="select">{children}</div>,
+  SelectTrigger: ({ children }: any) => <div>{children}</div>,
+  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+  SelectContent: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -28,9 +43,53 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const props = (over: Record<string, unknown> = {}) => ({
+  open: true,
+  onOpenChange: vi.fn(),
+  selectedPayment: null,
+  selectedInvoiceId: '',
+  setSelectedInvoiceId: vi.fn(),
+  studentInvoices: undefined,
+  onMatch: vi.fn(),
+  isPending: false,
+  ...over,
+});
+
 describe('MatchPaymentDialog', () => {
   it('renders MatchPaymentDialog without crashing', () => {
-    const { container } = wrap(<MatchPaymentDialog openfalse onOpenChange={undefined as any} selectedPayment={undefined as any} selectedInvoiceId="id1" setSelectedInvoiceId="id1" studentInvoices={undefined as any} onMatch={undefined as any} isPending={undefined as any} />);
+    // The previous version passed `openfalse` — a typo'd boolean attribute, so
+    // `open` was undefined and the dialog never opened. Nothing inside it had
+    // ever been rendered by a test.
+    const { container } = wrap(<MatchPaymentDialog {...(props() as any)} />);
     expect(container).toBeTruthy();
+  });
+
+  /**
+   * This dialog puts a payment and an invoice side by side and asks an operator
+   * to declare them the same money. Both amounts were rendered by the
+   * one-argument `formatCurrency`, whose default is KES — so a UGX receipt and
+   * a KES balance were shown in the same unit, which is exactly the mistake the
+   * screen exists to prevent.
+   */
+  it("REGRESSION: shows each side in its OWN currency", () => {
+    const { getByText, queryByText } = wrap(
+      <MatchPaymentDialog
+        {...(props({
+          selectedPayment: {
+            id: 'p1',
+            receipt_number: 'RCT-1',
+            amount: 4100,
+            currency: 'UGX',
+            students: { first_name: 'Ada', last_name: 'O' },
+          },
+          studentInvoices: [
+            { id: 'i1', invoice_number: 'INV-1', balance: 4100, currency: 'KES' },
+          ],
+        }) as any)}
+      />,
+    );
+    expect(getByText('UGX 4100')).toBeTruthy();
+    expect(getByText(/INV-1 - Balance: KES 4100/)).toBeTruthy();
+    expect(queryByText('KES 4100')).toBeNull();
   });
 });

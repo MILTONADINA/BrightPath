@@ -234,12 +234,36 @@ if command -v deno >/dev/null 2>&1; then
   DENO_STATUS=$?
   # Gate on the real exit status, not on grepping the output — the pattern that
   # let gate [6] pass when tsc could not run at all.
+  #
+  # …AND on a floor. Deno discovers by the `*_test.ts` SUFFIX, so a rename or a
+  # deletion silently shrinks the suite and still exits 0: the count used to be
+  # interpolated into the PASS line and compared to nothing. Every sibling suite
+  # gate in this file pins a minimum (Stripe >= 4 above, dangerous-bash >= 10,
+  # loop-graph >= 23, migration regression >= 25); this one did not, for 201
+  # test files.
+  DENO_PASSES=$(printf '%s\n' "$DENO_OUT" | grep -oE '[0-9]+ passed' | tail -1 | awk '{print $1}')
+  DENO_PASSES=${DENO_PASSES:-0}
+  DENO_IGNORED=$(printf '%s\n' "$DENO_OUT" | grep -oE '[0-9]+ ignored' | tail -1 | awk '{print $1}')
+  DENO_IGNORED=${DENO_IGNORED:-0}
+  DENO_FLOOR=$(cat .deno-test-baseline 2>/dev/null || echo 0)
   if [ "$DENO_STATUS" -ne 0 ]; then
     echo "FAIL: deno test (exit $DENO_STATUS):"
     echo "$DENO_OUT" | grep -E "FAILED|error:|AssertionError" | head -20
     fail=1
+  elif [ "$DENO_PASSES" -lt "$DENO_FLOOR" ]; then
+    echo "FAIL: edge suite shrank — $DENO_PASSES passed, floor $DENO_FLOOR."
+    echo "      A renamed or deleted *_test.ts file leaves this run GREEN."
+    echo "      If the drop is deliberate, lower .deno-test-baseline in the same commit."
+    fail=1
+  elif [ "$DENO_IGNORED" -gt 0 ]; then
+    echo "FAIL: $DENO_IGNORED edge test(s) IGNORED — a skipped test is not a passing one:"
+    printf '%s\n' "$DENO_OUT" | grep -E "ignored" | head -10
+    fail=1
   else
-    echo "PASS ($(echo "$DENO_OUT" | grep -oE '[0-9]+ passed' | tail -1))"
+    if [ "$DENO_PASSES" -gt "$DENO_FLOOR" ]; then
+      echo "     (floor can tighten: $DENO_FLOOR -> $DENO_PASSES in .deno-test-baseline)"
+    fi
+    echo "PASS ($DENO_PASSES passed, floor $DENO_FLOOR)"
   fi
 else
   echo "SKIP: deno not installed locally (CI's edge-function-tests job is the gate)"
@@ -730,6 +754,17 @@ hr; echo "[36] Portal tests must reference the product they claim to test."
 # missing or tautological assertion; these had neither, so 411 green tests
 # covered nothing. The checker selftests its classifier before it certifies.
 node scripts/check-portal-orphan-tests.mjs apps/portal/src
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[37] A role RANK is never the authorization for a record."
+echo "     getRoleLevel(role) <= MAX_INVITER_LEVEL answers \"may this person"
+echo "     invite someone\". Three edge functions used it to answer \"may this"
+echo "     person read a child's grades\", which admits bursar/finance/professor"
+echo "     /exam_officer (35), attachment_coordinator (34), industrial_liaison"
+echo "     (33), games_master (32), platform_admin (5) and vendor (1). It was"
+echo "     fixed in three separate rounds because each pass covered only the"
+echo "     instances that had been reported — so it is enforced mechanically."
+node scripts/check-role-rank-gates.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

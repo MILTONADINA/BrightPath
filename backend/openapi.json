@@ -52914,6 +52914,73 @@
         "tags": [
           "Billing"
         ]
+      },
+      "put": {
+        "operationId": "BillingCurrencyRatesController_upsert",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertCurrencyRateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a platform FX reference rate",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
+    "/api/v1/currency-rates/latest": {
+      "get": {
+        "operationId": "BillingCurrencyRatesController_listLatest",
+        "parameters": [
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "Quote / to currency (ISO code)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM-DD effective date upper bound",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Latest stored rate for every base currency into one quote currency",
+        "tags": [
+          "Billing"
+        ]
       }
     },
     "/api/v1/students/{studentId}/auto-enroll-core": {
@@ -75416,6 +75483,33 @@
           "amount",
           "currency",
           "status"
+        ]
+      },
+      "UpsertCurrencyRateDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Base / from currency (ISO code)"
+          },
+          "to": {
+            "type": "string",
+            "description": "Quote / to currency (ISO code)"
+          },
+          "rate": {
+            "type": "string",
+            "description": "Positive decimal rate, up to 6 decimal places",
+            "example": "153.500000"
+          },
+          "effective_date": {
+            "type": "string",
+            "description": "YYYY-MM-DD the rate takes effect (defaults to today)"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "rate"
         ]
       },
       "AutoEnrollCoreDto": {

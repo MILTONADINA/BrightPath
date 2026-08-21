@@ -27,6 +27,13 @@ export interface ActivePlanInstanceResult {
   cadence: string;
   monthly_price: number; // justified: wire DTO — serialized number to match portal PlanInstance; Decimal kept in DB/Prisma
   annual_price?: number; // justified: wire DTO — serialized number to match portal PlanInstance; Decimal kept in DB/Prisma
+  /**
+   * The TENANT's billing currency (`tenants.currency`, `VarChar(3)` default
+   * 'KES'). `plan_definitions` has no currency column, so the portal had
+   * nothing to label the price with and printed a "KES" literal for all 54
+   * markets.
+   */
+  currency: string;
   start_date: string;
   end_date?: string;
   template_snapshot?: Record<string, unknown>;
@@ -152,6 +159,12 @@ export class AuthCalendarBillingService {
           select: { name: true, monthly_price: true, yearly_price: true },
         })
       : null;
+    // plan_definitions carries the amounts but no unit; the tenant carries the
+    // unit. Same read owner-invoice.helper.ts already does.
+    const tenant = await this.prisma.tenants.findUnique({
+      where: { id: tenantId },
+      select: { currency: true },
+    });
 
     return {
       id: instance.id,
@@ -160,6 +173,8 @@ export class AuthCalendarBillingService {
       cadence: instance.billing_cycle ?? 'monthly',
       monthly_price: definition ? Number(definition.monthly_price) : 0,
       annual_price: definition ? Number(definition.yearly_price) : undefined,
+      // A stored NULL is a legacy row from before the column had a default.
+      currency: tenant?.currency ?? 'KES',
       start_date: (instance.started_at ?? instance.created_at ?? new Date())
         .toISOString()
         .slice(0, 10),

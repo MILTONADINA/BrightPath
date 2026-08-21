@@ -70,7 +70,11 @@ vi.mock('@/components/shared/ErrorState', () => ({
 }));
 
 vi.mock('@/pages/student/StudentPaymentHistory', () => ({
-  StudentPaymentHistory: ({ payments }: any) => <div data-testid="payment-history">PaymentHistory</div>
+  StudentPaymentHistory: ({ fallbackCurrency }: any) => (
+    <div data-testid="payment-history" data-fallback-currency={fallbackCurrency ?? ''}>
+      PaymentHistory
+    </div>
+  ),
 }));
 
 import StudentFees from '@/pages/student/StudentFees';
@@ -84,7 +88,7 @@ describe('StudentFees', () => {
   beforeEach(() => {
     queryState.student = { data: { id: 'stu1', user_id: 'u1' }, isLoading: false, error: null, refetch: vi.fn() };
     queryState.invoices = {
-      data: [{ id: 'inv1', invoice_number: 'INV-001', total_amount: 5000, paid_amount: 2500, status: 'partial', due_date: '2025-06-01', description: 'Term 1 Fees', terms: { name: 'Term 1' }, academic_years: { name: '2025' } }],
+      data: [{ id: 'inv1', invoice_number: 'INV-001', total_amount: 5000, paid_amount: 2500, currency: 'KES', status: 'partial', due_date: '2025-06-01', description: 'Term 1 Fees', terms: { name: 'Term 1' }, academic_years: { name: '2025' } }],
       isLoading: false, error: null, refetch: vi.fn(),
     };
     queryState.payments = { data: [], isLoading: false, error: null, refetch: vi.fn() };
@@ -163,7 +167,57 @@ describe('StudentFees', () => {
 
     expect(queryByRole('alert')).toBeNull();
     expect(getByText('No invoices found.')).toBeTruthy();
-    expect(getAllByText('KES 0').length).toBeGreaterThan(0);
+    // A bare "0" — with no invoices there is no unit to name, and naming one
+    // anyway is how "KSh" ended up on a Nigerian student's page.
+    expect(getAllByText('0').length).toBeGreaterThan(0);
+  });
+
+  /**
+   * The three tiles sum EVERY owing invoice, then labelled the sum with
+   * `owing[0].currency`. Nothing filters the feed by currency —
+   * invoice-list-where.helper adds only tenant_id + deleted_at — so a mixed set
+   * really does reach this page, and it was rendered as one cross-currency
+   * number in whichever unit happened to sort first.
+   */
+  it('REGRESSION: refuses to sum across currencies under one label', () => {
+    queryState.invoices.data = [
+      { id: 'a', invoice_number: 'A', total_amount: 300000, paid_amount: 0, currency: 'KES', status: 'pending' },
+      { id: 'b', invoice_number: 'B', total_amount: 10000, paid_amount: 0, currency: 'USD', status: 'pending' },
+    ];
+    const { getAllByText, queryByText } = wrap(<StudentFees />);
+
+    expect(getAllByText('Mixed currencies').length).toBe(3);
+    expect(queryByText('KES 310,000')).toBeNull();
+    expect(queryByText('USD 310,000')).toBeNull();
+  });
+
+  it('labels a single-currency ledger with that currency', () => {
+    queryState.invoices.data = [
+      { id: 'a', invoice_number: 'A', total_amount: 3000, paid_amount: 1000, currency: 'NGN', status: 'partial' },
+      { id: 'b', invoice_number: 'B', total_amount: 2000, paid_amount: 0, currency: 'NGN', status: 'pending' },
+    ];
+    const { getAllByText, getByTestId } = wrap(<StudentFees />);
+
+    // getAllByText: the invoice TABLE below repeats some of these figures.
+    expect(getAllByText('NGN 5,000').length).toBeGreaterThan(0); // invoiced
+    expect(getAllByText('NGN 1,000').length).toBeGreaterThan(0); // paid
+    expect(getAllByText('NGN 4,000').length).toBeGreaterThan(0); // outstanding
+    // The payment list is told the ledger unit only as a FALLBACK; each row
+    // still labels itself from payments.currency.
+    expect(
+      getByTestId('payment-history').getAttribute('data-fallback-currency'),
+    ).toBe('NGN');
+  });
+
+  it('gives the payment list no fallback unit when the ledger is mixed', () => {
+    queryState.invoices.data = [
+      { id: 'a', invoice_number: 'A', total_amount: 1, paid_amount: 0, currency: 'KES', status: 'pending' },
+      { id: 'b', invoice_number: 'B', total_amount: 1, paid_amount: 0, currency: 'USD', status: 'pending' },
+    ];
+    const { getByTestId } = wrap(<StudentFees />);
+    expect(
+      getByTestId('payment-history').getAttribute('data-fallback-currency'),
+    ).toBe('');
   });
 });
 

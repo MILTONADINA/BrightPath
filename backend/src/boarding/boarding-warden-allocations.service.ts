@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { liveStudentSql } from './boarding-live-student.sql';
 import {
   BoardingHouseAllocationInput,
   createBoardingHouseAllocationAtomic,
@@ -55,7 +56,7 @@ export class BoardingWardenAllocationsService {
       SELECT COUNT(*) AS total
       FROM public.boarding_house_allocations a
       JOIN public.students s ON s.id = a.student_id
-        AND s.tenant_id = a.tenant_id AND s.deleted_at IS NULL
+        ${liveStudentSql('s', 'a')}
       JOIN public.academic_years y ON y.id = a.academic_year_id
         AND y.tenant_id = a.tenant_id AND y.is_current = true
       WHERE a.tenant_id = ${tenantId}::uuid AND a.status = 'pending'
@@ -76,7 +77,7 @@ export class BoardingWardenAllocationsService {
       JOIN public.students s
         ON s.id = a.student_id
        AND s.tenant_id = a.tenant_id
-       AND s.deleted_at IS NULL
+       ${liveStudentSql('s', 'a')}
       JOIN public.academic_years y
         ON y.id = a.academic_year_id
        AND y.tenant_id = a.tenant_id

@@ -136,7 +136,10 @@ export default function FeeRemindersPage() {
                   <TableBody>
                     {rules?.map((rule) => {
                       const primaryChannel = rule.channels?.[0] ?? "sms";
-                      const ChannelIcon = channelIcons[primaryChannel as keyof typeof channelIcons];
+                      // An unknown channel must not become React.createElement
+                      // (undefined) — the same crash the templates tab had.
+                      const ChannelIcon =
+                        channelIcons[primaryChannel as keyof typeof channelIcons] ?? Mail;
                       return (
                         <TableRow key={rule.id}>
                           <TableCell sx={{ fontWeight: 500 }}>{rule.name}</TableCell>
@@ -241,7 +244,15 @@ export default function FeeRemindersPage() {
             <CardContent>
               <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
                 {templates?.map((template) => {
-                  const ChannelIcon = channelIcons[template.channel as keyof typeof channelIcons];
+                  // The wire field is `type`, not `channel` — the backend's
+                  // toDto emits `type: m.channel?.[0] ?? 'email'` and the
+                  // portal's own MessageTemplate contract declares `type` with
+                  // no `channel` member. Reading `channel` yielded undefined,
+                  // so `<ChannelIcon/>` was React.createElement(undefined) and
+                  // the whole Message Templates tab threw "Element type is
+                  // invalid". Fall back rather than render an undefined element.
+                  const ChannelIcon =
+                    channelIcons[template.type as keyof typeof channelIcons] ?? Mail;
                   return (
                     <Card key={template.id}>
                       <CardHeader sx={{ pb: 1 }}>
@@ -249,7 +260,7 @@ export default function FeeRemindersPage() {
                           <CardTitle sx={{ fontSize: '1rem' }}>{template.name}</CardTitle>
                           <Badge variant="outline">
                             <ChannelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                            {template.channel}
+                            {template.type}
                           </Badge>
                         </Box>
                       </CardHeader>

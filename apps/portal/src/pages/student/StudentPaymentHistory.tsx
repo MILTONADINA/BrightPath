@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 
@@ -13,6 +13,12 @@ interface Payment {
   // payments.amount is `Decimal @db.Decimal(15, 2)` — it arrives as a STRING
   // over the wire, which is why the cell coerces with Number() below.
   amount: number | string;
+  /**
+   * `payments.currency` is its own column (baseline migration: VARCHAR(3)
+   * DEFAULT 'KES'), not the invoice's. A settlement or refund can be booked in
+   * a different unit from the invoice it clears, so the row must label itself.
+   */
+  currency?: string | null;
   description: string;
   paid_at?: string | null;
   payment_date?: string | null;
@@ -25,10 +31,15 @@ interface Payment {
 
 interface StudentPaymentHistoryProps {
   payments: Payment[] | undefined;
-  currency: string;
+  /**
+   * Unit to fall back to when a row carries none — the caller's ledger
+   * default. It is NOT the label for every row: this component used to stamp
+   * one invoice-derived unit on the whole list.
+   */
+  fallbackCurrency?: string | null;
 }
 
-export function StudentPaymentHistory({ payments, currency }: StudentPaymentHistoryProps) {
+export function StudentPaymentHistory({ payments, fallbackCurrency }: StudentPaymentHistoryProps) {
   return (
     <Card>
       <CardHeader>
@@ -81,7 +92,16 @@ export function StudentPaymentHistory({ payments, currency }: StudentPaymentHist
                   <TableCell sx={{ textTransform: 'capitalize' }}>{payment.payment_method || "\u2014"}</TableCell>
                   <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{payment.payment_reference || "\u2014"}</TableCell>
                   <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                    {formatCurrency(Number(payment.amount || 0), currency)}
+                    {/* `??` would be wrong here: a stored NULL is a LEGACY KES
+                        row (resolveStoredFeeCurrency), not a missing field, and
+                        must not silently borrow the caller's unit. Only an
+                        ABSENT column falls back. */}
+                    {formatStoredFeeMoney(
+                      payment.amount,
+                      payment.currency !== undefined
+                        ? payment.currency
+                        : (fallbackCurrency ?? null),
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge variant="default">

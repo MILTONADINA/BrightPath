@@ -21,8 +21,10 @@ vi.mock('@/lib/api/finance', () => ({
   autoMatchPayments: vi.fn()
 }));
 
+// This stub was `(value) => `KES ${value}`` — one argument, so it DROPPED the
+// unit and hard-coded the very literal the page was wrong about.
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (value: number) => `KES ${value}`,
+  formatCurrency: (value: number, currency = 'KES') => `${currency} ${value}`,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -83,6 +85,7 @@ const payment = {
   payment_date: '2026-08-01T10:00:00.000Z',
   payment_reference: 'MPESA-TAGGED',
   student_id: 'student-1',
+  currency: 'KES',
   students: { first_name: 'Amina', last_name: 'Guard', admission_number: 'ADM-TAG' },
 };
 
@@ -94,6 +97,7 @@ const invoice = {
   amount_paid: 3900,
   balance: 4100,
   due_date: '2026-08-20T00:00:00.000Z',
+  currency: 'KES',
   students: { first_name: 'Amina', last_name: 'Guard', admission_number: 'ADM-TAG' },
 };
 
@@ -143,5 +147,37 @@ describe('Reconciliation', () => {
     expect(screen.getByText('1 Unmatched Payments')).toBeInTheDocument();
     expect(screen.getByText('1 Unpaid Invoices')).toBeInTheDocument();
     expect(screen.queryByText('All Reconciled')).not.toBeInTheDocument();
+  });
+
+  /**
+   * Reconciliation is where an unlabelled amount is most dangerous: the whole
+   * screen exists to decide whether a receipt settles an invoice. A UGX
+   * payment of 4,100 against a KES invoice balance of 4,100 looks like a
+   * perfect match when both are printed "KSh".
+   */
+  it("REGRESSION: labels each row in its OWN currency, not a KSh default", async () => {
+    vi.mocked(fetchUnmatchedPayments).mockResolvedValue([
+      { ...payment, currency: 'UGX' },
+    ] as never);
+    vi.mocked(fetchUnpaidInvoices).mockResolvedValue([
+      { ...invoice, currency: 'KES' },
+    ] as never);
+
+    wrap(<Reconciliation />);
+
+    expect(await screen.findByText('UGX 4100')).toBeInTheDocument();
+    expect(screen.getByText(/Balance: KES 4100/)).toBeInTheDocument();
+    // The payment must NOT be dressed as the invoice's unit.
+    expect(screen.queryByText('KES 4100')).not.toBeInTheDocument();
+  });
+
+  it('treats a stored NULL currency as the legacy KES row it is', async () => {
+    vi.mocked(fetchUnmatchedPayments).mockResolvedValue([
+      { ...payment, currency: null },
+    ] as never);
+    vi.mocked(fetchUnpaidInvoices).mockResolvedValue([] as never);
+
+    wrap(<Reconciliation />);
+    expect(await screen.findByText('KES 4100')).toBeInTheDocument();
   });
 });

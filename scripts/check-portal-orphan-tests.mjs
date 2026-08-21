@@ -53,9 +53,42 @@ import { resolveFirstParty } from './check-portal-self-mocks.mjs';
  * specifiers are first-party by construction.
  */
 const SPECIFIER = new RegExp(
-  String.raw`(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bvi\.(?:do)?[Mm]ock\s*\(\s*)['"]([^'"]+)['"]`,
+  String.raw`(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\bvi\.(?:do)?[Mm]ock\s*\(\s*)['"]([^'"]+)['"]`,
   'g',
 );
+
+/**
+ * An `import … from '…'` statement, with its CLAUSE captured.
+ *
+ * A specifier alone does not prove the file references running product code.
+ * `import { type PaymentInitiateRequest } from '@/lib/payments/types'` is
+ * ERASED by the TypeScript transform — the emitted test executes zero product
+ * bytes — yet matching on specifier text alone certified such a suite as
+ * "imports product code". The live instance was
+ * src/tests/lib/payments/types.test.ts, whose target module is five
+ * `export interface` declarations with no runtime surface whatsoever.
+ *
+ * `import(...)`, `require(...)` and `vi.mock(...)` stay runtime references and
+ * are matched by SPECIFIER above; so does a bare side-effect `import '…'`,
+ * which has no clause to erase.
+ */
+const IMPORT_FROM = /\bimport\s+([^'"]*?)\s*\bfrom\s*['"]([^'"]+)['"]/g;
+
+/** True when the whole clause disappears at runtime. */
+export function isTypeOnlyClause(clause) {
+  const c = clause.trim();
+  // `import type X from …` / `import type { X } from …`
+  if (/^type\b/.test(c)) return true;
+  const named = c.match(/^\{([\s\S]*)\}$/);
+  if (!named) return false; // default or namespace import: a runtime binding
+  const bindings = named[1]
+    .split(',')
+    .map((b) => b.trim())
+    .filter(Boolean);
+  // `import {} from '…'` is a side-effect import, which does run.
+  if (bindings.length === 0) return false;
+  return bindings.every((b) => /^type\s/.test(b));
+}
 const TEST_TREE = `${sep}tests${sep}`;
 
 const READS_REPO = [
@@ -71,7 +104,23 @@ const FS_CALL = /\b(readFileSync|readdirSync|existsSync|globSync|statSync)\s*\(/
  *   import as unresolvable (the conservative reading).
  * @returns {'first-party'|'repo-artifact'|'orphan'}
  */
+/**
+ * Blank out the import STATEMENTS the TypeScript transform erases, so the
+ * specifier scan below sees the file as it will actually execute.
+ *
+ * Per-statement, not per-specifier: `import type { A } from '@/lib/x'` beside
+ * `vi.mock('@/lib/x')` still references the module at runtime, and so does a
+ * second, value-carrying import of the same path.
+ */
+export function stripTypeOnlyImports(source) {
+  IMPORT_FROM.lastIndex = 0;
+  return source.replace(IMPORT_FROM, (whole, clause) =>
+    isTypeOnlyClause(clause) ? '' : whole,
+  );
+}
+
 export function classify(source, filePath) {
+  source = stripTypeOnlyImports(source);
   SPECIFIER.lastIndex = 0;
   let m;
   while ((m = SPECIFIER.exec(source)) !== null) {
@@ -133,6 +182,15 @@ const SELFTEST_CASES = [
   { want: 'repo-artifact', file: 'tests/k.test.ts', name: 'reads repository files with node:fs', src: "import { readFileSync } from 'node:fs';\nit('y', () => expect(readFileSync('package.json', 'utf8')).toContain('name'));" },
   { want: 'repo-artifact', file: 'tests/l.test.ts', name: "reads repository files with bare 'fs'", src: "import { existsSync } from 'fs';\nit('y', () => expect(existsSync('x')).toBe(true));" },
   { want: 'orphan', file: 'tests/m.test.ts', name: 'imports fs but never calls it', src: "import { readFileSync } from 'node:fs';\nit('y', () => expect(1).toBe(1));" },
+  { want: 'orphan', file: 'tests/n.test.ts', name: 'type-only alias import is erased at runtime', src: "import { type Foo } from '@/lib/payments/types';\nit('y', () => expect(1).toBe(1));" },
+  { want: 'orphan', file: 'tests/o.test.ts', name: 'import type { … } from an alias', src: "import type { Foo, Bar } from '@/lib/payments/types';\nit('y', () => expect(1).toBe(1));" },
+  { want: 'orphan', file: 'tests/p.test.ts', name: 'every named binding type-prefixed', src: "import {\n  type A,\n  type B,\n} from '@/lib/payments/types';\nit('y', () => expect(1).toBe(1));" },
+  { want: 'first-party', file: 'tests/q.test.ts', name: 'MIXED clause keeps a runtime binding', src: "import { type A, build } from '@/lib/x';\nit('y', () => expect(build()).toBe(1));" },
+  { want: 'first-party', file: 'tests/r.test.ts', name: 'default import is a runtime binding', src: "import X from '@/lib/x';\nit('y', () => expect(X).toBeTruthy());" },
+  { want: 'first-party', file: 'tests/s.test.ts', name: 'namespace import is a runtime binding', src: "import * as X from '@/lib/x';\nit('y', () => expect(X).toBeTruthy());" },
+  { want: 'first-party', file: 'tests/t.test.ts', name: 'bare side-effect import still runs the module', src: "import '@/lib/x';\nit('y', () => expect(1).toBe(1));" },
+  { want: 'first-party', file: 'tests/u.test.ts', name: 'type import AND a vi.mock of the same module', src: "import type { A } from '@/lib/x';\nvi.mock('@/lib/x');\nit('y', () => expect(1).toBe(1));" },
+  { want: 'first-party', file: 'tests/v.test.ts', name: 'same module imported twice, once for values', src: "import type { A } from '@/lib/x';\nimport { build } from '@/lib/x';\nit('y', () => expect(build()).toBe(1));" },
 ];
 
 export function selftest() {

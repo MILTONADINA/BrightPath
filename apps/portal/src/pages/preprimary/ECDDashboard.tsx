@@ -80,15 +80,12 @@ const ECDDashboard: React.FC = () => {
     { label: 'Message Parents', href: '/messaging', icon: ChatIcon }
   ];
 
-  const defaultSchedule = [
-    { time: '7:30 AM', activity: 'Arrival & Free Play', status: 'upcoming' as const }, { time: '8:00 AM', activity: 'Circle Time - Songs & Stories', status: 'upcoming' as const },
-    { time: '8:30 AM', activity: 'Breakfast', status: 'upcoming' as const }, { time: '9:00 AM', activity: 'Learning Activity - Numbers', status: 'upcoming' as const },
-    { time: '10:00 AM', activity: 'Outdoor Play', status: 'upcoming' as const }, { time: '10:30 AM', activity: 'Morning Snack', status: 'upcoming' as const },
-    { time: '11:00 AM', activity: 'Art & Craft Time', status: 'upcoming' as const }, { time: '12:00 PM', activity: 'Lunch', status: 'upcoming' as const },
-    { time: '1:00 PM', activity: 'Nap Time', status: 'upcoming' as const }, { time: '2:30 PM', activity: 'Wake Up & Snack', status: 'upcoming' as const },
-    { time: '3:00 PM', activity: 'Story Time & Goodbye', status: 'upcoming' as const },
-  ];
-  const dailySchedule = scheduleData?.length ? scheduleData : defaultSchedule;
+  // `fetchECDSchedule` returns [] unconditionally — there is no schedule model
+  // behind /preprimary/schedule yet — so the eleven-row "defaultSchedule" that
+  // used to sit here rendered on 100% of loads: an invented timetable badged
+  // "Upcoming", presented as this nursery's actual day. An empty card that says
+  // so is the honest answer until a real source exists.
+  const dailySchedule = scheduleData ?? [];
 
   if (isLoading) {
     return (
@@ -206,32 +203,18 @@ const ECDDashboard: React.FC = () => {
                 <TabsTrigger value="self-help">Self-Help</TabsTrigger>
                 <TabsTrigger value="creative">Creative</TabsTrigger>
               </TabsList>
+              {/* These three cards used to draw 75% / 50% / 67% progress bars
+                  from width literals, with matching "N% class progress"
+                  captions, under the heading "Track progress across key
+                  development areas" — no query on this page feeds them. A
+                  teacher read them as this class's real standing. The five
+                  sibling tabs already say what this surface honestly knows;
+                  this one now matches them, and points at the milestone
+                  register that holds the real records. */}
               <TabsContent value="cognitive" sx={{ mt: 2 }}>
-                <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                  <Box sx={{ p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}>
-                    <Box component="h4" sx={{ fontWeight: 500 }}>Problem Solving</Box>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Sorting, matching, puzzles</Box>
-                    <Box sx={{ mt: 1, height: '8px', bgcolor: 'blue.200', borderRadius: '9999px' }}>
-                      <Box sx={{ width: '75%', height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
-                    </Box>
-                    <Box component="p" sx={{ fontSize: '0.75rem', mt: 0.5 }}>75% class progress</Box>
-                  </Box>
-                  <Box sx={{ p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}>
-                    <Box component="h4" sx={{ fontWeight: 500 }}>Number Recognition</Box>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Counting 1-10</Box>
-                    <Box sx={{ mt: 1, height: '8px', bgcolor: 'blue.200', borderRadius: '9999px' }}>
-                      <Box sx={{ width: '50%', height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
-                    </Box>
-                    <Box component="p" sx={{ fontSize: '0.75rem', mt: 0.5 }}>50% class progress</Box>
-                  </Box>
-                  <Box sx={{ p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}>
-                    <Box component="h4" sx={{ fontWeight: 500 }}>Memory</Box>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Recall and sequencing</Box>
-                    <Box sx={{ mt: 1, height: '8px', bgcolor: 'blue.200', borderRadius: '9999px' }}>
-                      <Box sx={{ width: '66.6667%', height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
-                    </Box>
-                    <Box component="p" sx={{ fontSize: '0.75rem', mt: 0.5 }}>67% class progress</Box>
-                  </Box>
+                <Box component="p" sx={{ color: 'text.secondary' }} data-testid="cognitive-domain-note">
+                  Problem solving, number recognition and memory milestones are
+                  recorded per child. Open Record Milestones to view or add them.
                 </Box>
               </TabsContent>
               <TabsContent value="language" sx={{ mt: 2 }}>

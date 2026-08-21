@@ -6,9 +6,18 @@ import { PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js'
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Box } from "@mui/material";
+import { formatCurrency } from "@/lib/utils";
 
 interface StripeCardFormProps {
   amount: number;
+  /**
+   * ISO-4217 unit of the PaymentIntent being confirmed. REQUIRED, because the
+   * charge is raised in the INVOICE's currency (finance-gateway-stripe.service
+   * derives it from `resolveChargeContext`) and this component used to print a
+   * "KES" literal on all of them — a UGX or NGN payer was shown a Kenyan sum
+   * they never agreed to.
+   */
+  currency: string;
   onSuccess: () => void;
   onError: (error: string) => void;
 }
@@ -17,7 +26,7 @@ interface StripeCardFormProps {
 // portal. The runtime component contract is stable, so normalize it locally.
 const StripePaymentElement = PaymentElement as unknown as React.ComponentType;
 
-export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormProps) {
+export function StripeCardForm({ amount, currency, onSuccess, onError }: StripeCardFormProps) {
   const stripe = useStripe();
   const elements = useElements();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -97,7 +106,7 @@ export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormPro
 
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
         <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount to pay:</Box>
-        <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{amount.toLocaleString()} KES</Box>
+        <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{formatCurrency(amount, currency)}</Box>
       </Box>
 
       <Button
@@ -111,7 +120,7 @@ export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormPro
             Processing Payment...
           </>
         ) : (
-          `Pay ${amount.toLocaleString()} KES`
+          `Pay ${formatCurrency(amount, currency)}`
         )}
       </Button>
 

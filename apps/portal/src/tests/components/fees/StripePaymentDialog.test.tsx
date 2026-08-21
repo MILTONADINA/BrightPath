@@ -34,11 +34,16 @@ vi.mock('@/components/payments/StripeProvider', () => ({
 }));
 
 vi.mock('@/components/payments/StripeCardForm', () => ({
-  StripeCardForm: ({ amount, onSuccess }: {
+  StripeCardForm: ({ amount, currency, onSuccess }: {
     amount: number;
+    currency: string;
     onSuccess: () => void;
   }) => (
-    <button data-testid="stripe-card-form" onClick={onSuccess}>
+    <button
+      data-testid="stripe-card-form"
+      data-currency={currency}
+      onClick={onSuccess}
+    >
       Confirm {amount}
     </button>
   ),
@@ -49,8 +54,12 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: mockToast }),
 }));
 
+// This mock used to be `(amount) => `KES ${amount}`` — it DROPPED the unit
+// argument, so every "KES 50,000" assertion below passed no matter what the
+// component asked for. A stub must honour the signature of what it replaces.
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (amount: number) => `KES ${amount.toLocaleString()}`,
+  formatCurrency: (amount: number, currency = 'KES') =>
+    `${currency} ${amount.toLocaleString()}`,
   cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
 
@@ -218,5 +227,63 @@ describe('StripePaymentDialog', () => {
   it('has data-testid on content', () => {
     renderDialog();
     expect(screen.getByTestId('stripe-payment-dialog')).toBeTruthy();
+  });
+
+  /**
+   * `invoices.currency` is `VARCHAR(3) DEFAULT 'KES'`, and the backend raises
+   * the PaymentIntent in it (finance-gateway-stripe.service:
+   * `currency: ctx.currency`). This dialog labelled the balance with
+   * formatCurrency's KES default on all three of its amount lines, and handed
+   * the card form no unit at all.
+   */
+  it("REGRESSION: labels the balance in the INVOICE's currency", () => {
+    renderDialog({ invoice: { ...mockInvoice, currency: 'NGN' } });
+    expect(screen.getByText('NGN 50,000')).toBeTruthy();
+    expect(
+      screen.getByText(/Pay NGN 50,000 using a credit or debit card/),
+    ).toBeTruthy();
+    expect(screen.queryByText('KES 50,000')).toBeNull();
+  });
+
+  it('REGRESSION: hands the card form the unit the SERVER raised the intent in', async () => {
+    mockMutateAsync.mockResolvedValue({
+      clientSecret: 'secret_ugx',
+      paymentIntentId: 'pi_ugx',
+      publishableKey: 'pk_test_ugx',
+      currency: 'UGX',
+    });
+    renderDialog({ invoice: { ...mockInvoice, currency: 'NGN' } });
+    fireEvent.click(screen.getByText('Pay with Card'));
+
+    const form = await screen.findByTestId('stripe-card-form');
+    // The server's answer wins over the row we read locally: the charge is
+    // whatever Stripe was actually asked for.
+    expect(form.getAttribute('data-currency')).toBe('UGX');
+  });
+
+  it('falls back to the invoice row when an older backend omits the unit', async () => {
+    mockMutateAsync.mockResolvedValue({
+      clientSecret: 'secret_no_currency',
+      paymentIntentId: 'pi_no_currency',
+      publishableKey: 'pk_test_no_currency',
+    });
+    renderDialog({ invoice: { ...mockInvoice, currency: 'GHS' } });
+    fireEvent.click(screen.getByText('Pay with Card'));
+
+    const form = await screen.findByTestId('stripe-card-form');
+    expect(form.getAttribute('data-currency')).toBe('GHS');
+  });
+
+  it('treats a legacy NULL currency as the pre-multi-currency KES default', async () => {
+    mockMutateAsync.mockResolvedValue({
+      clientSecret: 'secret_legacy',
+      paymentIntentId: 'pi_legacy',
+      publishableKey: 'pk_test_legacy',
+    });
+    renderDialog({ invoice: { ...mockInvoice, currency: null } });
+    expect(screen.getByText('KES 50,000')).toBeTruthy();
+    fireEvent.click(screen.getByText('Pay with Card'));
+    const form = await screen.findByTestId('stripe-card-form');
+    expect(form.getAttribute('data-currency')).toBe('KES');
   });
 });

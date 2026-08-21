@@ -323,7 +323,7 @@ describe('assignments API', () => {
   describe('gradeSubmissionRPC', () => {
     it('should delegate to gradeSubmission', async () => {
       mockPost.mockResolvedValue({ data: { id: 'sub1' } });
-      await gradeSubmissionRPC('ten1', { submission_id: 'sub1', score: 85 });
+      await gradeSubmissionRPC({ submission_id: 'sub1', score: 85 });
       expect(mockPost).toHaveBeenCalled();
     });
   });
@@ -331,7 +331,7 @@ describe('assignments API', () => {
   describe('returnSubmissionWithFeedback', () => {
     it('should delegate to returnSubmission', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'sub1' } });
-      await returnSubmissionWithFeedback('ten1', 'sub1', 'Redo section 3');
+      await returnSubmissionWithFeedback('sub1', 'Redo section 3');
       expect(mockPatch).toHaveBeenCalledWith('/assignments/submissions/sub1/return', { feedback: 'Redo section 3' });
     });
   });

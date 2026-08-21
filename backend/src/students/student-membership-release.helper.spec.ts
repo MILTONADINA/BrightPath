@@ -1,0 +1,114 @@
+import { Prisma } from '@prisma/client';
+import { releaseStudentMemberships } from './student-membership-release.helper';
+
+/**
+ * Two lifecycle paths remove a student — softDeleteStudentCascade and
+ * transitionStudentStatus (withdraw / graduate / transfer). Each kept its own
+ * hand-written list of releases, and they drifted: both released the bed and
+ * the bus seat, NEITHER released the boarding-HOUSE allocation, and neither
+ * closed club memberships. Since no writer anywhere could clear either one, a
+ * leaver held a house place and a club place forever — against a fixed
+ * boarding_houses.capacity and a fixed club max_members.
+ */
+describe('releaseStudentMemberships', () => {
+  const STUDENT = 'stu-1';
+  const TENANT = 'tenant-1';
+  const DAY = new Date('2026-08-20T00:00:00.000Z');
+  const NOW = new Date('2026-08-20T09:30:00.000Z');
+
+  const makeTx = () => ({
+    bed_allocations: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    transport_assignments: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    club_memberships: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    $executeRaw: jest.fn().mockResolvedValue(1),
+  });
+
+  const run = async (tx: ReturnType<typeof makeTx>) =>
+    releaseStudentMemberships(tx as unknown as Prisma.TransactionClient, {
+      studentId: STUDENT,
+      tenantId: TENANT,
+      day: DAY,
+      now: NOW,
+    });
+
+  it('vacates the bed', async () => {
+    const tx = makeTx();
+    await run(tx);
+    expect(tx.bed_allocations.updateMany).toHaveBeenCalledWith({
+      where: { student_id: STUDENT, tenant_id: TENANT, status: 'occupied' },
+      data: { status: 'vacated', deallocation_date: DAY, updated_at: NOW },
+    });
+  });
+
+  it('deactivates the transport assignment', async () => {
+    const tx = makeTx();
+    await run(tx);
+    expect(tx.transport_assignments.updateMany).toHaveBeenCalledWith({
+      where: { student_id: STUDENT, tenant_id: TENANT, is_active: true },
+      data: { is_active: false, end_date: DAY, updated_at: NOW },
+    });
+  });
+
+  /**
+   * club_memberships has is_active + left_date and no deleted_at, and the
+   * roster read filters on neither students.deleted_at nor is_active — so a
+   * removed student stayed on the club list and kept holding a slot.
+   */
+  it('REGRESSION: closes the club membership', async () => {
+    const tx = makeTx();
+    await run(tx);
+    expect(tx.club_memberships.updateMany).toHaveBeenCalledWith({
+      where: { student_id: STUDENT, tenant_id: TENANT, is_active: true },
+      data: { is_active: false, left_date: DAY, updated_at: NOW },
+    });
+  });
+
+  /**
+   * boarding_house_allocations has no Prisma model and, before this, no writer
+   * that could END an allocation: the only mutations were an INSERT of
+   * 'pending' and an UPDATE to 'active' | 'rejected'.
+   */
+  it('REGRESSION: vacates the boarding-HOUSE allocation', async () => {
+    const tx = makeTx();
+    await run(tx);
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    const sql = tx.$executeRaw.mock.calls[0][0] as Prisma.Sql;
+    const text = sql.strings.join('?');
+    expect(text).toContain('public.boarding_house_allocations');
+    expect(text).toContain("SET status = 'vacated'");
+    // BOTH open states — a pending request must not survive the student.
+    expect(text).toContain("status IN ('pending', 'active')");
+    // Tenant-scoped: backend Prisma runs as service_role and BYPASSES RLS.
+    expect(text).toContain('tenant_id =');
+    expect(sql.values).toEqual([STUDENT, TENANT]);
+  });
+
+  it('scopes every release to the tenant as well as the student', async () => {
+    const tx = makeTx();
+    await run(tx);
+    for (const call of [
+      tx.bed_allocations.updateMany.mock.calls[0][0],
+      tx.transport_assignments.updateMany.mock.calls[0][0],
+      tx.club_memberships.updateMany.mock.calls[0][0],
+    ]) {
+      expect(call.where.tenant_id).toBe(TENANT);
+      expect(call.where.student_id).toBe(STUDENT);
+    }
+  });
+
+  it('uses the tenant-local calendar DAY for every @db.Date column', async () => {
+    const tx = makeTx();
+    await run(tx);
+    expect(
+      tx.bed_allocations.updateMany.mock.calls[0][0].data.deallocation_date,
+    ).toBe(DAY);
+    expect(
+      tx.transport_assignments.updateMany.mock.calls[0][0].data.end_date,
+    ).toBe(DAY);
+    expect(tx.club_memberships.updateMany.mock.calls[0][0].data.left_date).toBe(
+      DAY,
+    );
+  });
+});

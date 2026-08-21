@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -15,11 +15,20 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
+// `templates: []` rendered nothing, so the Message Templates tab was never
+// exercised — which is how it came to read `template.channel`, a field the wire
+// contract has never carried, and throw "Element type is invalid" on
+// React.createElement(undefined).
+const wire = vi.hoisted(() => ({
+  templates: [] as unknown[],
+  rules: [] as unknown[],
+}));
+
 vi.mock('@/hooks/useFeeRemindersData', () => ({
   useFeeRemindersData: () => ({
-    rules: [],
+    rules: wire.rules,
     rulesLoading: false,
-    templates: [],
+    templates: wire.templates,
     stats: {},
     logs: [],
     createRule: { isPending: false },
@@ -144,5 +153,39 @@ describe('FeeRemindersPage', () => {
   it('renders ReminderRuleDialog', () => {
     const { getByTestId } = wrap(<FeeRemindersPage />);
     expect(getByTestId('ReminderRuleDialog')).toBeTruthy();
+  });
+
+  describe('REGRESSION: Message Templates renders the real wire shape', () => {
+    afterEach(() => {
+      wire.templates = [];
+      wire.rules = [];
+    });
+
+    it('reads `type`, the field /finance/message-templates emits', () => {
+      // toDto: `type: m.channel?.[0] ?? 'email'`. There is no `channel` member.
+      wire.templates = [
+        { id: 'tpl-1', name: 'Overdue notice', type: 'sms', body: 'You owe' },
+      ];
+      const { container } = wrap(<FeeRemindersPage />);
+      expect(container.textContent).toContain('Overdue notice');
+      expect(container.textContent).toContain('sms');
+    });
+
+    it('does not crash on a channel it has no icon for', () => {
+      wire.templates = [
+        { id: 'tpl-2', name: 'Push notice', type: 'push', body: 'x' },
+      ];
+      // An unmapped type must fall back, not become createElement(undefined).
+      const { container } = wrap(<FeeRemindersPage />);
+      expect(container.textContent).toContain('Push notice');
+    });
+
+    it('does not crash on a rule whose channel has no icon', () => {
+      wire.rules = [
+        { id: 'r-1', name: 'Nudge', channels: ['push'], trigger_type: 'days_before_due', trigger_days: 3, is_active: true },
+      ];
+      const { container } = wrap(<FeeRemindersPage />);
+      expect(container.textContent).toContain('Nudge');
+    });
   });
 });

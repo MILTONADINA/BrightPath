@@ -13,8 +13,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// This stub used to be `(n) => `KES ${n}`` — one argument, so it DROPPED the
+// unit and every "KES …" assertion below was true no matter what the table
+// asked for. A stub must honour the signature of what it replaces.
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (n: number) => `KES ${n}`
+  formatCurrency: (n: number, currency = 'KES') => `${currency} ${n}`
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -97,8 +100,8 @@ describe('InvoicesTable', () => {
   });
 
   // R25-02: a part-paid invoice must render the REAL Paid and Balance, never 0 /
-  // full-total. formatCurrency is mocked to echo `KES ${n}`, so we can assert the
-  // exact money strings appear in the table.
+  // full-total. formatCurrency is mocked to echo `${currency} ${n}`, so we can
+  // assert the exact money strings appear in the table.
   it('renders the real Paid and Balance for a part-paid invoice (R25-02)', () => {
     const invoices = [{
       id: 'inv1',
@@ -107,6 +110,10 @@ describe('InvoicesTable', () => {
       due_date: '2025-03-01',
       total_amount: 5000,
       paid_amount: 2000,
+      // GET /finance/students/:id/invoices selects no columns — it `include`s
+      // relations — so every invoice scalar, currency among them, is on the
+      // wire. The fixture states it because the real payload does.
+      currency: 'KES',
       status: 'partial',
     }];
     const { getByText, queryByText } = wrap(
@@ -119,6 +126,63 @@ describe('InvoicesTable', () => {
     // Regression guard: Paid must not collapse to 0 and Balance must not be the
     // full face value.
     expect(queryByText('KES 0')).toBeNull();
+  });
+
+  /**
+   * `invoices.currency` is `VARCHAR(3) DEFAULT 'KES'`. These three cells called
+   * formatCurrency with ONE argument, so a Nigerian school's fee statement was
+   * labelled "KSh" — while the summary tiles on the very same page already read
+   * `invoice.currency`. The field was even declared on this component's own
+   * Invoice interface and never read.
+   */
+  it("REGRESSION: labels each row in the INVOICE's own currency", () => {
+    const invoices = [{
+      id: 'inv-ngn',
+      invoice_number: 'INV-NGN',
+      total_amount: 5000,
+      paid_amount: 2000,
+      currency: 'NGN',
+      status: 'partial',
+    }];
+    const { getByText, queryByText } = wrap(
+      <InvoicesTable isLoading={false} invoices={invoices} childName="Ada" />,
+    );
+    expect(getByText('NGN 5000')).toBeTruthy();
+    expect(getByText('NGN 2000')).toBeTruthy();
+    expect(getByText('NGN 3000')).toBeTruthy();
+    expect(queryByText('KES 5000')).toBeNull();
+  });
+
+  it('treats a stored NULL currency as the legacy KES default', () => {
+    const invoices = [{
+      id: 'inv-legacy',
+      invoice_number: 'INV-LEGACY',
+      total_amount: 100,
+      paid_amount: 0,
+      currency: null,
+      status: 'pending',
+    }];
+    const { getAllByText, getByText } = wrap(
+      <InvoicesTable isLoading={false} invoices={invoices} childName="Ada" />,
+    );
+    // total and balance are both 100 (nothing paid).
+    expect(getAllByText('KES 100')).toHaveLength(2);
+    expect(getByText('KES 0')).toBeTruthy();
+  });
+
+  it('fails closed rather than inventing a unit when the field is absent', () => {
+    const invoices = [{
+      id: 'inv-nofield',
+      invoice_number: 'INV-NOFIELD',
+      total_amount: 100,
+      paid_amount: 0,
+      status: 'pending',
+    }];
+    const { getAllByText, queryByText } = wrap(
+      <InvoicesTable isLoading={false} invoices={invoices} childName="Ada" />,
+    );
+    expect(getAllByText('Currency unavailable').length).toBeGreaterThan(0);
+    expect(queryByText('KES 100')).toBeNull();
   });
 });
 
@@ -146,6 +210,8 @@ describe('PaymentHistoryTable', () => {
       payment_method: 'mpesa',
       payment_reference: 'REF123',
       amount: 2500,
+      // payments.currency is its own column, not the invoice's.
+      currency: 'KES',
       status: 'completed',
       invoices: { invoice_number: 'INV-001', notes: 'Term 1' }
     }];

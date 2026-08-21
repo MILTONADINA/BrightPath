@@ -116,4 +116,30 @@ describe('ECDDashboard', () => {
     const { getByText } = wrap(<ECDDashboard />);
     expect(getByText('Create Daily Report')).toBeTruthy();
   });
+
+  /**
+   * `fetchECDSchedule` returns [] unconditionally (no schedule model exists),
+   * and the page answered that with an eleven-row literal timetable —
+   * "7:30 AM Arrival & Free Play" through "3:00 PM Story Time & Goodbye",
+   * each badged Upcoming. It rendered on 100% of loads.
+   */
+  it('REGRESSION: passes the API schedule through and invents nothing', () => {
+    const { getByTestId } = wrap(<ECDDashboard />);
+    // The mocked hook returns exactly one row; the eleven-row literal is gone.
+    expect(getByTestId('ecd-daily-schedule').textContent).toBe('1 items');
+  });
+
+  /**
+   * The Cognitive tab drew 75% / 50% / 67% bars from width literals under
+   * "Track progress across key development areas". No query on this page
+   * feeds that card.
+   */
+  it('REGRESSION: states no invented class-progress percentages', () => {
+    const { container, getByTestId } = wrap(<ECDDashboard />);
+    expect(getByTestId('cognitive-domain-note')).toBeTruthy();
+    expect(container.textContent).not.toContain('75% class progress');
+    expect(container.textContent).not.toContain('50% class progress');
+    expect(container.textContent).not.toContain('67% class progress');
+    expect(container.innerHTML).not.toContain('66.6667%');
+  });
 });

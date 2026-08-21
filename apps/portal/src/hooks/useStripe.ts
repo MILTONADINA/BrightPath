@@ -48,6 +48,10 @@ export function useInitiateStripePayment() {
         // OUR payments row id. Status tracking must use this, not the Stripe
         // `pi_…` id: GET /finance/payments/:id is behind a ParseUUIDPipe.
         paymentId: data.paymentId,
+        // The unit the intent was actually raised in (the invoice's own
+        // currency). Dropping it here is what left the card-confirmation UI
+        // with nothing to label the amount with but a "KES" literal.
+        currency: data.currency,
       };
     },
     onSuccess: (data) => {

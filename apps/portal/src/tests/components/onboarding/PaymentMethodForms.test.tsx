@@ -20,7 +20,9 @@ vi.mock('@/components/payments/StripeProvider', () => ({
 }));
 
 vi.mock('@/components/payments/StripeCardForm', () => ({
-  StripeCardForm: ({ amount }: { amount: number }) => <div data-testid="stripe-card-form">Amount: {amount}</div>,
+  StripeCardForm: ({ amount, currency }: { amount: number; currency: string }) => (
+    <div data-testid="stripe-card-form" data-currency={currency}>Amount: {amount}</div>
+  ),
 }));
 
 vi.mock('@/components/ui/alert', () => ({
@@ -53,6 +55,7 @@ describe('CardPaymentForm', () => {
     stripeInitializing: false,
     stripeError: null,
     amount: 5000,
+    currency: 'KES',
     onSuccess: vi.fn(),
     onError: vi.fn(),
   };
@@ -82,6 +85,27 @@ describe('CardPaymentForm', () => {
   it('shows initializing spinner when stripeInitializing is true', () => {
     wrap(<CardPaymentForm {...baseProps} stripeInitializing={true} />);
     expect(screen.getByText(/Initializing payment/)).toBeTruthy();
+  });
+
+  /**
+   * The card form used to print a "KES" literal because nothing handed it a
+   * unit. Subscription billing IS KES-denominated (initializeStripe raises the
+   * intent with `currency: "kes"`), but that has to be stated, not assumed by
+   * the leaf component — the tenant fee path reaching the same component is in
+   * the invoice's currency.
+   */
+  it('REGRESSION: hands the card form the unit the intent was raised in', () => {
+    wrap(
+      <CardPaymentForm
+        {...baseProps}
+        currency="UGX"
+        stripeClientSecret="cs_x"
+        stripePublishableKey="pk_x"
+      />,
+    );
+    expect(
+      screen.getByTestId('stripe-card-form').getAttribute('data-currency'),
+    ).toBe('UGX');
   });
 
   it('renders StripeProvider when clientSecret and publishableKey are set', () => {

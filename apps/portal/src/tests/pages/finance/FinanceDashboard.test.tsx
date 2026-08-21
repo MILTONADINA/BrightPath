@@ -15,14 +15,25 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
-vi.mock('@/hooks/useFinance', () => ({
-  useRecentInvoices: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useRecentPayments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useFinanceStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const wire = vi.hoisted(() => ({
+  invoices: [] as unknown[],
+  payments: [] as unknown[],
+  stats: null as unknown,
 }));
 
+vi.mock('@/hooks/useFinance', () => ({
+  useRecentInvoices: () => ({ data: wire.invoices, isLoading: false, error: null, refetch: vi.fn() }),
+  useRecentPayments: () => ({ data: wire.payments, isLoading: false, error: null, refetch: vi.fn() }),
+  useFinanceStats: () => ({ data: wire.stats, isLoading: false, error: null, refetch: vi.fn() }),
+}));
+
+// This stub was `formatCurrency: vi.fn()` — it returned UNDEFINED, so no
+// assertion about a rendered amount (or its unit) was even possible. It now
+// honours the real signature: (amount, currency = "KES").
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: (amount: number, currency = 'KES') =>
+    `${currency} ${amount.toLocaleString()}`,
+  cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -53,8 +64,26 @@ vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
 }));
 
+/**
+ * This stub used to drop `columns` and `data` on the floor, so no cell
+ * renderer ever ran — the money cells (and the KES literal in them) were
+ * unobservable by construction. It now renders each column's `cell` for each
+ * row, which is all the real DataTable does that matters here.
+ */
 vi.mock('@/components/table/DataTable', () => ({
-  DataTable: ({ children, ...props }: any) => <div data-testid="datatable" {...props}>{children}</div>
+  DataTable: ({ columns = [], data = [] }: any) => (
+    <div data-testid="datatable">
+      {data.map((original: any, r: number) => (
+        <div key={r} data-testid="datatable-row">
+          {columns.map((col: any, c: number) => (
+            <span key={c}>
+              {col.cell ? col.cell({ row: { original } }) : original[col.accessorKey]}
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
 }));
 
 vi.mock('@/pages/finance/FinanceMetricsCards', () => ({
@@ -80,5 +109,65 @@ describe('FinanceDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<FinanceDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  /**
+   * The metric TILES state the tenant's unit (invoice-stats.helper narrows
+   * them to one currency), but the invoice table beneath them is not
+   * currency-filtered at all, and its three money cells called
+   * `formatCurrency(x)` — the one-argument form, defaulting to KES.
+   */
+  it("REGRESSION: the invoice table labels each row in its OWN currency", () => {
+    wire.invoices = [
+      {
+        id: 'inv-1',
+        invoice_number: 'INV-1',
+        total_amount: 5000,
+        amount_paid: 2000,
+        currency: 'NGN',
+        status: 'partial',
+        due_date: null,
+        created_at: '2026-03-01',
+        students: { first_name: 'Ada', last_name: 'O' },
+      },
+    ];
+    const { getByText, queryByText } = wrap(<FinanceDashboard />);
+    expect(getByText('NGN 5,000')).toBeTruthy();
+    expect(getByText('NGN 2,000')).toBeTruthy();
+    expect(getByText('NGN 3,000')).toBeTruthy();
+    expect(queryByText('KES 5,000')).toBeNull();
+  });
+
+  it('fails closed rather than inventing a unit when the column is ABSENT', () => {
+    wire.invoices = [
+      {
+        id: 'inv-2',
+        invoice_number: 'INV-2',
+        total_amount: 100,
+        amount_paid: 0,
+        status: 'pending',
+        due_date: null,
+        created_at: '2026-03-01',
+      },
+    ];
+    const { getAllByText } = wrap(<FinanceDashboard />);
+    expect(getAllByText('Currency unavailable').length).toBeGreaterThan(0);
+  });
+
+  it('treats a stored NULL as the legacy KES row it is', () => {
+    wire.invoices = [
+      {
+        id: 'inv-3',
+        invoice_number: 'INV-3',
+        total_amount: 100,
+        amount_paid: 0,
+        currency: null,
+        status: 'pending',
+        due_date: null,
+        created_at: '2026-03-01',
+      },
+    ];
+    const { getAllByText } = wrap(<FinanceDashboard />);
+    expect(getAllByText('KES 100').length).toBeGreaterThan(0);
   });
 });

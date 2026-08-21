@@ -48,6 +48,7 @@ const wrap = (ui: React.ReactElement) =>
 
 const defaultProps = {
   amount: 5000,
+  currency: 'KES',
   onSuccess: vi.fn(),
   onError: vi.fn(),
 };
@@ -66,7 +67,7 @@ describe('StripeCardForm', () => {
 
   it('shows the pay button with correct amount', () => {
     wrap(<StripeCardForm {...defaultProps} />);
-    expect(screen.getByText('Pay 5,000 KES')).toBeTruthy();
+    expect(screen.getByText('Pay KSh 5,000')).toBeTruthy();
   });
 
   it('shows amount to pay label', () => {
@@ -76,7 +77,7 @@ describe('StripeCardForm', () => {
 
   it('shows amount value in summary box', () => {
     wrap(<StripeCardForm {...defaultProps} />);
-    expect(screen.getByText('5,000 KES')).toBeTruthy();
+    expect(screen.getByText('KSh 5,000')).toBeTruthy();
   });
 
   it('shows security notice', () => {
@@ -131,7 +132,7 @@ describe('StripeCardForm', () => {
     vi.mocked(useStripe).mockReturnValue({ confirmPayment } as any);
     vi.mocked(useElements).mockReturnValue({} as any);
 
-    wrap(<StripeCardForm amount={5000} onError={onError} onSuccess={onSuccess} />);
+    wrap(<StripeCardForm amount={5000} currency="KES" onError={onError} onSuccess={onSuccess} />);
     fireEvent.click(screen.getByRole('button'));
 
     expect(await screen.findByText('Card was declined')).toBeTruthy();
@@ -147,11 +148,36 @@ describe('StripeCardForm', () => {
 
   it('renders different amounts correctly', () => {
     wrap(<StripeCardForm {...defaultProps} amount={10000} />);
-    expect(screen.getByText('Pay 10,000 KES')).toBeTruthy();
+    expect(screen.getByText('Pay KSh 10,000')).toBeTruthy();
   });
 
   it('renders payment element placeholder', () => {
     wrap(<StripeCardForm {...defaultProps} />);
     expect(screen.getByTestId('payment-element')).toBeTruthy();
+  });
+
+  /**
+   * The PaymentIntent is raised in the INVOICE's currency —
+   * finance-gateway-stripe.service.ts sends `currency: ctx.currency` from
+   * resolveChargeContext, and `invoices.currency` is `VARCHAR(3) DEFAULT
+   * 'KES'`, not a constant. This form printed a "KES" literal on both the
+   * summary line and the pay button, so a Ugandan school's parent was asked to
+   * confirm "Pay 250,000 KES" for a UGX 250,000 charge — a ~34x
+   * misrepresentation of what the card would be debited.
+   */
+  it('REGRESSION: labels the charge in the intent currency, not a KES literal', () => {
+    wrap(<StripeCardForm {...defaultProps} amount={250000} currency="UGX" />);
+    expect(screen.getByText('Pay USh 250,000')).toBeTruthy();
+    expect(screen.getByText('USh 250,000')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('KES');
+    expect(document.body.textContent).not.toContain('KSh');
+  });
+
+  it('REGRESSION: an unlisted ISO code still renders as itself', () => {
+    // formatCurrency falls through to Intl for codes outside its symbol map;
+    // whatever it produces must carry the unit, never a Kenyan one.
+    wrap(<StripeCardForm {...defaultProps} amount={120} currency="XOF" />);
+    expect(document.body.textContent).not.toContain('KES');
+    expect(document.body.textContent).toMatch(/XOF|CFA|F\u202fCFA/);
   });
 });

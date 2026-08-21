@@ -8,4 +8,10 @@ export interface StripePaymentIntentResult {
    * and 400s on a Stripe `pi_…` id.
    */
   paymentId?: string;
+  /**
+   * ISO-4217 unit the intent was raised in — the INVOICE's currency, resolved
+   * server-side. Label the confirmation UI with this, never with a literal:
+   * the card form used to print "KES" on every charge.
+   */
+  currency?: string;
 }

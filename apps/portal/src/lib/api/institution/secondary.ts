@@ -19,6 +19,13 @@ export interface SubjectCombination {
   compulsory_subjects?: string[];
   elective_subjects?: string[];
   max_students_per_stream?: number;
+  /**
+   * Number of CURRENTLY enrolled students, counted server-side over
+   * `student_subject_combinations` where `status = 'active'`. It is not a
+   * column — the page used to read a `student_count` field nothing sent, so
+   * every combination showed 0 students.
+   */
+  student_count?: number;
   is_active: boolean;
   created_at: string;
 }
@@ -131,6 +138,13 @@ function mapCombinationRows(data: unknown): SubjectCombination[] {
     name: r.name ?? r.combination_name,
     code: r.code ?? r.combination_code,
     stream_type: r.stream_type ?? r.stream,
+    // The server sends the aggregate under `student_count`; tolerate the raw
+    // Prisma `_count` shape too so a future endpoint that forwards the include
+    // verbatim still renders a real number rather than 0.
+    student_count:
+      (r.student_count as number | undefined) ??
+      ((r._count as { student_subject_combinations?: number } | undefined)
+        ?.student_subject_combinations),
   })) as unknown as SubjectCombination[];
 }
 

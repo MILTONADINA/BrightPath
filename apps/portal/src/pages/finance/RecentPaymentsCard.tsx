@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
@@ -13,6 +13,8 @@ import Box from "@mui/material/Box";
 export interface PaymentRecord {
   id: string;
   amount?: number;
+  /** payments.currency — its own column, not the invoice's. */
+  currency?: string | null;
   payment_method?: string | null;
   payment_date?: string;
   created_at?: string;
@@ -72,7 +74,9 @@ export function RecentPaymentsCard({ payments, error, onViewAll }: RecentPayment
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>
                     <Box component="p" sx={{ fontWeight: 600, color: 'success.main' }}>
-                      {formatCurrency(paymentAmount)}
+                      {/* payments.currency is its own column; this card is not
+                          currency-filtered, so the row must label itself. */}
+                      {formatStoredFeeMoney(paymentAmount, payment.currency)}
                     </Box>
                     <Badge variant="outline" sx={{ mt: 0.5, textTransform: 'capitalize' }}>
                       {String(paymentMethod)}

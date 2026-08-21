@@ -20,6 +20,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorState } from "@/components/shared/ErrorState";
 // import { supabase } from "@/integrations/supabase/client"; // Removed
 import { formatCurrency } from "@/lib/utils";
+import { formatFeeAggregate, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 import { format } from "date-fns";
 import { useStudentProfile, useStudentInvoices, useStudentPayments } from "@/hooks/useStudentPortal";
 import { StudentPaymentHistory } from "./StudentPaymentHistory";
@@ -138,9 +139,12 @@ const StudentFees = () => {
   const totalInvoiced = owing.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
   const totalPaid = owing.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0);
   const totalOutstanding = totalInvoiced - totalPaid;
-  // Each row states its own unit; `profile.currency` is not a field the
-  // profile endpoint returns, so every amount fell through to a KES literal.
-  const summaryCurrency = owing[0]?.currency ?? "KES";
+  // These tiles sum across EVERY owing invoice, so no single row's unit
+  // describes them. `owing[0].currency` stamped whichever invoice sorted first
+  // onto a cross-currency total — the feed is not currency-filtered anywhere on
+  // the path (invoice-list-where.helper adds only tenant_id + deleted_at), so a
+  // mixed set does reach this page. The resolver answers "mixed" instead.
+  const summaryCurrency = resolveFeeAggregateCurrency(owing);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -158,7 +162,7 @@ const StudentFees = () => {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {formatCurrency(totalInvoiced, summaryCurrency)}
+              {formatFeeAggregate(totalInvoiced, summaryCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -170,7 +174,7 @@ const StudentFees = () => {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {formatCurrency(totalPaid, summaryCurrency)}
+              {formatFeeAggregate(totalPaid, summaryCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -182,7 +186,7 @@ const StudentFees = () => {
           </CardHeader>
           <CardContent>
             <div className={`text-2xl font-bold ${totalOutstanding > 0 ? "text-destructive" : "text-green-600"}`}>
-              {formatCurrency(totalOutstanding, summaryCurrency)}
+              {formatFeeAggregate(totalOutstanding, summaryCurrency)}
             </div>
             {totalOutstanding > 0 && (
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Contact parent for payment</Box>
@@ -267,7 +271,15 @@ const StudentFees = () => {
       </Card>
 
       {/* Payment History */}
-      <StudentPaymentHistory payments={payments} currency={summaryCurrency} />
+      {/* Each payment row carries its own `payments.currency`; the list is not
+          one invoice-derived unit. Pass a fallback only for rows that omit it,
+          and only when the whole ledger is unambiguously one currency. */}
+      <StudentPaymentHistory
+        payments={payments}
+        fallbackCurrency={
+          summaryCurrency.kind === "single" ? summaryCurrency.currency : null
+        }
+      />
 
       {/* Info Notice */}
       <Alert>

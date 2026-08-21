@@ -58,11 +58,25 @@ export async function fetchSubmissionWithDetails(submissionId: string): Promise<
   return data;
 }
 
-export async function gradeSubmissionRPC(_tenantId: string, gradeData: GradeSubmissionData): Promise<AssignmentSubmission> {
+/**
+ * Both wrappers used to take a leading `_tenantId` they never read — tenant
+ * scope is derived server-side from the JWT and is not sent on the wire — and
+ * BOTH call sites omitted it. The consequences were not symmetric:
+ *
+ *   gradeSubmissionRPC(data)                    -> gradeData === undefined,
+ *       so `gradeData.submission_id` threw a TypeError before any HTTP call:
+ *       the teacher's Grade button could never work.
+ *   returnSubmissionWithFeedback(id, feedback)  -> the id landed in _tenantId
+ *       and the FEEDBACK TEXT became submissionId, so the request went to
+ *       /assignments/submissions/<the teacher's prose>/return.
+ *
+ * The parameter is gone rather than threaded, because nothing consumes it.
+ */
+export async function gradeSubmissionRPC(gradeData: GradeSubmissionData): Promise<AssignmentSubmission> {
   return gradeSubmission(gradeData);
 }
 
-export async function returnSubmissionWithFeedback(_tenantId: string, submissionId: string, feedback?: string): Promise<AssignmentSubmission> {
+export async function returnSubmissionWithFeedback(submissionId: string, feedback?: string): Promise<AssignmentSubmission> {
   return returnSubmission(submissionId, feedback);
 }
 

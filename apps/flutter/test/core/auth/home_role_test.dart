@@ -95,5 +95,24 @@ void main() {
       expect(primaryHomeRole(['instructor_assistant']), HomeRole.student);
       expect(primaryHomeRole(['chief_instructor']), HomeRole.student);
     });
+
+    // GET /auth/roles returns the ASSIGNED set; the backend expands
+    // class_teacher -> teacher before evaluating @Roles(...). `class_teacher`
+    // matched no priority entry, so a form teacher fell through to the student
+    // fallback and opened the app on the student dashboard every login.
+    test('REGRESSION: a form teacher lands on the TEACHER home', () {
+      expect(primaryHomeRole(['class_teacher']), HomeRole.teacher);
+    });
+
+    test('an implied role never outranks a real management role', () {
+      expect(
+        primaryHomeRole(['class_teacher', 'principal']),
+        HomeRole.management,
+      );
+    });
+
+    test('expansion invents nothing for an unrelated role', () {
+      expect(primaryHomeRole(['bursar_assistant']), HomeRole.student);
+    });
   });
 }

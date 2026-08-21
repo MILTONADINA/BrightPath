@@ -18,6 +18,8 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformTenantPrincipalService } from './platform-tenant-principal.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { platformSubscriptionSummary } from './platform-subscription-summary.helper';
 import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -36,6 +38,7 @@ export class PlatformTenantsController {
     private readonly tenantsService: PlatformTenantsService,
     private readonly tenantPrincipalService: PlatformTenantPrincipalService,
     private readonly tenantAnalyticsService: PlatformTenantAnalyticsService,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Get('tenants')
@@ -118,5 +121,16 @@ export class PlatformTenantsController {
   @Roles(UserRole.PLATFORM_ADMIN)
   getSubscriptionPlans() {
     return this.tenantAnalyticsService.getSubscriptionPlanCatalog();
+  }
+
+  @Get('subscriptions/summary')
+  @ApiOperation({
+    summary: 'Plan mix by tier and renewals due this month (platform-wide)',
+  })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  getSubscriptionSummary() {
+    // The page that consumes this used to state its plan mix and renewal
+    // pipeline as JSX literals and issued no request at all.
+    return platformSubscriptionSummary(this.prisma);
   }
 }

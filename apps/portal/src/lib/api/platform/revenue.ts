@@ -283,3 +283,4 @@ export async function fetchRateLimitConfigsList(): Promise<RateLimitConfig[]> {
 export async function updateRateLimitConfigById(id: string, updates: Partial<RateLimitConfig>): Promise<void> {
   await backendApi.patch(`/platform/rate-limits/${id}`, updates);
 }
+

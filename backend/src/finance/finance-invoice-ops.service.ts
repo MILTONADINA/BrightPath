@@ -1,5 +1,6 @@
 import { Injectable, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DEFAULT_CURRENCY } from './currency-default';
 import { InvoicesService } from './invoices.service';
 import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
 import { bulkGenerateInvoices } from './bulk-invoice-generation.helper';
@@ -93,6 +94,10 @@ export class FinanceInvoiceOpsService {
       admission_number: i.students?.admission_number ?? '',
       student_email: i.students?.profiles?.email ?? '',
       term_name: i.terms?.name ?? '',
+      // The unit travels with every exported row. Without it a spreadsheet
+      // opened away from the UI holds bare numbers, and its Total row sums
+      // across denominations into a figure in no currency at all.
+      currency: i.currency ?? DEFAULT_CURRENCY,
       total_amount: n(i.total_amount),
       amount_paid: n(i.amount_paid),
       balance: n(i.total_amount) - n(i.amount_paid),

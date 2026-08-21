@@ -383,6 +383,8 @@ export interface InvoiceExportRow {
   admission_number: string;
   student_email: string;
   term_name: string;
+  /** ISO-4217 unit of this row's amounts, from `invoices.currency`. */
+  currency: string;
   total_amount: number;
   amount_paid: number;
   balance: number;
@@ -396,6 +398,8 @@ export interface InvoiceExportRow {
 export interface PaymentWithInvoiceRelations {
   id: string;
   amount: number;
+  /** ISO-4217 unit of `amount`, from `payments.currency`. */
+  currency?: string | null;
   payment_method?: string | null;
   payment_date?: string | null;
   students?: {

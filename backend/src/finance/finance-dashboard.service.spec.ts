@@ -21,7 +21,11 @@ describe('FinanceDashboardService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
       tenants: {
-        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+        // Two reads share this mock: the overdue cutoff needs the timezone and
+        // the aggregate is narrowed to the tenant's currency.
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ timezone: 'UTC', currency: 'KES' }),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -41,7 +45,7 @@ describe('FinanceDashboardService', () => {
     });
     prisma.invoices.count.mockResolvedValueOnce(4);
     const res = await service.getOverdueFees(U);
-    expect(res).toEqual({ count: 4, total: 7000 });
+    expect(res).toEqual({ count: 4, total: 7000, currency: 'KES' });
     const where = prisma.invoices.count.mock.calls.at(-1)[0].where;
     // Only truly-owed statuses count as overdue — draft/cancelled/refunded/paid
     // are excluded so a voided invoice's total never inflates the KPI.
@@ -124,11 +128,52 @@ describe('FinanceDashboardService', () => {
 
   it('degrades without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
-    expect(await service.getOverdueFees(U)).toEqual({ count: 0, total: 0 });
+    expect(await service.getOverdueFees(U)).toEqual({
+      count: 0,
+      total: 0,
+      // null, not 'KES' — "no school" is not "zero shillings", and the portal
+      // must fall back to the tenant formatter rather than assume a unit.
+      currency: null,
+    });
     expect(await service.getStudentFees(U, 's1')).toEqual([]);
     expect(await service.getStudentFeesDetailed(U, 's1')).toEqual([]);
     expect(await service.getUserOrganization(U, 't')).toEqual({
       organizationId: null,
+    });
+  });
+
+  // invoices.currency is `String? @default("KES")` and tenants.currency is
+  // `String @default("KES")`, so a tenant that switched denominations holds
+  // rows in both. This aggregate summed them and returned one unitless scalar,
+  // which PrincipalDashboard.tsx printed with a hard-coded "KSh".
+  describe('REGRESSION: overdue total is one denomination and says which', () => {
+    it('narrows the aggregate to a non-KES tenant currency', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({
+        timezone: 'UTC',
+        currency: 'NGN',
+      });
+      const res = await service.getOverdueFees(U);
+      expect(res.currency).toBe('NGN');
+      const where = prisma.invoices.count.mock.calls.at(-1)[0].where;
+      expect(where.currency).toBe('NGN');
+      // A non-KES scope must EXCLUDE legacy NULL rows: those are KES by the
+      // column default, not "whatever this tenant uses now".
+      expect(where.OR).toBeUndefined();
+    });
+
+    it('keeps legacy NULL rows for a KES tenant', async () => {
+      await service.getOverdueFees(U);
+      const where = prisma.invoices.count.mock.calls.at(-1)[0].where;
+      expect(where.OR).toEqual([{ currency: 'KES' }, { currency: null }]);
+    });
+
+    it('subtracts with Decimal, not float', async () => {
+      prisma.invoices.aggregate.mockResolvedValueOnce({
+        _sum: { total_amount: '0.30', amount_paid: '0.20' },
+      });
+      prisma.invoices.count.mockResolvedValueOnce(1);
+      // Number(0.30) - Number(0.20) === 0.09999999999999998
+      expect((await service.getOverdueFees(U)).total).toBe(0.1);
     });
   });
 });

@@ -1,9 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import PDFDocument from 'pdfkit';
 import { PrismaService } from '../prisma/prisma.service';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import {
+  DEFAULT_CURRENCY,
+  PLATFORM_DEFAULT_CURRENCY,
+} from './currency-default';
 
 const money = (v: unknown) => Number(v ?? 0).toFixed(2);
+
+/**
+ * A printed amount without its unit is not a statement of what is owed.
+ *
+ * SCHOOL invoices/receipts default to KES (invoices.currency / payments.currency
+ * are `String? @default("KES")`). PLATFORM subscription invoices are a
+ * different model with a USD default — using that constant here would misstate
+ * a Kenyan parent's fees by ~130x, which is the exact bug currency-default.ts
+ * was written to document.
+ */
+const withUnit = (currency: string | null | undefined, v: unknown) =>
+  `${currency ?? DEFAULT_CURRENCY} ${money(v)}`;
 
 /**
  * Invoice / receipt PDF generation via pdfkit. Returns a base64 data-url (no
@@ -76,13 +91,18 @@ export class FinancePdfService {
       doc.text(`Due: ${inv.due_date?.toISOString().slice(0, 10) ?? ''}`);
       doc.moveDown();
       for (const it of inv.invoiceItems ?? []) {
-        doc.text(`${it.description}  —  ${money(it.amount)}`);
+        doc.text(`${it.description}  —  ${withUnit(inv.currency, it.amount)}`);
       }
       doc.moveDown();
-      doc.fontSize(13).text(`Total: ${money(inv.total_amount)}`);
-      doc.text(`Paid: ${money(inv.amount_paid)}`);
+      doc
+        .fontSize(13)
+        .text(`Total: ${withUnit(inv.currency, inv.total_amount)}`);
+      doc.text(`Paid: ${withUnit(inv.currency, inv.amount_paid)}`);
       doc.text(
-        `Balance: ${money(Number(inv.total_amount) - Number(inv.amount_paid))}`,
+        `Balance: ${withUnit(
+          inv.currency,
+          Number(inv.total_amount) - Number(inv.amount_paid),
+        )}`,
       );
     });
     return this.dataUrl(buf);
@@ -150,7 +170,7 @@ export class FinancePdfService {
       doc.text(`Status: ${pay.status}`);
       doc.text(`Date: ${pay.payment_date?.toISOString().slice(0, 10) ?? ''}`);
       doc.moveDown();
-      doc.fontSize(15).text(`Amount: ${money(pay.amount)}`);
+      doc.fontSize(15).text(`Amount: ${withUnit(pay.currency, pay.amount)}`);
     });
     return this.dataUrl(buf);
   }

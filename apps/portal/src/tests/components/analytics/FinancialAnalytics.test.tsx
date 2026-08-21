@@ -28,7 +28,10 @@ vi.mock('@/hooks/useFinanceAnalytics', () => ({
 }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (n: number) => `KES ${n}`,
+  // Honour the code argument. The previous stub ignored it and printed "KES"
+  // for everything, which meant the suite could not have seen the panel
+  // discarding the wire currency in the first place.
+  formatCurrency: (n: number, code = 'KES') => `${code} ${n}`,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -85,8 +88,11 @@ const ok = () => {
     { month: '2026-03', revenue: 100000, invoice_count: 10, paid_count: 8 },
     { month: '2026-04', revenue: 150000, invoice_count: 12, paid_count: 9 },
   ] });
-  paymentSummary.mockReturnValue({ data: { total_collected: 500000, total_pending: 30000, total_overdue: 20000, collection_rate: 64.5, avg_payment_time_days: 3, payment_method_breakdown: [] } });
-  monthlyCollected.mockReturnValue({ data: { current_mrr: 275000, previous_mrr: 250000, growth_percentage: 10.5 }, isLoading: false, error: null, refetch: vi.fn() });
+  // `currency` is on the wire: the endpoints narrow each aggregate to ONE
+  // denomination and say which. The panel used to drop it and label everything
+  // with formatCurrency's KES default.
+  paymentSummary.mockReturnValue({ data: { currency: 'KES', total_collected: 500000, total_pending: 30000, total_overdue: 20000, collection_rate: 64.5, avg_payment_time_days: 3, payment_method_breakdown: [] } });
+  monthlyCollected.mockReturnValue({ data: { currency: 'KES', current_mrr: 275000, previous_mrr: 250000, growth_percentage: 10.5 }, isLoading: false, error: null, refetch: vi.fn() });
 };
 
 describe('FinancialAnalytics', () => {
@@ -127,6 +133,19 @@ describe('FinancialAnalytics', () => {
     expect(card).not.toBeNull();
     expect(within(card as HTMLElement).getByText('KES 30000')).toBeTruthy();
     expect(within(card as HTMLElement).queryByText('KES 50000')).toBeNull();
+  });
+
+  // The unit these figures are in comes from the server, which narrowed the
+  // aggregate to one currency. Hard-coding KES labelled a Nigerian school's
+  // naira revenue "KSh" on its own analytics tab.
+  it('REGRESSION: labels each figure in the currency the backend summed', () => {
+    ok();
+    paymentSummary.mockReturnValue({ data: { currency: 'NGN', total_collected: 500000, total_pending: 30000, total_overdue: 0, collection_rate: 50, avg_payment_time_days: 1, payment_method_breakdown: [] } });
+    monthlyCollected.mockReturnValue({ data: { currency: 'NGN', current_mrr: 275000, previous_mrr: 0, growth_percentage: 0 }, isLoading: false, error: null, refetch: vi.fn() });
+    wrap(<FinancialAnalytics />);
+    const text = document.body.textContent || '';
+    expect(text).toContain('NGN 500000');
+    expect(text).toContain('NGN 275000');
   });
 
   it('feeds the trend chart with month-labelled revenue from the API', () => {
@@ -180,7 +199,10 @@ describe('FinancialAnalytics', () => {
     monthlyCollected.mockReturnValue({ data: { current_mrr: 0, previous_mrr: 0, growth_percentage: 0 } });
     wrap(<FinancialAnalytics />);
     const text = document.body.textContent || '';
-    expect(text).toContain('KES 0');
+    // With no wire currency the panel uses the TENANT's configured formatter
+    // rather than assuming KES — "KSh 0.00" here comes from useTenantConfig's
+    // defaults, not from a hard-coded literal in the component.
+    expect(text).toMatch(/(KES 0|KSh 0)/);
     expect(text).toContain('0.0%');
     expect(text).toContain('Collected to date');
   });

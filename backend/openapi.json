@@ -36225,6 +36225,26 @@
         ]
       }
     },
+    "/api/v1/platform/subscriptions/summary": {
+      "get": {
+        "operationId": "PlatformTenantsController_getSubscriptionSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Plan mix by tier and renewals due this month (platform-wide)",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
     "/api/v1/platform/tenants/{tenantId}/subscription": {
       "get": {
         "operationId": "PlatformSubscriptionsController_getTenantSubscription",

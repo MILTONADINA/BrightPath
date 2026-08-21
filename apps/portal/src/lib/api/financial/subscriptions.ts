@@ -16,12 +16,16 @@ export interface MonthlyRevenueTrend {
 }
 
 export interface MRRData {
+  /** ISO-4217 unit these sums are in; null when the caller has no tenant. */
+  currency: string | null;
   current_mrr: number;
   previous_mrr: number;
   growth_percentage: number;
 }
 
 export interface AvgInvoiceData {
+  /** ISO-4217 unit these sums are in; null when the caller has no tenant. */
+  currency: string | null;
   average_amount: number;
   median_amount: number;
   total_invoices: number;

@@ -15,7 +15,8 @@ import {
 } from "@/hooks/useFinanceAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { PlanGate } from "@/components/auth/PlanGate";
 
 /** "2026-04" -> "Apr" (falls back to the raw value when unparseable). */
@@ -28,6 +29,7 @@ function monthLabel(ym: string): string {
 }
 
 export function FinancialAnalytics() {
+  const { formatCurrency: formatTenantMoney } = useTenantConfig();
   const {
     isLoading: overviewLoading,
     error: overviewError,
@@ -84,6 +86,13 @@ export function FinancialAnalytics() {
   // includes overdue invoices; total_overdue is its informational subset.
   const outstanding = payments?.total_pending ?? 0;
   const collectedThisMonth = monthlyCollections?.current_mrr ?? 0;
+  // Label what the BACKEND summed. /finance/analytics/* narrows each aggregate
+  // to one denomination and returns which; `formatCurrency(x)` defaults its
+  // second argument to KES, so every figure on this panel read "KSh" whatever
+  // the school's actual currency. Fall back to the tenant formatter — never a
+  // hard-coded unit — when the server names none.
+  const money = (amount: number, code?: string | null) =>
+    code ? formatMoneyByCode(amount, code) : formatTenantMoney(amount);
   const collectionDelta = monthlyCollections?.growth_percentage;
   const chartData = trend.map((m) => ({
     month: monthLabel(m.month),
@@ -122,7 +131,7 @@ export function FinancialAnalytics() {
             <AttachMoneyIcon sx={iconSx} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={statBox}>{formatCurrency(totalRevenue)}</Box>
+            <Box sx={statBox}>{money(totalRevenue, payments?.currency)}</Box>
             <Box component="p" sx={subText}>Collected to date</Box>
           </CardContent>
         </Card>
@@ -144,7 +153,7 @@ export function FinancialAnalytics() {
             <ErrorIcon sx={iconSx} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={statBox}>{formatCurrency(outstanding)}</Box>
+            <Box sx={statBox}>{money(outstanding, payments?.currency)}</Box>
             <Box component="p" sx={subText}>
               Pending and overdue
             </Box>
@@ -156,7 +165,7 @@ export function FinancialAnalytics() {
             <CheckCircleIcon sx={iconSx} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={statBox}>{formatCurrency(collectedThisMonth)}</Box>
+            <Box sx={statBox}>{money(collectedThisMonth, monthlyCollections?.currency)}</Box>
             <Box component="p" sx={subText}>
               {collectionDelta === undefined
                 ? "Settlement data unavailable"

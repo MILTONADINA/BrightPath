@@ -128,6 +128,30 @@ const RULES = [
     label: 'secret/key/token assigned a string literal',
     re: /\b(?:service_role_key|jwt_secret|api_key|apikey|access_token|client_secret|webhook_secret)\s*(?::=|=)\s*'[^']{8,}'/gi,
   },
+  {
+    id: 'credential-column-values',
+    label: 'INSERT names a credential column and carries a string literal',
+    // The rules above only match ASSIGNMENT syntax (`password = '...'`), which
+    // is how an UPDATE is written — but a migration SEEDS with
+    // `INSERT INTO t (cols) VALUES (...)`, and that shape slipped straight
+    // through. Match on the COLUMN LIST naming a credential, then require a
+    // quoted literal of real length somewhere in the same statement.
+    // `(?<!:)` keeps a psql variable (`:'admin_password'`) out of it — that is
+    // a placeholder the operator supplies at apply time, not a shipped secret.
+    re: /\binsert\s+into\s+[^(;]{1,120}\(([^)]*\b(?:encrypted_password|password|passwd|secret|api_?key|access_token|refresh_token|client_secret|webhook_secret|service_role_key|jwt_secret|private_key)\b[^)]*)\)\s*(?:values|select)[^;]{0,800}?(?<!:)'[^']{6,}'/gi,
+  },
+  {
+    id: 'provider-secret-shape',
+    label: 'live provider key or JWT literal, wherever it sits',
+    // Column-name-independent: a real Stripe/SendGrid/Google/Slack key or a
+    // JWT pasted into ANY position is a credential no matter what the column
+    // is called. This is the backstop for a seed whose column list says
+    // nothing incriminating (`INSERT INTO app_settings (key, value)`).
+    // The JWT arm needs no long tail: `eyJ` plus a base64 header of real length
+    // is already unambiguous (it is `{"alg"…` encoded), and a truncated or
+    // example token is just as much a leak as a complete one.
+    re: /(?:sk_live_|rk_live_|pk_live_|whsec_|SG\.|AIza|xox[baprs]-|ghp_|glpat-)[A-Za-z0-9_-]{8,}|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{3,}\.[A-Za-z0-9_-]{3,}/g,
+  },
 ];
 
 function lineOf(text, index) {
@@ -216,9 +240,36 @@ const MUST_CATCH = [
     rules: ['password-literal'],
   },
   {
-    name: 'service_role key literal',
-    sql: "INSERT INTO settings (k, v) SELECT 'x', service_role_key = 'eyJhbGciOiJIUzI1NiJ9abcdef';",
+    name: 'service_role key assigned a literal',
+    sql: "UPDATE settings SET service_role_key = 'eyJhbGciOiJIUzI1NiJ9abcdef';",
     rules: ['secret-literal'],
+  },
+  {
+    // The three below are written the way a migration ACTUALLY seeds a value.
+    // The original fixtures were fitted to the regexes instead of to real SQL,
+    // which is why the assignment-only blind spot survived its own selftest.
+    name: 'password seeded through an INSERT column list',
+    sql: "INSERT INTO public.profiles (id, password) VALUES (gen_random_uuid(), 'Hunter2!');",
+    rules: ['credential-column-values'],
+  },
+  {
+    name: 'gateway keys seeded through an INSERT column list',
+    sql: "INSERT INTO payment_gateway_settings (provider, api_key, client_secret) VALUES ('stripe', 'sk_live_51Habcdefghijklmnop', 'whsec_abcdef123456');",
+    rules: ['credential-column-values', 'provider-secret-shape'],
+  },
+  {
+    name: 'a JWT hidden behind an innocent column list',
+    sql: "INSERT INTO app_settings (key, value) VALUES ('service_role_key', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.super.secretpayload');",
+    rules: ['provider-secret-shape'],
+  },
+  {
+    name: 'credential column seeded across wrapped lines',
+    sql: [
+      'INSERT INTO integrations',
+      '  (provider, webhook_secret)',
+      "VALUES ('mpesa', 'a-very-real-shared-secret');",
+    ].join('\n'),
+    rules: ['credential-column-values'],
   },
   {
     name: 'UPDATE auth.users',
@@ -265,6 +316,18 @@ const MUST_IGNORE = [
   {
     name: 'a literal containing a double dash is not a comment',
     sql: "INSERT INTO notes (body) VALUES ('a -- not a comment');",
+  },
+  {
+    name: 'a config row whose VALUE merely mentions a credential name',
+    sql: "INSERT INTO settings (k, v) VALUES ('api_key_rotation_days', '30');",
+  },
+  {
+    name: 'a credential column INSERTed from a variable, not a literal',
+    sql: "INSERT INTO profiles (id, password) VALUES (gen_random_uuid(), :'admin_password');",
+  },
+  {
+    name: 'a credential column set to NULL',
+    sql: 'INSERT INTO profiles (id, password) VALUES (gen_random_uuid(), NULL);',
   },
 ];
 

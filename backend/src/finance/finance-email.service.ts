@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import {
+  DEFAULT_CURRENCY,
+  PLATFORM_DEFAULT_CURRENCY,
+} from './currency-default';
 
 /**
  * Receipt email delivery via nodemailer. SMTP config comes from env
@@ -36,6 +39,9 @@ export class FinanceEmailService {
       select: {
         receipt_number: true,
         amount: true,
+        // Without the unit the emailed receipt is a bare number: a KES 15,000
+        // payment and a USD 15,000 payment read identically to the parent.
+        currency: true,
         payment_method: true,
         status: true,
       },
@@ -61,7 +67,7 @@ export class FinanceEmailService {
         'no-reply@brightpath.africa',
       to: recipientEmail,
       subject: `Payment Receipt ${pay.receipt_number}`,
-      text: `Receipt: ${pay.receipt_number}\nAmount: ${Number(pay.amount).toFixed(2)}\nMethod: ${pay.payment_method}\nStatus: ${pay.status}`,
+      text: `Receipt: ${pay.receipt_number}\nAmount: ${pay.currency ?? DEFAULT_CURRENCY} ${Number(pay.amount).toFixed(2)}\nMethod: ${pay.payment_method}\nStatus: ${pay.status}`,
     });
     return { sent: true };
   }

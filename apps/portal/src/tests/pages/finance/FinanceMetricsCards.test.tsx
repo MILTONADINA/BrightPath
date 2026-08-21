@@ -14,7 +14,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (val: number) => `KES ${val.toLocaleString()}`,
+  // Honour the code. A stub that hard-codes KES cannot see the card discarding
+  // the currency the server named — which is exactly what it was doing.
+  formatCurrency: (val: number, code = 'KES') =>
+    `${code} ${val.toLocaleString()}`,
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
 }));
 
@@ -33,6 +36,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 const defaultProps = {
+  currency: 'KES' as string | null,
   totalCollected: 100000,
   totalPending: 20000,
   pendingCount: 5,
@@ -72,5 +76,27 @@ describe('FinanceMetricsCards', () => {
   it('renders pending count', () => {
     const { container } = wrap(<FinanceMetricsCards {...defaultProps} />);
     expect(container.textContent).toContain('5');
+  });
+
+  // /finance/summary narrows its aggregate to ONE currency and returns which;
+  // the card discarded it and formatted every total with formatCurrency's KES
+  // default, so a Nigerian school's naira totals were labelled "KSh".
+  describe('REGRESSION: labels the unit the server named', () => {
+    it('renders a naira tenant in naira', () => {
+      const { container } = wrap(
+        <FinanceMetricsCards {...defaultProps} currency="NGN" />,
+      );
+      expect(container.textContent).toContain('NGN 100,000');
+      expect(container.textContent).not.toContain('KES 100,000');
+    });
+
+    it('does not invent KES when the server named no currency', () => {
+      const { container } = wrap(
+        <FinanceMetricsCards {...defaultProps} currency={null} />,
+      );
+      // formatFeeAggregate says so plainly instead of guessing a symbol.
+      expect(container.textContent).toContain('Currency unavailable');
+      expect(container.textContent).not.toContain('KES 100,000');
+    });
   });
 });

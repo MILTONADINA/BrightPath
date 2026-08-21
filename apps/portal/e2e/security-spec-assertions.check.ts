@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
@@ -102,6 +102,59 @@ describe('security.spec.ts asserts what it claims to assert', () => {
         );
       }
     }
+  });
+
+  /**
+   * Every workflow that RUNS the e2e suite must wire E2E_REQUIRE_API, so the
+   * owner can turn the security probes fail-closed by setting one repository
+   * variable instead of editing YAML in several places.
+   *
+   * This is a STRUCTURAL check on purpose. The thing it replaces was a prose
+   * cross-reference in deploy-production.yml — "ci-comprehensive.yml's `e2e`
+   * job ... starts the backend and sets E2E_REQUIRE_API=true, and which blocks
+   * main pushes" — which was false in every clause, while that job's own
+   * comment said the opposite. A comment about another file cannot be enforced;
+   * a wiring requirement can.
+   */
+  it('every workflow that runs the e2e suite wires E2E_REQUIRE_API', () => {
+    const workflowDir = join(
+      dirname(fileURLToPath(import.meta.url)),
+      '..',
+      '..',
+      '..',
+      '.github',
+      'workflows',
+    );
+    const files = readdirSync(workflowDir).filter((f) => /\.ya?ml$/.test(f));
+    assert.ok(
+      files.length >= 3,
+      `scanned only ${files.length} workflow files — an empty walk must not read as clean`,
+    );
+
+    const unwired: string[] = [];
+    let runners = 0;
+    for (const file of files) {
+      const text = readFileSync(join(workflowDir, file), 'utf8');
+      const code = text
+        .split('\n')
+        .filter((l) => !l.trim().startsWith('#'))
+        .join('\n');
+      // Only the PORTAL Playwright suite consumes require-api.ts. e2e-tests.yml
+      // runs the backend's jest e2e and marketing-ci.yml runs the marketing
+      // suite; neither has these probes, and `test:e2e:offline` is the
+      // service-worker suite, which makes no API calls at all.
+      if (!/@brightpath\/portal\s+test:e2e(?![:\w])/.test(code)) continue;
+      runners += 1;
+      if (!/E2E_REQUIRE_API\s*:/.test(code)) unwired.push(file);
+    }
+
+    assert.ok(runners >= 1, 'no workflow runs test:e2e any more — the probes are gone entirely');
+    assert.deepEqual(
+      unwired,
+      [],
+      `these workflows run the e2e security probes without wiring E2E_REQUIRE_API, ` +
+        `so the probes can only ever skip: ${unwired.join(', ')}`,
+    );
   });
 
   it('requires the X-Content-Type-Options header to exist, not merely to be correct when present', () => {

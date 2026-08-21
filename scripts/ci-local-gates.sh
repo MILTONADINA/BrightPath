@@ -679,6 +679,20 @@ else
   fi
 fi
 
+hr; echo "[34b] Backend vacuous-test ratchet (the residue gate [11] cannot see)."
+echo "     Gate [11] ratchets try/catch-swallow blocks; gate [34] walks only"
+echo "     apps/portal/src. A backend it() with NO assertion and NO swallow was"
+echo "     invisible to both while still feeding the 99/99/99/80 coverage gate."
+echo "     Same detector as [34], pointed at backend/src with the swallow blocks"
+echo "     excluded so the number is actionable rather than a shadow of [11]."
+BE_VACUOUS_OUT=$(SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend \
+  EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline \
+  MIN_FILES=1200 MIN_BLOCKS=15000 \
+  sh scripts/portal-vacuous-test-ratchet.sh 2>&1)
+BE_VACUOUS_STATUS=$?
+printf '%s\n' "$BE_VACUOUS_OUT"
+[ "$BE_VACUOUS_STATUS" -ne 0 ] && fail=1
+
 hr; echo "[36] Portal tests must reference the product they claim to test."
 # 31 suites imported nothing but vitest and asserted on literals they had just
 # written — including one that re-implemented sanitizeHTML inside the test while

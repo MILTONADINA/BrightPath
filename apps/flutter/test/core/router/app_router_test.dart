@@ -98,6 +98,43 @@ void main() {
     test('payments restricted to parent and student', () {
       expect(roleGuards['/payments'], unorderedEquals(['parent', 'student']));
     });
+
+    // GET /auth/roles returns the roles a tenant ASSIGNED; the backend expands
+    // class_teacher -> teacher (app-roles.ts ROLE_IMPLICATIONS) before it
+    // evaluates @Roles(...). Matching the raw list here bounced a form teacher
+    // off the two screens the app exists for, on requests the backend would
+    // have served.
+    test('REGRESSION: a form teacher may mark attendance and enter grades', () {
+      const formTeacher = AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['class_teacher'],
+      );
+
+      expect(redirectForAuthState(formTeacher, '/attendance'), isNull);
+      expect(redirectForAuthState(formTeacher, '/attendance/mark'), isNull);
+      expect(redirectForAuthState(formTeacher, '/grades/entry'), isNull);
+    });
+
+    test('expansion does not hand a form teacher unrelated screens', () {
+      const formTeacher = AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['class_teacher'],
+      );
+
+      // teacher is not on the clinic, security or payments guards, so the
+      // implication must widen exactly one role and nothing else.
+      expect(redirectForAuthState(formTeacher, '/clinic'), '/home');
+      expect(redirectForAuthState(formTeacher, '/security'), '/home');
+      expect(redirectForAuthState(formTeacher, '/payments'), '/home');
+    });
+
+    test('an unknown role is still refused', () {
+      const stranger = AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['class_teacher_assistant'],
+      );
+      expect(redirectForAuthState(stranger, '/attendance'), '/home');
+    });
   });
 
   group('compliance redirects', () {

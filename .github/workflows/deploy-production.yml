@@ -56,15 +56,23 @@ jobs:
           pnpm --filter @brightpath/portal lint
           pnpm --filter @brightpath/portal typecheck
           pnpm --filter @brightpath/portal test
-          # NOTE: this run does NOT verify the API-probing security specs.
-          # Nothing here serves API_URL and E2E_REQUIRE_API is unset, so those
-          # probes take require-api.ts's "NOT VERIFIED" path and skip. They ARE
-          # verified, fail-closed, in ci-comprehensive.yml's `e2e` job, which
-          # starts the backend and sets E2E_REQUIRE_API=true, and which blocks
-          # main pushes — i.e. before anything reaches this workflow. Adding a
-          # second backend here would duplicate that; if this ever becomes the
-          # only path to production, it must gain the same two steps.
+          # The API-probing security specs (auth-bypass, IDOR, tenant
+          # isolation) are NOT verified anywhere today. This comment used to
+          # claim ci-comprehensive.yml's `e2e` job "starts the backend and sets
+          # E2E_REQUIRE_API=true"; it does neither, and says so itself at
+          # ci-comprehensive.yml:346 — booting the backend needs six Actions
+          # secrets this repository does not have, so both halves were reverted
+          # together. Tracked as the owner action in docs/OWNER_ACTIONS.md §5b.
+          #
+          # The env below makes THIS job fail closed the moment those exist:
+          # with the repository variables unset both are empty, require-api.ts
+          # takes its honest "NOT VERIFIED" path, and nothing changes. Set
+          # E2E_REQUIRE_API=true (plus an API_URL that serves) and an
+          # unreachable probe becomes a failed deploy instead of a silent skip.
           pnpm --filter @brightpath/portal test:e2e
+        env:
+          E2E_REQUIRE_API: ${{ vars.E2E_REQUIRE_API }}
+          API_URL: ${{ vars.E2E_API_URL }}
 
       - name: Build application
         run: pnpm --filter @brightpath/portal build

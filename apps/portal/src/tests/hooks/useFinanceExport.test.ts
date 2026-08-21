@@ -192,7 +192,11 @@ describe('useFinanceExport', () => {
     expect(csv).toContain('ada@example.com');
     expect(csv).toContain('Term 1');
     // Paid Amount column reflects amount_paid (2000), not 0; Outstanding = 3000.
-    expect(csv).toContain('"Ada L","A1","ada@example.com","5000","2000","3000"');
+    // Currency sits between Student Email and Total Amount: an exported amount
+    // with no unit is not a sum of money once the file leaves the UI.
+    expect(csv).toContain(
+      '"Ada L","A1","ada@example.com","KES","5000","2000","3000"',
+    );
   });
 
   it('CSV export includes typed invoice and payment rows', async () => {
@@ -327,8 +331,59 @@ describe('useFinanceExport', () => {
 
     expect(row[3]).toBe('Amina Kamau');
     expect(row[4]).toBe('ADM-9');
-    expect(row[6]).toBe('mpesa');
-    expect(row[8]).not.toBe('N/A');
+    expect(row[5]).toBe('KES'); // Currency column
+    expect(row[7]).toBe('mpesa');
+    expect(row[9]).not.toBe('N/A');
+  });
+
+  // invoices.currency is `String? @default("KES")`, so a tenant that switched
+  // units holds rows in both. The Summary sheet reduced over all of them into
+  // one "Total Expected", which is a quantity of no currency at all, and the
+  // sheets carried no Currency column to notice it by.
+  it('REGRESSION: never sums two denominations into one total', async () => {
+    (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      { invoice_number: 'K1', currency: 'KES', total_amount: 100, amount_paid: 20, status: 'pending' },
+      { invoice_number: 'N1', currency: 'NGN', total_amount: 900, amount_paid: 400, status: 'pending' },
+      // A legacy NULL is KES by the column default, not a third bucket.
+      { invoice_number: 'L1', currency: null, total_amount: 50, amount_paid: 0, status: 'pending' },
+    ]);
+
+    let capturedBlob: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob | MediaSource) => {
+      capturedBlob = blob as Blob;
+      return 'blob:mixed';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const { result } = renderHook(() => useFinanceExport(), { wrapper });
+    await waitFor(() => expect(result.current.invoices).toBeDefined());
+    await act(async () => {
+      await result.current.handleExport('excel');
+    });
+    await waitFor(() => expect(capturedBlob).toBeDefined());
+
+    const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(capturedBlob!);
+    });
+    const ExcelJS = await import('exceljs');
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer);
+    const summary = workbook.getWorksheet('Summary')!;
+
+    const rows: unknown[][] = [];
+    summary.eachRow((row) => rows.push(row.values as unknown[]));
+    const expected = rows.filter((r) => r[1] === 'Total Expected');
+
+    // One row per denomination, each holding only its own rows' sum.
+    expect(expected).toHaveLength(2);
+    expect(expected).toContainEqual([undefined, 'Total Expected', 'KES', 150]);
+    expect(expected).toContainEqual([undefined, 'Total Expected', 'NGN', 900]);
+    // The old cross-currency scalar must not appear anywhere.
+    expect(rows.some((r) => r[3] === 1050)).toBe(false);
   });
 
   it('excludes draft and terminal invoices from expected and outstanding totals', async () => {
@@ -365,11 +420,24 @@ describe('useFinanceExport', () => {
     const invoiceSheet = workbook.getWorksheet('Invoices')!;
     const invoiceRows = invoiceSheet.getRows(2, 5);
 
-    expect(summary.getRow(2).values).toEqual([undefined, 'Total Invoices', 5]);
-    expect(summary.getRow(3).values).toEqual([undefined, 'Total Expected', 150]);
-    expect(summary.getRow(5).values).toEqual([undefined, 'Total Outstanding', 80]);
+    // Summary is per DENOMINATION now: [Metric, Currency, Value]. One scalar
+    // over rows in two currencies is a quantity of neither.
+    expect(summary.getRow(2).values).toEqual([undefined, 'Total Invoices', '', 5]);
+    expect(summary.getRow(3).values).toEqual([
+      undefined,
+      'Total Expected',
+      'KES',
+      150,
+    ]);
+    expect(summary.getRow(4).values).toEqual([
+      undefined,
+      'Total Outstanding',
+      'KES',
+      80,
+    ]);
     expect(invoiceRows).toHaveLength(5);
-    expect(invoiceRows?.map((row) => [row.getCell(1).value, row.getCell(7).value])).toEqual([
+    // Outstanding moved from column 7 to 8 when Currency was inserted at 5.
+    expect(invoiceRows?.map((row) => [row.getCell(1).value, row.getCell(8).value])).toEqual([
       ['PENDING', 80],
       ['PAID', 0],
       ['DRAFT', 0],

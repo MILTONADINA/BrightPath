@@ -142,7 +142,9 @@ export async function cancelInvoice(invoiceId: string, _tenantId?: string) {
  */
 export async function updateInvoice(
     invoiceId: string,
-    tenantId: string,
+    // Accepted for call-site symmetry; tenant scope is derived server-side from
+    // the JWT and is never sent on the wire.
+    _tenantId: string,
     input: { due_date?: string; notes?: string; discount_amount?: number }
 ) {
     await backendApi.patch(`/finance/invoices/${invoiceId}`, input);
@@ -268,14 +270,4 @@ export async function fetchAcademicYears(): Promise<AcademicYear[]> {
 export async function fetchFinanceSummaryStats(): Promise<FinanceSummaryStats> {
   const { data } = await backendApi.get<FinanceSummaryStats>('/finance/summary-stats');
   return data;
-}
-
-export async function fetchInvoiceForPDF(invoiceId: string) {
-  const { data } = await backendApi.get(`/finance/invoices/${invoiceId}/pdf-data`);
-  return data;
-}
-
-export async function generateInvoicePDFViaEdge(invoiceId: string): Promise<string> {
-  const { data } = await backendApi.post<{ url: string }>('/finance/invoices/pdf', { invoiceId });
-  return data.url;
 }

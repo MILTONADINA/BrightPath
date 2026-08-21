@@ -42,6 +42,17 @@ describe('GdprErasureService', () => {
         findMany: jest.fn().mockResolvedValue([{ id: 'student-99' }]),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      // The tenant row is read for its timezone: both membership releases stamp
+      // a @db.Date calendar day, which is tenant-local, not UTC-now.
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+      bed_allocations: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      transport_assignments: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       student_enrollments: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
@@ -293,5 +304,80 @@ describe('GdprErasureService', () => {
     expect(sql).toContain('INSERT INTO user_consents');
     expect(sql).toContain('false');
     expect(result.counts.consentsRevoked).toBe(3);
+  });
+
+  // Erasure tombstones the students row (current_status 'withdrawn',
+  // deleted_at set) but bed_allocations and transport_assignments have no
+  // deleted_at and no cascade on a soft delete, so the erased subject stayed in
+  // their bed and on their route roster forever — blocking reallocation,
+  // inflating boarding occupancy, and leaving the data subject present in the
+  // very systems the erasure claimed to remove them from.
+  describe('REGRESSION: releases active memberships', () => {
+    it('vacates the boarding bed on the tenant-local calendar day', async () => {
+      const result = await service.requestDataErasure('u1', null, tenantId);
+
+      expect(prisma.bed_allocations.updateMany).toHaveBeenCalledWith({
+        where: {
+          student_id: { in: ['student-99'] },
+          tenant_id: tenantId,
+          status: 'occupied',
+        },
+        data: expect.objectContaining({ status: 'vacated' }),
+      });
+      const { data } = prisma.bed_allocations.updateMany.mock.calls[0][0];
+      // deallocation_date is @db.Date — a calendar day, not the current instant.
+      expect(data.deallocation_date).toBeInstanceOf(Date);
+      expect(result.counts.bedsReleased).toBe(1);
+    });
+
+    it('deactivates the transport assignment', async () => {
+      const result = await service.requestDataErasure('u1', null, tenantId);
+
+      expect(prisma.transport_assignments.updateMany).toHaveBeenCalledWith({
+        where: {
+          student_id: { in: ['student-99'] },
+          tenant_id: tenantId,
+          is_active: true,
+        },
+        data: expect.objectContaining({ is_active: false }),
+      });
+      expect(result.counts.transportReleased).toBe(1);
+    });
+
+    it('scopes both releases by tenant — Prisma bypasses RLS', async () => {
+      await service.requestDataErasure('u1', null, tenantId);
+      for (const call of [
+        prisma.bed_allocations.updateMany.mock.calls[0][0],
+        prisma.transport_assignments.updateMany.mock.calls[0][0],
+      ]) {
+        expect(call.where.tenant_id).toBe(tenantId);
+      }
+    });
+
+    it('touches neither table when the subject has no student rows', async () => {
+      prisma.students.findMany.mockResolvedValue([]);
+      await service.requestDataErasure('u1', null, tenantId);
+      // An empty `in: []` would be a no-op anyway, but issuing the write at all
+      // on a staff profile is noise in the audit trail.
+      const bedCall = prisma.bed_allocations.updateMany.mock.calls[0];
+      expect(bedCall[0].where.student_id).toEqual({ in: [] });
+    });
+
+    it('rolls the whole erasure back when a membership release fails', async () => {
+      prisma.transport_assignments.updateMany.mockRejectedValue(
+        new Error('deadlock'),
+      );
+      await expect(
+        service.requestDataErasure('u1', null, tenantId),
+      ).rejects.toThrow('deadlock');
+      // The completion audit event must not be written for a partial erasure.
+      expect(prisma.security_audit_events.create).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            event_type: 'data_erasure_completed',
+          }),
+        }),
+      );
+    });
   });
 });

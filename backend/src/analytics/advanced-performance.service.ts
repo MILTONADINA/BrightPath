@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
+import { studentLifecycleStats } from './student-lifecycle-stats.helper';
 
 @Injectable()
 export class AdvancedPerformanceService {
@@ -111,13 +112,18 @@ export class AdvancedPerformanceService {
     });
     if (!user?.tenant_id) return null;
 
-    const totalStudents = await this.prisma.students.count({
-      where: {
-        tenant_id: user.tenant_id,
-        deleted_at: null,
-        current_status: 'active',
-      },
-    });
+    const [totalStudents, lifecycle] = await Promise.all([
+      this.prisma.students.count({
+        where: {
+          tenant_id: user.tenant_id,
+          deleted_at: null,
+          current_status: 'active',
+        },
+      }),
+      // Intake/attrition for the Students tab, which used to render four
+      // literals typed into the JSX instead of the tenant's own figures.
+      studentLifecycleStats(this.prisma, user.tenant_id),
+    ]);
 
     // Attendance, grades and collection rates are headline KPIs: aggregate the
     // FULL matching set DB-side. Never sample a capped/unordered page — a 100-row
@@ -173,6 +179,10 @@ export class AdvancedPerformanceService {
     return {
       overview: {
         totalStudents,
+        newEnrollments: lifecycle.newEnrollments,
+        withdrawals: lifecycle.withdrawals,
+        graduationRate: lifecycle.graduationRate,
+        completedCohort: lifecycle.completedCohort,
         attendanceRate: Math.round(attendanceRate * 10) / 10,
         averageGPA: Math.round(averageGPA * 100) / 100,
         collectionRate: Math.round(collectionRate * 10) / 10,

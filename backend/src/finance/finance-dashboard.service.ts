@@ -2,8 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { resolveTenantCurrency } from '../financial/financial-currency.helper';
+import { sameCurrencyWhere } from './reconciliation-currency';
+import { Prisma } from '@prisma/client';
 
 const n = (v: unknown) => Number(v ?? 0);
+const toDecimal = (v: unknown) => new Prisma.Decimal((v ?? 0) as never);
 
 /**
  * Misc finance dashboard reads (overdue fees, per-student fee lists, the user's
@@ -21,10 +25,21 @@ export class FinanceDashboardService {
     return u?.tenant_id ?? null;
   }
 
-  /** Count + outstanding total of overdue invoices ({count, total}). */
+  /**
+   * Count + outstanding total of overdue invoices ({count, total, currency}).
+   *
+   * Narrowed to ONE denomination and returns which. invoices.currency is
+   * `String? @default("KES")`, so a tenant that switched units holds rows in
+   * two — and the principal dashboard rendered the sum of both under a
+   * hard-coded "KSh". The sibling on /finance/summary was narrowed for exactly
+   * this reason (invoice-stats.helper.ts); this one was not, so the two
+   * dashboards disagreed about the same school's debt.
+   */
   async getOverdueFees(userId: string) {
     const t = await this.tenant(userId);
-    if (!t) return { count: 0, total: 0 };
+    // null currency, not 'KES': "no school" is not "zero shillings".
+    if (!t) return { count: 0, total: 0, currency: null };
+    const currency = await resolveTenantCurrency(this.prisma, t);
     // due_date is @db.Date: { lt: start-of-tenant-local-day } EXCLUDES today —
     // an invoice due today is not yet overdue.
     const startOfToday = await startOfTenantLocalDay(this.prisma, t);
@@ -36,6 +51,7 @@ export class FinanceDashboardService {
       // matching every other "outstanding" query in the slice.
       status: { in: OUTSTANDING_INVOICE_STATUSES },
       due_date: { lt: startOfToday },
+      ...sameCurrencyWhere(currency),
     };
     const [agg, count] = await Promise.all([
       this.prisma.invoices.aggregate({
@@ -46,7 +62,13 @@ export class FinanceDashboardService {
     ]);
     return {
       count,
-      total: n(agg._sum.total_amount) - n(agg._sum.amount_paid),
+      // Decimal subtraction: Number(0.30) - Number(0.20) is 0.09999999999999998,
+      // which reaches the dashboard as a visibly wrong outstanding balance even
+      // though both aggregates are exact @db.Decimal sums.
+      total: toDecimal(agg._sum.total_amount)
+        .minus(toDecimal(agg._sum.amount_paid))
+        .toNumber(),
+      currency,
     };
   }
 

@@ -7,6 +7,7 @@ import {
 } from "@/lib/api/financial";
 import { toast } from "sonner";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { buildFinanceWorkbook } from "./buildFinanceWorkbook";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
 
 import type {
@@ -106,6 +107,11 @@ export function useFinanceExport() {
         "Student Name": invoice.student_name || "N/A",
         "Admission Number": invoice.admission_number || "N/A",
         "Student Email": invoice.student_email || "N/A",
+        // An exported amount without its unit is not a sum of money, and this
+        // file is read in a spreadsheet far away from any UI that could supply
+        // one. invoices.currency is per ROW: a tenant that switched units holds
+        // both, so a single header label would be a guess.
+        Currency: invoice.currency || "KES",
         "Total Amount": invoice.total_amount || 0,
         "Paid Amount": invoice.amount_paid || 0,
         Outstanding: COLLECTIBLE_INVOICE_STATUSES.has(invoice.status)
@@ -134,6 +140,7 @@ export function useFinanceExport() {
               "Invoice Number": payment.invoices?.invoice_number || "N/A",
               "Student Name": studentName || "N/A",
               "Admission Number": payment.students?.admission_number || "N/A",
+              Currency: payment.currency || "KES",
               Amount: payment.amount || 0,
               Method: payment.payment_method ?? payment.method ?? "N/A",
               Status: payment.status || "N/A",
@@ -145,47 +152,12 @@ export function useFinanceExport() {
         ) || [];
 
       if (exportFormat === "excel") {
-        const ExcelJS = await import("exceljs");
-        const workbook = new ExcelJS.Workbook();
-
-        const summaryWs = workbook.addWorksheet("Summary");
-        summaryWs.addRow(["Metric", "Value"]);
-        summaryWs.addRow(["Total Invoices", invoices.length]);
-        summaryWs.addRow([
-          "Total Expected",
-          collectibleInvoiceRows.reduce(
-            (sum, inv) => sum + (inv.total_amount || 0),
-            0,
-          ),
-        ]);
-        summaryWs.addRow([
-          "Total Collected",
-          invoiceRows.reduce((sum, inv) => sum + (inv.amount_paid || 0), 0),
-        ]);
-        summaryWs.addRow([
-          "Total Outstanding",
-          collectibleInvoiceRows.reduce(
-            (sum, inv) => sum + ((inv.total_amount || 0) - (inv.amount_paid || 0)),
-            0
-          ),
-        ]);
-
-        const invoicesWs = workbook.addWorksheet("Invoices");
-        if (invoiceData.length > 0) {
-          invoicesWs.addRow(Object.keys(invoiceData[0]));
-          invoiceData.forEach((row) =>
-            invoicesWs.addRow(Object.values(row).map(neutralizeSpreadsheetValue))
-          );
-        }
-
-        if (paymentData.length > 0) {
-          const paymentsWs = workbook.addWorksheet("Payments");
-          paymentsWs.addRow(Object.keys(paymentData[0]));
-          paymentData.forEach((row) =>
-            paymentsWs.addRow(Object.values(row).map(neutralizeSpreadsheetValue))
-          );
-        }
-
+        const workbook = await buildFinanceWorkbook({
+          invoiceRows,
+          collectibleInvoiceRows,
+          invoiceData,
+          paymentData,
+        });
         const buffer = await workbook.xlsx.writeBuffer();
         const blob = new Blob([buffer], {
           type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -203,7 +175,7 @@ export function useFinanceExport() {
         const csvRows: unknown[][] = [
           [
             "Record Type", "Invoice Number", "Student Name", "Admission Number",
-            "Student Email", "Total Amount", "Paid Amount", "Outstanding",
+            "Student Email", "Currency", "Total Amount", "Paid Amount", "Outstanding",
             "Status", "Due Date", "Term", "Created At", "Payment Reference",
             "Amount", "Method", "Paid At",
           ],
@@ -213,6 +185,7 @@ export function useFinanceExport() {
             row["Student Name"],
             row["Admission Number"],
             row["Student Email"],
+            row.Currency,
             row["Total Amount"],
             row["Paid Amount"],
             row.Outstanding,
@@ -231,6 +204,7 @@ export function useFinanceExport() {
             row["Student Name"],
             row["Admission Number"],
             "",
+            row.Currency,
             "",
             "",
             "",

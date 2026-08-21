@@ -4729,6 +4729,16 @@ describe('GradesService', () => {
         } as any,
         'u1',
       );
+
+      // The point of the test is the DIVISOR the server persists: with no
+      // assessment and no dto max_marks it must fall back to 100, so 50 marks
+      // is 50%. Without this assertion the body ran the branch for coverage and
+      // proved nothing — flipping the `?? 100` to `?? 1` stayed green.
+      expect(mockPrismaService.grades.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ max_marks: 100, marks_obtained: 50 }),
+        }),
+      );
     });
 
     it('create — maxMarks is 0 → percentage = 0 (ternary falsy)', async () => {
@@ -4749,6 +4759,14 @@ describe('GradesService', () => {
           max_marks: 0,
         } as any,
         'u1',
+      );
+
+      // maxMarks 0 takes the ternary's falsy arm: percentage 0, NOT a divide by
+      // zero and NOT the 100 fallback (`assessmentMax ?? ...` keeps a real 0).
+      expect(mockPrismaService.grades.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ max_marks: 0, marks_obtained: 0 }),
+        }),
       );
     });
 
@@ -4814,6 +4832,12 @@ describe('GradesService', () => {
       });
       mockPrismaService.assessments.update.mockResolvedValue({ id: 'a1' });
       await service.updateAssessment('a1', 't1', { name: 'Updated' } as any);
+
+      // A partial update must carry ONLY what was sent: writing `undefined`
+      // optional fields through would blank a real max_marks/date on the row.
+      const data = mockPrismaService.assessments.update.mock.calls[0][0].data;
+      expect(data.name).toBe('Updated');
+      expect(Object.values(data).every((v) => v !== undefined)).toBe(true);
     });
 
     it('enterGrade — assessment with null subject_id, class_section_id, term_id', async () => {

@@ -1,5 +1,6 @@
 import { escapeHtml } from "@/lib/html/escapeHtml";
-import { feeLedgerMatchesSummary, formatFeeAggregate, formatStoredFeeBalance, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+import { formatFeeAggregate, formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
+import { resolveStatementSummaryCurrency } from "./statement-currency";
 
 import type {
   InvoiceWithStudentRelations,
@@ -29,7 +30,6 @@ type StatementPayment = PaymentWithInvoiceRelations & {
   payment_method?: string | null;
   payment_date?: string | null;
 };
-const NON_OWING_STATUSES = new Set(["draft", "cancelled", "refunded"]);
 
 /**
  * Build the account-statement HTML document.
@@ -53,12 +53,12 @@ export function buildStatementHTML(
   const invoiceNumbersById = new Map(
     invoices.map((invoice) => [invoice.id, invoice.invoice_number] as const),
   );
-  const owingInvoices = invoices.filter((invoice) => !NON_OWING_STATUSES.has(invoice.status));
-  const hasCompleteLedger = feeLedgerMatchesSummary(
-    owingInvoices,
+  // Shared with StatementDialog so the on-screen summary and the generated
+  // document can never state different units for the same numbers.
+  const summaryCurrency = resolveStatementSummaryCurrency(
+    invoices,
     statementData.summary,
   );
-  const summaryCurrency = resolveFeeAggregateCurrency(owingInvoices, hasCompleteLedger);
 
   const invoiceRows = invoices
     .map((invoice) => {

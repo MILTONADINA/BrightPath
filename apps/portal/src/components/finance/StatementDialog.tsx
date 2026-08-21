@@ -20,6 +20,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { formatFeeAggregate } from "@/lib/fee-currency";
+import { resolveStatementSummaryCurrency } from "@/hooks/useFinanceExport/statement-currency";
 
 interface Student {
   id: string;
@@ -72,6 +74,19 @@ export function StatementDialog({
   isGeneratingStatement,
   onGenerate,
 }: StatementDialogProps) {
+  // The summary carries no currency and the server applies no currency
+  // predicate, so the unit is derived from the ledger rows — exactly as the
+  // downloadable statement built from this same payload does. A hard-coded
+  // "KES" here made the dialog state a unit its own document refuses to state.
+  const summaryCurrency = statementData
+    ? resolveStatementSummaryCurrency(
+        statementData.invoices as Array<{ status: string }>,
+        statementData.summary,
+      )
+    : ({ kind: "unavailable" } as const);
+  const summaryMoney = (amount: number) =>
+    formatFeeAggregate(amount, summaryCurrency);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px]">
@@ -158,14 +173,13 @@ export function StatementDialog({
                   <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                     <span>Total Invoiced:</span>
                     <strong>
-                      KES{" "}
-                      {statementData.summary.totalInvoiced.toLocaleString()}
+                      {summaryMoney(statementData.summary.totalInvoiced)}
                     </strong>
                   </Box>
                   <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                     <span>Total Paid:</span>
                     <strong>
-                      KES {statementData.summary.totalPaid.toLocaleString()}
+                      {summaryMoney(statementData.summary.totalPaid)}
                     </strong>
                   </Box>
                   <Box sx={{ display: "flex", justifyContent: "space-between" }}>
@@ -177,8 +191,7 @@ export function StatementDialog({
                           : ""
                       }
                     >
-                      KES{" "}
-                      {statementData.summary.totalOutstanding.toLocaleString()}
+                      {summaryMoney(statementData.summary.totalOutstanding)}
                     </strong>
                   </Box>
                 </Box>

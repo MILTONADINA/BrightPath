@@ -3,6 +3,7 @@
  */
 export * from './types';
 export * from './invoices';
+export * from './invoice-documents';
 export * from './payments';
 export * from './payment-installments';
 export * from './refunds';

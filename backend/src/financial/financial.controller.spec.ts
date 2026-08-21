@@ -261,25 +261,63 @@ describe('FinancialController', () => {
     });
   });
   describe('updateFeeStructure', () => {
-    it('should call service', () => {
+    it('forwards the CALLER tenant, never one from the request body', () => {
+      mockFinancialService.updateFeeStructure = jest.fn().mockResolvedValue({});
+      controller.updateFeeStructure(
+        { user: { sub: 'u1', tenant_id: 't1' } } as any,
+        'fs1',
+        { tenant_id: 'other-tenant', name: 'Term 2' } as any,
+      );
+      // Prisma bypasses RLS, so the tenant this argument carries is the only
+      // isolation on the update. It must come from the JWT, not the payload.
+      expect(mockFinancialService.updateFeeStructure).toHaveBeenCalledWith(
+        't1',
+        'fs1',
+        expect.objectContaining({ name: 'Term 2' }),
+      );
+    });
+
+    it('falls back to an EMPTY tenant rather than a wildcard when the JWT has none', () => {
       mockFinancialService.updateFeeStructure = jest.fn().mockResolvedValue({});
       controller.updateFeeStructure(
         { user: { sub: 'u1' } } as any,
         'fs1',
         {} as any,
       );
+      expect(mockFinancialService.updateFeeStructure).toHaveBeenCalledWith(
+        '',
+        'fs1',
+        expect.anything(),
+      );
     });
   });
   describe('deleteFeeStructure', () => {
-    it('should call service', () => {
+    it('forwards the caller tenant and the path id', () => {
       mockFinancialService.deleteFeeStructure = jest.fn().mockResolvedValue({});
-      controller.deleteFeeStructure({ user: { sub: 'u1' } } as any, 'fs1');
+      controller.deleteFeeStructure(
+        { user: { sub: 'u1', tenant_id: 't1' } } as any,
+        'fs1',
+      );
+      expect(mockFinancialService.deleteFeeStructure).toHaveBeenCalledWith(
+        't1',
+        'fs1',
+      );
     });
   });
   describe('getReceipt', () => {
-    it('should call service', () => {
+    it('clamps a PARENT caller to their own children (R55-01)', () => {
       mockFinancialService.getReceipt = jest.fn().mockResolvedValue({});
-      controller.getReceipt({ user: { sub: 'u1' } } as any, 'p1');
+      controller.getReceipt(
+        { user: { sub: 'u1', tenant_id: 't1' }, userRoles: ['parent'] } as any,
+        'p1',
+      );
+      // :id is a PAYMENT id, so without the parent scope any parent could read
+      // another family's receipt by enumerating ids.
+      expect(mockFinancialService.getReceipt).toHaveBeenCalledWith(
+        't1',
+        'p1',
+        'u1',
+      );
     });
 
     it('staff caller passes undefined parent scope (sees all)', () => {

@@ -343,7 +343,14 @@ jobs:
         env:
           CI: true
           NODE_ENV: test
-          # E2E_REQUIRE_API is deliberately NOT set here. Setting it makes
+          # Wired, not hard-coded: with the repository variables unset these are
+          # empty and require-api.ts takes its honest "NOT VERIFIED" path, which
+          # is today's behaviour. Setting E2E_REQUIRE_API=true (once something
+          # serves API_URL) makes an unreachable probe fail here too, without a
+          # second YAML edit. See docs/OWNER_ACTIONS.md §5b.
+          E2E_REQUIRE_API: ${{ vars.E2E_REQUIRE_API }}
+          API_URL: ${{ vars.E2E_API_URL }}
+          # Why it is not simply set to true here. Setting it makes
           # require-api.ts throw when a probe cannot reach the API — which is
           # correct only once something actually serves it. An earlier version
           # of this job started the backend itself, but booting it needs
@@ -364,9 +371,6 @@ jobs:
           VITE_ENABLE_PWA: "false"
           VITE_ENV: test
 
-      - name: Stop the backend
-        if: always()
-        run: kill "$(cat /tmp/backend.pid)" 2>/dev/null || true
       - name: Upload E2E report
         if: always()
         uses: actions/upload-artifact@v4

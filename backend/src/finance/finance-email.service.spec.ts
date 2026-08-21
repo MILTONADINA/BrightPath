@@ -12,6 +12,7 @@ const T = 'tenant-1';
 const pay = {
   receipt_number: 'RCT1',
   amount: 3000,
+  currency: 'NGN',
   payment_method: 'cash',
   status: 'completed',
 };
@@ -85,6 +86,31 @@ describe('FinanceEmailService', () => {
       expect.objectContaining({
         where: expect.objectContaining({ deleted_at: null }),
       }),
+    );
+  });
+
+  // The emailed receipt printed a bare `3000.00`. A parent cannot tell KES
+  // 3,000 from USD 3,000 from that, and payments.currency was already on the
+  // row — it simply was not selected.
+  it("REGRESSION: names the payment's own currency in the receipt body", async () => {
+    process.env.SMTP_HOST = 'smtp.example.com';
+    await service.sendReceiptEmail(U, 'pay-1', 'a@x.com');
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('NGN 3000.00') }),
+    );
+    expect(prisma.payments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({ currency: true }),
+      }),
+    );
+  });
+
+  it('falls back to the SCHOOL default (KES), never the platform USD default', async () => {
+    process.env.SMTP_HOST = 'smtp.example.com';
+    prisma.payments.findFirst.mockResolvedValue({ ...pay, currency: null });
+    await service.sendReceiptEmail(U, 'pay-1', 'a@x.com');
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('KES 3000.00') }),
     );
   });
 

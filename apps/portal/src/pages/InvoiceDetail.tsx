@@ -18,7 +18,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useInvoice, usePayments } from "@/hooks/useFees";
-import { generateInvoicePDFViaEdge } from "@/lib/api/financial/invoices";
+import { generateInvoicePDFViaEdge } from "@/lib/api/financial";
 import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
 import { RecordPaymentDialog } from "@/components/fees/RecordPaymentDialog";

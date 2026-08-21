@@ -55,8 +55,17 @@
 set -u
 
 cd "$(dirname "$0")/.." || { echo "FAIL: repo root not found"; exit 1; }
-BASELINE_FILE="apps/portal/.vacuous-test-baseline"
-SCAN_ROOT="apps/portal/src"
+# 2026-08-20: parameterised. The same detector now gates BACKEND spec files
+# too — gate [11]'s assertion-free ratchet only ever counted `catch (_) {}`
+# swallow blocks, and gate [34] only ever walked apps/portal/src, so a backend
+# `it()` with NO assertion at all was invisible to both while still feeding the
+# 99/99/99/80 coverage gate. Override SCAN_ROOT/BASELINE_FILE/TEST_SUFFIXES/
+# MIN_* to point it at another tree; the defaults remain the portal.
+BASELINE_FILE="${BASELINE_FILE:-apps/portal/.vacuous-test-baseline}"
+SCAN_ROOT="${SCAN_ROOT:-apps/portal/src}"
+TEST_SUFFIXES="${TEST_SUFFIXES:-.test.ts,.test.tsx}"
+LABEL="${LABEL:-portal}"
+EXCLUDE_CATCH_SWALLOW="${EXCLUDE_CATCH_SWALLOW:-0}"
 # The scan must cover the set vitest actually runs, and the parser must still
 # understand the tests inside it — otherwise a LOW vacuity count means "blind",
 # not "clean", and the ratchet dies quietly while reporting PASS (improved).
@@ -67,14 +76,29 @@ SCAN_ROOT="apps/portal/src"
 # to 125, and a loose 15,000 floor waved it through as "PASS (improved)".
 # Bulk test deletion is legitimate; when it happens, re-measure and lower these
 # deliberately rather than leaving slack that hides a dying detector.
-MIN_FILES=2200
-MIN_BLOCKS=20500
+MIN_FILES="${MIN_FILES:-2200}"
+MIN_BLOCKS="${MIN_BLOCKS:-20500}"
 
 SCANNER=$(cat <<'PY'
 import os, re, sys
 
 MODE = os.environ.get('MODE', 'count')
 SCAN_ROOT = os.environ.get('SCAN_ROOT', 'apps/portal/src')
+TEST_SUFFIXES = tuple(
+    s for s in os.environ.get('TEST_SUFFIXES', '.test.ts,.test.tsx').split(',') if s
+)
+# Backend mode: gate [11] (assertion-free-spec-ratchet) already ratchets every
+# `try { ... } catch (_) {}` swallow block, 2,499 of them. Counting those here
+# too would produce a number driven entirely by that other gate, which is not a
+# signal anyone can act on. With this flag the count is the RESIDUE gate [11]
+# cannot see: a body with no assertion AND no swallow — the shape that is
+# ungated by both, and small enough to drive to zero.
+EXCLUDE_CATCH_SWALLOW = os.environ.get('EXCLUDE_CATCH_SWALLOW') == '1'
+CATCH_SWALLOW = re.compile(
+    r'catch\s*(?:\([^)]*\))?\s*\{\s*'
+    r'(?://[^\n]*\s*|/\*(?:[^*]|\*(?!/))*\*/\s*)*'
+    r'\}'
+)
 
 # ---------------------------------------------------------------- lexing ----
 def blank_noncode(src):
@@ -553,6 +577,8 @@ def analyze(src, stats=None):
         if not hits:
             if counted:
                 continue
+            if EXCLUDE_CATCH_SWALLOW and CATCH_SWALLOW.search(body):
+                continue  # owned by gate [11]'s assertion-free ratchet
             out.append((line, 'no-assertion'))
             continue
         # expect.hasAssertions() proves an assertion RAN; it cannot prove the
@@ -575,7 +601,7 @@ def collect_files(root):
     for base, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if d not in ('node_modules', 'dist', 'e2e')]
         for f in files:
-            if f.endswith('.test.ts') or f.endswith('.test.tsx'):
+            if f.endswith(TEST_SUFFIXES):
                 found.append(os.path.join(base, f))
     return sorted(found)
 
@@ -738,24 +764,24 @@ PY
 
 case "${1:-}" in
   --selftest)
-    MODE=selftest SCAN_ROOT="$SCAN_ROOT" python3 -c "$SCANNER"
+    MODE=selftest SCAN_ROOT="$SCAN_ROOT" TEST_SUFFIXES="$TEST_SUFFIXES" EXCLUDE_CATCH_SWALLOW="$EXCLUDE_CATCH_SWALLOW" python3 -c "$SCANNER"
     exit $?
     ;;
   --list)
-    MODE=list SCAN_ROOT="$SCAN_ROOT" python3 -c "$SCANNER"
+    MODE=list SCAN_ROOT="$SCAN_ROOT" TEST_SUFFIXES="$TEST_SUFFIXES" EXCLUDE_CATCH_SWALLOW="$EXCLUDE_CATCH_SWALLOW" python3 -c "$SCANNER"
     exit $?
     ;;
 esac
 
 # The detector must be proven able to fire before its number is believed.
-SELFTEST_OUT=$(MODE=selftest SCAN_ROOT="$SCAN_ROOT" python3 -c "$SCANNER" 2>&1)
+SELFTEST_OUT=$(MODE=selftest SCAN_ROOT="$SCAN_ROOT" TEST_SUFFIXES="$TEST_SUFFIXES" EXCLUDE_CATCH_SWALLOW="$EXCLUDE_CATCH_SWALLOW" python3 -c "$SCANNER" 2>&1)
 if [ $? -ne 0 ]; then
   echo "FAIL: vacuous-test detector selftest failed — its count means nothing."
   echo "$SELFTEST_OUT"
   exit 1
 fi
 
-RESULT=$(MODE=count SCAN_ROOT="$SCAN_ROOT" python3 -c "$SCANNER" 2>&1)
+RESULT=$(MODE=count SCAN_ROOT="$SCAN_ROOT" TEST_SUFFIXES="$TEST_SUFFIXES" EXCLUDE_CATCH_SWALLOW="$EXCLUDE_CATCH_SWALLOW" python3 -c "$SCANNER" 2>&1)
 COUNT=$(echo "$RESULT" | awk 'NF==3 {print $1}' | tail -1)
 BLOCKS=$(echo "$RESULT" | awk 'NF==3 {print $2}' | tail -1)
 FILES=$(echo "$RESULT" | awk 'NF==3 {print $3}' | tail -1)
@@ -769,7 +795,7 @@ case "${COUNT:-x}${BLOCKS:-x}${FILES:-x}" in
 esac
 
 if [ "$FILES" -lt "$MIN_FILES" ]; then
-  echo "FAIL: scanned only $FILES portal test files (expected >= $MIN_FILES)."
+  echo "FAIL: scanned only $FILES $LABEL test files (expected >= $MIN_FILES)."
   echo "      A shrunken walk reports a low count for the wrong reason."
   exit 1
 fi
@@ -783,7 +809,7 @@ fi
 
 if [ "${1:-}" = "--update" ]; then
   echo "$COUNT" > "$BASELINE_FILE"
-  echo "baseline updated -> $COUNT (over $BLOCKS tests in $FILES portal files)"
+  echo "baseline updated -> $COUNT (over $BLOCKS tests in $FILES $LABEL files)"
   exit 0
 fi
 
@@ -796,7 +822,7 @@ case "${BASELINE:-x}" in
     ;;
 esac
 
-echo "portal vacuous tests: $COUNT (baseline $BASELINE) over $BLOCKS tests in $FILES files"
+echo "$LABEL vacuous tests: $COUNT (baseline $BASELINE) over $BLOCKS tests in $FILES files"
 if [ "$COUNT" -gt "$BASELINE" ]; then
   echo "FAIL: portal vacuous tests INCREASED ($BASELINE -> $COUNT)."
   echo "      An it() with no assertion, or whose only assertions hide inside a"

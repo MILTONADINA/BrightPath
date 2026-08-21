@@ -119,6 +119,7 @@ export default function FinanceDashboard() {
       <PageHeader title="Finance Dashboard" description="Fee management and collections overview" />
 
       <FinanceMetricsCards
+        currency={feeStats?.currency ?? null}
         totalCollected={feeStats?.totalCollected || 0}
         totalPending={feeStats?.totalPending || 0}
         pendingCount={feeStats?.pendingCount || 0}

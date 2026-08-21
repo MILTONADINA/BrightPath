@@ -20,6 +20,7 @@ import '../../features/security/screens/round_form_screen.dart';
 import '../../features/security/screens/incident_form_screen.dart';
 import '../../features/security/screens/security_log_screen.dart';
 import 'auth_compliance_routes.dart';
+import '../auth/role_implications.dart';
 
 export '../responsive/desktop_shell.dart' show AppShell;
 
@@ -58,7 +59,13 @@ String? redirectForAuthState(AuthState authState, String location) {
   if (isLoggedIn) {
     for (final entry in _roleGuards.entries) {
       if (matchesRoute(location, entry.key)) {
-        final hasRole = authState.roles.any((r) => entry.value.contains(r));
+        // Expanded, not raw: GET /auth/roles returns the ASSIGNED set, and the
+        // backend expands class_teacher -> teacher before it evaluates
+        // @Roles(...). Matching the raw list locked a form teacher out of
+        // attendance and grade entry, which the backend would have allowed.
+        final hasRole = expandRoleImplications(
+          authState.roles,
+        ).any((r) => entry.value.contains(r));
         if (!hasRole) return '/home';
       }
     }

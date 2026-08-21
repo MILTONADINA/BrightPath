@@ -4,12 +4,14 @@ import { PlatformService } from './platform.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformTenantPrincipalService } from './platform-tenant-principal.service';
 import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('PlatformTenantsController', () => {
   let controller: PlatformTenantsController;
   let platform: Record<string, jest.Mock>;
+  let prisma: PrismaService;
   let tenants: Record<string, jest.Mock>;
   let tenantPrincipal: Record<string, jest.Mock>;
   let tenantAnalytics: Record<string, jest.Mock>;
@@ -37,6 +39,16 @@ describe('PlatformTenantsController', () => {
       getTenantCountsByLevel: jest.fn(),
       getSubscriptionPlanCatalog: jest.fn(),
     };
+    prisma = {
+      tenants: {
+        groupBy: jest.fn().mockResolvedValue([
+          { subscription_tier: 'basic', _count: { id: 128 } },
+          { subscription_tier: 'enterprise', _count: { id: 12 } },
+          { subscription_tier: null, _count: { id: 3 } },
+        ]),
+      },
+      tenant_subscription: { count: jest.fn().mockResolvedValue(28) },
+    } as unknown as PrismaService;
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PlatformTenantsController],
@@ -51,6 +63,7 @@ describe('PlatformTenantsController', () => {
           provide: PlatformTenantAnalyticsService,
           useValue: tenantAnalytics,
         },
+        { provide: PrismaService, useValue: prisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -188,5 +201,42 @@ describe('PlatformTenantsController', () => {
   it('propagates service rejections', async () => {
     platform.getTenants.mockRejectedValue(new Error('db down'));
     await expect(controller.getTenants({} as any)).rejects.toThrow('db down');
+  });
+
+  // The Subscriptions & Entitlements page used to state its plan mix
+  // (12 / 45 / 128) and renewal pipeline (28) as JSX literals and issued no
+  // request at all, so every deployment showed the same four numbers under
+  // headings that assert measurement.
+  describe('getSubscriptionSummary', () => {
+    it('returns the real tier mix, highest first', async () => {
+      const res = await controller.getSubscriptionSummary();
+      expect(res.planMix).toEqual([
+        { tier: 'basic', count: 128 },
+        { tier: 'enterprise', count: 12 },
+        { tier: 'trial', count: 3 },
+      ]);
+      expect(res.activeTenants).toBe(143);
+    });
+
+    it('counts renewals inside this calendar month only', async () => {
+      await controller.getSubscriptionSummary();
+      const where = (prisma.tenant_subscription.count as jest.Mock).mock
+        .calls[0][0].where;
+      expect(where.current_period_end.gte).toBeInstanceOf(Date);
+      expect(where.current_period_end.lt).toBeInstanceOf(Date);
+      expect(where.current_period_end.lt.getTime()).toBeGreaterThan(
+        where.current_period_end.gte.getTime(),
+      );
+    });
+
+    it('excludes cancelled subscriptions from both figures', async () => {
+      await controller.getSubscriptionSummary();
+      const renewalWhere = (prisma.tenant_subscription.count as jest.Mock).mock
+        .calls[0][0].where;
+      expect(renewalWhere.status.notIn).toContain('cancelled');
+      const mixWhere = (prisma.tenants.groupBy as jest.Mock).mock.calls[0][0]
+        .where;
+      expect(JSON.stringify(mixWhere)).toContain('cancelled');
+    });
   });
 });

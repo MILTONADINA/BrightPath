@@ -67,6 +67,19 @@ describe('GdprService', () => {
             user_locale_preferences: {
               deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
             },
+            // Erasure releases the same active memberships an ordinary
+            // withdrawal does; the tenant row supplies the local calendar day.
+            tenants: {
+              findUnique: jest
+                .fn()
+                .mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+            },
+            bed_allocations: {
+              updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
+            transport_assignments: {
+              updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
             students: {
               findMany: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
               // Erasure now anonymizes the students row itself, not just its

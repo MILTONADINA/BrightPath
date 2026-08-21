@@ -5,6 +5,8 @@
 /// testable in isolation.
 library;
 
+import 'role_implications.dart';
+
 /// The distinct home dashboards the native app renders.
 enum HomeRole {
   /// School/platform management (admin, principal, owner, …) — operational
@@ -68,8 +70,12 @@ const _priority = <(String, HomeRole)>[
 /// closed to the student view shows only own-scoped data (backend RBAC still
 /// enforces every request) until roles resolve.
 HomeRole primaryHomeRole(List<String> roles) {
+  // Expand first: a form teacher holds only `class_teacher`, which appears in
+  // no priority entry, so the raw list fell through to the student fallback and
+  // dropped them on the student dashboard at every login.
+  final expanded = expandRoleImplications(roles);
   for (final (role, home) in _priority) {
-    if (roles.contains(role)) return home;
+    if (expanded.contains(role)) return home;
   }
   return HomeRole.student;
 }

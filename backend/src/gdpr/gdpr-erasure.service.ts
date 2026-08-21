@@ -5,6 +5,12 @@ import { assertErasureSubjectInTenant } from './gdpr-erasure-subject.guard';
 import { anonymizeStudentRecords } from './gdpr-student-erasure.helper';
 import { eraseIdentityAccess } from './gdpr-identity-erasure.helper';
 import { revokeStructuredConsents } from './gdpr-consent-erasure.helper';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import {
+  releaseActiveMemberships,
+  emptyErasureCounts,
+} from './gdpr-membership-release.helper';
+import { eraseClinicalRecords } from './gdpr-clinical-erasure.helper';
 
 // for Q-10. The export side stays in GdprDataService since data
 // portability is a different right with different requirements.
@@ -31,23 +37,12 @@ export class GdprErasureService {
       .digest('hex')
       .slice(0, 12);
     const now = new Date();
+    // Resolved OUTSIDE the transaction: startOfTenantLocalDay reads tenant
+    // settings through the PrismaService, and both membership tables key their
+    // release date on a @db.Date calendar day, not an instant.
+    const localDay = await startOfTenantLocalDay(this.prisma, tenantId);
 
-    const counts = {
-      profileAnonymized: false,
-      studentsAnonymized: 0,
-      enrollmentsSoftDeleted: 0,
-      gradesSoftDeleted: 0,
-      attendanceSoftDeleted: 0,
-      medicalRecordsErased: 0,
-      clinicVisitsErased: 0,
-      immunizationRecordsErased: 0,
-      notificationsDeleted: 0,
-      consentsRevoked: 0,
-      rolesRevoked: 0,
-      sessionsRevoked: 0,
-      preferencesCleared: 0,
-      scope: 'tenant' as 'tenant' | 'global',
-    };
+    const counts = emptyErasureCounts();
 
     // R4-10: the ~8 PII writes below MUST be all-or-nothing — independent
     // statements left residual PII (medical rows gone, profile still
@@ -91,6 +86,18 @@ export class GdprErasureService {
         now,
       );
 
+      // Release the same ACTIVE memberships the ordinary withdrawal path
+      // releases; see the helper for why erasure must not skip them.
+      const released = await releaseActiveMemberships(
+        tx,
+        tenantId,
+        studentIds,
+        localDay,
+        now,
+      );
+      counts.bedsReleased = released.bedsReleased;
+      counts.transportReleased = released.transportReleased;
+
       const enrollmentResult = await tx.student_enrollments.updateMany({
         where: { student_id: { in: studentIds }, tenant_id: tenantId },
         data: { status: 'withdrawn', updated_at: now },
@@ -121,25 +128,11 @@ export class GdprErasureService {
       // rest). `medical_records` is a dead/unused table — erasing it left the
       // actual clinical data untouched. Delete the encrypted rows outright: this
       // is the strongest form of erasure and avoids leaving decryptable PII.
-      const medicalResult = await tx.student_medical_records.deleteMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
-      });
-      counts.medicalRecordsErased = medicalResult.count;
-
-      // Clinical PII also lives in clinic_visits (complaint/diagnosis/treatment/
-      // prescription/vitals) and immunization_records, both keyed by student_id.
-      // Erasing student_medical_records alone left these fully readable via the
-      // health-profile / clinic-visits / immunizations reads — so 'delete my
-      // data' was incomplete. Delete them in the SAME transaction.
-      const clinicResult = await tx.clinic_visits.deleteMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
-      });
-      counts.clinicVisitsErased = clinicResult.count;
-
-      const immunizationResult = await tx.immunization_records.deleteMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
-      });
-      counts.immunizationRecordsErased = immunizationResult.count;
+      // Clinical PII spans three tables; see the helper for why all three go.
+      const clinical = await eraseClinicalRecords(tx, tenantId, studentIds);
+      counts.medicalRecordsErased = clinical.medicalRecordsErased;
+      counts.clinicVisitsErased = clinical.clinicVisitsErased;
+      counts.immunizationRecordsErased = clinical.immunizationRecordsErased;
 
       const consents = await tx.tenant_settings.findMany({
         where: {

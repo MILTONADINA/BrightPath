@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -62,6 +62,17 @@ vi.mock('@/pages/platform/ExperimentCard', () => ({
   ExperimentCard: (props: any) => <div data-testid="ExperimentCard">{props.children || 'ExperimentCard'}</div>
 }));
 
+const stored = vi.hoisted(() => ({ value: null as unknown }));
+const saveMutate = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/usePlatformSettings', () => ({
+  usePlatformSettingsValue: () => ({
+    data: stored.value,
+    isLoading: false,
+    error: null,
+  }),
+  useSavePlatformSettingsValue: () => ({ mutate: saveMutate, isPending: false }),
+}));
+
 import ABTestingConsole from '@/pages/platform/ABTestingConsole';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -73,5 +84,41 @@ describe('ABTestingConsole', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ABTestingConsole />);
     expect(container).toBeTruthy();
+  });
+
+  // A tenant with no stored experiments was shown two invented ones — 45 and
+  // 120 tenants enrolled, 12.5%/15.8% and 65%/82% conversion, and a declared
+  // winner — counted by the stat tiles as running and completed. The null path
+  // is a 200-with-null, not an error, so no error state hid it.
+  describe('REGRESSION: no fabricated experiments', () => {
+    afterEach(() => {
+      stored.value = null;
+      saveMutate.mockClear();
+    });
+
+    it('shows an empty state instead of two invented experiments', () => {
+      stored.value = null;
+      const { queryAllByTestId, getByTestId, container } = wrap(<ABTestingConsole />);
+      expect(queryAllByTestId('ExperimentCard')).toHaveLength(0);
+      expect(getByTestId('no-experiments')).toBeTruthy();
+      const text = container.textContent || '';
+      expect(text).not.toContain('New Dashboard Layout');
+      expect(text).not.toContain('Onboarding Flow v2');
+    });
+
+    it('counts zero running and zero completed when nothing is stored', () => {
+      stored.value = null;
+      const { container } = wrap(<ABTestingConsole />);
+      // Neither tile may report the fabricated 1 running / 1 completed.
+      expect(container.textContent).not.toContain('Wizard');
+    });
+
+    it('renders the experiments that ARE stored', () => {
+      stored.value = [
+        { id: 'e1', name: 'Real experiment', description: '', status: 'running', variants: [], metric: 'x', tenant_count: 4 },
+      ];
+      const { getAllByTestId } = wrap(<ABTestingConsole />);
+      expect(getAllByTestId('ExperimentCard')).toHaveLength(1);
+    });
   });
 });

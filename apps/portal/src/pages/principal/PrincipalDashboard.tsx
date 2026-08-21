@@ -28,7 +28,8 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { format } from "date-fns";
 import { usePrincipalDashboard } from "@/hooks/usePrincipalDashboard";
 import { PrincipalStatsGrid } from "@/components/principal/PrincipalStatsGrid";
@@ -55,6 +56,17 @@ export default function PrincipalDashboard() {
     overdueFees,
     overdueFeesError,
   } = usePrincipalDashboard();
+  const { formatCurrency: formatTenantMoney } = useTenantConfig();
+
+  // /finance/overdue-fees narrows its aggregate to ONE currency and returns
+  // which. `formatCurrency(total)` defaults the second argument to KES, so a
+  // Nigerian school's naira debt was labelled "KSh" on the principal's own
+  // dashboard. Fall back to the tenant's configured formatter — never to a
+  // hard-coded unit — when the server names none.
+  const formatOverdue = (amount: number) =>
+    overdueFees?.currency
+      ? formatMoneyByCode(amount, overdueFees.currency)
+      : formatTenantMoney(amount);
 
   if (isLoading) {
     return (
@@ -194,7 +206,7 @@ export default function PrincipalDashboard() {
                     {overdueFees.count} overdue invoice{overdueFees.count !== 1 ? "s" : ""}
                   </Box>
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                    Total: {formatCurrency(overdueFees.total)}
+                    Total: {formatOverdue(overdueFees.total)}
                   </Box>
                   <Button variant="link" size="sm" sx={{ height: 'auto', p: 0, fontSize: '0.75rem' }} onClick={() => navigate("/finance/invoices?status=overdue")}>
                     View overdue fees

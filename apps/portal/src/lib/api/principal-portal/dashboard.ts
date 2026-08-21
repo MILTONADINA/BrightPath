@@ -31,6 +31,13 @@ interface TermReleasePage {
 /** Matches the backend list DTO's max page size. */
 const RELEASE_PAGE_SIZE = 100;
 
+/** Outstanding overdue total, in ONE denomination, with that denomination. */
+export interface OverdueFees {
+  count: number;
+  total: number;
+  currency: string | null;
+}
+
 export const principalPortalService = {
   async getPendingApprovals(schoolId: string): Promise<{ assessments: number; expenses: number; leaveRequests: number }> {
     try {
@@ -68,9 +75,12 @@ export const principalPortalService = {
     const { data } = await backendApi.get<{ type: string; message: string; action?: string }[]>('/principal/system-alerts'); return data ?? [];
   },
 
-  async getOverdueFees(_tenantId: string): Promise<{ count: number; total: number }> {
+  async getOverdueFees(_tenantId: string): Promise<OverdueFees> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
-    const { data } = await backendApi.get<{ count: number; total: number }>('/finance/overdue-fees'); return data ?? { count: 0, total: 0 };
+    // `currency` is the ISO-4217 unit the aggregate was narrowed to; null means
+    // the server named none, in which case the caller must fall back to the
+    // tenant's configured formatter rather than assume KES.
+    const { data } = await backendApi.get<OverdueFees>('/finance/overdue-fees'); return data ?? { count: 0, total: 0, currency: null };
   },
 
   async getCurrentTerm(_tenantId: string): Promise<{ id: string; name: string; start_date: string; end_date: string } | null> {

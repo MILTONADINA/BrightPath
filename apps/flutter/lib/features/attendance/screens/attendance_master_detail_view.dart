@@ -18,6 +18,7 @@ class AttendanceMasterDetailView extends StatelessWidget {
 
   /// When true, uses wider master pane and larger text for full desktop.
   final bool extended;
+  final DateTime? date;
 
   const AttendanceMasterDetailView({
     super.key,
@@ -25,6 +26,7 @@ class AttendanceMasterDetailView extends StatelessWidget {
     required this.selectedClass,
     required this.onClassSelected,
     required this.extended,
+    this.date,
   });
 
   @override
@@ -48,7 +50,7 @@ class AttendanceMasterDetailView extends StatelessWidget {
                   child: Text(
                     context.l10n.todayDate(
                       MaterialLocalizations.of(context).formatMediumDate(
-                        DateTime.now(),
+                        date ?? DateTime.now(),
                       ),
                     ),
                     style: theme.textTheme.titleSmall?.copyWith(

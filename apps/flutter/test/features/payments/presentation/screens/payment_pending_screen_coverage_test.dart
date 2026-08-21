@@ -80,8 +80,8 @@ const _confirmation = MpesaPaymentConfirmation(
   invoiceId: 'inv-1',
   invoiceNumber: 'INV-001',
   currency: 'KES',
-  receivedAmountMinor: 2000,
-  balanceMinor: 3000,
+  receivedAmountMinor: 200000,
+  balanceMinor: 300000,
   receiptNumber: 'QWE123XYZ',
 );
 
@@ -257,7 +257,7 @@ void main() {
 
       expect(find.text('RESULT success=true'), findsOneWidget);
       expect(find.text('RESULT receipt=QWE123XYZ'), findsOneWidget);
-      expect(find.text('RESULT received=2000'), findsOneWidget);
+      expect(find.text('RESULT received=200000'), findsOneWidget);
       expect(find.text('RESULT error=null'), findsOneWidget);
       // The pending UI is gone after navigation.
       expect(find.text('Check your phone'), findsNothing);

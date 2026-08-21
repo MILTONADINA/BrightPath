@@ -6,6 +6,8 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/daos/grades_dao.dart';
 
 const _feedMarkerKey = '_brightpath_grade_feed';
+const _feedSchemaKey = '_brightpath_grade_feed_schema';
+const _feedSchemaVersion = 2;
 
 /// A nullable wrapper distinguishes "never synced" from a successfully synced
 /// empty feed. Without it, an offline student with no grades sees an error.
@@ -26,7 +28,9 @@ Future<void> cacheGradeRows(
   final records = <CachedGradesCompanion>[
     CachedGradesCompanion(
       id: Value('$feedScope:__feed_marker__'),
-      data: const Value('{"$_feedMarkerKey":true}'),
+      data: const Value(
+        '{"$_feedMarkerKey":true,"$_feedSchemaKey":$_feedSchemaVersion}',
+      ),
       tenantId: Value(tenantId),
       feedScope: Value(feedScope),
       syncedAt: Value(syncedAt),
@@ -58,7 +62,9 @@ Future<CachedGradeFeed?> readCachedGrades(
     try {
       final decoded = jsonDecode(row.data) as Map<String, dynamic>;
       if (decoded[_feedMarkerKey] == true) {
-        hasMarker = true;
+        // Version 1 could contain the former fabricated 0/100 grade fallback.
+        // Fail closed offline instead of displaying that stale invented value.
+        hasMarker = decoded[_feedSchemaKey] == _feedSchemaVersion;
       } else {
         rows.add(decoded);
       }

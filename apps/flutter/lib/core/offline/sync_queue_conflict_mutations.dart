@@ -86,7 +86,10 @@ class SyncQueueConflictMutations {
         data: _withoutConflictBase(op.data, isGrade: op.table == 'grades'),
         tenantId: op.tenantId,
         userId: op.userId,
-        conflictStrategy: op.conflictStrategy,
+        // Removing the stale base is not enough for attendance: its create
+        // replay preflight must distinguish this explicit choice from a blind
+        // first-time create before it permits the client-wins write.
+        conflictStrategy: ConflictStrategy.clientWins,
         timestamp: op.timestamp,
       );
 

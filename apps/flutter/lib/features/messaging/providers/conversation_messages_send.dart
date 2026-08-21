@@ -21,8 +21,7 @@ extension ConversationMessagesSend on ConversationMessagesController {
         ? null
         : (_offlineOwnerScope ??
             () => throw StateError('Offline message ownership is not wired'))();
-    final clientMessageId =
-        '${currentUserId}_${DateTime.now().millisecondsSinceEpoch}';
+    final clientMessageId = newMessageClientId();
     final optimistic = buildOptimisticMessage(
       conversationId: conversationId,
       senderId: currentUserId,

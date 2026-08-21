@@ -63,7 +63,7 @@ extension ConversationMessagesHistory on ConversationMessagesController {
     if (store != null) {
       await store(messages, replace: replace, metadata: metadata);
     } else if (replace && _historyReplace != null) {
-      await _historyReplace!(messages);
+      await _historyReplace(messages);
     } else {
       await _historyWrite?.call(messages);
     }

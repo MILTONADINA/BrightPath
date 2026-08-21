@@ -1,12 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/cache_refresh_contract.dart';
 import '../../../core/offline/pending_read_model.dart';
+import '../../../core/offline/offline_read_fallback.dart';
 import '../../../core/offline/sync_service.dart';
+import '../../../core/time/tenant_clock_provider.dart';
 import '../data/clinic_api.dart';
 import '../data/clinic_visit_history_cache.dart';
 import '../data/clinic_visit_paged_loader.dart';
@@ -87,7 +88,7 @@ List<ClinicVisit> _queuedVisits(Ref ref) {
 final todayClinicVisitsProvider =
     FutureProvider.autoDispose<List<ClinicVisit>>((ref) async {
   final owner = _owner(ref);
-  final today = DateTime.now().toIso8601String().split('T')[0];
+  final today = ref.watch(tenantClockProvider).todayIso;
   final api = ref.read(clinicApiProvider);
   final cache = ref.read(clinicVisitHistoryCacheProvider);
   final keepAlive = ref.keepAlive();
@@ -97,11 +98,12 @@ final todayClinicVisitsProvider =
     durableScope: cacheScope,
   );
   ref.onDispose(token.invalidate);
-  final queued = visitsForToday(_queuedVisits(ref));
+  final queued = visitsForDay(_queuedVisits(ref), today);
   try {
     final server = await loadClinicVisitPages(
       api: api,
       startDate: today,
+      endDate: today,
       applyRows: (rows, {required responseIsPartialOrCapped}) async {
         if (!ref.mounted) return;
         await _cacheVisits(
@@ -117,10 +119,10 @@ final todayClinicVisitsProvider =
     );
     final merged = mergeClinicVisits(server, queued);
     return merged;
-  } catch (e) {
+  } catch (e, stackTrace) {
     debugPrint('[Clinic] Failed to load today\'s visits: $e');
     if (!ref.mounted) return queued;
-    final cached = visitsForToday(await _cachedVisits(cache, owner));
+    final cached = visitsForDay(await _cachedVisits(cache, owner), today);
     final merged = mergeClinicVisits(cached, queued);
     if (ref.mounted && queued.isNotEmpty) {
       await _cacheVisits(
@@ -133,7 +135,9 @@ final todayClinicVisitsProvider =
         loadToken: token,
       );
     }
-    return merged;
+    // Cached/queued rows are real offline data. With neither, however, an
+    // outage says nothing about whether today's medical log is empty.
+    return offlineRowsOrThrow(merged, e, stackTrace);
   } finally {
     keepAlive.close();
   }
@@ -171,7 +175,7 @@ final clinicVisitsProvider =
     );
     final merged = mergeClinicVisits(server, queued);
     return merged;
-  } catch (e) {
+  } catch (e, stackTrace) {
     debugPrint('[Clinic] Failed to load visits: $e');
     if (!ref.mounted) return queued;
     final cached = await _cachedVisits(cache, owner);
@@ -187,7 +191,8 @@ final clinicVisitsProvider =
         loadToken: token,
       );
     }
-    return merged;
+    // Never publish a failed medical-history read as "no visits".
+    return offlineRowsOrThrow(merged, e, stackTrace);
   } finally {
     keepAlive.close();
   }

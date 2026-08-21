@@ -5,6 +5,7 @@ import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/features/grades/data/grades_cache.dart';
 import 'package:brightpath/features/grades/providers/grades_view_provider.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -197,5 +198,32 @@ void main() {
     api.offline = true;
     container.invalidate(gradesProvider);
     expect(await container.read(gradesProvider.future), isEmpty);
+  });
+
+  test('legacy cache that may contain fabricated 0/100 grades is rejected',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.gradesDao.replaceForScope('tenant-1', 'user-1:staff', [
+      CachedGradesCompanion(
+        id: const Value('user-1:staff:__feed_marker__'),
+        data: const Value('{"_brightpath_grade_feed":true}'),
+        tenantId: const Value('tenant-1'),
+        feedScope: const Value('user-1:staff'),
+      ),
+      CachedGradesCompanion(
+        id: const Value('user-1:staff:grade-1'),
+        data: const Value(
+          '{"id":"grade-1","score":0,"total_marks":100}',
+        ),
+        tenantId: const Value('tenant-1'),
+        feedScope: const Value('user-1:staff'),
+      ),
+    ]);
+
+    expect(
+      await readCachedGrades(db.gradesDao, 'tenant-1', 'user-1:staff'),
+      isNull,
+    );
   });
 }

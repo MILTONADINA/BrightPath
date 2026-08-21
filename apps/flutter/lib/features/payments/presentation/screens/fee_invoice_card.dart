@@ -9,7 +9,6 @@ class _InvoiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final fmt = feeMoneyFormat(invoice.currency);
     final isOverdue = invoice.status == 'overdue';
 
     return Card(
@@ -24,8 +23,10 @@ class _InvoiceCard extends StatelessWidget {
               children: [
                 Text(invoice.invoiceNumber, style: theme.textTheme.titleSmall),
                 Chip(
-                  label: Text(localizedInvoiceStatus(context, invoice.status),
-                      style: const TextStyle(fontSize: 11)),
+                  label: Text(
+                    localizedInvoiceStatus(context, invoice.status),
+                    style: const TextStyle(fontSize: 11),
+                  ),
                   backgroundColor:
                       isOverdue ? Colors.red.shade100 : Colors.orange.shade100,
                   padding: EdgeInsets.zero,
@@ -47,7 +48,7 @@ class _InvoiceCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      fmt.format(item.amount),
+                      formatFeeMoneyScale2(invoice.currency, item.amountScale2),
                       textAlign: TextAlign.end,
                       style: theme.textTheme.bodyMedium,
                     ),
@@ -70,7 +71,10 @@ class _InvoiceCard extends StatelessWidget {
                       style: theme.textTheme.bodySmall,
                     ),
                     Text(
-                      fmt.format(invoice.balance),
+                      formatFeeMoneyScale2(
+                        invoice.currency,
+                        invoice.balanceScale2,
+                      ),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: isOverdue ? Colors.red : null,

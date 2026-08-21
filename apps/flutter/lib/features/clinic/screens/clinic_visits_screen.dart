@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/performance/optimized_list.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/data_load_error.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../models/clinic_visit.dart';
 import '../providers/clinic_providers.dart';
@@ -11,8 +12,8 @@ import 'clinic_visit_status_label.dart';
 
 /// Recent clinic visits for the tenant. Route: /clinic/visits.
 ///
-/// Graceful by design — the provider retains durable queued visits on API
-/// errors, and otherwise shows a calm empty state. A FAB opens the form.
+/// The provider retains durable queued visits offline. An authoritative empty
+/// response and a failed read remain distinct. A FAB opens the form.
 class ClinicVisitsScreen extends ConsumerWidget {
   const ClinicVisitsScreen({super.key});
 
@@ -33,8 +34,9 @@ class ClinicVisitsScreen extends ConsumerWidget {
       ),
       body: visitsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        // Provider already swallows errors → empty list; this is a safety net.
-        error: (_, __) => const _ClinicEmptyState(),
+        error: (_, __) => DataLoadError(
+          onRetry: () => ref.invalidate(clinicVisitsProvider),
+        ),
         data: (visits) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(clinicVisitsProvider),
           child: OptimizedList<ClinicVisit>(

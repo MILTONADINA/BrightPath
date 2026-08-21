@@ -36,7 +36,8 @@ Future<bool> createReplayAlreadyCommitted(
     // payload would make the backend's opt-in conflict check a last-write-win
     // overwrite. Preserve it as a conflict instead. A genuine edit carries a
     // base version and may continue to the backend's timestamp comparison.
-    if (!operation.data.containsKey('_base_updated_at')) {
+    if (!operation.data.containsKey('_base_updated_at') &&
+        operation.conflictStrategy != ConflictStrategy.clientWins) {
       throw const CreateReplayConflict(
         'Attendance for this class and date was created after the queued save.',
       );
@@ -66,6 +67,9 @@ Future<bool> _checkAttendanceNaturalKey(
   if (_responseMatchesOperation(record, operation, requireId: false)) {
     return true;
   }
+  // Keep Mine is an explicit overwrite decision. Re-conflicting here after
+  // stripping the stale base would trap the user's attendance in a loop.
+  if (operation.conflictStrategy == ConflictStrategy.clientWins) return false;
   throw const CreateReplayConflict(
     'Attendance for this class and date changed after the queued save.',
   );

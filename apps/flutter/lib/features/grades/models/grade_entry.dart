@@ -2,6 +2,7 @@
 library;
 
 import 'grade_scale.dart';
+import 'assessment_info_contract.dart';
 
 // The enriched list route nests the Prisma relation while detail responses
 // may flatten it. Supporting both prevents the picker from silently dropping
@@ -37,19 +38,19 @@ class AssessmentInfo {
     this.termId,
   });
 
-  factory AssessmentInfo.fromJson(Map<String, dynamic> json) => AssessmentInfo(
-        id: json['id'] as String? ?? '',
-        name: json['name'] as String? ?? '',
-        // R14-08: assessments.max_marks is a Prisma `Int` column; round any
-        // stray fractional value so the in-memory model can never carry a max
-        // the integer grade-write DTOs would reject.
-        maxMarks: ((json['max_marks'] as num?)?.round() ?? 100).toDouble(),
-        type: json['type'] as String?,
-        subjectName: _assessmentSubjectName(json),
-        subjectId: json['subject_id'] as String?,
-        parentClassId: json['class_section_id'] as String?,
-        termId: json['term_id'] as String?,
-      );
+  factory AssessmentInfo.fromJson(Map<String, dynamic> json) {
+    final required = requireAssessmentFields(json);
+    return AssessmentInfo(
+      id: required.id,
+      name: required.name,
+      maxMarks: required.maxMarks.toDouble(),
+      type: json['type'] as String?,
+      subjectName: _assessmentSubjectName(json),
+      subjectId: json['subject_id'] as String?,
+      parentClassId: json['class_section_id'] as String?,
+      termId: json['term_id'] as String?,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,

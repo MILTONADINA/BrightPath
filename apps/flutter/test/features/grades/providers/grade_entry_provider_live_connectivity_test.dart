@@ -28,6 +28,7 @@ import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/grades/models/grade_scale.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
 import '../../../helpers/fake_auth_notifier.dart';
@@ -100,6 +101,33 @@ const kTerm = '66666666-6666-4666-8666-666666666666';
 const kAssess = '77777777-7777-4777-8777-777777777777';
 const kClass = '88888888-8888-4888-8888-888888888888';
 
+/// The real bodies this screen reads.
+///
+/// `GET /grading/scale` (GradesGradingScaleController -> getScale) returns a
+/// bare `GradeScaleBand[]` that the global ResponseInterceptor wraps as
+/// `{success, data}`; `GET /grades` (GradesReadController.findAll) returns the
+/// service's `{data, meta}` page which the interceptor wraps again, so its rows
+/// live at `data.data`. Neither endpoint has ever answered with a null body —
+/// an assessment nobody has graded yet answers with an EMPTY page.
+final Map<String, dynamic> _gradingScaleResponse = {
+  'success': true,
+  'data': [for (final band in defaultGradeScaleBands) band.toJson()],
+  'meta': {'total': defaultGradeScaleBands.length},
+};
+
+Map<String, dynamic> _gradesPage(List<Map<String, dynamic>> rows) => {
+      'success': true,
+      'data': {
+        'data': rows,
+        'meta': {
+          'total': rows.length,
+          'page': 1,
+          'limit': 100,
+          'hasMore': false,
+        },
+      },
+    };
+
 Map<String, dynamic> _studentRow() => {
       'id': kStu1,
       'first_name': 'Alice',
@@ -143,6 +171,10 @@ void main() {
       },
     ];
     api.getResponses['/students'] = [_studentRow()];
+    // Insertion order matters: this fake matches by substring, so the broader
+    // '/grades' key must come after '/grades/assessments'.
+    api.getResponses['/grades'] = _gradesPage(const []);
+    api.getResponses['/grading/scale/effective'] = _gradingScaleResponse;
 
     final queue = SyncQueueManager(storage: FakeSecureStorage());
     await queue.init();
@@ -219,6 +251,10 @@ void main() {
       },
     ];
     api.getResponses['/students'] = [_studentRow()];
+    // Insertion order matters: this fake matches by substring, so the broader
+    // '/grades' key must come after '/grades/assessments'.
+    api.getResponses['/grades'] = _gradesPage(const []);
+    api.getResponses['/grading/scale/effective'] = _gradingScaleResponse;
 
     final queue = SyncQueueManager(storage: FakeSecureStorage());
     await queue.init();

@@ -1,4 +1,5 @@
 import '../../../core/api/api_client.dart';
+import '../../../core/api/strict_data_list.dart';
 import '../domain/mpesa_payment_confirmation.dart';
 import '../domain/mpesa_payment_rules.dart';
 import '../domain/payment_model.dart';
@@ -34,19 +35,11 @@ class PaymentApi {
           'studentId': studentId,
       },
     );
-    final data = response.data;
-    final List<dynamic> rows;
-    if (data is List) {
-      rows = data;
-    } else if (data is Map && data['data'] is List) {
-      rows = data['data'] as List;
-    } else {
-      rows = const [];
-    }
-    return rows
-        .map((e) => Invoice.fromJson(e as Map<String, dynamic>))
-        .where(isOutstandingInvoice)
-        .toList();
+    final rows = parseStrictDataList(
+      response.data,
+      responseName: 'Invoice response',
+    );
+    return rows.map(Invoice.fromJson).where(isOutstandingInvoice).toList();
   }
 
   /// Initiate an M-Pesa STK push. Backend: POST /finance/mpesa/initiate with a

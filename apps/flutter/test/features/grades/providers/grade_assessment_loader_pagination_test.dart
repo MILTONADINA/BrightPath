@@ -56,6 +56,24 @@ class _PagedAssessmentApi extends ApiClient {
   }
 }
 
+class _StaticAssessmentApi extends ApiClient {
+  _StaticAssessmentApi(this.body) : super(storage: FakeSecureStorage());
+
+  final dynamic body;
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+      data: body as T,
+    );
+  }
+}
+
 void main() {
   test('loads class assessments beyond the first 100 rows', () async {
     final api = _PagedAssessmentApi();
@@ -66,5 +84,36 @@ void main() {
     expect(assessments.last.id, 'assessment-100');
     expect(api.queries.map((query) => query?['page']), [1, 2]);
     expect(api.queries.every((query) => query?['limit'] == 100), isTrue);
+  });
+
+  test('production loader rejects a malformed list envelope', () async {
+    final api = _StaticAssessmentApi({
+      'success': true,
+      'data': {
+        'data': {'id': 'not-a-list'},
+      },
+    });
+
+    await expectLater(
+      loadGradeAssessmentsForClass(api, 'class-1'),
+      throwsFormatException,
+    );
+  });
+
+  test('production loader rejects a row missing max_marks', () async {
+    final api = _StaticAssessmentApi({
+      'success': true,
+      'data': {
+        'data': [
+          {'id': 'assessment-1', 'name': 'Midterm'},
+        ],
+        'meta': {'hasMore': false},
+      },
+    });
+
+    await expectLater(
+      loadGradeAssessmentsForClass(api, 'class-1'),
+      throwsFormatException,
+    );
   });
 }

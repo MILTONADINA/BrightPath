@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../../../../l10n/l10n_context.dart';
 import '../money_format.dart';
 import '../providers/payment_provider.dart';
@@ -43,11 +42,13 @@ class PaymentResultScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(confirmed
-            ? context.l10n.paymentSuccessful
-            : pending
-                ? context.l10n.paymentPending
-                : context.l10n.paymentFailed),
+        title: Text(
+          confirmed
+              ? context.l10n.paymentSuccessful
+              : pending
+                  ? context.l10n.paymentPending
+                  : context.l10n.paymentFailed,
+        ),
         automaticallyImplyLeading: false,
       ),
       body: Center(
@@ -90,7 +91,8 @@ class PaymentResultScreen extends ConsumerWidget {
               if (confirmed) ...[
                 Text(
                   context.l10n.receivedAmount(
-                    _money(confirmation!).format(
+                    formatFeeMoneyScale2(
+                      confirmation!.currency,
                       confirmation!.receivedAmountMinor,
                     ),
                   ),
@@ -102,7 +104,10 @@ class PaymentResultScreen extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   context.l10n.balanceRemaining(
-                    _money(confirmation!).format(confirmation!.balanceMinor),
+                    formatFeeMoneyScale2(
+                      confirmation!.currency,
+                      confirmation!.balanceMinor,
+                    ),
                   ),
                   style: theme.textTheme.titleMedium,
                 ),
@@ -158,7 +163,8 @@ class PaymentResultScreen extends ConsumerWidget {
                   icon: const Icon(Icons.refresh),
                   label: Text(context.l10n.paymentTryAgain),
                   style: FilledButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 48)),
+                    minimumSize: const Size(double.infinity, 48),
+                  ),
                 ),
               const SizedBox(height: 12),
               OutlinedButton(
@@ -167,7 +173,8 @@ class PaymentResultScreen extends ConsumerWidget {
                   context.go('/home');
                 },
                 style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 48)),
+                  minimumSize: const Size(double.infinity, 48),
+                ),
                 child: Text(context.l10n.backToHome),
               ),
             ],
@@ -176,7 +183,4 @@ class PaymentResultScreen extends ConsumerWidget {
       ),
     );
   }
-
-  NumberFormat _money(MpesaPaymentConfirmation value) =>
-      feeMoneyFormat(value.currency);
 }

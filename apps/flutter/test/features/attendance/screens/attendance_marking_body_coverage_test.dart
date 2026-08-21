@@ -56,12 +56,14 @@ import '../../../helpers/fake_secure_storage.dart';
 class _FakeApiClient extends ApiClient {
   _FakeApiClient({
     this.enrollments = const <dynamic>[],
-    this.attendanceRecords = const <dynamic>[],
   }) : super(storage: FakeSecureStorage());
 
   /// Returned (as the response body) for the enrollments GET.
   final List<dynamic> enrollments;
-  dynamic attendanceRecords;
+
+  /// Returned for the attendance-records GET. Set per test after
+  /// construction (see the conflict-refresh case), never at construction.
+  dynamic attendanceRecords = const <dynamic>[];
 
   /// Recorded POSTs (the bulk attendance writes).
   final List<({String path, dynamic data})> posts = [];

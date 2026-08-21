@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../auth/auth_service.dart';
 import '../responsive/desktop_shell.dart';
 import '../../features/auth/screens/login_screen.dart';
+import '../../features/auth/screens/identity_unavailable_screen.dart';
 import '../../features/dashboard/screens/role_home.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
 import '../../features/attendance/screens/attendance_detail_panels.dart';
@@ -20,70 +21,10 @@ import '../../features/security/screens/round_form_screen.dart';
 import '../../features/security/screens/incident_form_screen.dart';
 import '../../features/security/screens/security_log_screen.dart';
 import 'auth_compliance_routes.dart';
-import '../auth/role_implications.dart';
-
 export '../responsive/desktop_shell.dart' show AppShell;
-
-/// Routes that require specific roles. If the user lacks the required role
-/// they are redirected to /home. Routes not listed here are accessible to any
-/// authenticated user.
-const _roleGuards = <String, List<String>>{
-  '/attendance': ['teacher', 'admin'],
-  '/attendance/mark': ['teacher', 'admin'],
-  '/grades/entry': ['teacher', 'admin'],
-  '/payments': ['parent', 'student'],
-  '/clinic': ['nurse', 'admin', 'principal'],
-  '/security': ['security', 'security_officer', 'admin', 'principal'],
-};
-
-/// Pure redirect decision shared by the router and offline cold-start tests.
-@visibleForTesting
-String? redirectForAuthState(AuthState authState, String location) {
-  final compliance = redirectForCompliance(authState, location);
-  if (compliance.handled) return compliance.redirect;
-  final isHydratingSession =
-      authState.status == AuthStatus.unknown && authState.user != null;
-  // R89 only needs to retain the deep link when a real session has no roles to
-  // judge yet. A blanket `unknown` grant let signed-out users skip login and
-  // let every token refresh bypass role guards for its hydration window.
-  if (isHydratingSession && authState.roles.isEmpty) return null;
-
-  final isLoggedIn =
-      authState.status == AuthStatus.authenticated || isHydratingSession;
-  final isLoginRoute = location == '/login';
-
-  if (!isLoggedIn && !isLoginRoute) return '/login';
-  if (isLoggedIn && isLoginRoute) return '/home';
-
-  // Role guards also apply while a known session refreshes with retained roles.
-  if (isLoggedIn) {
-    for (final entry in _roleGuards.entries) {
-      if (matchesRoute(location, entry.key)) {
-        // Expanded, not raw: GET /auth/roles returns the ASSIGNED set, and the
-        // backend expands class_teacher -> teacher before it evaluates
-        // @Roles(...). Matching the raw list locked a form teacher out of
-        // attendance and grade entry, which the backend would have allowed.
-        final hasRole = expandRoleImplications(
-          authState.roles,
-        ).any((r) => entry.value.contains(r));
-        if (!hasRole) return '/home';
-      }
-    }
-  }
-  return null;
-}
-
-/// Returns true when [location] matches or is a child of [pattern].
-@visibleForTesting
-bool matchesRoute(String location, String pattern) {
-  if (location == pattern) return true;
-  // Match sub-routes, e.g. /payments/fees/123 matches '/payments'
-  return location.startsWith('$pattern/');
-}
-
-/// Public alias of [_roleGuards] for tests.
-@visibleForTesting
-Map<String, List<String>> get roleGuards => _roleGuards;
+import 'app_router_redirect.dart';
+export 'app_router_redirect.dart'
+    show matchesRoute, redirectForAuthState, roleGuards;
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Build the GoRouter ONCE and drive redirect re-evaluation via a
@@ -106,6 +47,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/login', builder: (context, _) => const LoginScreen()),
+      GoRoute(
+        path: '/account/identity-unavailable',
+        builder: (context, _) => const IdentityUnavailableScreen(),
+      ),
       ...authComplianceRoutes,
 
       // Responsive shell: bottom nav on mobile, side rail on tablet/desktop
@@ -159,7 +104,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/timetable',
             builder: (context, _) => const TimetableScreen(),
           ),
-          // Payment flow routes (extracted to payment_routes.dart)
           ...paymentRoutes,
           // Nurse clinic (offline-capable logging via the sync queue)
           GoRoute(

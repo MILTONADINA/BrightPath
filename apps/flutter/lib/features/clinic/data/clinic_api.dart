@@ -1,5 +1,6 @@
 import '../../../core/api/api_client.dart';
 import 'clinic_visit_page.dart';
+import 'clinic_visit_query.dart';
 
 /// Typed read access to the clinic-visits endpoints. All business data flows
 /// through the NestJS backend (never Supabase directly).
@@ -17,13 +18,13 @@ class ClinicApi {
     int page = 1,
     int limit = 100,
   }) async {
-    final query = <String, dynamic>{
-      if (studentId != null) 'studentId': studentId,
-      if (startDate != null) 'startDate': startDate,
-      if (endDate != null) 'endDate': endDate,
-      'page': page,
-      'limit': limit,
-    };
+    final query = clinicVisitQuery(
+      startDate: startDate,
+      endDate: endDate,
+      studentId: studentId,
+      page: page,
+      limit: limit,
+    );
     final response = await _api.get<dynamic>(
       '/clinic-visits',
       queryParameters: query,
@@ -35,9 +36,25 @@ class ClinicApi {
     );
   }
 
-  /// Fetches today's clinic visits (startDate = today, local date).
-  Future<ClinicVisitPage> fetchTodayVisits({int page = 1, int limit = 100}) {
-    final today = DateTime.now().toIso8601String().split('T')[0];
-    return fetchVisits(startDate: today, page: page, limit: limit);
+  /// Fetches one tenant calendar day, bounded on both sides. A start-only query
+  /// also includes every future medical visit in the "Today's visits" feed.
+  Future<ClinicVisitPage> fetchTodayVisits({
+    required String calendarDay,
+    int page = 1,
+    int limit = 100,
+  }) async {
+    final response = await _api.get<dynamic>(
+      '/clinic-visits',
+      queryParameters: todayClinicVisitQuery(
+        calendarDay,
+        page: page,
+        limit: limit,
+      ),
+    );
+    return ClinicVisitPage.fromBody(
+      response.data,
+      requestedPage: page,
+      requestedLimit: limit,
+    );
   }
 }

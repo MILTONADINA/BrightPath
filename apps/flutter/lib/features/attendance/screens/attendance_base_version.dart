@@ -10,9 +10,10 @@ import '../data/attendance_snapshot_cache.dart';
 /// cannot mistake an unknown snapshot for a safe first create.
 Future<AttendanceDailySnapshot?> fetchAttendanceSnapshot(
   ApiClient api,
-  String classId,
-) async {
-  final date = DateTime.now().toIso8601String().split('T')[0];
+  String classId, {
+  String? calendarDay,
+}) async {
+  final date = calendarDay ?? DateTime.now().toIso8601String().split('T').first;
   final res = await api.get<dynamic>(
     '/attendance/records',
     queryParameters: {'class_id': classId, 'date': date},
@@ -32,9 +33,15 @@ Future<AttendanceDailySnapshot?> fetchAttendanceSnapshot(
 
 Future<String?> fetchAttendanceBaseVersion(
   ApiClient api,
-  String classId,
-) async =>
-    (await fetchAttendanceSnapshot(api, classId))?.baseUpdatedAt;
+  String classId, {
+  String? calendarDay,
+}) async =>
+    (await fetchAttendanceSnapshot(
+      api,
+      classId,
+      calendarDay: calendarDay,
+    ))
+        ?.baseUpdatedAt;
 
 /// Unwraps GET /attendance/records: the service returns `{data, meta}` and
 /// the global ResponseInterceptor wraps that again, so the rows live at

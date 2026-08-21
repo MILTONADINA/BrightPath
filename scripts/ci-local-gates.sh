@@ -789,6 +789,50 @@ echo "     the rest, because the failure is invisible on a KES tenant. Ratchet."
 node scripts/check-portal-money-currency.mjs --selftest && node scripts/check-portal-money-currency.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[40] The Flutter app analyzes clean and its whole suite passes."
+echo "     This script calls itself a local mirror of the CI gates, but it"
+echo "     never ran flutter at all: gate [22] only checks the WORKFLOW's"
+echo "     trigger/failure wiring statically and gate [4] only counts lines."
+echo "     That is how 196 broken Flutter tests and an exit-1 analyze sat in"
+echo "     the tree with all 39 other gates green. flutter-ci.yml would have"
+echo "     caught it, but only after a push — which is exactly the gap a local"
+echo "     mirror exists to close. The floor is the no-silent-shrink guard:"
+echo "     a runner that dies early reports few tests, not zero."
+FLUTTER_MIN_TESTS=2700
+if ! command -v flutter >/dev/null 2>&1; then
+  echo "FAIL: flutter is not on PATH, so this gate cannot run."
+  echo "      A skipped check is the failure mode this file exists to prevent."
+  echo "      Install Flutter (apps/flutter/.fvmrc pins the version) or run the"
+  echo "      gates in the CI image, which installs it via subosito/flutter-action."
+  fail=1
+else
+  FLUTTER_ANALYZE_OUT=$(cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter analyze --no-fatal-infos 2>&1)
+  if [ $? -ne 0 ]; then
+    echo "FAIL: flutter analyze (errors/warnings are fatal; infos are not):"
+    printf '%s\n' "$FLUTTER_ANALYZE_OUT" | grep -E "^[[:space:]]*(error|warning) " | head -40
+    fail=1
+  else
+    echo "PASS: flutter analyze — 0 errors, 0 warnings"
+  fi
+  FLUTTER_TEST_OUT=$(cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test 2>&1)
+  FLUTTER_TEST_STATUS=$?
+  # `+N` is the running pass count; the last one is the total that passed.
+  FLUTTER_PASSED=$(printf '%s\n' "$FLUTTER_TEST_OUT" | grep -oE "\+[0-9]+" | tail -1 | tr -d '+')
+  FLUTTER_PASSED=${FLUTTER_PASSED:-0}
+  if [ "$FLUTTER_TEST_STATUS" -ne 0 ]; then
+    echo "FAIL: flutter test ($FLUTTER_PASSED passed before failing):"
+    printf '%s\n' "$FLUTTER_TEST_OUT" | sed -n '/^Failing tests:/,$p' | head -40
+    fail=1
+  elif [ "$FLUTTER_PASSED" -lt "$FLUTTER_MIN_TESTS" ]; then
+    echo "FAIL: flutter test reported only $FLUTTER_PASSED tests (floor $FLUTTER_MIN_TESTS)."
+    echo "      A green run over a shrunken suite is not a pass — the runner"
+    echo "      died early, or tests were deleted rather than fixed."
+    fail=1
+  else
+    echo "PASS: flutter test — $FLUTTER_PASSED passed (floor $FLUTTER_MIN_TESTS)"
+  fi
+fi
+
 hr; echo "[35] Every tree-walking gate asserts it scanned something."
 # Enforced mechanically because fixing it by sweep failed three times: gates
 # 1/2/4, then 3 + the backend ratchet, then 5/10/16 — each pass covered the

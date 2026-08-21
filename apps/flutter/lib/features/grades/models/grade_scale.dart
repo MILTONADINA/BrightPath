@@ -70,18 +70,18 @@ const defaultGradeScaleBands = <GradeScaleBand>[
 ///
 /// Deactivated bands are excluded before any selection happens — including
 /// from the below-all-minima fallback — so a band an administrator switched
-/// off can never be chosen for a mark nor sent as `letter_grade`. When no band
-/// is active the mark simply has no letter grade (null), which is the honest
-/// representation of "the tenant configured none".
+/// off can never be chosen for a mark nor sent as `letter_grade`. When every
+/// stored band is retired, the backend falls through to its default A–F ladder;
+/// Flutter must do the same before sending an explicit `letter_grade`.
 String? gradeForMarks({
   required double marks,
   required double maxMarks,
   required List<GradeScaleBand>? bands,
 }) {
   if (bands == null || bands.isEmpty) return null;
-  final sorted = bands.where((band) => band.isActive).toList()
+  final active = bands.where((band) => band.isActive).toList();
+  final sorted = (active.isEmpty ? defaultGradeScaleBands : active).toList()
     ..sort((a, b) => b.minScore.compareTo(a.minScore));
-  if (sorted.isEmpty) return null;
   if (maxMarks <= 0) return sorted.last.grade;
   final percentage = marks / maxMarks * 100;
   for (final band in sorted) {

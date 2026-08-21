@@ -13,7 +13,7 @@ enum MpesaAmountValidationIssue {
 
 bool isOutstandingInvoice(Invoice invoice) =>
     payableInvoiceStatuses.contains(invoice.status.toLowerCase()) &&
-    invoice.balance > 0;
+    invoice.balanceScale2 > 0;
 
 String? mpesaInvoiceBlockReason(Invoice invoice) {
   if (!isOutstandingInvoice(invoice)) {
@@ -22,13 +22,13 @@ String? mpesaInvoiceBlockReason(Invoice invoice) {
   if (invoice.currency.toUpperCase() != 'KES') {
     return 'M-Pesa is available only for KES invoices.';
   }
-  if (invoice.balance < 1) {
+  if (invoice.balanceScale2 < 100) {
     return 'The balance is below the minimum whole-shilling payment.';
   }
   return null;
 }
 
-int defaultMpesaAmount(Invoice invoice) => invoice.balance.floor();
+int defaultMpesaAmount(Invoice invoice) => invoice.balanceScale2 ~/ 100;
 
 String? validateMpesaAmount(String? value, Invoice invoice) {
   return switch (mpesaAmountValidationIssue(value, invoice)) {
@@ -57,7 +57,7 @@ MpesaAmountValidationIssue? mpesaAmountValidationIssue(
   if (invoice.currency.toUpperCase() != 'KES') {
     return MpesaAmountValidationIssue.kesOnly;
   }
-  if (invoice.balance < 1) {
+  if (invoice.balanceScale2 < 100) {
     return MpesaAmountValidationIssue.belowMinimum;
   }
   final raw = value?.trim() ?? '';
@@ -68,7 +68,7 @@ MpesaAmountValidationIssue? mpesaAmountValidationIssue(
   if (amount == null || amount <= 0) {
     return MpesaAmountValidationIssue.positiveAmount;
   }
-  if (amount > invoice.balance) {
+  if (amount * 100 > invoice.balanceScale2) {
     return MpesaAmountValidationIssue.exceedsBalance;
   }
   return null;

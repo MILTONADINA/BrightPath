@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/widgets/data_load_error.dart';
 import '../data/security_api.dart';
 import '../providers/security_providers.dart';
 
@@ -24,6 +25,13 @@ class SecurityRecentActivity extends ConsumerWidget {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 8),
         child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (incidentsAsync.hasError) {
+      return DataLoadError(
+        compact: true,
+        onRetry: () => ref.invalidate(incidentsProvider),
       );
     }
 
@@ -69,7 +77,7 @@ class SecurityRecentActivity extends ConsumerWidget {
           _ActivityRow(
             icon: Icons.directions_walk,
             color: theme.colorScheme.primary,
-            label: _roundLabel(today!),
+            label: _roundLabel(today),
           ),
         if (incidents.isNotEmpty) const SizedBox(height: 8),
         if (incidents.isNotEmpty)

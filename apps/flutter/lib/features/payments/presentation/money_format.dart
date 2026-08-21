@@ -9,7 +9,21 @@ import '../domain/payment_model.dart';
 /// footprint. The numeric value was always correct — only the symbol was wrong.
 NumberFormat feeMoneyFormat(String currency) {
   final code = currency.toUpperCase();
-  return NumberFormat.currency(name: code, symbol: '$code ');
+  // Invoice/payment columns are DECIMAL(*,2), and Stripe uses two decimal
+  // places for KES/TZS even though CLDR marks TZS as a zero-decimal cash unit.
+  return NumberFormat.currency(name: code, symbol: '$code ', decimalDigits: 2);
+}
+
+/// Formats exact database scale-2 units without dividing a large aggregate
+/// through IEEE-754. This keeps the final cents stable at the 100-row API cap.
+String formatFeeMoneyScale2(String currency, int units) {
+  final code = currency.trim().toUpperCase();
+  final key = code.isEmpty ? 'KES' : code;
+  final negative = units < 0;
+  final magnitude = units.abs();
+  final whole = NumberFormat.decimalPattern().format(magnitude ~/ 100);
+  final fraction = (magnitude % 100).toString().padLeft(2, '0');
+  return '$key ${negative ? '-' : ''}$whole.$fraction';
 }
 
 /// Outstanding balances grouped by the currency each invoice is actually in.
@@ -24,15 +38,14 @@ NumberFormat feeMoneyFormat(String currency) {
 /// The portal refuses the same operation (`resolveFeeAggregateCurrency` returns
 /// `mixed`); this is the Dart counterpart. Returns an entry per distinct
 /// currency, ordered by code so the display is stable between rebuilds.
-Map<String, double> outstandingByCurrency(List<Invoice> invoices) {
-  final totals = <String, double>{};
+Map<String, int> outstandingByCurrency(List<Invoice> invoices) {
+  final totals = <String, int>{};
   for (final inv in invoices) {
     final code = inv.currency.trim().toUpperCase();
-    // An unusable code must not silently become KES; keep it distinct so the
-    // row is visibly wrong rather than invisibly merged into someone else's
-    // total.
-    final key = code.isEmpty ? 'KES' : code;
-    totals[key] = (totals[key] ?? 0) + inv.balance;
+    if (!RegExp(r'^[A-Z]{3}$').hasMatch(code)) {
+      throw const FormatException('Invoice currency is unavailable');
+    }
+    totals[code] = (totals[code] ?? 0) + inv.balanceScale2;
   }
   final ordered = totals.keys.toList()..sort();
   return {for (final k in ordered) k: totals[k]!};

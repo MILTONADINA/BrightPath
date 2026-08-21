@@ -51,6 +51,7 @@ class _StubMpesaNotifier extends MpesaFlowNotifier {
   MpesaFlowState build() => _initial;
 
   int? initiatedAmount;
+  String? initiatedPhone;
 
   @override
   Future<void> initiate({
@@ -59,6 +60,7 @@ class _StubMpesaNotifier extends MpesaFlowNotifier {
     required int amount,
   }) async {
     initiatedAmount = amount;
+    initiatedPhone = phoneNumber;
   }
 }
 
@@ -224,6 +226,23 @@ void main() {
         find.text('Enter a valid Kenyan phone number (254XXXXXXXXX)'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('normalizes a national number before calling Daraja',
+        (tester) async {
+      final notifier = _StubMpesaNotifier(const MpesaFlowState());
+      await tester.pumpWidget(
+        _buildScreen(invoice: _makeInvoice(), notifier: notifier),
+      );
+      await tester.enterText(
+        _fieldWithLabel('M-Pesa Phone Number'),
+        '0712 345 678',
+      );
+
+      await tester.tap(find.byType(FilledButton).first);
+      await tester.pump();
+
+      expect(notifier.initiatedPhone, '254712345678');
     });
 
     testWidgets('shows M-Pesa prompt instruction text', (tester) async {

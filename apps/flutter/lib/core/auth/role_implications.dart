@@ -25,6 +25,20 @@ const _roleImplications = <String, List<String>>{
   'class_teacher': ['teacher'],
 };
 
+/// Exact aliases normalized by backend `normalizeRole` before route checks.
+const _roleAliases = <String, String>{
+  'school_admin': 'admin',
+  'school_owner': 'owner',
+  'university_bursar': 'bursar',
+  'finance_officer': 'finance',
+  'accountant': 'finance',
+  'head_of_department': 'hod',
+  'super_admin': 'platform_admin',
+  'headmaster': 'principal',
+  'headmistress': 'principal',
+  'head_teacher': 'principal',
+};
+
 /// Expand assigned roles with everything they imply.
 ///
 /// Order-stable (assigned roles first) and de-duplicated, and resolves chains
@@ -37,7 +51,10 @@ const _roleImplications = <String, List<String>>{
 List<String> expandRoleImplications(List<String> roles) {
   final expanded = <String>[];
   final seen = <String>{};
-  final queue = <String>[...roles];
+  final queue = <String>[
+    for (final raw in roles)
+      _roleAliases[raw.toLowerCase().trim()] ?? raw.toLowerCase().trim(),
+  ];
 
   while (queue.isNotEmpty) {
     final role = queue.removeAt(0);

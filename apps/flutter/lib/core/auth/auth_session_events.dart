@@ -1,5 +1,12 @@
 part of 'auth_service.dart';
 
+// `state` and `ref` below are AuthNotifier's OWN members, reached from a `part`
+// of the very library that declares AuthNotifier — the split exists only to
+// respect the 200-line Flutter file cap. The analyzer's protected/
+// visible-for-testing rules are keyed on "instance member of a subclass of
+// AnyNotifier" and cannot see that an extension in the same library qualifies,
+// so each use below carries a line-scoped ignore. Nothing outside this library
+// gains access; do NOT widen these to ignore_for_file or analysis_options.yaml.
 extension AuthSessionEvents on AuthNotifier {
   @visibleForTesting
   Future<void> handleAuthSessionEventForTesting(Session? session) {
@@ -18,12 +25,16 @@ extension AuthSessionEvents on AuthNotifier {
   Future<void> _applyAuthSessionEvent(Session? session) async {
     if (session != null) {
       await hydrateSession(session);
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
       if (state.status == AuthStatus.authenticated &&
+          // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
           state.user?.id == session.user.id) {
         SentryService.setUser(
           id: session.user.id,
           email: session.user.email,
+          // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
           tenantId: state.tenantId,
+          // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
           roles: state.roles,
         );
       }
@@ -33,8 +44,11 @@ extension AuthSessionEvents on AuthNotifier {
     _hydrationGeneration++;
     await _clearTokens();
     // Cached-read wipe only: unsynced operations remain owner-fenced.
+    // ignore: invalid_use_of_protected_member
     await wipeOfflineData(ref);
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     state = state.signedOut();
+    // ignore: invalid_use_of_protected_member
     ref.invalidate(syncStateProvider);
     SentryService.setUser();
   }

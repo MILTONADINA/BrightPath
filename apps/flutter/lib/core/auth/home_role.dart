@@ -42,15 +42,13 @@ const _priority = <(String, HomeRole)>[
   ('registrar', HomeRole.management),
   ('exam_officer', HomeRole.management),
   ('finance', HomeRole.management),
+  ('bursar', HomeRole.management),
   ('librarian', HomeRole.management),
   ('counselor', HomeRole.management),
   ('hod', HomeRole.teacher),
   ('teacher', HomeRole.teacher),
   ('nurse', HomeRole.nurse),
-  // Backend canonical is 'security'; the portal historically assigns
-  // 'security_officer' — accept both so either maps to the security home.
   ('security', HomeRole.security),
-  ('security_officer', HomeRole.security),
   ('parent', HomeRole.parent),
   ('student', HomeRole.student),
   // Canonical TVET `instructor` (backend APP_ROLES.INSTRUCTOR). Ranked LAST on

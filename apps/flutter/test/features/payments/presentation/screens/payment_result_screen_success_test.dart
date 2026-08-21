@@ -10,52 +10,79 @@ void main() {
     testWidgets(
         'partial payment shows actual received amount and recomputed balance',
         (tester) async {
-      final money = feeMoneyFormat('KES');
-      await tester.pumpWidget(buildScreen(
-        invoice: makeInvoice(
-          totalAmount: 5000,
-          amountPaid: 2000,
-          balance: 3000,
-        ),
-        success: true,
-        confirmation: makeConfirmation(
-          receivedAmountMinor: 2000,
-          balanceMinor: 3000,
+      await tester.pumpWidget(
+        buildScreen(
+          invoice: makeInvoice(
+            totalAmount: 5000,
+            amountPaid: 2000,
+            balance: 3000,
+          ),
+          success: true,
+          confirmation: makeConfirmation(
+            receivedAmountMinor: 200000,
+            balanceMinor: 300000,
+            receiptNumber: 'RCP-PARTIAL-2000',
+          ),
           receiptNumber: 'RCP-PARTIAL-2000',
         ),
-        receiptNumber: 'RCP-PARTIAL-2000',
-      ));
+      );
 
       expect(
-        find.text('Received: ${money.format(2000)}'),
+        find.text('Received: ${formatFeeMoneyScale2('KES', 200000)}'),
         findsOneWidget,
       );
       expect(
-        find.text('Balance remaining: ${money.format(3000)}'),
+        find.text('Balance remaining: ${formatFeeMoneyScale2('KES', 300000)}'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('renders a fractional post-M-Pesa ledger balance exactly',
+        (tester) async {
+      await tester.pumpWidget(
+        buildScreen(
+          invoice: makeInvoice(
+            totalAmount: 100.50,
+            amountPaid: 100,
+            balance: 0.50,
+          ),
+          success: true,
+          confirmation: makeConfirmation(
+            receivedAmountMinor: 10000,
+            balanceMinor: 50,
+          ),
+        ),
+      );
+
+      expect(find.text('Received: KES 100.00'), findsOneWidget);
+      expect(find.text('Balance remaining: KES 0.50'), findsOneWidget);
+      expect(find.text('Paid in full'), findsNothing);
     });
 
     testWidgets(
         'full payment shows exact receipt, zero balance, and paid in full',
         (tester) async {
-      final money = feeMoneyFormat('KES');
-      await tester.pumpWidget(buildScreen(
-        invoice: makeInvoice(
-          totalAmount: 5000,
-          amountPaid: 5000,
-          balance: 0,
+      await tester.pumpWidget(
+        buildScreen(
+          invoice: makeInvoice(
+            totalAmount: 5000,
+            amountPaid: 5000,
+            balance: 0,
+          ),
+          success: true,
+          confirmation: makeConfirmation(
+            receivedAmountMinor: 500000,
+            balanceMinor: 0,
+          ),
         ),
-        success: true,
-        confirmation: makeConfirmation(
-          receivedAmountMinor: 5000,
-          balanceMinor: 0,
-        ),
-      ));
+      );
 
-      expect(find.text('Received: ${money.format(5000)}'), findsOneWidget);
       expect(
-        find.text('Balance remaining: ${money.format(0)}'),
+        find.text('Received: ${formatFeeMoneyScale2('KES', 500000)}'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Balance remaining: ${formatFeeMoneyScale2('KES', 0)}'),
         findsOneWidget,
       );
       expect(find.text('Paid in full'), findsOneWidget);
@@ -64,11 +91,13 @@ void main() {
     testWidgets(
         'missing authoritative confirmation stays pending with no claim',
         (tester) async {
-      await tester.pumpWidget(buildScreen(
-        invoice: makeInvoice(),
-        success: true,
-        attachDefaultConfirmation: false,
-      ));
+      await tester.pumpWidget(
+        buildScreen(
+          invoice: makeInvoice(),
+          success: true,
+          attachDefaultConfirmation: false,
+        ),
+      );
 
       expect(find.text('Payment Pending'), findsOneWidget);
       expect(find.text('Confirmation pending'), findsOneWidget);

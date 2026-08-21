@@ -124,10 +124,9 @@ void main() {
       expect(gradeForMarks(marks: 0, maxMarks: 0, bands: bands), 'LIVE');
     });
 
-    test('a scale with every band deactivated yields no letter grade', () {
-      // Structurally distinct from "a band applies": the tenant has configured
-      // no usable band, so the mark is recorded with no letter grade rather
-      // than one the administrator switched off.
+    test('an all-retired scale uses the backend default ladder', () {
+      // The canonical backend filters retired bands, then falls through to its
+      // default A–F ladder when none remain.
       final bands = [
         for (final raw in const [
           {'grade': 'OFF', 'min_score': 80, 'is_active': false},
@@ -136,7 +135,7 @@ void main() {
           GradeScaleBand.fromJson(Map<String, dynamic>.from(raw)),
       ];
 
-      expect(gradeForMarks(marks: 95, maxMarks: 100, bands: bands), isNull);
+      expect(gradeForMarks(marks: 95, maxMarks: 100, bands: bands), 'A');
     });
 
     test('PRESERVATION: an all-active scale grades exactly as before', () {

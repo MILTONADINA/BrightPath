@@ -58,7 +58,7 @@ class _SnapshotApi extends ApiClient {
       );
     }
     final data = switch (path) {
-      '/grading/scale' => <Map<String, dynamic>>[],
+      '/grading/scale/effective' => <Map<String, dynamic>>[],
       '/grades/assessments/list' => [
           {
             'id': _assessmentId,

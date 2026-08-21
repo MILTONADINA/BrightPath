@@ -55,11 +55,16 @@ class FeeBalanceScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.check_circle_outline,
-                      size: 64, color: theme.colorScheme.primary),
+                  Icon(
+                    Icons.check_circle_outline,
+                    size: 64,
+                    color: theme.colorScheme.primary,
+                  ),
                   const SizedBox(height: 16),
-                  Text(context.l10n.noOutstandingFees,
-                      style: theme.textTheme.titleMedium),
+                  Text(
+                    context.l10n.noOutstandingFees,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ],
               ),
             );
@@ -81,12 +86,14 @@ class FeeBalanceScreen extends ConsumerWidget {
                 color: theme.colorScheme.primaryContainer,
                 child: Column(
                   children: [
-                    Text(context.l10n.totalOutstanding,
-                        style: theme.textTheme.bodyMedium),
+                    Text(
+                      context.l10n.totalOutstanding,
+                      style: theme.textTheme.bodyMedium,
+                    ),
                     const SizedBox(height: 4),
                     for (final entry in totalsByCurrency.entries)
                       Text(
-                        feeMoneyFormat(entry.key).format(entry.value),
+                        formatFeeMoneyScale2(entry.key, entry.value),
                         key: Key('outstanding-total-${entry.key}'),
                         style: theme.textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.bold,

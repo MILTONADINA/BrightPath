@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/performance/image_optimizer.dart';
+import '../domain/message_time.dart';
 import '../models/message_models.dart';
 
 /// A single chat message bubble with alignment based on sender.
@@ -86,7 +87,7 @@ class MessageBubble extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          _formatTime(message.createdAt),
+          messageClockLabel(message.createdAt),
           style: theme.textTheme.bodySmall?.copyWith(
             fontSize: 10,
             color: isMe
@@ -123,12 +124,6 @@ class MessageBubble extends StatelessWidget {
       ],
     );
   }
-
-  String _formatTime(DateTime dt) {
-    final hour = dt.hour.toString().padLeft(2, '0');
-    final minute = dt.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
-  }
 }
 
 /// Date separator chip shown between messages on different days.
@@ -140,16 +135,7 @@ class DateSeparator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final now = DateTime.now();
-    String label;
-
-    if (_isSameDay(date, now)) {
-      label = 'Today';
-    } else if (_isSameDay(date, now.subtract(const Duration(days: 1)))) {
-      label = 'Yesterday';
-    } else {
-      label = '${date.day}/${date.month}/${date.year}';
-    }
+    final label = messageDateLabel(date);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -170,9 +156,5 @@ class DateSeparator extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  bool _isSameDay(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }

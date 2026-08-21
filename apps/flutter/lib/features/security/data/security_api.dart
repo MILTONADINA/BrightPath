@@ -1,8 +1,10 @@
 import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/strict_data_list.dart';
 import '../models/security_incident.dart';
 import '../models/security_round.dart';
+import 'security_log_pager.dart';
 
 /// Today's bounded server preview and its uncapped persisted-row count.
 class TodayRoundsSummary {
@@ -30,26 +32,34 @@ class SecurityApi {
 
   const SecurityApi(this._api);
 
-  /// Fetches the recent paginated patrol-round preview.
+  /// Fetches the complete patrol-round audit log through bounded server pages.
   Future<List<SecurityRound>> fetchRounds() async {
-    final response = await _api.get<dynamic>('/security-ops/rounds');
-    return _parseList(response.data).map(SecurityRound.fromJson).toList();
+    final rows = await loadAllSecurityLogRows(
+      fetchPage: (page, limit) async => (await _api.get<dynamic>(
+        '/security-ops/rounds',
+        queryParameters: {'page': page, 'limit': limit},
+      ))
+          .data,
+      responseName: 'Security rounds response',
+    );
+    return rows.map(SecurityRound.fromJson).toList(growable: false);
   }
 
   /// Fetches today's preview with the server's uncapped total. A malformed or
   /// legacy bare-list response is an error because its length is not a total.
   Future<TodayRoundsSummary> fetchTodayRounds() async {
     final response = await _api.get<dynamic>('/security-ops/rounds/today');
-    final body = response.data;
-    if (body is! Map || body['data'] is! List || body['meta'] is! Map) {
-      throw const FormatException('Today-round metadata is missing');
-    }
-    final meta = body['meta'] as Map;
+    final page = decodeSecurityDataPage(
+      response.data,
+      responseName: 'Today-round response',
+    );
+    final meta = page.meta;
     final total = meta['total'];
     final hasMore = meta['hasMore'];
-    final rounds = _parseList(body['data'])
-        .map(SecurityRound.fromJson)
-        .toList(growable: false);
+    final rounds = parseStrictDataList(
+      page.rows,
+      responseName: 'Today-round response',
+    ).map(SecurityRound.fromJson).toList(growable: false);
     if (total is! int || total < rounds.length || hasMore is! bool) {
       throw const FormatException('Today-round metadata is invalid');
     }
@@ -62,8 +72,15 @@ class SecurityApi {
 
   /// Fetches security incidents for the tenant, most recent first.
   Future<List<SecurityIncident>> fetchIncidents() async {
-    final response = await _api.get<dynamic>('/security-ops/incidents');
-    return _parseList(response.data).map(SecurityIncident.fromJson).toList();
+    final rows = await loadAllSecurityLogRows(
+      fetchPage: (page, limit) async => (await _api.get<dynamic>(
+        '/security-ops/incidents',
+        queryParameters: {'page': page, 'limit': limit},
+      ))
+          .data,
+      responseName: 'Security incidents response',
+    );
+    return rows.map(SecurityIncident.fromJson).toList(growable: false);
   }
 
   /// Creates a security incident. `tenant_id` + `officer_id` are server-derived
@@ -80,16 +97,5 @@ class SecurityApi {
       ...body,
     };
     await _api.post<dynamic>('/security-ops/incidents', data: payload);
-  }
-
-  /// Normalises either a bare list or a `{ data: [...] }` envelope into a list
-  /// of JSON maps.
-  List<Map<String, dynamic>> _parseList(dynamic data) {
-    final list = data is List
-        ? data
-        : (data is Map && data['data'] is List
-            ? data['data'] as List
-            : <dynamic>[]);
-    return list.whereType<Map<String, dynamic>>().toList();
   }
 }

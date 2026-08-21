@@ -7,6 +7,7 @@ import '../../../core/offline/sync_owner_scope.dart';
 import '../../../core/validation/sync_text_constraints.dart';
 import '../data/message_history_cache.dart';
 import '../data/message_history_metadata.dart';
+import '../data/message_client_id.dart';
 import '../data/message_mappers.dart';
 import '../data/message_offline_queue.dart';
 import '../models/message_models.dart';

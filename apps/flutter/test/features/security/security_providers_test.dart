@@ -63,8 +63,25 @@ class _FakeApiClient extends ApiClient {
   }
 }
 
+Map<String, dynamic> _securityPage(List<Map<String, dynamic>> rows) => {
+      'success': true,
+      'data': rows,
+      'meta': <String, dynamic>{
+        'total': rows.length,
+        'page': 1,
+        'limit': 100,
+      },
+    };
+
+/// Riverpod 3 retries a failed provider automatically (200ms..6.4s backoff, 10
+/// attempts) for any non-[Error] failure, so `provider.future` stays PENDING
+/// after the first DioException and an autoDispose provider is then torn down
+/// mid-flight. Tests assert the terminal outcome, so retry is switched off.
+Duration? _noRetry(int retryCount, Object error) => null;
+
 ProviderContainer _container(_FakeApiClient api) {
   final container = ProviderContainer(
+    retry: _noRetry,
     overrides: [
       apiClientProvider.overrideWithValue(api),
       syncQueueProvider.overrideWithValue(
@@ -92,6 +109,7 @@ void main() {
     test('data path resolves today\'s rounds', () async {
       final api = _FakeApiClient()
         ..nextGetData = <String, dynamic>{
+          'success': true,
           'data': [
             <String, dynamic>{
               'id': 'round-1',
@@ -132,10 +150,10 @@ void main() {
   group('roundsProvider', () {
     test('data path resolves all rounds', () async {
       final api = _FakeApiClient()
-        ..nextGetData = [
+        ..nextGetData = _securityPage([
           <String, dynamic>{'id': 'round-1', 'checkpoint': 'Reception'},
           <String, dynamic>{'id': 'round-2', 'checkpoint': 'Parking Lot'},
-        ];
+        ]);
       final container = _container(api);
 
       final rounds = await container.read(roundsProvider.future);
@@ -145,13 +163,14 @@ void main() {
       expect(rounds.last.checkpoint, 'Parking Lot');
     });
 
-    test('error resolves to an empty list (graceful-empty contract)', () async {
+    test('does not publish a failed rounds read as an empty log', () async {
       final api = _FakeApiClient()..shouldThrow = true;
       final container = _container(api);
 
-      final rounds = await container.read(roundsProvider.future);
-
-      expect(rounds, isEmpty);
+      await expectLater(
+        container.read(roundsProvider.future),
+        throwsA(isA<DioException>()),
+      );
     });
 
     test('retains this guard\'s queued round when the API is offline',
@@ -196,16 +215,14 @@ void main() {
   group('incidentsProvider', () {
     test('data path resolves incidents', () async {
       final api = _FakeApiClient()
-        ..nextGetData = <String, dynamic>{
-          'data': [
-            <String, dynamic>{
-              'id': 'inc-1',
-              'incident_type': 'Theft',
-              'severity': 'high',
-              'title': 'Stolen bike',
-            },
-          ],
-        };
+        ..nextGetData = _securityPage([
+          <String, dynamic>{
+            'id': 'inc-1',
+            'incident_type': 'Theft',
+            'severity': 'high',
+            'title': 'Stolen bike',
+          },
+        ]);
       final container = _container(api);
 
       final incidents = await container.read(incidentsProvider.future);
@@ -215,13 +232,14 @@ void main() {
       expect(incidents.single.title, 'Stolen bike');
     });
 
-    test('error resolves to an empty list (graceful-empty contract)', () async {
+    test('does not publish a failed incidents read as an empty log', () async {
       final api = _FakeApiClient()..shouldThrow = true;
       final container = _container(api);
 
-      final incidents = await container.read(incidentsProvider.future);
-
-      expect(incidents, isEmpty);
+      await expectLater(
+        container.read(incidentsProvider.future),
+        throwsA(isA<DioException>()),
+      );
     });
 
     test('offline read exposes only this guard\'s queued incidents', () async {

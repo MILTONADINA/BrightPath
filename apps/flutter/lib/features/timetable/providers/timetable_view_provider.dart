@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/self_scope.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/auth/role_implications.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/offline_error.dart';
 import '../data/timetable_cache.dart';
@@ -31,7 +32,7 @@ final timetableFeedProvider =
     FutureProvider.autoDispose<TimetableFeed>((ref) async {
   final api = ref.read(apiClientProvider);
   final auth = ref.watch(authProvider);
-  final roles = auth.roles;
+  final roles = expandRoleImplications(auth.roles);
   final userId = auth.user?.id;
   final tenantId = auth.tenantId;
   final dao = ref.read(timetableDaoProvider);

@@ -149,6 +149,22 @@ void main() {
       expect(rows.single['day_of_week'], 'monday');
     });
 
+    test('class_teacher implication reads the teacher schedule', () async {
+      final api = MapApiClient({
+        '/timetables/teacher/u1/schedule': {
+          'data': [
+            {'day_of_week': 'monday', 'start_time': '08:00'},
+          ],
+        },
+      });
+      final container = _container(api, roles: ['class_teacher'], userId: 'u1');
+
+      final rows = await container.read(timetableProvider.future);
+
+      expect(api.requestedPaths, ['/timetables/teacher/u1/schedule']);
+      expect(rows, hasLength(1));
+    });
+
     test('administrator keeps the tenant entries feed', () async {
       final api = MapApiClient({
         '/timetables/entries': {
@@ -163,6 +179,25 @@ void main() {
 
       expect(api.requestedPaths, ['/timetables/entries']);
       expect(rows, hasLength(1));
+    });
+
+    test('school_admin alias keeps the tenant entries feed', () async {
+      final api = MapApiClient({
+        '/timetables/entries': {
+          'data': [
+            {'day_of_week': 'monday', 'start_time': '08:00'},
+          ],
+        },
+      });
+      final container = _container(
+        api,
+        roles: ['school_admin'],
+        userId: 'admin-1',
+      );
+
+      await container.read(timetableProvider.future);
+
+      expect(api.requestedPaths, ['/timetables/entries']);
     });
 
     test('teacher with an administrative role keeps the tenant entries feed',

@@ -8,11 +8,40 @@ import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/features/grades/providers/grades_view_provider.dart';
 import 'package:drift/native.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import '../../../helpers/map_api_client.dart';
+
+class _PagedGradesApi extends MapApiClient {
+  _PagedGradesApi() : super(const {});
+
+  final List<Map<String, dynamic>?> requestedQueries = [];
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    requestedPaths.add(path);
+    requestedQueries.add(queryParameters);
+    final page = queryParameters?['page'] as int;
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+      data: <String, dynamic>{
+        'data': <String, dynamic>{
+          'data': [
+            {'marks_obtained': '${page}.00', 'max_marks': 10},
+          ],
+          'meta': {'page': page, 'limit': 100, 'hasMore': page == 1},
+        },
+      } as T,
+    );
+  }
+}
 
 class _FakeAuth extends AuthNotifier {
   _FakeAuth({this.roles = const [], this.userId});
@@ -40,10 +69,12 @@ ProviderContainer _container(
   MapApiClient api, {
   List<String> roles = const [],
   String? userId,
+  Duration? Function(int retryCount, Object error)? retry,
 }) {
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
   final container = ProviderContainer(
+    retry: retry,
     overrides: [
       apiClientProvider.overrideWithValue(api),
       gradesDaoProvider.overrideWithValue(db.gradesDao),
@@ -69,6 +100,7 @@ void main() {
       // every staff row rendered 0% with the assessment title as the subject.
       final api = MapApiClient({
         '/grades': {
+          'success': true,
           'data': {
             'data': [
               {
@@ -94,21 +126,64 @@ void main() {
       expect(g['student_name'], 'Ada Mwangi');
     });
 
+    test('class_teacher implication receives the staff grade feed', () async {
+      final api = MapApiClient({
+        '/grades': {
+          'success': true,
+          'data': {
+            'data': [
+              {'marks_obtained': '42.00', 'max_marks': 50},
+            ],
+            'meta': {'total': 1, 'page': 1, 'limit': 100, 'hasMore': false},
+          },
+        },
+      });
+      final container = _container(
+        api,
+        roles: ['class_teacher'],
+        userId: 'u1',
+      );
+
+      final grades = await container.read(gradesProvider.future);
+
+      expect(api.requestedPaths, ['/grades']);
+      expect(grades, hasLength(1));
+    });
+
+    test('staff history follows hasMore instead of truncating at 100',
+        () async {
+      final api = _PagedGradesApi();
+      final container = _container(api, roles: ['teacher'], userId: 'u1');
+
+      final grades = await container.read(gradesProvider.future);
+
+      expect(grades.map((row) => row['score']), [1, 2]);
+      expect(api.requestedPaths, ['/grades', '/grades']);
+      expect(api.requestedQueries, [
+        {'limit': 100, 'page': 1},
+        {'limit': 100, 'page': 2},
+      ]);
+    });
+
     test('student resolves own id then reads + flattens own grades', () async {
       final api = MapApiClient({
         '/students/by-profile/stu-user/id': {
           'data': {'id': 'stu-1'},
         },
         '/grades/student/stu-1': {
-          // Real backend shape: the raw `grades` row aliases nothing — its
-          // score column is `marks_obtained`, a Decimal serialized as a string.
-          'data': [
-            {
-              'marks_obtained': '80.00',
-              'subjects': {'name': 'Mathematics'},
-              'assessments': {'name': 'Mid Term', 'max_marks': 50},
-            },
-          ],
+          'success': true,
+          'data': {
+            // Real backend shape: the raw `grades` row aliases nothing — its
+            // score column is `marks_obtained`, a Decimal string.
+            'data': [
+              {
+                'marks_obtained': '80.00',
+                'subjects': {'name': 'Mathematics'},
+                'assessments': {'name': 'Mid Term', 'max_marks': 50},
+              },
+            ],
+            'meta': {'total': 1, 'limit': 100, 'hasMore': false},
+          },
         },
       });
       final container = _container(api, roles: ['student'], userId: 'stu-user');
@@ -147,20 +222,30 @@ void main() {
           ],
         },
         '/grades/student/c1': {
-          'data': [
-            {
-              'marks_obtained': '1.00',
-              'subjects': {'name': 'A'},
-            },
-          ],
+          'success': true,
+          'data': {
+            'data': [
+              {
+                'marks_obtained': '1.00',
+                'max_marks': 10,
+                'subjects': {'name': 'A'},
+              },
+            ],
+            'meta': {'total': 1, 'limit': 100, 'hasMore': false},
+          },
         },
         '/grades/student/c2': {
-          'data': [
-            {
-              'marks_obtained': '2.00',
-              'subjects': {'name': 'B'},
-            },
-          ],
+          'success': true,
+          'data': {
+            'data': [
+              {
+                'marks_obtained': '2.00',
+                'max_marks': 10,
+                'subjects': {'name': 'B'},
+              },
+            ],
+            'meta': {'total': 1, 'limit': 100, 'hasMore': false},
+          },
         },
       });
       final container = _container(api, roles: ['parent'], userId: 'par-user');
@@ -173,6 +258,35 @@ void main() {
       expect(grades.map((g) => g['score']), [1, 2]);
     });
 
+    test('malformed grade page is an error, not an empty history', () async {
+      final api = MapApiClient({
+        '/students/by-profile/stu-user/id': {
+          'data': {'id': 'stu-1'},
+        },
+        '/grades/student/stu-1': {'success': true, 'data': null},
+      });
+      // Riverpod 3 retries a failed provider up to ten times with exponential
+      // backoff (ProviderContainer.defaultRetry retries anything that is not an
+      // Error), so `.future` stays in AsyncLoading for ~38s on a
+      // FormatException and the assertion below could never be reached. Pin the
+      // first failure as final; the state under test — an error rather than an
+      // empty history — is what the screen renders either way.
+      final container = _container(
+        api,
+        roles: ['student'],
+        userId: 'stu-user',
+        retry: (_, __) => null,
+      );
+      // gradesProvider is autoDispose and `read` closes its subscription at
+      // once, so hold it the way the real screen does while the body runs.
+      container.listen(gradesProvider, (_, __) {});
+
+      await expectLater(
+        container.read(gradesProvider.future),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
     test('no signed-in user yields empty', () async {
       final api = MapApiClient(const {});
       final container = _container(api, roles: ['student']);
@@ -183,10 +297,14 @@ void main() {
   });
 
   group('flattenGrade', () {
-    test('keeps already-flat values and defaults total_marks to 100', () {
-      final flat = flattenGrade({'subject_name': 'Sci', 'score': 9});
+    test('keeps already-flat score and total values', () {
+      final flat = flattenGrade({
+        'subject_name': 'Sci',
+        'score': 9,
+        'total_marks': 10,
+      });
       expect(flat['subject_name'], 'Sci');
-      expect(flat['total_marks'], 100);
+      expect(flat['total_marks'], 10);
       expect(flat['teacher_name'], '');
       expect(flat['score'], 9);
     });
@@ -195,23 +313,33 @@ void main() {
       // The raw /grades/student/:id row has no `score`; the score lives in
       // `marks_obtained` (Postgres Decimal → JSON string). Without coercion the
       // screen renders 0% for every assessment.
-      final flat = flattenGrade({'marks_obtained': '85.50'});
+      final flat = flattenGrade({
+        'marks_obtained': '85.50',
+        'max_marks': 100,
+      });
       expect(flat['score'], 85.5);
     });
 
     test('maps numeric marks_obtained to score', () {
-      final flat = flattenGrade({'marks_obtained': 73});
+      final flat = flattenGrade({'marks_obtained': 73, 'max_marks': 100});
       expect(flat['score'], 73);
     });
 
     test('prefers an already-flat numeric score over marks_obtained', () {
-      final flat = flattenGrade({'score': 40, 'marks_obtained': '99.00'});
+      final flat = flattenGrade({
+        'score': 40,
+        'marks_obtained': '99.00',
+        'max_marks': 100,
+      });
       expect(flat['score'], 40);
     });
 
-    test('yields null score when neither key is present', () {
-      final flat = flattenGrade({'subject_name': 'Sci'});
-      expect(flat['score'], isNull);
+    test('rejects a row without score and max marks instead of fabricating',
+        () {
+      expect(
+        () => flattenGrade({'subject_name': 'Sci'}),
+        throwsA(isA<FormatException>()),
+      );
     });
   });
 }

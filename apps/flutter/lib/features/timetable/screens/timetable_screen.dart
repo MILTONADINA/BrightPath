@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../core/time/tenant_clock_provider.dart';
 import '../providers/timetable_view_provider.dart';
 import '../timetable_time.dart';
 import 'timetable_offline_banner.dart';
@@ -49,7 +50,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
   @override
   void initState() {
     super.initState();
-    final today = DateTime.now().weekday;
+    final today = ref.read(tenantClockProvider).weekday;
     final initialIndex = (today >= 1 && today <= 7) ? today - 1 : 0;
     _tabController = TabController(
       length: _dayNumbers.length,

@@ -126,8 +126,8 @@ class _PollPaymentApi extends PaymentApi {
         invoiceId: invoiceId,
         invoiceNumber: 'INV-POLL',
         currency: 'KES',
-        receivedAmountMinor: 1500,
-        balanceMinor: 3500,
+        receivedAmountMinor: 150000,
+        balanceMinor: 350000,
         receiptNumber: 'RCP-999',
       );
 }

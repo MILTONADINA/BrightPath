@@ -5,6 +5,12 @@
 // must not be selected for a mark and must never be PERSISTED as the explicit
 // `letter_grade` the backend trusts.
 //
+// This mirrors the canonical backend: calculateLetterGrade in
+// backend/src/grades/grades-scale.helper.ts filters `isActiveBand` (`(is_active
+// ?? isActive) !== false`) BEFORE any selection, including the below-all-minima
+// floor, and only falls through to its default A-F ladder when every band is
+// retired — see backend/src/grades/grades-scale-active-band.spec.ts.
+//
 // F0022 — an administrator configures a band label longer than 5 characters
 // (legal: the scale DTOs allow 20). Both write contracts cap letter_grade at 5,
 // so the row must be refused up front with an actionable message rather than

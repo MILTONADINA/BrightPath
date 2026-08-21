@@ -1,4 +1,5 @@
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_list_screen.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_auth_notifier.dart';
 import '../helpers/fake_secure_storage.dart';
 
 Widget _localizedApp(Locale locale, Widget home, {double textScale = 1}) {
@@ -40,6 +42,12 @@ Widget _localizedApp(Locale locale, Widget home, {double textScale = 1}) {
 
 Widget _attendance(Locale locale) => ProviderScope(
       overrides: [
+        // Signed-in teacher: the localized "Aujourd'hui" header is the TENANT's
+        // calendar day (`tenantClockProvider` -> identity timezone), so the
+        // screen needs an authenticated identity to build at all.
+        authProvider.overrideWith(
+          () => FakeAuthNotifier(fakeRoles: const ['teacher']),
+        ),
         apiClientProvider.overrideWithValue(
           ApiClient(storage: FakeSecureStorage()),
         ),
@@ -69,6 +77,10 @@ Widget _gradeEntry(Locale locale) => _localizedApp(
 
 Widget _timetable(Locale locale) => ProviderScope(
       overrides: [
+        // The timetable opens on the tenant's weekday, also from the identity.
+        authProvider.overrideWith(
+          () => FakeAuthNotifier(fakeRoles: const ['teacher']),
+        ),
         timetableFeedProvider.overrideWith(
           (_) async => TimetableFeed.live(const []),
         ),

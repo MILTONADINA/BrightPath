@@ -86,6 +86,7 @@ AttendanceSaveService _buildService({
   String? tenantId = 'tenant-1',
   String? userId = 'teacher-a',
   bool captureResponses = false,
+  String Function()? today,
 }) {
   return AttendanceSaveService.withDeps(
     apiPost: api.call,
@@ -94,6 +95,7 @@ AttendanceSaveService _buildService({
     tenantIdProvider: () => tenantId,
     userIdProvider: () => userId,
     apiPostWithResponse: captureResponses ? api.callWithResponse : null,
+    today: today,
   );
 }
 
@@ -156,6 +158,26 @@ void main() {
   // save() — online success
   // ---------------------------------------------------------------------------
   group('AttendanceSaveService.save — online success path', () {
+    test('empty roster fails without posting or queueing', () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _buildService(
+        api: api,
+        queue: queue,
+        isOnline: true,
+      );
+
+      final result = await service.save(
+        classId: kClass,
+        students: const [],
+        attendance: const {},
+      );
+
+      expect(result.success, isFalse);
+      expect(api.calls, isEmpty);
+      expect(queue.calls, isEmpty);
+    });
+
     test('[R101 bulk regression] chunks 101 identical statuses as 100 + 1',
         () async {
       final api = _ApiPostRecorder();
@@ -565,6 +587,26 @@ void main() {
       expect(op.id, isNotEmpty);
       // entityId is the deterministic record id so a re-save is idempotent.
       expect(op.entityId, op.data['id']);
+    });
+
+    test('uses the injected tenant day for the durable attendance key',
+        () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _buildService(
+        api: api,
+        queue: queue,
+        isOnline: false,
+        today: () => '2026-08-22',
+      );
+
+      await service.save(
+        classId: kClass,
+        students: _students,
+        attendance: const {kS1: true, kS2: false, kS3: false},
+      );
+
+      expect(queue.calls.single.data['date'], '2026-08-22');
     });
   });
 

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/router/app_router.dart';
 import 'package:brightpath/core/router/auth_compliance_routes.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 /// app_router.dart tests.
 ///
@@ -138,6 +139,36 @@ void main() {
   });
 
   group('compliance redirects', () {
+    test('identity fetch failure has a retry route, never a student home', () {
+      const unavailable = AuthState(status: AuthStatus.identityUnavailable);
+      expect(
+        redirectForAuthState(unavailable, '/home'),
+        '/account/identity-unavailable',
+      );
+      expect(
+        redirectForAuthState(unavailable, '/account/identity-unavailable'),
+        isNull,
+      );
+    });
+
+    test('identity retry stays on its error route while session hydrates', () {
+      final hydrating = AuthState(
+        status: AuthStatus.unknown,
+        user: User(
+          id: 'user-1',
+          appMetadata: const {},
+          userMetadata: const {},
+          aud: 'authenticated',
+          createdAt: '2026-08-21T00:00:00Z',
+        ),
+      );
+
+      expect(
+        redirectForAuthState(hydrating, '/account/identity-unavailable'),
+        isNull,
+      );
+    });
+
     test('forced-password session can reach only its native change screen', () {
       const blocked = AuthState(status: AuthStatus.passwordChangeRequired);
       expect(

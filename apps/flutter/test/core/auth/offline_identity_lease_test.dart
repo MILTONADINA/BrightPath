@@ -51,7 +51,9 @@ AuthIdentityFetcher _online(FlutterSecureStorage storage, DateTime now) =>
           ? {
               'roles': [_role],
             }
-          : {'tenant_id': _tenant},
+          : path == '/users/me/profile'
+              ? {'id': _userId, 'tenant_id': _tenant}
+              : {'timezone': 'Africa/Nairobi'},
       storage: storage,
       userId: _userId,
       now: () => now,
@@ -153,7 +155,7 @@ void main() {
     });
 
     test(
-        '[F0002 preservation] a pre-upgrade blob without lease fields is '
+        '[F0002 preservation] a blob without ratchet fields is '
         'still honoured inside the window', () async {
       final storage = FakeSecureStorage()
         ..seed(
@@ -161,6 +163,7 @@ void main() {
           jsonEncode({
             'roles': [_role],
             'tenant_id': _tenant,
+            'tenant_timezone': 'Africa/Nairobi',
             'saved_at': t0.subtract(const Duration(days: 1)).toIso8601String(),
           }),
         );
@@ -214,6 +217,7 @@ void main() {
             newOfflineIdentityLease(
               roles: const [_role],
               tenantId: _tenant,
+              tenantTimezone: 'Africa/Nairobi',
               now: t0,
             ),
           ),
@@ -237,6 +241,7 @@ void main() {
         <String, dynamic>{
           'roles': [_role],
           'tenant_id': _tenant,
+          'tenant_timezone': 'Africa/Nairobi',
           'saved_at': savedAt.toIso8601String(),
           'last_seen_at': (lastSeenAt ?? savedAt).toIso8601String(),
           'consumed_ms': consumedMs,
@@ -248,10 +253,20 @@ void main() {
       expect(decision.isGranted, isTrue);
       expect(decision.roles, [_role]);
       expect(decision.tenantId, _tenant);
+      expect(decision.tenantTimezone, 'Africa/Nairobi');
       expect(
         decision.renewal!['consumed_ms'],
         offlineAuthIdentityReadCost.inMilliseconds,
       );
+    });
+
+    test('denies a tenant lease without the timezone needed for its day', () {
+      final value = lease(savedAt: t0)..remove('tenant_timezone');
+
+      final decision = evaluateOfflineIdentityLease(value, t0);
+
+      expect(decision.isGranted, isFalse);
+      expect(decision.reason, 'no-tenant-timezone');
     });
 
     test('denies a blob whose clock reads behind the observed high-water mark',

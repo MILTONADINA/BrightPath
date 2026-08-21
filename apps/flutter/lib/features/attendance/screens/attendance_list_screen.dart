@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/responsive_builder.dart';
+import '../../../core/time/tenant_clock_provider.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../providers/attendance_classes_provider.dart';
@@ -33,6 +34,7 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
   @override
   Widget build(BuildContext context) {
     final classesAsync = ref.watch(attendanceClassesProvider);
+    final tenantNow = ref.watch(tenantClockProvider).now;
 
     return classesAsync.when(
       loading: () => const Scaffold(
@@ -42,6 +44,7 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
       data: (classes) => ResponsiveBuilder(
         mobile: (_) => _MobileAttendanceView(
           classes: classes,
+          date: tenantNow,
           onClassTap: (cls) => context.push(
             '/attendance/mark',
             extra: {
@@ -56,12 +59,14 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
           selectedClass: _selectedClass,
           onClassSelected: (cls) => setState(() => _selectedClass = cls),
           extended: false,
+          date: tenantNow,
         ),
         desktop: (_) => AttendanceMasterDetailView(
           classes: classes,
           selectedClass: _selectedClass,
           onClassSelected: (cls) => setState(() => _selectedClass = cls),
           extended: true,
+          date: tenantNow,
         ),
       ),
     );
@@ -94,10 +99,12 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
 class _MobileAttendanceView extends StatelessWidget {
   final List<AttendanceClassItem> classes;
   final ValueChanged<AttendanceClassItem> onClassTap;
+  final DateTime date;
 
   const _MobileAttendanceView({
     required this.classes,
     required this.onClassTap,
+    required this.date,
   });
 
   @override
@@ -114,7 +121,7 @@ class _MobileAttendanceView extends StatelessWidget {
         onTap: onClassTap,
         dateHeader: Text(
           context.l10n.todayDate(
-            MaterialLocalizations.of(context).formatMediumDate(DateTime.now()),
+            MaterialLocalizations.of(context).formatMediumDate(date),
           ),
           style: theme.textTheme.titleMedium
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),

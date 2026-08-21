@@ -1,5 +1,4 @@
 import '../../../core/api/api_client.dart';
-import '../../../core/api/self_scope.dart';
 import '../../../core/database/daos/attendance_dao.dart';
 import '../../../core/database/daos/students_dao.dart';
 import '../../../core/offline/cache_refresh_contract.dart';
@@ -10,6 +9,7 @@ import '../screens/attendance_base_version.dart';
 import '../screens/attendance_models.dart';
 import 'attendance_pending_overlay.dart';
 import 'attendance_roster_cache.dart';
+import 'attendance_roster_page.dart';
 import 'attendance_snapshot_cache.dart';
 
 class AttendanceRosterLoad {
@@ -37,8 +37,9 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
   required String classId,
   String? userId,
   Iterable<SyncOperation> Function()? pendingOperations,
+  String? calendarDay,
 }) async {
-  final date = DateTime.now().toIso8601String().split('T')[0];
+  final date = calendarDay ?? DateTime.now().toIso8601String().split('T').first;
   final cacheToken = tenantId == null
       ? null
       : beginScopedCacheLoad('attendance:$tenantId:$classId:$date');
@@ -54,7 +55,11 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
     // says stop, matching loadGradeAssessmentsForClass and the portal's
     // students list loader.
     final rows = await _loadRosterPages(api, classId);
-    final snapshot = await fetchAttendanceSnapshot(api, classId);
+    final snapshot = await fetchAttendanceSnapshot(
+      api,
+      classId,
+      calendarDay: date,
+    );
     if (tenantId != null && cacheToken!.isCurrent) {
       await cacheAttendanceRoster(
         dao,
@@ -166,20 +171,12 @@ Future<List<Map<String, dynamic>>> _loadRosterPages(
         'limit': _rosterPageSize,
       },
     );
-    final pageRows = unwrapList(response.data);
-    rows.addAll(pageRows);
-    if (pageRows.isEmpty || !_rosterPageHasMore(response.data)) break;
+    final decoded = decodeAttendanceRosterPage(response.data);
+    rows.addAll(decoded.rows);
+    if (decoded.rows.isEmpty || !decoded.hasMore) break;
     page++;
   }
   return rows;
-}
-
-bool _rosterPageHasMore(dynamic body) {
-  if (body is! Map) return false;
-  final directMeta = body['meta'];
-  if (directMeta is Map && directMeta['hasMore'] == true) return true;
-  final data = body['data'];
-  return data is Map && data['meta'] is Map && data['meta']['hasMore'] == true;
 }
 
 List<AttendanceStudent> parseAttendanceStudents(

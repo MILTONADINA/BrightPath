@@ -9,10 +9,12 @@ import '../../../core/offline/sync_attendance_commit.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_retry_policy.dart';
+import '../../../core/time/tenant_clock_provider.dart';
 import 'attendance_models.dart';
 import 'attendance_offline_save.dart';
 import 'attendance_online_save.dart';
 import 'attendance_save_result.dart';
+import 'attendance_save_guard.dart';
 
 // showAttendanceSaveSnackBar lives in attendance_save_feedback.dart
 // (file-size budget); re-exported so existing imports keep working.
@@ -47,6 +49,7 @@ class AttendanceSaveService {
   final AttendanceEnqueue _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
   final UserIdProvider _userIdProvider;
+  final String Function() _today;
 
   /// Default constructor wires the service from a [WidgetRef]. Production
   /// call sites use this; tests use [AttendanceSaveService.withDeps].
@@ -55,7 +58,8 @@ class AttendanceSaveService {
         _isOnline = (() => ref.read(isOnlineProvider)),
         _enqueueSync = ref.read(enqueueSyncProvider),
         _tenantIdProvider = (() => ref.read(authProvider).tenantId),
-        _userIdProvider = (() => ref.read(authProvider).user?.id);
+        _userIdProvider = (() => ref.read(authProvider).user?.id),
+        _today = (() => ref.read(tenantClockProvider).todayIso);
 
   /// Test-only constructor with explicit dependencies.
   @visibleForTesting
@@ -65,6 +69,7 @@ class AttendanceSaveService {
     required AttendanceEnqueue enqueueSync,
     required TenantIdProvider tenantIdProvider,
     UserIdProvider? userIdProvider,
+    String Function()? today,
     AttendanceBulkPost? apiPostWithResponse,
   })  : _apiPost = apiPostWithResponse ??
             ((path, body) async {
@@ -74,7 +79,9 @@ class AttendanceSaveService {
         _isOnline = isOnline,
         _enqueueSync = enqueueSync,
         _tenantIdProvider = tenantIdProvider,
-        _userIdProvider = userIdProvider ?? (() => null);
+        _userIdProvider = userIdProvider ?? (() => null),
+        _today =
+            today ?? (() => DateTime.now().toIso8601String().split('T')[0]);
 
   static AttendanceBulkPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
@@ -92,7 +99,11 @@ class AttendanceSaveService {
     required Map<String, Object> attendance,
     String? baseUpdatedAt,
   }) async {
-    final dateStr = DateTime.now().toIso8601String().split('T')[0];
+    final rosterError = attendanceSaveRosterError(students.length);
+    if (rosterError != null) {
+      return AttendanceSaveResult(success: false, errorMessage: rosterError);
+    }
+    final dateStr = _today();
     // Capture the author BEFORE the network attempt below. The offline
     // fallback runs after that await, and on a shared device the session can
     // have changed by then — stamping at enqueue time filed one teacher's

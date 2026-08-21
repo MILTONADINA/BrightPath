@@ -10,6 +10,7 @@ import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
+import '../../../core/time/tenant_clock_provider.dart';
 import '../../../shared/utils/uuid_validation.dart';
 import 'clinic_visit_offline_enqueue.dart';
 
@@ -53,6 +54,7 @@ class ClinicVisitSaveService {
   final EnqueueSync _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
   final UserIdProvider _userIdProvider;
+  final DateTime Function() _now;
 
   /// Default constructor wires the service from a [WidgetRef]. Production call
   /// sites use this; tests use [ClinicVisitSaveService.withDeps].
@@ -61,7 +63,8 @@ class ClinicVisitSaveService {
         _isOnline = (() => ref.read(isOnlineProvider)),
         _enqueueSync = ref.read(enqueueSyncProvider),
         _tenantIdProvider = (() => ref.read(authProvider).tenantId),
-        _userIdProvider = (() => ref.read(authProvider).user?.id);
+        _userIdProvider = (() => ref.read(authProvider).user?.id),
+        _now = (() => ref.read(tenantClockProvider).now);
 
   /// Test-only constructor with explicit dependencies.
   @visibleForTesting
@@ -71,11 +74,13 @@ class ClinicVisitSaveService {
     required EnqueueSync enqueueSync,
     required TenantIdProvider tenantIdProvider,
     UserIdProvider? userIdProvider,
+    DateTime Function()? now,
   })  : _apiPost = apiPost,
         _isOnline = isOnline,
         _enqueueSync = enqueueSync,
         _tenantIdProvider = tenantIdProvider,
-        _userIdProvider = userIdProvider ?? (() => null);
+        _userIdProvider = userIdProvider ?? (() => null),
+        _now = now ?? DateTime.now;
 
   static ApiPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
@@ -95,7 +100,7 @@ class ClinicVisitSaveService {
     String? notes,
     bool? returnToClass,
     String? status,
-    DateTime Function() now = DateTime.now,
+    DateTime Function()? now,
   }) async {
     // Backend @IsUUID() rejects a non-UUID student_id — online with a 400,
     // The picker binds a real UUID; this keeps any call site poison-op-safe.
@@ -106,7 +111,7 @@ class ClinicVisitSaveService {
       );
     }
     final visitId = _uuid.v4();
-    final occurrence = ClinicVisitOccurrence.from(now());
+    final occurrence = ClinicVisitOccurrence.from((now ?? _now)());
     final body = <String, dynamic>{
       'id': visitId,
       'student_id': studentId,

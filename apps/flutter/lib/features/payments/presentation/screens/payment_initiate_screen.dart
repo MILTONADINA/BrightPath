@@ -6,9 +6,11 @@ import '../../../../l10n/l10n_context.dart';
 import '../money_format.dart';
 import '../../domain/mpesa_payment_confirmation.dart';
 import '../../domain/mpesa_payment_rules.dart';
+import '../../domain/mpesa_phone.dart';
 import '../../domain/payment_model.dart';
 import '../providers/payment_provider.dart';
 import 'mpesa_validation_l10n.dart';
+import 'mpesa_phone_field.dart';
 
 class PaymentInitiateScreen extends ConsumerStatefulWidget {
   final Invoice invoice;
@@ -17,11 +19,11 @@ class PaymentInitiateScreen extends ConsumerStatefulWidget {
   ConsumerState<PaymentInitiateScreen> createState() =>
       _PaymentInitiateScreenState();
 }
+
 class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
   final _phoneController = TextEditingController();
   final _amountController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  static final _phoneRegex = RegExp(r'^254[0-9]{9}$');
   NumberFormat get _currencyFormat => feeMoneyFormat(widget.invoice.currency);
   @override
   void initState() {
@@ -29,12 +31,14 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
     _phoneController.text = '254';
     _amountController.text = defaultMpesaAmount(widget.invoice).toString();
   }
+
   @override
   void dispose() {
     _phoneController.dispose();
     _amountController.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -78,7 +82,10 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
                       const SizedBox(height: 4),
                       Text(
                         context.l10n.outstandingAmount(
-                          _currencyFormat.format(widget.invoice.balance),
+                          formatFeeMoneyScale2(
+                            widget.invoice.currency,
+                            widget.invoice.balanceScale2,
+                          ),
                         ),
                         style: theme.textTheme.bodySmall,
                       ),
@@ -112,22 +119,7 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
                 ),
               ),
               const SizedBox(height: 32),
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: context.l10n.mpesaPhoneNumber,
-                  hintText: '254712345678',
-                  prefixIcon: const Icon(Icons.phone),
-                  helperText: context.l10n.kenyaPhoneFormat,
-                ),
-                validator: (value) {
-                  if (value == null || !_phoneRegex.hasMatch(value)) {
-                    return context.l10n.invalidKenyaPhone;
-                  }
-                  return null;
-                },
-              ),
+              MpesaPhoneField(controller: _phoneController),
               const SizedBox(height: 16),
               if (mpesaState.error != null)
                 Container(
@@ -138,8 +130,11 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline,
-                          color: Colors.red, size: 20),
+                      const Icon(
+                        Icons.error_outline,
+                        color: Colors.red,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -156,9 +151,12 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
                     ? null
                     : () {
                         if (_formKey.currentState!.validate()) {
+                          final phone = normalizeKenyanMpesaPhone(
+                            _phoneController.text,
+                          )!;
                           ref.read(mpesaFlowProvider.notifier).initiate(
                                 invoiceId: widget.invoice.id,
-                                phoneNumber: _phoneController.text.trim(),
+                                phoneNumber: phone,
                                 amount: int.parse(_amountController.text),
                               );
                         }
@@ -167,7 +165,8 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : const Icon(Icons.send),
                 label: Text(
                   mpesaState.status == MpesaFlowStatus.initiating

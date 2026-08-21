@@ -15,15 +15,14 @@ void main() {
       expect(primaryHomeRole(['parent']), HomeRole.parent);
       expect(primaryHomeRole(['student']), HomeRole.student);
       expect(primaryHomeRole(['nurse']), HomeRole.nurse);
-      expect(primaryHomeRole(['security_officer']), HomeRole.security);
+      expect(primaryHomeRole(['security']), HomeRole.security);
     });
 
     test('pins the canonical backend role strings (not just aliases)', () {
-      // The backend canonical for the guard role is 'security'; the portal
-      // historically assigns the 'security_officer' alias. Both must map to
-      // the security home so neither surface drifts.
+      // The backend canonical guard role is `security`; its alias map does not
+      // authorize the historical portal-only `security_officer` string.
       expect(primaryHomeRole(['security']), HomeRole.security);
-      expect(primaryHomeRole(['security_officer']), HomeRole.security);
+      expect(primaryHomeRole(['security_officer']), HomeRole.student);
       // Other front-line canonical strings, pinned alongside.
       expect(primaryHomeRole(['teacher']), HomeRole.teacher);
       expect(primaryHomeRole(['nurse']), HomeRole.nurse);
@@ -40,6 +39,8 @@ void main() {
         'platform_admin',
         'registrar',
         'finance',
+        'bursar',
+        'university_bursar',
       ]) {
         expect(primaryHomeRole([r]), HomeRole.management, reason: r);
       }

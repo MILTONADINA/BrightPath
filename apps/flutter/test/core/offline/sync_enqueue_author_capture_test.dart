@@ -142,6 +142,23 @@ void main() {
     expect(context.queue.all.single.tenantId, 'tenant-a');
   });
 
+  test('a fully captured owner survives enqueue after sign-out', () async {
+    final context = await _context(userId: null, tenantId: null);
+    final op = SyncPayloads.attendanceOp(
+      classId: 'class-signed-out',
+      date: '2026-08-07',
+      studentStatuses: const {'stu-1': 'present'},
+      tenantId: 'tenant-a',
+      userId: 'teacher-a',
+    );
+
+    await context.container.read(enqueueSyncProvider)(op);
+
+    expect(context.queue.all, hasLength(1));
+    expect(context.queue.all.single.userId, 'teacher-a');
+    expect(context.queue.all.single.tenantId, 'tenant-a');
+  });
+
   test('an unstamped op still takes the active session (legacy path)',
       () async {
     final context = await _context(userId: 'teacher-b', tenantId: 'tenant-a');
@@ -157,7 +174,7 @@ void main() {
     expect(context.queue.all.single.userId, 'teacher-b');
   });
 
-  test('a different SCHOOL is still a hard reject', () async {
+  test('a fully captured owner survives a later school change', () async {
     final context = await _context(userId: 'teacher-b', tenantId: 'tenant-a');
     final op = SyncPayloads.attendanceOp(
       classId: 'class-3',
@@ -165,6 +182,22 @@ void main() {
       studentStatuses: const {'stu-1': 'present'},
       tenantId: 'tenant-b',
       userId: 'teacher-a',
+    );
+
+    await context.container.read(enqueueSyncProvider)(op);
+
+    expect(context.queue.all, hasLength(1));
+    expect(context.queue.all.single.userId, 'teacher-a');
+    expect(context.queue.all.single.tenantId, 'tenant-b');
+  });
+
+  test('a partial owner from a different school is still rejected', () async {
+    final context = await _context(userId: 'teacher-b', tenantId: 'tenant-a');
+    final op = SyncPayloads.attendanceOp(
+      classId: 'class-partial',
+      date: '2026-08-07',
+      studentStatuses: const {'stu-1': 'present'},
+      tenantId: 'tenant-b',
     );
 
     await expectLater(

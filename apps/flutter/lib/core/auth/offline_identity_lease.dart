@@ -44,12 +44,14 @@ const offlineAuthIdentityReadCost = Duration(minutes: 10);
 Map<String, dynamic> newOfflineIdentityLease({
   required List<String> roles,
   required String? tenantId,
+  String? tenantTimezone,
   required DateTime now,
 }) {
   final at = now.toUtc().toIso8601String();
   return <String, dynamic>{
     'roles': roles,
     'tenant_id': tenantId,
+    'tenant_timezone': tenantTimezone,
     'saved_at': at,
     'last_seen_at': at,
     'consumed_ms': 0,
@@ -62,6 +64,7 @@ class OfflineIdentityLeaseDecision {
     required this.reason,
     this.roles = const <String>[],
     this.tenantId,
+    this.tenantTimezone,
     this.renewal,
   });
 
@@ -73,6 +76,7 @@ class OfflineIdentityLeaseDecision {
   final String reason;
   final List<String> roles;
   final String? tenantId;
+  final String? tenantTimezone;
 
   /// The blob the caller must persist BEFORE serving [roles]. Recording the
   /// charge is the whole control: an unrecorded read is an unbounded lease.
@@ -93,6 +97,13 @@ OfflineIdentityLeaseDecision evaluateOfflineIdentityLease(
   final savedAt = _parseUtc(decoded['saved_at']);
   if (savedAt == null) {
     return const OfflineIdentityLeaseDecision.denied('no-saved-at');
+  }
+  final tenantId = decoded['tenant_id']?.toString();
+  final tenantTimezone = decoded['tenant_timezone']?.toString().trim();
+  if (tenantId != null && (tenantTimezone == null || tenantTimezone.isEmpty)) {
+    // A tenant lease without its canonical timezone cannot safely authorize
+    // calendar-day workflows after an upgrade; UTC would select another day.
+    return const OfflineIdentityLeaseDecision.denied('no-tenant-timezone');
   }
   final at = now.toUtc();
   if (savedAt.difference(at) > offlineAuthIdentityClockSkewTolerance) {
@@ -116,10 +127,12 @@ OfflineIdentityLeaseDecision evaluateOfflineIdentityLease(
   return OfflineIdentityLeaseDecision._(
     reason: 'granted',
     roles: (decoded['roles'] as List).map((role) => role.toString()).toList(),
-    tenantId: decoded['tenant_id']?.toString(),
+    tenantId: tenantId,
+    tenantTimezone: tenantTimezone,
     renewal: <String, dynamic>{
       'roles': decoded['roles'],
       'tenant_id': decoded['tenant_id'],
+      'tenant_timezone': decoded['tenant_timezone'],
       'saved_at': savedAt.toIso8601String(),
       'last_seen_at':
           (at.isAfter(lastSeenAt) ? at : lastSeenAt).toIso8601String(),

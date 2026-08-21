@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_context.dart';
 import '../providers/messages_providers.dart';
 import '../../../core/auth/auth_service.dart';
+import '../data/message_client_id.dart';
 import 'conversation_detail_body.dart';
 
 /// Conversation detail screen — shows messages in a conversation with real-time
@@ -109,10 +110,9 @@ class _ConversationDetailScreenState
   /// R74: self-describing context persisted with each image upload so the
   /// service can POST /messages with the resolved attachment URL independent of
   /// widget lifecycle. A fresh stable clientMessageId makes retries idempotent.
-  Map<String, dynamic> _buildReconcileContext(String currentUserId) => {
+  Map<String, dynamic> _buildReconcileContext() => {
         'conversationId': widget.conversationId,
-        'clientMessageId':
-            '${currentUserId}_${DateTime.now().millisecondsSinceEpoch}',
+        'clientMessageId': newMessageClientId(),
         'content': '',
       };
 
@@ -149,12 +149,13 @@ class _ConversationDetailScreenState
       onSend: _sendMessage,
       onToggleAttachmentPicker: _toggleAttachmentPicker,
       onImageUploaded: _onImageUploaded,
-      buildReconcileContext: () => _buildReconcileContext(currentUserId),
+      buildReconcileContext: _buildReconcileContext,
       onRetry: () =>
           ref // R63: invalidate the CONTROLLER too, not just the stream
             ..invalidate(conversationMessagesProvider(widget.conversationId))
             ..invalidate(
-                conversationMessagesStateProvider(widget.conversationId)),
+              conversationMessagesStateProvider(widget.conversationId),
+            ),
     );
 
     if (widget.embedded) return body;

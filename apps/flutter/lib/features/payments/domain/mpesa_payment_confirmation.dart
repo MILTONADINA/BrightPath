@@ -1,3 +1,4 @@
+import 'fixed_scale_money.dart';
 import 'payment_model.dart';
 
 /// Route context captured when an STK push is accepted for processing.
@@ -18,8 +19,9 @@ class MpesaPaymentAttempt {
 
 /// Authoritative, completed M-Pesa payment plus its post-payment invoice state.
 ///
-/// KES is zero-decimal here: one minor unit is one shilling. Values stay as
-/// integers from parsing through rendering; they are never divided by 100.
+/// Confirmation money uses the invoice ledger's database scale (two units per
+/// decimal place), so one KES is 100 minor units. Daraja still accepts only
+/// whole KES; that provider rule is checked separately from ledger precision.
 class MpesaPaymentConfirmation {
   final String paymentId;
   final String invoiceId;
@@ -43,7 +45,7 @@ class MpesaPaymentConfirmation {
 
   /// Builds a confirmation only from the exact completed payment row and the
   /// corresponding post-payment invoice ledger. Prisma Decimal values arrive
-  /// as JSON strings, so parsing is exact and rejects fractional KES.
+  /// as JSON strings, so parsing stays exact through receipt rendering.
   static MpesaPaymentConfirmation? tryFromApi({
     required Map<String, dynamic> payment,
     required Map<String, dynamic> invoice,
@@ -55,9 +57,16 @@ class MpesaPaymentConfirmation {
     final invoiceId = invoice['id'] as String?;
     final paymentCurrency = (payment['currency'] as String?)?.toUpperCase();
     final invoiceCurrency = (invoice['currency'] as String?)?.toUpperCase();
-    final received = _zeroDecimalMinorUnits(payment['amount']);
-    final total = _zeroDecimalMinorUnits(invoice['total_amount']);
-    final paid = _zeroDecimalMinorUnits(invoice['amount_paid']);
+    final received =
+        _tryParseScale2(payment['amount'], field: 'payment amount');
+    final total = _tryParseScale2(
+      invoice['total_amount'],
+      field: 'invoice total_amount',
+    );
+    final paid = _tryParseScale2(
+      invoice['amount_paid'],
+      field: 'invoice amount_paid',
+    );
 
     if (paymentId != expectedPaymentId ||
         paymentInvoiceId != expectedInvoiceId ||
@@ -69,6 +78,9 @@ class MpesaPaymentConfirmation {
         total == null ||
         paid == null ||
         received <= 0 ||
+        // M-Pesa/Daraja collects whole KES, but the shared invoice ledger is
+        // scale-2 because card payments and fee amounts may carry cents.
+        received % 100 != 0 ||
         total < 0 ||
         paid < received) {
       return null;
@@ -88,18 +100,10 @@ class MpesaPaymentConfirmation {
   }
 }
 
-int? _zeroDecimalMinorUnits(dynamic value) {
-  final raw = switch (value) {
-    final int value => value.toString(),
-    final String value => value.trim(),
-    _ => null,
-  };
-  if (raw == null) return null;
-  final match = RegExp(r'^(-?)(\d+)(?:\.(\d+))?$').firstMatch(raw);
-  if (match == null) return null;
-  final fraction = match.group(3);
-  if (fraction != null && fraction.contains(RegExp('[1-9]'))) return null;
-  final whole = int.tryParse(match.group(2)!);
-  if (whole == null) return null;
-  return match.group(1) == '-' ? -whole : whole;
+int? _tryParseScale2(dynamic value, {required String field}) {
+  try {
+    return parseScale2Money(value, field: field);
+  } on FormatException {
+    return null;
+  }
 }

@@ -1,13 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+// flutter_riverpod 3.x keeps the `Override` type in the `misc.dart`
+// sub-library rather than its main barrel.
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/attendance/screens/attendance_list_screen.dart';
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
+import '../../../helpers/fake_auth_notifier.dart';
 import '../../../helpers/fake_secure_storage.dart';
+
+/// The class list is a signed-in teacher's screen: its "Today" header is the
+/// tenant's calendar day, read through `tenantClockProvider` from the
+/// authenticated identity's timezone — never the device zone. Without an
+/// identity the real notifier reaches `Supabase.instance`, which no widget test
+/// initialises, and every dependent provider lands in an error state.
+Override _signedInTeacher() => authProvider.overrideWith(
+      () => FakeAuthNotifier(fakeRoles: const ['teacher']),
+    );
 
 List<AttendanceClassItem> _sampleClasses() => [
       const AttendanceClassItem(
@@ -32,6 +46,7 @@ Widget _buildScreen({List<AttendanceClassItem>? preloadedClasses}) {
   final fakeStorage = FakeSecureStorage();
   return ProviderScope(
     overrides: [
+      _signedInTeacher(),
       apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
       isOnlineProvider.overrideWithValue(true),
       syncStateProvider.overrideWithValue(
@@ -68,6 +83,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            _signedInTeacher(),
             apiClientProvider
                 .overrideWithValue(ApiClient(storage: fakeStorage)),
             isOnlineProvider.overrideWithValue(true),
@@ -91,6 +107,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            _signedInTeacher(),
             apiClientProvider
                 .overrideWithValue(ApiClient(storage: fakeStorage)),
             isOnlineProvider.overrideWithValue(true),
@@ -114,6 +131,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            _signedInTeacher(),
             apiClientProvider
                 .overrideWithValue(ApiClient(storage: fakeStorage)),
             isOnlineProvider.overrideWithValue(true),

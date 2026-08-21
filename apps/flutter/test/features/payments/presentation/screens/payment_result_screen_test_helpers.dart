@@ -27,7 +27,7 @@ Invoice makeInvoice({
     );
 
 MpesaPaymentConfirmation makeConfirmation({
-  int receivedAmountMinor = 5000,
+  int receivedAmountMinor = 500000,
   int balanceMinor = 0,
   String invoiceNumber = 'INV-001',
   String? receiptNumber,

@@ -21,7 +21,10 @@ class _ScaleApi extends ApiClient {
     Map<String, dynamic>? queryParameters,
   }) async {
     if (failure != null) throw failure!;
-    expect(path, '/grading/scale');
+    // The EFFECTIVE ladder, not the editor row: /grading/scale serves the
+    // system_type='letter' grading system, while the server stamps letters
+    // from the is_active + is_default one. Two different rows on some tenants.
+    expect(path, '/grading/scale/effective');
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
@@ -47,11 +50,14 @@ void main() {
 
   test('loads and caches the tenant scale from the canonical endpoint',
       () async {
-    final api = _ScaleApi([
-      {'grade': 'A', 'min_score': 85},
-      {'grade': 'B', 'min_score': 70},
-      {'grade': 'F', 'min_score': 0},
-    ]);
+    final api = _ScaleApi({
+      'success': true,
+      'data': [
+        {'grade': 'A', 'min_score': 85},
+        {'grade': 'B', 'min_score': 70},
+        {'grade': 'F', 'min_score': 0},
+      ],
+    });
 
     final online = await loadGradeScaleOfflineFirst(
       api: api,
@@ -64,7 +70,7 @@ void main() {
     );
 
     api.failure = DioException(
-      requestOptions: RequestOptions(path: '/grading/scale'),
+      requestOptions: RequestOptions(path: '/grading/scale/effective'),
       type: DioExceptionType.connectionError,
     );
     final offline = await loadGradeScaleOfflineFirst(
@@ -96,12 +102,40 @@ void main() {
     final api = _ScaleApi([
       {'grade': '', 'min_score': 'not-a-number'},
     ]);
-    final scale = await loadGradeScaleOfflineFirst(
-      api: api,
-      cache: cache,
-      isOnline: true,
+    await expectLater(
+      loadGradeScaleOfflineFirst(api: api, cache: cache, isOnline: true),
+      throwsA(isA<FormatException>()),
     );
+  });
 
-    expect(scale, isNull);
+  test('one malformed band rejects the whole scale instead of changing it',
+      () async {
+    final api = _ScaleApi([
+      {'grade': 'A', 'min_score': 85},
+      {'grade': '', 'min_score': 'not-a-number'},
+    ]);
+
+    await expectLater(
+      loadGradeScaleOfflineFirst(api: api, cache: cache, isOnline: true),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('an online server error never hides behind a stale scale', () async {
+    await cache.write(defaultGradeScaleBands);
+    final api = _ScaleApi(null)
+      ..failure = DioException(
+        requestOptions: RequestOptions(path: '/grading/scale/effective'),
+        response: Response<void>(
+          requestOptions: RequestOptions(path: '/grading/scale/effective'),
+          statusCode: 500,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+
+    await expectLater(
+      loadGradeScaleOfflineFirst(api: api, cache: cache, isOnline: true),
+      throwsA(isA<DioException>()),
+    );
   });
 }

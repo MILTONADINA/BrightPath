@@ -24,6 +24,7 @@ import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/grades/models/grade_scale.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
@@ -151,8 +152,19 @@ Map<String, dynamic> _rosterStudent(String studentId, String sectionId) => {
       ],
     };
 
+/// The real body of `GET /grading/scale`: GradesGradingScaleService.getScale
+/// returns a bare `GradeScaleBand[]` (never null), which the global
+/// ResponseInterceptor wraps as `{success: true, data: [...]}`. Serving the
+/// tenant's ladder is what lets the save carry an explicit `letter_grade`.
+final Map<String, dynamic> _gradingScaleResponse = {
+  'success': true,
+  'data': [for (final band in defaultGradeScaleBands) band.toJson()],
+  'meta': {'total': defaultGradeScaleBands.length},
+};
+
 Future<({ProviderContainer container, _GatedGradeApi api})> _seed() async {
   final api = _GatedGradeApi();
+  api.getResponses['/grading/scale/effective'] = _gradingScaleResponse;
   api.getResponses['/grades/assessments/list'] = [
     {
       'id': _kAssess,

@@ -50,14 +50,17 @@ void main() {
       expect(invoices, isEmpty);
     });
 
-    test('returns empty list when response is unexpected type', () async {
+    test('rejects an unexpected response instead of reporting no fees',
+        () async {
       final fakeApi = FakeApiClient(
         getResponses: {'/financial/invoices': 'unexpected'},
       );
       final api = PaymentApi(fakeApi);
 
-      final invoices = await api.getStudentInvoices('stu-1');
-      expect(invoices, isEmpty);
+      await expectLater(
+        api.getStudentInvoices('stu-1'),
+        throwsFormatException,
+      );
     });
 
     test('returns Invoice objects with correct fields', () async {

@@ -50,18 +50,31 @@ import '../../../helpers/fake_secure_storage.dart';
 /// branch (`GET /timetables/entries`) — the branch the failing-API error tests
 /// drive. (The provider is now role-aware: students/parents resolve their own
 /// schedule and would not hit that endpoint.)
+/// The tenant timezone is part of the identity: `tenantClockProvider` reads it
+/// to decide which weekday tab the screen opens on, so it must be present here
+/// exactly as the real `/organization/config` hydration supplies it.
 class _StaffAuth extends AuthNotifier {
   @override
   AuthState build() => const AuthState(
         status: AuthStatus.authenticated,
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
 /// Wraps [TimetableScreen] in a MaterialApp with the given provider overrides.
+///
+/// Every variant is a SIGNED-IN screen, so the staff identity is always
+/// installed: the screen opens on the tenant's current weekday via
+/// `tenantClockProvider`, which watches the authenticated identity's timezone.
+/// Leaving it out makes the real notifier reach `Supabase.instance`, which no
+/// widget test initialises, and every provider that touches it errors.
 Widget _app({required List<Override> overrides}) => ProviderScope(
-      overrides: overrides,
+      overrides: [
+        authProvider.overrideWith(() => _StaffAuth()),
+        ...overrides,
+      ],
       child: const MaterialApp(home: TimetableScreen()),
     );
 
@@ -81,7 +94,6 @@ Widget _appWithFailingApi() => _app(
         apiClientProvider.overrideWithValue(
           ApiClient(storage: FakeSecureStorage()),
         ),
-        authProvider.overrideWith(() => _StaffAuth()),
       ],
     );
 

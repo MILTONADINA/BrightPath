@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/pending_read_model.dart';
+import '../../../core/offline/offline_read_fallback.dart';
 import '../../../core/offline/sync_service.dart';
+import '../../../core/time/tenant_clock_provider.dart';
 import '../data/queued_security_incidents.dart';
 import '../data/queued_security_rounds.dart';
 import '../data/security_api.dart';
@@ -43,7 +45,10 @@ List<SecurityIncident> _queuedIncidents(Ref ref) {
 /// is marked explicitly instead of masquerading as a genuine zero total.
 final todayRoundsProvider =
     FutureProvider.autoDispose<TodayRoundsSummary>((ref) async {
-  final queued = roundsForToday(_queuedRounds(ref));
+  final queued = roundsForToday(
+    _queuedRounds(ref),
+    ref.watch(tenantClockProvider),
+  );
   try {
     final server = await ref.read(securityApiProvider).fetchTodayRounds();
     final serverIds = server.rounds.map((round) => round.id).toSet();
@@ -73,9 +78,11 @@ final roundsProvider =
   try {
     final server = await ref.read(securityApiProvider).fetchRounds();
     return mergeSecurityRounds(server, queued);
-  } catch (e) {
+  } catch (e, stackTrace) {
     debugPrint('[Security] Failed to load rounds: $e');
-    return queued;
+    // An empty outbox is not evidence of an empty server log. Preserve real
+    // optimistic rows offline, but let the UI distinguish an unknown read.
+    return offlineRowsOrThrow(queued, e, stackTrace);
   }
 });
 
@@ -86,8 +93,9 @@ final incidentsProvider =
   try {
     final server = await ref.read(securityApiProvider).fetchIncidents();
     return mergeSecurityIncidents(server, queued);
-  } catch (e) {
+  } catch (e, stackTrace) {
     debugPrint('[Security] Failed to load incidents: $e');
-    return queued;
+    // Do not turn a failed audit-log read into an authoritative zero count.
+    return offlineRowsOrThrow(queued, e, stackTrace);
   }
 });

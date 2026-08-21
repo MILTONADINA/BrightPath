@@ -2,9 +2,9 @@
 // non-KES tenant's fees across the 54-country footprint. feeMoneyFormat uses the
 // invoice's own currency code.
 
-import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/payments/domain/payment_model.dart';
 import 'package:brightpath/features/payments/presentation/money_format.dart';
+import 'package:test/test.dart';
 
 void main() {
   group('feeMoneyFormat', () {
@@ -24,6 +24,11 @@ void main() {
       final formatted = feeMoneyFormat('KES').format(100.50);
 
       expect(formatted, contains('100.50'));
+    });
+
+    test('TZS invoice cents remain visible despite CLDR cash digits', () {
+      expect(feeMoneyFormat('TZS').format(100.50), contains('100.50'));
+      expect(formatFeeMoneyScale2('TZS', 10050), contains('100.50'));
     });
   });
 
@@ -51,10 +56,10 @@ void main() {
         inv('USD', 20),
       ]);
       expect(totals.length, 2);
-      expect(totals['KES'], 3000);
-      expect(totals['USD'], 20);
+      expect(totals['KES'], 300000);
+      expect(totals['USD'], 2000);
       // The cross-currency sum must not exist anywhere.
-      expect(totals.values.contains(3020.0), isFalse);
+      expect(totals.values.contains(302000), isFalse);
     });
 
     test('sums the balances that ARE in the same currency', () {
@@ -62,7 +67,7 @@ void main() {
         inv('KES', 1000),
         inv('KES', 250),
       ]);
-      expect(totals, {'KES': 1250});
+      expect(totals, {'KES': 125000});
     });
 
     test('normalises the code and orders the output stably', () {
@@ -74,12 +79,27 @@ void main() {
       expect(totals.keys.toList(), ['KES', 'NGN', 'USD']);
     });
 
-    test('treats a blank code as the schema default rather than a new unit', () {
-      expect(outstandingByCurrency([inv('', 10)]), {'KES': 10});
+    test('rejects a blank row currency instead of inventing KES', () {
+      expect(
+        () => outstandingByCurrency([inv('', 10)]),
+        throwsFormatException,
+      );
     });
 
     test('is empty for no invoices', () {
       expect(outstandingByCurrency([]), isEmpty);
+    });
+
+    test('sums the backend page cap without losing Decimal cents', () {
+      final totals = outstandingByCurrency(
+        List.generate(100, (_) => inv('KES', 9999999999999.99)),
+      );
+
+      expect(totals['KES'], 99999999999999900);
+      expect(
+        formatFeeMoneyScale2('KES', totals['KES']!),
+        'KES 999,999,999,999,999.00',
+      );
     });
   });
 }

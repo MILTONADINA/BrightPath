@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
+import '../../../core/time/tenant_clock_provider.dart';
 import 'attendance_marking_body.dart';
-import 'attendance_models.dart';
 
 /// Empty state shown in the detail pane when no class is selected.
 class AttendanceEmptyDetail extends StatelessWidget {
@@ -116,7 +116,7 @@ class MarkAttendanceScreen extends ConsumerWidget {
             Text(className, style: const TextStyle(fontSize: 16)),
             Text(
               MaterialLocalizations.of(context)
-                  .formatMediumDate(DateTime.now()),
+                  .formatMediumDate(ref.watch(tenantClockProvider).now),
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,

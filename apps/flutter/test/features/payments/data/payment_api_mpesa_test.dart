@@ -147,10 +147,82 @@ void main() {
       );
 
       expect(result, isNotNull);
-      expect(result!.receivedAmountMinor, 2000);
-      expect(result.balanceMinor, 3000);
+      expect(result!.receivedAmountMinor, 200000);
+      expect(result.balanceMinor, 300000);
       expect(result.receiptNumber, 'RCP-PARTIAL-2000');
       expect(result.paidInFull, isFalse);
+    });
+
+    test('keeps fractional KES invoice balance after a whole-KES payment',
+        () async {
+      final fakeApi = FakeApiClient(
+        getResponses: {
+          '/finance/payments/by-invoices': {
+            'data': [
+              {
+                'id': 'pay-fractional-ledger',
+                'invoice_id': 'inv-fractional-ledger',
+                'status': 'completed',
+                'amount': '100.00',
+                'currency': 'KES',
+              },
+            ],
+          },
+          '/financial/invoices/inv-fractional-ledger': {
+            'data': {
+              'id': 'inv-fractional-ledger',
+              'invoice_number': 'INV-100-50',
+              'total_amount': '100.50',
+              'amount_paid': '100.00',
+              'currency': 'KES',
+            },
+          },
+        },
+      );
+
+      final result = await PaymentApi(fakeApi).getMpesaConfirmation(
+        paymentId: 'pay-fractional-ledger',
+        invoiceId: 'inv-fractional-ledger',
+      );
+
+      expect(result, isNotNull);
+      expect(result!.receivedAmountMinor, 10000);
+      expect(result.balanceMinor, 50);
+      expect(result.paidInFull, isFalse);
+    });
+
+    test('rejects a fractional Daraja payment amount', () async {
+      final fakeApi = FakeApiClient(
+        getResponses: {
+          '/finance/payments/by-invoices': {
+            'data': [
+              {
+                'id': 'pay-fractional-provider',
+                'invoice_id': 'inv-fractional-provider',
+                'status': 'completed',
+                'amount': '100.50',
+                'currency': 'KES',
+              },
+            ],
+          },
+          '/financial/invoices/inv-fractional-provider': {
+            'data': {
+              'id': 'inv-fractional-provider',
+              'invoice_number': 'INV-200',
+              'total_amount': '200.00',
+              'amount_paid': '100.50',
+              'currency': 'KES',
+            },
+          },
+        },
+      );
+
+      final result = await PaymentApi(fakeApi).getMpesaConfirmation(
+        paymentId: 'pay-fractional-provider',
+        invoiceId: 'inv-fractional-provider',
+      );
+
+      expect(result, isNull);
     });
 
     test('returns null unless the exact payment is completed', () async {

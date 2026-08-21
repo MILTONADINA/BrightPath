@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/auth_service.dart';
 import 'sync_queue.dart';
 import 'sync_service.dart';
+import 'sync_operation_owner.dart';
 
 /// Resolves the signed-in user id. Save services read this ONCE at the start
 /// of a save, so the queued op records who actually did the work rather than
@@ -22,7 +23,12 @@ final enqueueSyncProvider = Provider<StampedEnqueue>((ref) {
   // so merely constructing a save service does not force syncQueueProvider —
   // online-only saves never touch the queue and must not require it overridden.
   return (op) async {
-    final stamped = _stampForActiveSession(op, ref.read(authProvider));
+    final auth = ref.read(authProvider);
+    final stamped = stampOperationOwner(
+      op,
+      activeUserId: auth.user?.id,
+      activeTenantId: auth.tenantId,
+    );
     await ref.read(syncQueueProvider).enqueue(stamped);
   };
 });
@@ -31,36 +37,13 @@ final enqueueSyncBatchProvider = Provider<StampedEnqueueBatch>((ref) {
   return (operations) async {
     final auth = ref.read(authProvider);
     final stamped = [
-      for (final op in operations) _stampForActiveSession(op, auth),
+      for (final op in operations)
+        stampOperationOwner(
+          op,
+          activeUserId: auth.user?.id,
+          activeTenantId: auth.tenantId,
+        ),
     ];
     await ref.read(syncQueueProvider).enqueueBatch(stamped);
   };
 });
-
-SyncOperation _stampForActiveSession(SyncOperation op, AuthState auth) {
-  final userId = auth.user?.id.trim() ?? '';
-  final tenantId = auth.tenantId?.trim() ?? '';
-  if (userId.isEmpty || tenantId.isEmpty) {
-    throw StateError(
-      'Your account and school are still loading. Wait a moment before '
-      'saving offline.',
-    );
-  }
-  // A DIFFERENT school is still a hard reject — cross-tenant work must never
-  // enter this device's queue.
-  if (op.tenantId.isNotEmpty && op.tenantId != tenantId) {
-    throw StateError('Offline save belongs to a different school.');
-  }
-  // A different USER inside the same school is NOT an error: the op was
-  // stamped when the save began, and an involuntary sign-out (or a shared
-  // device changing hands) can land the enqueue under the next session. Keep
-  // the original author — rejecting here would DISCARD their attendance marks
-  // or clinic visit, and stamping the newcomer would file the work under the
-  // wrong person. The drain already fences per-user (sync_service.dart: it
-  // `continue`s past ops whose userId != session, never deleting them), so the
-  // op simply waits and replays when its author signs back in.
-  if (op.userId.isNotEmpty && op.userId != userId) {
-    return op.copyWith(tenantId: tenantId);
-  }
-  return op.copyWith(userId: userId, tenantId: tenantId);
-}

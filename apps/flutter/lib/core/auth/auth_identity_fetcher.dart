@@ -1,10 +1,4 @@
-/// Pure helpers + an [AuthIdentityFetcher] service that pulls a user's
-/// roles and tenant id from the backend.
-///
-/// The Notifier in `auth_service.dart` previously inlined the API calls,
-/// the response shape parsing, and the AuthState mutation in one method.
-/// Moving the network + parsing here makes both pieces unit-testable
-/// without a Riverpod ProviderScope.
+/// Pure helpers plus the backend-backed identity fetcher used by auth state.
 library;
 
 import 'dart:convert';
@@ -12,12 +6,13 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../offline/offline_error.dart';
+import '../time/tenant_clock.dart';
 import 'auth_compliance_requirement.dart';
+import 'auth_identity_contract.dart';
+import 'auth_identity_fallback.dart';
 import 'offline_identity_lease.dart';
 
-/// One-shot fetch of the user's identity. The two raw response payloads
-/// from `GET /auth/roles` and `GET /users/me/profile`.
+/// One-shot backend identity read.
 typedef IdentityGet = Future<dynamic> Function(String path);
 
 typedef UtcNow = DateTime Function();
@@ -27,19 +22,26 @@ DateTime _utcNow() => DateTime.now().toUtc();
 class AuthIdentity {
   final List<String> roles;
   final String? tenantId;
+  final String? tenantTimezone;
+  final bool isAvailable;
   final AuthComplianceRequirement complianceRequirement;
 
   const AuthIdentity({
     required this.roles,
     this.tenantId,
+    this.tenantTimezone,
+    this.isAvailable = true,
     this.complianceRequirement = AuthComplianceRequirement.none,
   });
 
   static const empty = AuthIdentity(roles: <String>[]);
+  static const unavailable = AuthIdentity(
+    roles: <String>[],
+    isAvailable: false,
+  );
 }
 
-/// Unwrap the backend's standard response envelope `{success, data, meta}`.
-/// The global ResponseInterceptor wraps every payload that lacks a `success`
+/// Unwrap the backend's standard envelope. The global interceptor wraps payloads
 /// key, so `/auth/roles` and `/users/me/profile` arrive enveloped. Tolerates a
 /// bare (un-enveloped) object for back-compat. Mirrors update_checker.dart.
 Map<String, dynamic> _unwrap(dynamic data) {
@@ -65,6 +67,13 @@ String? parseTenantId(dynamic data) {
   return raw?.toString();
 }
 
+/// Extract the canonical IANA timezone from `/organization/config`.
+String? parseTenantTimezone(dynamic data) {
+  final raw = _unwrap(data)['timezone'];
+  final value = raw?.toString().trim();
+  return value == null || value.isEmpty ? null : value;
+}
+
 class AuthIdentityFetcher {
   final IdentityGet _get;
   final FlutterSecureStorage? _storage;
@@ -80,20 +89,33 @@ class AuthIdentityFetcher {
         _userId = userId,
         _now = now ?? _utcNow;
 
-  /// Fetches roles and tenant id. Returns [AuthIdentity.empty] on
-  /// failure — auth context is missing, but the caller should keep the
-  /// session active rather than logging the user out.
+  /// Fetches roles, tenant id, and tenant timezone. An offline cache miss is
+  /// explicitly unavailable; a valid no-role identity remains distinguishable.
   Future<AuthIdentity> fetch() async {
+    var liveAuthorityObserved = false;
     try {
       final rolesData = await _get('/auth/roles');
+      liveAuthorityObserved = true;
       final profileData = await _get('/users/me/profile');
+      final configData = await _get('/organization/config');
+      if (_unwrap(rolesData)['roles'] is! List ||
+          !hasIdentityObjectPayload(profileData)) {
+        throw const FormatException('Invalid account identity response');
+      }
+      final tenantId = parseTenantId(profileData);
+      final tenantTimezone = parseTenantTimezone(configData);
+      if (tenantId != null && tenantTimezone == null) {
+        throw const FormatException('Tenant timezone is unavailable');
+      }
+      if (tenantTimezone != null) TenantClock(tenantTimezone);
       final identity = AuthIdentity(
         roles: parseRoles(rolesData),
-        tenantId: parseTenantId(profileData),
+        tenantId: tenantId,
+        tenantTimezone: tenantTimezone,
       );
       await _persist(identity);
       return identity;
-    } catch (e) {
+    } catch (e, stackTrace) {
       debugPrint('[Auth] Failed to fetch roles/profile: $e');
       final compliance = complianceRequirementFromError(e);
       if (compliance != null) {
@@ -102,7 +124,10 @@ class AuthIdentityFetcher {
           complianceRequirement: compliance,
         );
       }
-      if (isOfflineDioError(e)) {
+      if (mayRestoreCachedIdentity(
+        e,
+        liveAuthorityObserved: liveAuthorityObserved,
+      )) {
         final cached = await _readPersisted();
         if (cached != null) {
           // Without this fallback an offline cold start has roles=[] and
@@ -110,8 +135,9 @@ class AuthIdentityFetcher {
           // and every tenant-keyed class/roster cache lookup becomes empty.
           return cached;
         }
+        return AuthIdentity.unavailable;
       }
-      return AuthIdentity.empty;
+      Error.throwWithStackTrace(e, stackTrace);
     }
   }
 
@@ -131,6 +157,7 @@ class AuthIdentityFetcher {
           newOfflineIdentityLease(
             roles: identity.roles,
             tenantId: identity.tenantId,
+            tenantTimezone: identity.tenantTimezone,
             now: _now(),
           ),
         ),
@@ -153,6 +180,9 @@ class AuthIdentityFetcher {
         debugPrint('[Auth] Offline identity refused: ${decision.reason}');
         return null;
       }
+      if (decision.tenantTimezone != null) {
+        TenantClock(decision.tenantTimezone!);
+      }
       // Charge the lease BEFORE serving it. An unrecorded read is an unbounded
       // lease, so a storage failure here must deny rather than authorize — the
       // throw below is caught and returns null.
@@ -160,6 +190,7 @@ class AuthIdentityFetcher {
       return AuthIdentity(
         roles: decision.roles,
         tenantId: decision.tenantId,
+        tenantTimezone: decision.tenantTimezone,
       );
     } catch (error) {
       debugPrint('[Auth] Failed to read offline identity: $error');

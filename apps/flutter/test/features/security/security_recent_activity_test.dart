@@ -209,7 +209,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('patrol total is unavailable'), findsOneWidget);
+    expect(find.text('Error'), findsOneWidget);
+    expect(find.text('Check your connection and try again.'), findsOneWidget);
     expect(find.textContaining('No rounds or incidents'), findsNothing);
   });
 

@@ -9,10 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/dashboard/screens/student_home_screen.dart';
 import 'package:brightpath/shared/widgets/sync_status_indicator.dart';
+
+import '../../../helpers/fake_auth_notifier.dart';
 
 GoRouter _router() => GoRouter(
       initialLocation: '/home',
@@ -43,6 +46,14 @@ Future<void> _pumpScreen(WidgetTester tester, {bool online = true}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        // Signed-in student dashboard: the greeting and "today" come from
+        // `tenantClockProvider`, which reads the tenant timezone off the
+        // authenticated identity. Without a fake identity the real notifier
+        // reaches Supabase.instance, which is never initialised in a widget
+        // test, and the whole provider graph errors.
+        authProvider.overrideWith(
+          () => FakeAuthNotifier(fakeRoles: const ['student']),
+        ),
         isOnlineProvider.overrideWithValue(online),
         syncStateProvider.overrideWithValue(
           const SyncState(pendingCount: 0, failedCount: 0),

@@ -174,11 +174,19 @@ ClinicVisit clinicVisit(
       createdAt: '${date}T09:00:00.000Z',
     );
 
+/// Riverpod 3 auto-retries a failed provider (200ms..6.4s backoff, 10
+/// attempts) for any non-[Error] failure. That keeps `provider.future` pending
+/// after an injected outage, so the state machine's autoDispose containers were
+/// torn down mid-load and the step never settled. The model drives failures
+/// explicitly, so the automatic retry is switched off.
+Duration? _noRetry(int retryCount, Object error) => null;
+
 ProviderContainer clinicContainer(
   ControlledClinicClient client,
   AppDatabase database,
 ) =>
     ProviderContainer(
+      retry: _noRetry,
       overrides: [
         apiClientProvider.overrideWithValue(client),
         clinicVisitsDaoProvider.overrideWithValue(database.clinicVisitsDao),
@@ -1853,6 +1861,11 @@ class CacheRefreshStateMachine {
     }
     try {
       await load.future;
+    } on DioException catch (error) {
+      // A failed read with no cached/queued evidence propagates the outage
+      // instead of publishing an empty medical log (offlineRowsOrThrow). Only
+      // the outage this step injected is tolerated.
+      if (succeeds || error.type != DioExceptionType.connectionError) rethrow;
     } catch (_) {
       if (!load.disposed) rethrow;
     }

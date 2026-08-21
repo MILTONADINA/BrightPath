@@ -1,4 +1,5 @@
 import 'package:brightpath/core/offline/sync_operation.dart';
+import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -190,6 +191,59 @@ void main() {
       userId: 'teacher-1',
     );
     final queue = await makeQueue([operation]);
+
+    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(api.calls, [
+      'GET /attendance/records/record-1',
+      'POST /sync/record/attendance_records',
+    ]);
+    expect(queue.all, isEmpty);
+  });
+
+  test('Keep Mine attendance replay reaches backend instead of re-conflicting',
+      () async {
+    final api = _AttendanceLookupApi({
+      'data': {
+        'id': 'record-1',
+        'class_id': 'class-1',
+        'date': '2026-07-31T00:00:00.000Z',
+        'status': 'submitted',
+        'attendance_entries': [
+          {'student_id': 'student-1', 'status': 'present'},
+        ],
+      },
+    });
+    final queue = await makeQueue([
+      SyncOperation(
+        id: 'queue-operation-keep-mine',
+        type: SyncOperationType.create,
+        table: 'attendance_records',
+        entityId: 'record-1',
+        data: const {
+          'id': 'record-1',
+          'class_id': 'class-1',
+          'date': '2026-07-31',
+          'status': 'submitted',
+          '_base_updated_at': '2026-07-31T07:00:00.000Z',
+          'entries': <Map<String, String>>[
+            {'student_id': 'student-1', 'status': 'absent'},
+          ],
+        },
+        tenantId: 'tenant-1',
+        userId: 'teacher-1',
+        status: SyncStatus.conflicted,
+      ),
+    ]);
+
+    expect(
+      await queue.requeueConflictById(
+        'queue-operation-keep-mine',
+        userId: 'teacher-1',
+        tenantId: 'tenant-1',
+      ),
+      isTrue,
+    );
+    expect(queue.pending.single.conflictStrategy, ConflictStrategy.clientWins);
 
     expect(await SyncService(api: api, queue: queue).processQueue(), 1);
     expect(api.calls, [

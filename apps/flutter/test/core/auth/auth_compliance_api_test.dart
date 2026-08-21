@@ -37,7 +37,11 @@ class _RecordingApi extends ApiClient {
 void main() {
   test('password rotation uses the guard-exempt self-service endpoint',
       () async {
-    final api = _RecordingApi()..postBody = {'success': true, 'data': {}};
+    final api = _RecordingApi()
+      ..postBody = <String, dynamic>{
+        'success': true,
+        'data': <String, dynamic>{},
+      };
     await ApiAuthComplianceGateway(api)
         .changeRequiredPassword('StrongEnough1!');
 

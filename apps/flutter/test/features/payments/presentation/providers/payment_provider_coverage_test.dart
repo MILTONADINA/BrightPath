@@ -134,8 +134,8 @@ class _FakePaymentApi extends PaymentApi {
       invoiceId: invoiceId,
       invoiceNumber: 'INV-5000',
       currency: 'KES',
-      receivedAmountMinor: 2000,
-      balanceMinor: 3000,
+      receivedAmountMinor: 200000,
+      balanceMinor: 300000,
       receiptNumber: 'RCP-DONE-1',
     );
   }
@@ -529,8 +529,8 @@ void main() {
       final state = container.read(mpesaFlowProvider);
       expect(state.status, MpesaFlowStatus.completed);
       expect(state.receiptNumber, 'RCP-DONE-1');
-      expect(state.confirmation!.receivedAmountMinor, 2000);
-      expect(state.confirmation!.balanceMinor, 3000);
+      expect(state.confirmation!.receivedAmountMinor, 200000);
+      expect(state.confirmation!.balanceMinor, 300000);
     });
 
     test('completed status without authoritative money remains pending',

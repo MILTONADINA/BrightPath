@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../l10n/l10n_context.dart';
+import '../domain/message_time.dart';
 import '../models/message_models.dart';
 import 'message_bubble.dart';
 
@@ -72,7 +73,7 @@ class MessageList extends StatelessWidget {
         final isPending = message.id.startsWith('pending_');
 
         final showDateSeparator = index == 0 ||
-            !_isSameDay(
+            !sameLocalMessageDay(
               messages[index - 1].createdAt,
               message.createdAt,
             );
@@ -89,9 +90,5 @@ class MessageList extends StatelessWidget {
         );
       },
     );
-  }
-
-  bool _isSameDay(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }

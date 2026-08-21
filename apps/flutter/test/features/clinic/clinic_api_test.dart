@@ -167,8 +167,7 @@ void main() {
   });
 
   group('ClinicApi.fetchTodayVisits', () {
-    test('passes startDate = today (local date) and no other filters',
-        () async {
+    test('bounds the requested tenant day on both sides', () async {
       final client = CannedGetApiClient()
         ..responseData = <String, dynamic>{
           'data': [
@@ -178,14 +177,14 @@ void main() {
         };
       final api = ClinicApi(client);
 
-      final page = await api.fetchTodayVisits();
+      final page = await api.fetchTodayVisits(calendarDay: '2026-08-22');
 
-      final today = DateTime.now().toIso8601String().split('T')[0];
       expect(page.data, hasLength(1));
       expect(page.data.single.id, 'v1');
       expect(client.getCalls.single.path, '/clinic-visits');
       expect(client.getCalls.single.query, {
-        'startDate': today,
+        'startDate': '2026-08-22',
+        'endDate': '2026-08-22',
         'page': 1,
         'limit': 100,
       });
@@ -202,7 +201,10 @@ void main() {
       final api = ClinicApi(client);
 
       expect(api.fetchVisits(), throwsA(isA<DioException>()));
-      expect(api.fetchTodayVisits(), throwsA(isA<DioException>()));
+      expect(
+        api.fetchTodayVisits(calendarDay: '2026-08-22'),
+        throwsA(isA<DioException>()),
+      );
     });
   });
 }

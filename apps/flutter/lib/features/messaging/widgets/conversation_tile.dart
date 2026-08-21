@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../domain/message_time.dart';
 import '../models/message_models.dart';
 
 /// A single conversation row in the inbox list.
@@ -27,15 +28,14 @@ class ConversationTile extends StatelessWidget {
     final initials = _getInitials(displayName);
     final lastMsg = conversation.lastMessage?.content ?? 'No messages yet';
     final timeAgo = conversation.lastMessageAt != null
-        ? _formatTimeAgo(conversation.lastMessageAt!)
+        ? messageAgeLabel(conversation.lastMessageAt!)
         : '';
 
     return Material(
       color:
           isSelected ? theme.colorScheme.primaryContainer : Colors.transparent,
       child: ListTile(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         leading: CircleAvatar(
           backgroundColor: hasUnread
               ? theme.colorScheme.primary
@@ -78,8 +78,7 @@ class ConversationTile extends StatelessWidget {
             if (hasUnread) ...[
               const SizedBox(height: 4),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primary,
                   borderRadius: BorderRadius.circular(10),
@@ -103,14 +102,5 @@ class ConversationTile extends StatelessWidget {
       return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
     }
     return name.isNotEmpty ? name[0].toUpperCase() : '?';
-  }
-
-  String _formatTimeAgo(DateTime dateTime) {
-    final diff = DateTime.now().difference(dateTime);
-    if (diff.inMinutes < 1) return 'now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-    if (diff.inHours < 24) return '${diff.inHours}h';
-    if (diff.inDays < 7) return '${diff.inDays}d';
-    return '${dateTime.day}/${dateTime.month}';
   }
 }

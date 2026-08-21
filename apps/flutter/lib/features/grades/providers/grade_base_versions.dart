@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/api/api_client.dart';
 import '../models/grade_entry.dart';
+import 'grade_page_decoder.dart';
+
+export 'grade_page_decoder.dart'
+    show decodePaginatedGradeRows, paginatedGradeHasMore;
 
 /// An existing server grade row for one student in the selected assessment:
 /// the base version for 409 stale-write detection plus the recorded marks so
@@ -40,8 +44,7 @@ Future<Map<String, GradeBaseRow>?> fetchGradeBaseVersions(
       );
       // GET /grades returns {data, meta} from the service, which the global
       // ResponseInterceptor may wrap again at body.data.
-      for (final row in unwrapPaginatedGradeList(res.data)) {
-        if (row is! Map<String, dynamic>) continue;
+      for (final row in decodePaginatedGradeRows(res.data)) {
         final sid = row['student_id']?.toString();
         final updated = row['updated_at']?.toString();
         if (sid == null || updated == null) continue;
@@ -52,7 +55,7 @@ Future<Map<String, GradeBaseRow>?> fetchGradeBaseVersions(
           remarks: row['remarks'] as String?,
         );
       }
-      if (!_paginatedGradeHasMore(res.data)) break;
+      if (!paginatedGradeHasMore(res.data)) break;
       page++;
     }
     return map;
@@ -75,30 +78,6 @@ void hydrateEntriesWithBaseRows(
     e.updateMarks(row!.marks);
     e.remarks ??= row.remarks;
   }
-}
-
-/// Unwraps a paginated grades body: bare list, single `{data: [...]}`
-/// envelope, or the interceptor-wrapped `{success, data: {data: [...]}}`.
-List<dynamic> unwrapPaginatedGradeList(dynamic body) {
-  if (body is List) return body;
-  if (body is Map) {
-    final data = body['data'];
-    if (data is List) return data;
-    if (data is Map && data['data'] is List) return data['data'] as List;
-  }
-  return const <dynamic>[];
-}
-
-bool _paginatedGradeHasMore(dynamic body) {
-  if (body is! Map) return false;
-  final directMeta = body['meta'];
-  if (directMeta is Map && directMeta.containsKey('hasMore')) {
-    return directMeta['hasMore'] == true;
-  }
-  final data = body['data'];
-  return data is Map &&
-      data['meta'] is Map &&
-      (data['meta'] as Map)['hasMore'] == true;
 }
 
 num? _asNum(dynamic v) {

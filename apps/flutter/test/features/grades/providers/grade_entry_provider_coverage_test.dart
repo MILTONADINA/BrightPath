@@ -51,6 +51,43 @@ import '../../../helpers/fake_auth_notifier.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 // ---------------------------------------------------------------------------
+// Server fixtures
+// ---------------------------------------------------------------------------
+
+/// The real body of `GET /grading/scale`.
+///
+/// backend/src/grades/grades-grading-scale.controller.ts routes it to
+/// GradesGradingScaleService.getScale, which returns a bare `GradeScaleBand[]`
+/// (`Array.isArray(ranges) ? ranges : []` — never null), and
+/// backend/src/common/interceptors/response.interceptor.ts wraps every array
+/// result as `{success: true, data: [...], meta: {...}}`. A null body is a
+/// shape this endpoint has never sent, so the fake must not model one.
+final Map<String, dynamic> kGradingScaleResponse = {
+  'success': true,
+  'data': [for (final band in defaultGradeScaleBands) band.toJson()],
+  'meta': {'total': defaultGradeScaleBands.length},
+};
+
+/// The real body of `GET /grades`.
+///
+/// backend/src/grades/grades-read.controller.ts `findAll` returns the service's
+/// `{data, meta}` page, and the ResponseInterceptor wraps that object again —
+/// so rows live at `body.data.data`. An assessment nobody has graded yet
+/// answers with an EMPTY page, never a null body.
+Map<String, dynamic> kGradesPage(List<Map<String, dynamic>> rows) => {
+      'success': true,
+      'data': {
+        'data': rows,
+        'meta': {
+          'total': rows.length,
+          'page': 1,
+          'limit': 100,
+          'hasMore': false,
+        },
+      },
+    };
+
+// ---------------------------------------------------------------------------
 // Fakes
 // ---------------------------------------------------------------------------
 
@@ -199,15 +236,13 @@ class _FakeApiClient extends ApiClient {
         'updated_at':
             '2026-08-14T12:00:${(++_serverVersion).toString().padLeft(2, '0')}.000Z',
       });
-    getResponses['/grades'] = {
-      'data': rows,
-      'meta': {'hasMore': false},
-    };
+    getResponses['/grades'] = kGradesPage(rows);
   }
 
   List<Map<String, dynamic>> _gradeRows() {
     final response = getResponses['/grades'];
-    final data = response is Map ? response['data'] : null;
+    final page = response is Map ? response['data'] : null;
+    final data = page is Map ? page['data'] : page;
     if (data is! List) return [];
     return [
       for (final row in data)
@@ -254,6 +289,10 @@ Future<
   String? tenantId = 'tenant-1',
 }) async {
   final api = _FakeApiClient();
+  api.getResponses['/grading/scale/effective'] = kGradingScaleResponse;
+  // No grade has been recorded for the assessment under test unless a case
+  // seeds one: the server answers with an empty page, not a null body.
+  api.getResponses['/grades'] = kGradesPage(const []);
   final queue = SyncQueueManager(
     storage: FakeSecureStorage(),
     lock: InMemorySyncQueueLock(),
@@ -383,17 +422,17 @@ void main() {
       expect(s.selectedClassId, 'class-9');
     });
 
-    test('falls back to empty list for an unexpected payload shape', () async {
+    test('sets error for an unexpected assessment payload shape', () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
-      // A Map without a `data` List → empty.
+      // A malformed response is not evidence that the class has no assessments.
       ctx.api.getResponses['/grades/assessments/list'] = {'unexpected': true};
 
       await _notifier(ctx.container).loadAssessments('class-x');
 
       final s = _state(ctx.container);
       expect(s.assessments, isEmpty);
-      expect(s.error, isNull);
+      expect(s.error, 'Failed to load assessments');
       expect(s.isLoadingAssessments, isFalse);
     });
 
@@ -488,7 +527,12 @@ void main() {
       expect(studentGets.map((call) => call.query?['page']), [1, 2]);
     });
 
-    test('falls back to empty entries for an unexpected payload', () async {
+    test('surfaces an error for an unexpected payload, not an empty class',
+        () async {
+      // A body that carries no student list is a broken read, NOT a class with
+      // no learners. Rendering it as a calm empty roster invited the teacher to
+      // save an incomplete class over the real one, so decodeGradeRosterPage
+      // throws and loadStudents reports the failure.
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
       ctx.api.getResponses['/students'] = 42; // neither List nor Map-with-data
@@ -498,7 +542,7 @@ void main() {
       final s = _state(ctx.container);
       expect(s.entries, isEmpty);
       expect(s.isLoadingStudents, isFalse);
-      expect(s.error, isNull);
+      expect(s.error, 'Failed to load students');
     });
 
     test('sets error when the GET throws', () async {
@@ -850,21 +894,18 @@ void main() {
           'class_section_id': kClass,
         },
       ];
-      ctx.api.getResponses['/grades'] = {
-        'data': [
-          {
-            'student_id': kStu1,
-            'marks_obtained': '70.00',
-            'updated_at': '2026-08-01T10:00:00.000Z',
-          },
-          {
-            'student_id': kStu2,
-            'marks_obtained': '60.00',
-            'updated_at': '2026-08-01T10:00:00.000Z',
-          },
-        ],
-        'meta': {'hasMore': false},
-      };
+      ctx.api.getResponses['/grades'] = kGradesPage([
+        {
+          'student_id': kStu1,
+          'marks_obtained': '70.00',
+          'updated_at': '2026-08-01T10:00:00.000Z',
+        },
+        {
+          'student_id': kStu2,
+          'marks_obtained': '60.00',
+          'updated_at': '2026-08-01T10:00:00.000Z',
+        },
+      ]);
       ctx.api.getResponses['/students'] = [
         rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
         rosterStudent(studentId: kStu2, name: 'Bob', sectionId: kSec2),
@@ -904,17 +945,14 @@ void main() {
           'class_section_id': kClass,
         },
       ];
-      ctx.api.getResponses['/grades'] = {
-        'data': [
-          {
-            'student_id': kStu1,
-            'marks_obtained': '70.00',
-            'remarks': 'server-t0',
-            'updated_at': t0,
-          },
-        ],
-        'meta': {'hasMore': false},
-      };
+      ctx.api.getResponses['/grades'] = kGradesPage([
+        {
+          'student_id': kStu1,
+          'marks_obtained': '70.00',
+          'remarks': 'server-t0',
+          'updated_at': t0,
+        },
+      ]);
       ctx.api.getResponses['/students'] = [
         rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
       ];
@@ -1006,16 +1044,13 @@ void main() {
           'class_section_id': kClass,
         },
       ];
-      ctx.api.getResponses['/grades'] = {
-        'data': [
-          {
-            'student_id': kStu1,
-            'marks_obtained': '70.00',
-            'updated_at': base,
-          },
-        ],
-        'meta': {'hasMore': false},
-      };
+      ctx.api.getResponses['/grades'] = kGradesPage([
+        {
+          'student_id': kStu1,
+          'marks_obtained': '70.00',
+          'updated_at': base,
+        },
+      ]);
       ctx.api.getResponses['/students'] = [
         rosterStudent(studentId: kStu1, name: 'Alice', sectionId: kSec),
       ];

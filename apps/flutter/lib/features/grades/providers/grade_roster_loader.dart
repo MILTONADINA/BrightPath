@@ -1,6 +1,7 @@
 import '../../../core/api/api_client.dart';
 import '../models/grade_entry.dart';
 import 'grade_base_versions.dart';
+import 'grade_roster_page.dart';
 import 'grade_section_resolver.dart';
 
 const _rosterPageSize = 100;
@@ -24,34 +25,12 @@ Future<List<Map<String, dynamic>>> loadCompleteGradeRoster(
         'page': page,
       },
     );
-    students.addAll(_unwrapRosterPage(response.data));
-    if (!_rosterHasMore(response.data)) break;
+    final decoded = decodeGradeRosterPage(response.data);
+    students.addAll(decoded.rows);
+    if (!decoded.hasMore) break;
     page++;
   }
   return students;
-}
-
-List<Map<String, dynamic>> _unwrapRosterPage(dynamic body) {
-  if (body is List) return body.cast<Map<String, dynamic>>();
-  if (body is! Map) return const [];
-  final data = body['data'];
-  if (data is List) return data.cast<Map<String, dynamic>>();
-  if (data is Map && data['data'] is List) {
-    return (data['data'] as List).cast<Map<String, dynamic>>();
-  }
-  return const [];
-}
-
-bool _rosterHasMore(dynamic body) {
-  if (body is! Map) return false;
-  final directMeta = body['meta'];
-  if (directMeta is Map && directMeta.containsKey('hasMore')) {
-    return directMeta['hasMore'] == true;
-  }
-  final data = body['data'];
-  return data is Map &&
-      data['meta'] is Map &&
-      (data['meta'] as Map)['hasMore'] == true;
 }
 
 class LoadedGradeRoster {

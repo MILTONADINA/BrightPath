@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/payments/domain/payment_model.dart';
+import 'package:test/test.dart';
 
 void main() {
   group('InvoiceItem', () {
@@ -15,11 +15,9 @@ void main() {
       expect(item.amount, 5000.0);
     });
 
-    test('fromJson uses defaults for missing optional fields', () {
+    test('fromJson rejects a missing required amount', () {
       final json = {'id': 'item-2'};
-      final item = InvoiceItem.fromJson(json);
-      expect(item.description, '');
-      expect(item.amount, 0.0);
+      expect(() => InvoiceItem.fromJson(json), throwsFormatException);
     });
 
     test('fromJson coerces int amount to double', () {
@@ -58,6 +56,9 @@ void main() {
       expect(invoice.totalAmount, 15000.0);
       expect(invoice.amountPaid, 5000.0);
       expect(invoice.balance, 10000.0);
+      expect(invoice.totalAmountScale2, 1500000);
+      expect(invoice.amountPaidScale2, 500000);
+      expect(invoice.balanceScale2, 1000000);
       expect(invoice.status, 'partial');
       expect(invoice.currency, 'KES');
     });
@@ -70,7 +71,8 @@ void main() {
       expect(invoice.dueDate.day, 31);
     });
 
-    test('fromJson parses nested invoiceItems (backend camelCase relation key)', () {
+    test('fromJson parses nested invoiceItems (backend camelCase relation key)',
+        () {
       final invoice = Invoice.fromJson(baseJson);
       expect(invoice.items.length, 2);
       expect(invoice.items[0].id, 'item-1');
@@ -110,16 +112,26 @@ void main() {
       expect(invoice.notes, 'Payment overdue');
     });
 
-    test('fromJson defaults currency to KES when absent', () {
+    test('fromJson rejects absent currency instead of inventing KES', () {
       final json = Map<String, dynamic>.from(baseJson)..remove('currency');
-      final invoice = Invoice.fromJson(json);
-      expect(invoice.currency, 'KES');
+      expect(() => Invoice.fromJson(json), throwsFormatException);
     });
 
-    test('fromJson defaults status to pending when absent', () {
+    test('fromJson maps an explicit legacy null currency to KES', () {
+      final json = Map<String, dynamic>.from(baseJson)..['currency'] = null;
+      expect(Invoice.fromJson(json).currency, 'KES');
+    });
+
+    test('malformed Decimal strings are rejected instead of becoming zero', () {
+      final json = Map<String, dynamic>.from(baseJson)
+        ..['total_amount'] = 'not-money';
+
+      expect(() => Invoice.fromJson(json), throwsFormatException);
+    });
+
+    test('fromJson rejects absent status instead of inventing a debt', () {
       final json = Map<String, dynamic>.from(baseJson)..remove('status');
-      final invoice = Invoice.fromJson(json);
-      expect(invoice.status, 'pending');
+      expect(() => Invoice.fromJson(json), throwsFormatException);
     });
 
     test('fromJson yields empty items list when invoiceItems absent', () {
@@ -144,7 +156,9 @@ void main() {
     // payment paths never decrement, so the client computes the balance from the
     // maintained ledger (total_amount - amount_paid) and IGNORES the server
     // `balance` field entirely.
-    test('R77: computes balance from total - paid, ignoring stale server balance', () {
+    test(
+        'R77: computes balance from total - paid, ignoring stale server balance',
+        () {
       final json = Map<String, dynamic>.from(baseJson)
         ..['total_amount'] = 15000.0
         ..['amount_paid'] = 6000.0
@@ -154,7 +168,9 @@ void main() {
       expect(invoice.balance, 9000.0);
     });
 
-    test('R77: a fully-paid invoice reports a zero balance (not the full total)', () {
+    test(
+        'R77: a fully-paid invoice reports a zero balance (not the full total)',
+        () {
       final json = Map<String, dynamic>.from(baseJson)
         ..['total_amount'] = 15000.0
         ..['amount_paid'] = 15000.0
@@ -173,16 +189,18 @@ void main() {
       expect(invoice.balance, 0.0);
     });
 
-    test('R77: missing total/paid default to 0 → balance 0', () {
+    test('R77: missing total is rejected instead of becoming a zero balance',
+        () {
       final json = Map<String, dynamic>.from(baseJson)
         ..remove('total_amount')
         ..remove('amount_paid')
         ..['balance'] = 999.0;
-      final invoice = Invoice.fromJson(json);
-      expect(invoice.balance, 0.0);
+      expect(() => Invoice.fromJson(json), throwsFormatException);
     });
 
-    test('R58: @db.Decimal money arriving as JSON STRINGS parses, does not crash', () {
+    test(
+        'R58: @db.Decimal money arriving as JSON STRINGS parses, does not crash',
+        () {
       // Prisma/PostgREST serialize @db.Decimal columns as strings ("1500.00").
       // A bare `as num` cast used to throw a _TypeError, crashing the fee list.
       final json = Map<String, dynamic>.from(baseJson)

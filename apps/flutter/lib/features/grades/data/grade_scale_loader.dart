@@ -1,6 +1,8 @@
 import '../../../core/api/api_client.dart';
 import '../models/grade_scale.dart';
 import 'grade_scale_cache.dart';
+import 'grade_scale_failure.dart';
+import 'grade_scale_response.dart';
 
 Future<List<GradeScaleBand>?> loadGradeScaleOfflineFirst({
   required ApiClient api,
@@ -9,37 +11,26 @@ Future<List<GradeScaleBand>?> loadGradeScaleOfflineFirst({
 }) async {
   if (isOnline) {
     try {
-      final response = await api.get<dynamic>('/grading/scale');
-      final rawBands = response.data;
-      // Older compatible deployments represented "no configured scale" as a
-      // null 200 body; that has the same canonical meaning as today's `[]`.
-      if (rawBands == null) {
-        await cache?.write(defaultGradeScaleBands);
-        return defaultGradeScaleBands;
+      // /grading/scale/effective, NOT /grading/scale. The latter serves the
+      // EDITOR row (grading_systems where system_type = 'letter'), while every
+      // letter the server actually stamps on a grade comes from
+      // loadGradeRanges(), which reads the `is_active + is_default` row. On a
+      // tenant where those are two different rows the app lettered marks with a
+      // different ladder than the one stored on those very marks. The effective
+      // endpoint publishes the ladder the server itself uses, and it honours
+      // the per-band is_active flag the same way this app does.
+      final response = await api.get<dynamic>('/grading/scale/effective');
+      // The controller returns a List, but the global response interceptor puts
+      // it under `{success, data}`. Reading the outer map as a List silently
+      // discarded a valid tenant scale and blocked grade saves on a fresh app.
+      final effective = decodeGradeScaleResponse(response.data);
+      await cache?.write(effective);
+      return effective;
+    } catch (error, stackTrace) {
+      if (!mayUseCachedGradeScale(error)) {
+        Error.throwWithStackTrace(error, stackTrace);
       }
-      if (rawBands is List) {
-        final parsed = <GradeScaleBand>[];
-        for (final raw in rawBands) {
-          if (raw is! Map) continue;
-          try {
-            parsed.add(
-              GradeScaleBand.fromJson(Map<String, dynamic>.from(raw)),
-            );
-          } on FormatException {
-            // A malformed non-empty server scale is not safe to replace with a
-            // guessed default; fall through to the last known good cache.
-          }
-        }
-        if (rawBands.isEmpty || parsed.isNotEmpty) {
-          final List<GradeScaleBand> effective = parsed.isEmpty
-              ? defaultGradeScaleBands
-              : List<GradeScaleBand>.unmodifiable(parsed);
-          await cache?.write(effective);
-          return effective;
-        }
-      }
-    } catch (_) {
-      // A connectivity/parse failure may use the last tenant scale below.
+      // Only a genuine connectivity failure may use the last tenant scale.
     }
   }
   return cache?.read();

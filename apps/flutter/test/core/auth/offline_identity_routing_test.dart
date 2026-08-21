@@ -60,6 +60,21 @@ class _HydratingAuth extends AuthNotifier {
   AuthState build() => const AuthState();
 }
 
+class _UnwritableStorage extends FakeSecureStorage {
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async =>
+      throw StateError('keystore unavailable');
+}
+
 class _BuildPathAuth extends AuthNotifier {
   final initialized = Completer<AuthState>();
 
@@ -168,7 +183,9 @@ void main() {
           ? {
               'roles': ['teacher'],
             }
-          : {'tenant_id': 'tenant-1'},
+          : path == '/users/me/profile'
+              ? {'id': 'user-1', 'tenant_id': 'tenant-1'}
+              : {'timezone': 'Africa/Nairobi'},
       storage: storage,
       userId: 'user-1',
       now: () => now,
@@ -272,6 +289,7 @@ void main() {
       jsonEncode({
         'roles': ['teacher'],
         'tenant_id': 'tenant-1',
+        'tenant_timezone': 'Africa/Nairobi',
         'saved_at': now.add(const Duration(minutes: 2)).toIso8601String(),
       }),
     );
@@ -342,6 +360,7 @@ void main() {
       jsonEncode({
         'roles': ['teacher'],
         'tenant_id': 'tenant-1',
+        'tenant_timezone': 'Africa/Nairobi',
         'saved_at': DateTime.now().toUtc().toIso8601String(),
       }),
     );
@@ -389,6 +408,24 @@ void main() {
           .every((state) => state.roles.contains('teacher')),
       isTrue,
     );
+  });
+
+  test(
+      'keystore failure reaches identity-unavailable instead of staying unknown',
+      () async {
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(_OfflineApi()),
+        authProvider.overrideWith(() => _HydratingAuth(_UnwritableStorage())),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container
+        .read(authProvider.notifier)
+        .hydrateSession(_session('user-1'));
+
+    expect(container.read(authProvider).status, AuthStatus.identityUnavailable);
   });
 
   test('notifier publishes forced-password state instead of authenticated',

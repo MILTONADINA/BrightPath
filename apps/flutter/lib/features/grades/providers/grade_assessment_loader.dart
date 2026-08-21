@@ -1,5 +1,6 @@
 import '../../../core/api/api_client.dart';
 import '../models/grade_entry.dart';
+import 'grade_assessment_decoder.dart';
 
 const _assessmentPageSize = 100;
 
@@ -13,7 +14,7 @@ Future<List<AssessmentInfo>> loadGradeAssessmentsForClass(
   ApiClient api,
   String parentClassId,
 ) async {
-  final rows = <Map<String, dynamic>>[];
+  final assessments = <AssessmentInfo>[];
   var page = 1;
   while (true) {
     final response = await api.get<dynamic>(
@@ -24,29 +25,17 @@ Future<List<AssessmentInfo>> loadGradeAssessmentsForClass(
         'limit': _assessmentPageSize,
       },
     );
-    rows.addAll(_unwrapAssessmentPage(response.data));
+    assessments.addAll(decodeGradeAssessmentPage(response.data));
     if (!_assessmentPageHasMore(response.data)) break;
     page++;
   }
-  return rows
-      .map(AssessmentInfo.fromJson)
+  return assessments
       .where(
         (assessment) =>
             assessment.parentClassId == null ||
             assessment.parentClassId == parentClassId,
       )
       .toList();
-}
-
-List<Map<String, dynamic>> _unwrapAssessmentPage(dynamic body) {
-  if (body is List) return body.cast<Map<String, dynamic>>();
-  if (body is! Map) return const [];
-  final data = body['data'];
-  if (data is List) return data.cast<Map<String, dynamic>>();
-  if (data is Map && data['data'] is List) {
-    return (data['data'] as List).cast<Map<String, dynamic>>();
-  }
-  return const [];
 }
 
 bool _assessmentPageHasMore(dynamic body) {

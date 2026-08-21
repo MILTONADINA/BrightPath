@@ -7,18 +7,21 @@ enum AuthStatus {
   unauthenticated,
   passwordChangeRequired,
   mfaRequired,
+  identityUnavailable,
 }
 
 class AuthState {
   final AuthStatus status;
   final User? user;
   final String? tenantId;
+  final String? tenantTimezone;
   final List<String> roles;
 
   const AuthState({
     this.status = AuthStatus.unknown,
     this.user,
     this.tenantId,
+    this.tenantTimezone,
     this.roles = const [],
   });
 
@@ -33,14 +36,19 @@ class AuthState {
     AuthStatus? status,
     User? user,
     String? tenantId,
+    String? tenantTimezone,
     List<String>? roles,
     bool clearUser = false,
     bool clearTenant = false,
+    bool clearTenantTimezone = false,
   }) =>
       AuthState(
         status: status ?? this.status,
         user: clearUser ? null : (user ?? this.user),
         tenantId: clearTenant ? null : (tenantId ?? this.tenantId),
+        tenantTimezone: clearTenantTimezone
+            ? null
+            : (tenantTimezone ?? this.tenantTimezone),
         roles: roles ?? this.roles,
       );
 
@@ -51,5 +59,6 @@ class AuthState {
         roles: [],
         clearUser: true,
         clearTenant: true,
+        clearTenantTimezone: true,
       );
 }

@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/time/tenant_clock_provider.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../shared/widgets/data_load_error.dart';
 import '../../dashboard/screens/dashboard_scaffold.dart';
 import '../data/student_directory_sync.dart';
+import '../domain/clinic_greeting_clock.dart';
 import '../models/clinic_visit.dart';
 import '../providers/clinic_providers.dart';
 
@@ -16,7 +19,9 @@ class NurseHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(clinicStudentDirectoryPrimeProvider);
     final theme = Theme.of(context);
-    final greeting = context.localizedGreeting(DateTime.now());
+    final greeting = context.localizedGreeting(
+      clinicGreetingInstant(ref.watch(tenantClockProvider)),
+    );
 
     return DashboardScaffold(
       title: context.l10n.clinic,
@@ -95,9 +100,7 @@ class NurseHomeScreen extends ConsumerWidget {
   }
 }
 
-/// Today's clinic-visit summary. Reads [todayClinicVisitsProvider], including
-/// durable queued visits while offline, and renders a calm genuinely-empty
-/// state until the day's first visit is logged.
+/// Today's durable offline/online clinic-visit summary.
 class _ClinicTodayContent extends ConsumerWidget {
   const _ClinicTodayContent();
 
@@ -109,7 +112,10 @@ class _ClinicTodayContent extends ConsumerWidget {
         padding: EdgeInsets.symmetric(vertical: 8),
         child: Center(child: CircularProgressIndicator()),
       ),
-      error: (_, __) => const _ClinicTodayEmpty(),
+      error: (_, __) => DataLoadError(
+        compact: true,
+        onRetry: () => ref.invalidate(todayClinicVisitsProvider),
+      ),
       data: (visits) =>
           visits.isEmpty ? const _ClinicTodayEmpty() : _ClinicTodayList(visits),
     );

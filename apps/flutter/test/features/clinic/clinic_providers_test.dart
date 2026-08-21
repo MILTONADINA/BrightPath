@@ -1,8 +1,8 @@
 // test/features/clinic/clinic_providers_test.dart
 //
 // Provider tests via ProviderContainer with apiClientProvider overridden:
-// data path resolves parsed visits; error path resolves to an empty list
-// (the graceful-empty contract — never an error surface, never fake data).
+// data path resolves parsed visits; a failed read stays distinguishable from
+// an authoritative empty response while real cached/queued rows remain usable.
 
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
@@ -16,7 +16,6 @@ import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/clinic/data/clinic_api.dart';
-import 'package:brightpath/features/clinic/models/clinic_visit.dart';
 import 'package:brightpath/features/clinic/providers/clinic_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
@@ -56,10 +55,25 @@ class _OtherNurseAuth extends AuthNotifier {
       );
 }
 
+/// Riverpod 3 retries a failed provider automatically (200ms..6.4s backoff, 10
+/// attempts) for any non-[Error] failure, so `provider.future` stays PENDING
+/// after the first failure and an autoDispose provider is torn down mid-flight.
+/// These tests assert the terminal outcome, so retry is switched off.
+Duration? _noRetry(int retryCount, Object error) => null;
+
+/// Registers [container] for disposal and returns it (the `Override` type is
+/// not part of flutter_riverpod's public surface, so the overrides list stays
+/// at the call site).
+ProviderContainer _tracked(ProviderContainer container) {
+  addTearDown(container.dispose);
+  return container;
+}
+
 ProviderContainer _container(CannedGetApiClient client) {
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
   final container = ProviderContainer(
+    retry: _noRetry,
     overrides: [
       apiClientProvider.overrideWithValue(client),
       clinicVisitsDaoProvider.overrideWithValue(db.clinicVisitsDao),
@@ -110,12 +124,13 @@ void main() {
       final today = DateTime.now().toIso8601String().split('T')[0];
       expect(client.getCalls.single.query, {
         'startDate': today,
+        'endDate': today,
         'page': 1,
         'limit': 100,
       });
     });
 
-    test('resolves to an empty list when the API errors', () async {
+    test('does not publish an API failure as an empty today log', () async {
       final client = CannedGetApiClient()
         ..throwOnGet = DioException(
           requestOptions: RequestOptions(path: '/clinic-visits'),
@@ -124,10 +139,10 @@ void main() {
       final container = _container(client);
       container.listen(todayClinicVisitsProvider, (_, __) {});
 
-      final visits = await container.read(todayClinicVisitsProvider.future);
-
-      expect(visits, isEmpty);
-      expect(visits, isA<List<ClinicVisit>>());
+      await expectLater(
+        container.read(todayClinicVisitsProvider.future),
+        throwsA(isA<DioException>()),
+      );
     });
   });
 
@@ -148,14 +163,15 @@ void main() {
       expect(client.getCalls.single.query, {'page': 1, 'limit': 100});
     });
 
-    test('resolves to an empty list when the API errors', () async {
+    test('does not publish an API failure as empty medical history', () async {
       final client = CannedGetApiClient()..throwOnGet = StateError('boom');
       final container = _container(client);
       container.listen(clinicVisitsProvider, (_, __) {});
 
-      final visits = await container.read(clinicVisitsProvider.future);
-
-      expect(visits, isEmpty);
+      await expectLater(
+        container.read(clinicVisitsProvider.future),
+        throwsA(isA<StateError>()),
+      );
     });
 
     test('retains this nurse\'s queued visit when the API is offline',
@@ -184,15 +200,17 @@ void main() {
       );
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
-      final container = ProviderContainer(
-        overrides: [
-          apiClientProvider.overrideWithValue(client),
-          clinicVisitsDaoProvider.overrideWithValue(db.clinicVisitsDao),
-          syncQueueProvider.overrideWithValue(queue),
-          authProvider.overrideWith(_NurseAuth.new),
-        ],
+      final container = _tracked(
+        ProviderContainer(
+          retry: _noRetry,
+          overrides: [
+            apiClientProvider.overrideWithValue(client),
+            clinicVisitsDaoProvider.overrideWithValue(db.clinicVisitsDao),
+            syncQueueProvider.overrideWithValue(queue),
+            authProvider.overrideWith(_NurseAuth.new),
+          ],
+        ),
       );
-      addTearDown(container.dispose);
 
       final visits = await container.read(clinicVisitsProvider.future);
 
@@ -226,15 +244,17 @@ void main() {
       );
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
-      final container = ProviderContainer(
-        overrides: [
-          apiClientProvider.overrideWithValue(client),
-          clinicVisitsDaoProvider.overrideWithValue(db.clinicVisitsDao),
-          syncQueueProvider.overrideWithValue(queue),
-          authProvider.overrideWith(_NurseAuth.new),
-        ],
+      final container = _tracked(
+        ProviderContainer(
+          retry: _noRetry,
+          overrides: [
+            apiClientProvider.overrideWithValue(client),
+            clinicVisitsDaoProvider.overrideWithValue(db.clinicVisitsDao),
+            syncQueueProvider.overrideWithValue(queue),
+            authProvider.overrideWith(_NurseAuth.new),
+          ],
+        ),
       );
-      addTearDown(container.dispose);
 
       final pending = await container.read(clinicVisitsProvider.future);
       expect(pending.map((visit) => visit.id), ['visit-committed']);
@@ -270,19 +290,33 @@ void main() {
         lock: InMemorySyncQueueLock(),
       );
       await queue.init();
-      final container = ProviderContainer(
-        overrides: [
-          apiClientProvider.overrideWithValue(client),
-          clinicVisitsDaoProvider.overrideWithValue(db.clinicVisitsDao),
-          syncQueueProvider.overrideWithValue(queue),
-          authProvider.overrideWith(_OtherNurseAuth.new),
-        ],
+      ProviderContainer containerFor(AuthNotifier Function() auth) => _tracked(
+            ProviderContainer(
+              retry: _noRetry,
+              overrides: [
+                apiClientProvider.overrideWithValue(client),
+                clinicVisitsDaoProvider.overrideWithValue(db.clinicVisitsDao),
+                syncQueueProvider.overrideWithValue(queue),
+                authProvider.overrideWith(auth),
+              ],
+            ),
+          );
+
+      // Control: the owning nurse DOES read the cached row offline, so the
+      // row is genuinely present and reachable through the DAO.
+      final owned =
+          await containerFor(_NurseAuth.new).read(clinicVisitsProvider.future);
+      expect(owned.map((visit) => visit.id), ['visit-private']);
+
+      // Another account sees NO cached row for that scope. With no local
+      // evidence the outage propagates instead of rendering an empty (or,
+      // far worse, someone else's) medical history.
+      await expectLater(
+        containerFor(_OtherNurseAuth.new).read(clinicVisitsProvider.future),
+        throwsA(
+          isA<StateError>().having((e) => e.message, 'message', 'offline'),
+        ),
       );
-      addTearDown(container.dispose);
-
-      final visits = await container.read(clinicVisitsProvider.future);
-
-      expect(visits, isEmpty);
     });
   });
 }

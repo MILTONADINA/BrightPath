@@ -7,6 +7,7 @@ import '../../../core/database/database_provider.dart';
 import '../../../core/offline/sync_conflict_refresh.dart';
 import '../../../core/offline/sync_operation.dart';
 import '../../../core/offline/sync_service.dart';
+import '../../../core/time/tenant_clock_provider.dart';
 import '../../../l10n/l10n_context.dart';
 import '../data/attendance_roster_loader.dart';
 import 'attendance_base_version.dart';
@@ -124,6 +125,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
           presentCount: _presentCount,
           absentCount: _absentCount,
           useAllPresentLabel: widget.useAllPresentLabel,
+          date: ref.watch(tenantClockProvider).now,
         ),
         AttendanceSearchBar(
           onChanged: (v) => setState(() => _searchQuery = v),

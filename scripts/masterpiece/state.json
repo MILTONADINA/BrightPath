@@ -1,5 +1,5 @@
 {
-  "round": 119,
+  "round": 120,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -99,6 +99,14 @@
       "fixed": 101,
       "refuted": 0,
       "note": "Three surfaces in parallel: 37 core (invented letter grades, phantom columns, outages rendered as facts, tenant-calendar overdue, cross-currency sums), 34 edge (organization-scope authz, unchecked SELECTs, acknowledged-but-lost writes, whole-KES rounding), 30 flutter (Decimal via double, fabricated 0/100 grades, device-timezone school days, colliding idempotency keys). New gates [39] portal money-currency ratchet and [40] flutter analyze+test \u2014 the local mirror never ran flutter, which is how 196 broken tests sat behind 39 green gates."
+    },
+    {
+      "round": 120,
+      "findings": 44,
+      "high": 9,
+      "fixed": 44,
+      "refuted": 9,
+      "note": "First spec-driven round: DETECT/CLASSIFY/SPECIFY/FIX/VERIFY/RECORD against PLATFORM_INVARIANTS_SPEC.md (63 clauses). Six clauses written because a finding had no home. Four new gates [41]-[44]. Caught my own R119 fail-open (attendance PATCH) and a lane's source-text-only money proof."
     }
   ],
   "angle_yield": {
@@ -1019,5 +1027,214 @@
       "gates": 43,
       "unenforced": 23
     }
+  },
+  "round_120_result": {
+    "adjudicated": 40,
+    "confirmed_core": 31,
+    "confirmed_codex_readonly": 12,
+    "confirmed_central_verification": 1,
+    "confirmed_total": 44,
+    "by_angle": {
+      "self-review": 4,
+      "fixture-shape": 1,
+      "fabricated-data": 6,
+      "contract-drift": 2,
+      "dead-checks": 4,
+      "input-validation": 1,
+      "money": 2,
+      "error-paths": 5,
+      "destructive": 1,
+      "authz": 0,
+      "time-and-timezone": 3,
+      "cross-surface-parity": 2
+    },
+    "all_fixed": true,
+    "commit": "1bba8b0d8",
+    "spec_driven": true,
+    "spec_clauses": {
+      "R120-1": [
+        "INV-VERIFY-013",
+        "INV-TIME-001"
+      ],
+      "R120-2": [
+        "INV-TRUTH-004"
+      ],
+      "R120-3": [
+        "INV-TRUTH-004"
+      ],
+      "R120-4": [
+        "INV-MONEY-001",
+        "INV-VERIFY-011"
+      ],
+      "R120-5": [
+        "INV-VERIFY-007"
+      ],
+      "R120-6": [
+        "INV-CONTRACT-006"
+      ],
+      "R120-7": [
+        "INV-TRUTH-001",
+        "INV-VERIFY-013"
+      ],
+      "R120-8": [
+        "INV-TIME-001",
+        "INV-VERIFY-013"
+      ],
+      "R120-9": [
+        "INV-CONTRACT-006"
+      ],
+      "R120-10": [
+        "INV-VERIFY-023"
+      ],
+      "R120-11": [
+        "INV-TRUTH-002",
+        "INV-TRUTH-001"
+      ],
+      "R120-12": [
+        "INV-TRUTH-005"
+      ],
+      "R120-13": [
+        "INV-TRUTH-002"
+      ],
+      "R120-14": [
+        "INV-TRUTH-005"
+      ],
+      "R120-15": [
+        "INV-CONTRACT-004"
+      ],
+      "R120-16": [
+        "INV-VERIFY-011"
+      ],
+      "R120-17": [
+        "INV-VERIFY-002"
+      ],
+      "R120-18": [
+        "INV-MONEY-001"
+      ],
+      "R120-19": [
+        "INV-MONEY-001"
+      ],
+      "R120-20": [
+        "INV-TRUTH-001"
+      ],
+      "R120-21": [
+        "INV-TRUTH-001"
+      ],
+      "R120-22": [
+        "INV-TRUTH-001"
+      ],
+      "R120-23": [
+        "INV-TRUTH-001"
+      ],
+      "R120-24": [
+        "INV-CONC-001"
+      ],
+      "R120-25": [
+        "INV-TIME-001"
+      ],
+      "R120-26": [
+        "INV-TIME-001"
+      ],
+      "R120-27": [
+        "INV-TIME-001"
+      ],
+      "R120-28": [
+        "INV-CONTRACT-006"
+      ],
+      "R120-29": [
+        "INV-TRUTH-003",
+        "INV-CONTRACT-004"
+      ],
+      "R120-30": [
+        "INV-CONTRACT-007"
+      ],
+      "R120-31": [
+        "INV-TRUTH-001",
+        "INV-TRUTH-003"
+      ],
+      "R120-C1": [
+        "INV-CONTRACT-008"
+      ],
+      "R120-C2": [
+        "INV-TENANCY-002"
+      ],
+      "R120-C3": [
+        "INV-CONTRACT-006",
+        "INV-TENANCY-002"
+      ],
+      "R120-C4": [
+        "INV-MONEY-004"
+      ],
+      "R120-C5": [
+        "INV-TENANCY-002",
+        "INV-TRUTH-002"
+      ],
+      "R120-C6": [
+        "INV-TRUTH-004"
+      ],
+      "R120-C7": [
+        "INV-TIME-003"
+      ],
+      "R120-C8": [
+        "INV-CONTRACT-006"
+      ],
+      "R120-C9": [
+        "INV-CONTRACT-006"
+      ],
+      "R120-C10": [
+        "INV-SEC-003"
+      ],
+      "R120-C11": [
+        "INV-CONTRACT-006"
+      ],
+      "R120-C12": [
+        "INV-CONC-003"
+      ],
+      "R120-V1": [
+        "INV-VERIFY-001",
+        "INV-VERIFY-024"
+      ]
+    },
+    "spec_clauses_added": [
+      "INV-TRUTH-005 \u2014 a placeholder MUST NOT become persisted state",
+      "INV-TIME-003 \u2014 a calendar day spanning a read-modify-write MUST be resolved once",
+      "INV-CONTRACT-007 \u2014 a validation bound MUST match the column it writes",
+      "INV-CONTRACT-008 \u2014 code MUST NOT depend on an unapplied migration",
+      "INV-VERIFY-023 \u2014 a test MUST NOT re-implement the behaviour it verifies",
+      "INV-VERIFY-024 \u2014 a source-text assertion is not a behavioural proof"
+    ],
+    "gates_added": [
+      "[41] check-spec-traceability.mjs \u2014 bidirectional spec<->gate traceability",
+      "[42] check-dto-column-bounds.mjs \u2014 INV-CONTRACT-007 (delegated)",
+      "[43] check-applied-schema-deps.mjs \u2014 INV-CONTRACT-008",
+      "[44] check-behavioural-proofs.mjs \u2014 INV-VERIFY-024 (delegated)"
+    ],
+    "verified": {
+      "backend": 20593,
+      "portal": 21481,
+      "edge_deno": 1513,
+      "flutter": "2833 tests, analyze exit 0 (0 errors, 0 warnings)",
+      "gates": "46/46 ALL PASS"
+    },
+    "trend": "R115=19, R116=24, R117=27, R118=28, R119=101, R120=44",
+    "self_inflicted": 1,
+    "critical": "R120-1: I introduced the fail-open myself in R119 \u2014 widened @IsReasonableDate to UTC-today+1 and wired the tenant-day guard into THREE of four attendance write paths while the commit message claimed all three were all of them. PATCH /attendance/records/:id then ACCEPTED a school day that had not happened. INV-VERIFY-013 exactly.",
+    "central_verification_catches": [
+      "R120-V1: lane C's Airtel/MTN money guard was correct in source but its handler proof was a source-TEXT assertion. Neutering the guard left all 13 tests green. Returned to the lane; handlers exported, behavioural tests added, my exact mutation now kills 2 tests. The sweep that followed found 132 source-reading test files in supabase/functions."
+    ],
+    "detector_fixes": [
+      "no-float-money learned amount!:/amount?: \u2014 34 -> 85 exposed, 6 justified, 45 genuine defects left VISIBLE, driven to 78",
+      "portal money gate learned hardcoded currency literals \u2014 78 more found (29 args, 49 JSX)",
+      "role-rank gate gained PER-TREE floors \u2014 the whole edge tree could go unscanned while it printed PASS",
+      "spec traceability ratchet records per-clause STATE, not a count"
+    ],
+    "residuals": [
+      "45 genuine float-money defects remain visible debt (semgrep 78) \u2014 need coordinated string-decimal DTO/OpenAPI/service/client changes",
+      "gate [44]: 2 exported-but-hardwired and 52 unexported handlers still text-proved only",
+      "gate [43]: 7 RPCs absent from the applied schema \u2014 5 pending migration, 2 (check_quota_available, get_tenant_entitlements_v2) in NO migration at all",
+      "getParentLinkedStudents caps at 100 with no completeness signal",
+      "Communication/Broadcast tiles honestly relabelled rather than backed by an aggregate endpoint"
+    ],
+    "note": "First spec-driven round. 44 confirmed. The count is NOT converging; R119's 101 was a coverage artefact and R120's 44 is the first honest post-sweep number."
   }
 }

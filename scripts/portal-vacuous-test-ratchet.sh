@@ -500,15 +500,26 @@ def tautological(code, src, h):
         return False
 
 
-def guarded_regions(code, lo, hi):
-    """Spans inside [lo,hi) where an assertion may never execute."""
+def guarded_regions(code, lo, hi, scope=None):
+    """Spans inside [lo,hi) where an assertion may never execute.
+
+    `scope` is the text the declaration lookup may consult: module scope plus
+    THIS block. It defaults to the whole file only for direct/selftest callers.
+
+    WHY. `proven_non_empty` searched the ENTIRE file for a `const rows = [...]`
+    declaration, so an identically-named non-empty array in ANOTHER it() block
+    exonerated a genuinely vacuous loop in this one. Two blocks, one name, and
+    the gate went quiet.
+    """
+    if scope is None:
+        scope = code
     regions = []
     for m in ITER_CALL.finditer(code, lo, hi):
         op = m.end() - 1   # the pattern ends on the call's '('
         close = match_pair(code, op, '(', ')')
         if close == -1 or close > hi:
             continue
-        if proven_non_empty(receiver_text(code, m.start(), lo), code):
+        if proven_non_empty(receiver_text(code, m.start(), lo), scope):
             continue
         regions.append((op, close))
     for m in CATCH.finditer(code, lo, hi):
@@ -526,7 +537,7 @@ def guarded_regions(code, lo, hi):
             head = code[op + 1:close]
             of = re.search(r'(?<![\w$.])(?:of|in)(?![\w$])', head)
             if of:
-                if proven_non_empty(head[of.end():], code):
+                if proven_non_empty(head[of.end():], scope):
                     continue
             elif counted_for_runs(head):
                 continue
@@ -567,7 +578,20 @@ def analyze(src, stats=None):
     """[(line, kind)] for every vacuous it()/test() block in one file."""
     code = blank_noncode(src)
     out = []
-    for name_at, lo, hi in test_blocks(code):
+    # Everything OUTSIDE any it()/test() body: module-scope tables, shared
+    # fixtures, beforeEach setup. A declaration there is genuinely visible to
+    # every block; one inside ANOTHER block is not, and searching the whole
+    # file let a same-named array in a sibling test exonerate a vacuous loop
+    # here.
+    _blocks = list(test_blocks(code))
+    module_scope_parts = []
+    cursor = 0
+    for _name_at, _lo, _hi in _blocks:
+        module_scope_parts.append(code[cursor:_lo])
+        cursor = _hi
+    module_scope_parts.append(code[cursor:])
+    module_scope = '\n'.join(module_scope_parts)
+    for name_at, lo, hi in _blocks:
         if stats is not None:
             stats[0] += 1
         body = code[lo:hi]
@@ -589,7 +613,7 @@ def analyze(src, stats=None):
             continue
         if counted:
             continue
-        regions = guarded_regions(code, lo, hi)
+        regions = guarded_regions(code, lo, hi, module_scope + '\n' + code[lo:hi])
         if all(any(a <= h < b for a, b in regions) for h in real):
             out.append((line, 'guarded-only'))
     return out
@@ -608,6 +632,15 @@ def collect_files(root):
 
 SELFTEST_FLAG = [
     ("zero assertions", "it('renders', () => { render(<X/>); });"),
+    # THE SCOPE HOLE. `proven_non_empty` searched the WHOLE FILE for a
+    # declaration, so a same-named non-empty array in ANOTHER it() block
+    # exonerated a genuinely vacuous loop in this one. The second block below
+    # must still be flagged.
+    ("same name declared non-empty in a SIBLING block",
+     "it('first', () => { const rows = [1, 2];"
+     " rows.forEach(r => expect(r).toBeTruthy()); });"
+     "it('second', () => { const rows = screen.queryAllByRole('row');"
+     " rows.forEach(r => expect(r).toBeVisible()); });"),
     ("forEach over queryAll",
      "it('rows', () => { const rows = screen.queryAllByRole('row');"
      " rows.forEach(r => expect(r).toBeVisible()); });"),

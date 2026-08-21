@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { formatCurrency } from "@/lib/utils";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BusinessIcon from "@mui/icons-material/Business";
 import PeopleIcon from "@mui/icons-material/People";
@@ -10,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import Box from "@mui/material/Box";
 
 export default function NetworkDashboard() {
+  const { formatCurrency: formatTenantMoney } = useTenantConfig();
   const {
     data: stats,
     isLoading: statsLoading,
@@ -104,7 +107,13 @@ export default function NetworkDashboard() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              ${(stats?.total_revenue || 0).toLocaleString()}
+              {/* Was a literal "$" over a sum the backend took across every
+                  denomination the tenant bills in. The aggregate is now
+                  narrowed to one currency and names it; with no unit stated we
+                  fall back to the tenant's own formatter, never a symbol. */}
+              {stats?.currency
+                ? formatCurrency(stats.total_revenue || 0, stats.currency)
+                : formatTenantMoney(stats?.total_revenue || 0)}
             </Box>
           </CardContent>
         </Card>

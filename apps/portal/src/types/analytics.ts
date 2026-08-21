@@ -99,11 +99,22 @@ export interface FeeCollectionAnalytics {
   totalInvoiced: number;
   totalPaid: number;
   totalOutstanding: number;
+  /**
+   * The denomination the SERVER narrowed these aggregates to
+   * (`/finance/analytics/collection-rate` returns it). `null` when scope
+   * resolution failed — which is "cannot say", not "KES".
+   */
+  currency: string | null;
   collectionRate: number;
   statusBreakdown: {
     paid: number;
     pending: number;
-    overdue: number;
+    /**
+     * `null` when no comparable overdue aggregate could be read. It used to be
+     * the literal 0 while all unpaid money sat in `pending`, so a school whose
+     * debt was entirely past due saw a zero Overdue bar.
+     */
+    overdue: number | null;
   };
   invoiceCount: number;
 }

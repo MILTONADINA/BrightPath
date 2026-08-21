@@ -1,4 +1,5 @@
 ﻿import React, { useState } from 'react';
+import { fetchActiveStudentCount } from "@/lib/api/students-count";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -11,16 +12,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useQuery } from '@tanstack/react-query';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  _type } from '@/lib/api/institution';
 import { useKCPEPrep } from "@/hooks/primary/useKCPEPrep";
 import { PracticeTestList } from '@/components/exams/PracticeTestList';
 
 import Box from "@mui/material/Box";
 
 const KCPEPrep: React.FC = () => {
+  // The real tenant-wide figure, not the length of a capped picker page.
+  const { data: activeStudentCount } = useQuery({
+    queryKey: ['active-student-count'],
+    queryFn: fetchActiveStudentCount,
+  });
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
@@ -110,10 +115,12 @@ const KCPEPrep: React.FC = () => {
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Students</CardTitle>
+            {/* Was `students?.length` — the length of a PICKER page capped at
+                take:100, so any school past 100 read exactly 100 forever. */}
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Students</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{students?.length || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{activeStudentCount ?? '—'}</Box>
           </CardContent>
         </Card>
       </Box>

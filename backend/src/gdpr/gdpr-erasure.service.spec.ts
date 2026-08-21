@@ -53,6 +53,16 @@ describe('GdprErasureService', () => {
       transport_assignments: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      // Erasure now DELEGATES to the one canonical membership release, so the
+      // clubs, house-competition and boarding-HOUSE writes run here too. They
+      // did not before, which is exactly how an erased subject kept a club
+      // place and a house place no writer could clear.
+      club_memberships: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      student_house_assignments: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       student_enrollments: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
@@ -289,14 +299,18 @@ describe('GdprErasureService', () => {
   it('revokes processing consent and appends legal-history withdrawals', async () => {
     prisma.$executeRaw
       .mockResolvedValueOnce(0) // auth.sessions deletion
+      .mockResolvedValueOnce(1) // boarding_house_allocations vacate (canonical release)
       .mockResolvedValueOnce(2) // active data-processing rows
       .mockResolvedValueOnce(1); // appended user_consents withdrawal
 
     const result = await service.requestDataErasure('u1', null, tenantId);
 
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(3);
+    // Four raw statements now: the fourth is the boarding-HOUSE vacate the
+    // canonical release performs (that table has no Prisma model), which
+    // erasure previously skipped entirely.
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(4);
     const sql = prisma.$executeRaw.mock.calls
-      .slice(1)
+      .slice(2)
       .map(([arg]: any[]) => arg.strings.join(' '))
       .join('\n');
     expect(sql).toContain('UPDATE data_processing_consents');
@@ -318,7 +332,7 @@ describe('GdprErasureService', () => {
 
       expect(prisma.bed_allocations.updateMany).toHaveBeenCalledWith({
         where: {
-          student_id: { in: ['student-99'] },
+          student_id: 'student-99',
           tenant_id: tenantId,
           status: 'occupied',
         },
@@ -335,7 +349,7 @@ describe('GdprErasureService', () => {
 
       expect(prisma.transport_assignments.updateMany).toHaveBeenCalledWith({
         where: {
-          student_id: { in: ['student-99'] },
+          student_id: 'student-99',
           tenant_id: tenantId,
           is_active: true,
         },
@@ -357,10 +371,47 @@ describe('GdprErasureService', () => {
     it('touches neither table when the subject has no student rows', async () => {
       prisma.students.findMany.mockResolvedValue([]);
       await service.requestDataErasure('u1', null, tenantId);
-      // An empty `in: []` would be a no-op anyway, but issuing the write at all
-      // on a staff profile is noise in the audit trail.
-      const bedCall = prisma.bed_allocations.updateMany.mock.calls[0];
-      expect(bedCall[0].where.student_id).toEqual({ in: [] });
+      // The release is per-student now, so with no students the writes are not
+      // issued at all — strictly better than the previous no-op `in: []`,
+      // which was still noise in the audit trail of a staff-only profile.
+      expect(prisma.bed_allocations.updateMany).not.toHaveBeenCalled();
+      expect(prisma.transport_assignments.updateMany).not.toHaveBeenCalled();
+      expect(prisma.club_memberships.updateMany).not.toHaveBeenCalled();
+      expect(
+        prisma.student_house_assignments.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    /**
+     * The erasure path kept its OWN copy of the membership list — beds and
+     * transport only — and drifted from the withdrawal path. An erased data
+     * subject stayed on the club roster, in the boarding house and on the
+     * house-competition sheet, in the very systems the erasure claimed to
+     * remove them from.
+     */
+    it('REGRESSION: also releases clubs, house assignments and the boarding house', async () => {
+      await service.requestDataErasure('u1', null, tenantId);
+
+      expect(prisma.club_memberships.updateMany).toHaveBeenCalledWith({
+        where: {
+          student_id: 'student-99',
+          tenant_id: tenantId,
+          is_active: true,
+        },
+        data: expect.objectContaining({ is_active: false }),
+      });
+      expect(prisma.student_house_assignments.updateMany).toHaveBeenCalledWith({
+        where: {
+          student_id: 'student-99',
+          tenant_id: tenantId,
+          is_active: { not: false },
+        },
+        data: expect.objectContaining({ is_active: false }),
+      });
+      const rawSql = prisma.$executeRaw.mock.calls
+        .map(([arg]: any[]) => (arg?.strings ?? []).join(' '))
+        .join(' | ');
+      expect(rawSql).toContain('boarding_house_allocations');
     });
 
     it('rolls the whole erasure back when a membership release fails', async () => {

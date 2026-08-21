@@ -158,6 +158,9 @@ node scripts/check-react-router-rsc-exposure.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[8] Custom semgrep invariants (.claude/semgrep/) — ratchet."
+echo "     Floor: MIN_TARGETS in the ratchet — a walk delegated to a"
+echo "     SUBPROCESS is invisible to the meta-gate, and a scan that covers"
+echo "     nothing reports 0 findings, which reads as compliance."
 echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
 echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
@@ -765,6 +768,14 @@ echo "     (33), games_master (32), platform_admin (5) and vendor (1). It was"
 echo "     fixed in three separate rounds because each pass covered only the"
 echo "     instances that had been reported — so it is enforced mechanically."
 node scripts/check-role-rank-gates.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[38] A money Semgrep rule must match money as this repo spells it."
+echo "     brightpath-no-parsefloat-on-money was written with \\w*, which cannot"
+echo "     cross a '.' or a '[' — so parseFloat(invoice.amount), the DOMINANT"
+echo "     spelling, never matched and the rule reported clean over exactly the"
+echo "     code it exists to find. The ratchet counted that zero as compliance."
+node scripts/check-semgrep-money-patterns.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

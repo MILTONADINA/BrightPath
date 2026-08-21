@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { FeeStructureSummaryCards } from "./FeeStructureSummaryCards";
 import { ErrorState } from "@/components/shared/ErrorState";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import AddIcon from "@mui/icons-material/Add";
@@ -36,6 +37,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { useFeeStructures, useCreateFeeStructure, useAcademicYearsDirect, type FeeStructure } from "@/hooks/useFees";
 
 import Box from "@mui/material/Box";
@@ -65,6 +67,7 @@ const frequencyLabels: Record<string, string> = {
 const EMPTY_FEE: NewFeeForm = { name: "", amount: 0, category: "tuition", frequency: "per_term", is_active: true };
 
 export default function FeeStructureManagement() {
+  const { formatCurrency: formatTenantMoney, currency } = useTenantConfig();
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newFee, setNewFee] = useState<NewFeeForm>(EMPTY_FEE);
@@ -129,38 +132,12 @@ export default function FeeStructureManagement() {
         </Button>
       </Box>
 
-      {/* Stats */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Fee Items</CardTitle>
-            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{feeStructures?.length || 0}</Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Fees</CardTitle>
-            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{activeFees.length}</Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Amount</CardTitle>
-            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              KES {totalFees.toLocaleString()}
-            </Box>
-          </CardContent>
-        </Card>
-      </Box>
+      <FeeStructureSummaryCards
+        totalItems={feeStructures?.length || 0}
+        activeCount={activeFees.length}
+        totalAmount={totalFees}
+        formatMoney={formatTenantMoney}
+      />
 
       {/* Fee Structure Table */}
       <Card>
@@ -191,7 +168,7 @@ export default function FeeStructureManagement() {
                         {fee.category}
                       </Badge>
                     </TableCell>
-                    <TableCell>KES {fee.amount.toLocaleString()}</TableCell>
+                    <TableCell>{formatTenantMoney(fee.amount)}</TableCell>
                     <TableCell>{frequencyLabels[fee.billing_frequency] || fee.billing_frequency}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={fee.is_active ? "default" : "secondary"}>
@@ -229,7 +206,7 @@ export default function FeeStructureManagement() {
               />
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="amount">Amount (KES)</Label>
+              <Label htmlFor="amount">Amount ({currency.code})</Label>
               <Input
                 id="amount"
                 type="number"

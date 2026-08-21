@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { computeGradeDistribution } from './grade-distribution.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
@@ -95,46 +96,21 @@ export class AnalyticsChartsService {
     const tenantId = await this.dashboard.getTenantId(userId);
     if (!tenantId) return [];
 
-    // Bucket the FULL grade set DB-side. The CASE mirrors the old JS
-    // normalization: a stored letter_grade (trimmed, upper-cased) wins, else a
-    // percentage-derived letter (>=80 A … <40 F). take:5000 dropped rows past
-    // the cap, undercounting buckets for any large tenant.
-    const subjectFilter = filters?.subjectId
-      ? Prisma.sql`AND subject_id = ${filters.subjectId}::uuid`
-      : Prisma.empty;
-    const classFilter = filters?.classId
-      ? Prisma.sql`AND class_section_id = ${filters.classId}::uuid`
-      : Prisma.empty;
-    const rows = await this.prisma.$queryRaw<
-      Array<{ grade: string; count: number }>
-    >(Prisma.sql`
-      SELECT CASE
-               WHEN btrim(coalesce(letter_grade, '')) <> ''
-                 THEN upper(btrim(letter_grade))
-               WHEN coalesce(percentage, 0) >= 80 THEN 'A'
-               WHEN coalesce(percentage, 0) >= 70 THEN 'B'
-               WHEN coalesce(percentage, 0) >= 60 THEN 'C'
-               WHEN coalesce(percentage, 0) >= 50 THEN 'D'
-               WHEN coalesce(percentage, 0) >= 40 THEN 'E'
-               ELSE 'F'
-             END AS grade,
-             COUNT(*)::int AS count
-      FROM grades
-      WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL
-        ${subjectFilter} ${classFilter}
-      GROUP BY 1
-    `);
+    // Bucket the FULL grade set DB-side, but letter it through the ONE
+    // canonical ladder. The CASE here used to re-implement percentage->letter
+    // with DIFFERENT boundaries (>=80 'A' against the canonical >=90) and no
+    // reference to the tenant's configured grade_ranges, so this chart
+    // disagreed with transcripts and student stats about the same grades.
+    const rows = await computeGradeDistribution(this.prisma, tenantId, filters);
 
-    return rows
-      .map((r) => ({ grade: r.grade, count: Number(r.count) || 0 }))
-      .sort((a, b) => {
-        const ia = GRADE_ORDER.indexOf(a.grade);
-        const ib = GRADE_ORDER.indexOf(b.grade);
-        if (ia !== -1 && ib !== -1) return ia - ib;
-        if (ia !== -1) return -1;
-        if (ib !== -1) return 1;
-        return a.grade.localeCompare(b.grade);
-      });
+    return rows.slice().sort((a, b) => {
+      const ia = GRADE_ORDER.indexOf(a.grade);
+      const ib = GRADE_ORDER.indexOf(b.grade);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.grade.localeCompare(b.grade);
+    });
   }
 
   /**

@@ -17,6 +17,14 @@
  * "Not set". The catalog contributes only ISO facts (code, name, symbol); it
  * carries no number at all. Translation percentages are gone: nothing measured
  * them.
+ *
+ * AND THE UNIT IS ASKED FOR, NOT ASSUMED. The first version of this rewrite
+ * declared `RATE_QUOTE_CURRENCY = "USD"` on the client while
+ * PlatformRevenueFxService looks up `X -> KES`, so every rate an operator typed
+ * landed in a pair nothing queries and every non-KES tenant stayed EXCLUDED
+ * from the platform revenue total — visible only as a server WARN. The quote
+ * currency now comes from `GET /currency-rates/reporting-currency`, and with no
+ * answer the page saves nothing rather than writing into a guess.
  */
 
 import { useState, useEffect, useMemo } from "react";
@@ -40,13 +48,10 @@ import { LanguagesTabContent } from "./LanguagesTabContent";
 import { CurrenciesTabContent, type CurrencyRow } from "./CurrenciesTabContent";
 import {
   fetchLatestCurrencyRates,
+  fetchReportingCurrency,
   saveCurrencyRate,
 } from "@/lib/api/platform/currency-rates";
-import {
-  CURRENCY_CATALOG,
-  LANGUAGE_CATALOG,
-  RATE_QUOTE_CURRENCY,
-} from "./currency-catalog";
+import { CURRENCY_CATALOG, LANGUAGE_CATALOG } from "./currency-catalog";
 import { planRateEdits } from "./currency-rate-edits";
 
 /**
@@ -58,7 +63,7 @@ interface CodeToggleSetting {
   is_enabled: boolean;
 }
 
-const RATES_KEY = ["platform", "currency-rates", RATE_QUOTE_CURRENCY];
+const ratesKey = (quote: string) => ["platform", "currency-rates", quote];
 
 export default function CurrencyLocalizationSettings() {
   const { toast } = useToast();
@@ -74,13 +79,29 @@ export default function CurrencyLocalizationSettings() {
     usePlatformSettingsValue<string>("default_language");
   const saveMutation = useSavePlatformSettingsValue();
 
+  // The unit rates are quoted INTO comes from the backend. Restating it here
+  // is what wrote every operator-entered rate into a pair the platform never
+  // queries; there is one source of truth and this asks for it.
+  const {
+    data: quoteCurrency,
+    isLoading: quoteLoading,
+    error: quoteError,
+  } = useQuery({
+    queryKey: ["platform", "reporting-currency"],
+    queryFn: fetchReportingCurrency,
+    staleTime: 60 * 60_000,
+  });
+
   const {
     data: storedRates,
     isLoading: ratesLoading,
     error: ratesError,
   } = useQuery({
-    queryKey: RATES_KEY,
-    queryFn: () => fetchLatestCurrencyRates(RATE_QUOTE_CURRENCY),
+    queryKey: ratesKey(quoteCurrency ?? ""),
+    // Never runs without a server-stated quote currency: guessing one is the
+    // whole defect.
+    enabled: !!quoteCurrency,
+    queryFn: () => fetchLatestCurrencyRates(quoteCurrency as string),
   });
 
   const [enabledCodes, setEnabledCodes] = useState<Record<string, boolean>>({});
@@ -89,6 +110,10 @@ export default function CurrencyLocalizationSettings() {
   const [defaultCurrency, setDefaultCurrency] = useState("");
   const [defaultLanguage, setDefaultLanguage] = useState("");
 
+  // Deliberately NOT gated on quoteLoading: only the rate column needs the
+  // quote currency, and blocking the languages tab and the enablement toggles
+  // behind an FX lookup would be a worse page. The rate inputs stay disabled
+  // until it arrives, and the save path fails closed without it.
   const isLoading = loadingCurrencies || loadingLanguages;
 
   useEffect(() => {
@@ -123,8 +148,11 @@ export default function CurrencyLocalizationSettings() {
 
   const rateMutation = useMutation({
     mutationFn: async (edits: Array<{ from: string; rate: string }>) => {
+      if (!quoteCurrency) {
+        throw new Error('Platform reporting currency is unavailable');
+      }
       for (const edit of edits) {
-        await saveCurrencyRate({ ...edit, to: RATE_QUOTE_CURRENCY });
+        await saveCurrencyRate({ ...edit, to: quoteCurrency });
       }
     },
   });
@@ -145,7 +173,18 @@ export default function CurrencyLocalizationSettings() {
   };
 
   const handleSaveCurrencies = () => {
-    const { edits, invalid } = planRateEdits(rows, RATE_QUOTE_CURRENCY);
+    // Fail closed: with no server-stated quote currency there is no correct
+    // pair to write into, so nothing is written.
+    if (!quoteCurrency) {
+      toast({
+        title: "Exchange rates cannot be saved",
+        description:
+          "The platform reporting currency could not be read, so a rate would be stored against the wrong pair.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const { edits, invalid } = planRateEdits(rows, quoteCurrency);
     if (invalid.length > 0) {
       toast({
         title: "Invalid exchange rate",
@@ -156,7 +195,7 @@ export default function CurrencyLocalizationSettings() {
     }
     rateMutation.mutate(edits, {
       onSuccess: () => {
-        void queryClient.invalidateQueries({ queryKey: RATES_KEY });
+        void queryClient.invalidateQueries({ queryKey: ratesKey(quoteCurrency) });
         persistToggles("currencies", "default_currency", CURRENCY_CATALOG, enabledCodes, defaultCurrency, "Currencies saved");
       },
       onError: (err: unknown) => {
@@ -220,9 +259,10 @@ export default function CurrencyLocalizationSettings() {
           <TabsContent value="currencies">
             <CurrenciesTabContent
               rows={rows}
+              quoteCurrency={quoteCurrency ?? ""}
               defaultCurrency={defaultCurrency}
-              ratesLoading={ratesLoading}
-              ratesError={ratesError}
+              ratesLoading={ratesLoading || quoteLoading}
+              ratesError={ratesError ?? quoteError}
               isSaving={saveMutation.isPending || rateMutation.isPending}
               onDefaultCurrencyChange={setDefaultCurrency}
               onToggle={(code) =>

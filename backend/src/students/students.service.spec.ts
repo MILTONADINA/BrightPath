@@ -52,6 +52,9 @@ describe('StudentsService', () => {
     club_memberships: {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
+    student_house_assignments: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
     $executeRaw: jest.fn().mockResolvedValue(0),
     $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
       cb(mockPrismaService),

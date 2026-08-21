@@ -4,6 +4,8 @@
  */
 
 import PaymentIcon from "@mui/icons-material/Payment";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatCalendarDate } from "@/lib/format-calendar-date";
 
 import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -72,7 +74,11 @@ export default function AirtelPaymentsPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Amount</CardTitle>
             <PaymentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>UGX {payment?.amount?.toLocaleString() || 0}</Box></CardContent>
+          {/* Was a hardcoded "UGX" — Airtel Money runs in UGX, TZS, KES, RWF, ZMW
+              and more, and payments.currency states which. `amount` is
+              @db.Decimal so it arrives as a STRING: .toLocaleString() on it
+              returned the raw ungrouped digits. */}
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatStoredFeeMoney(payment?.amount ?? null, payment?.currency ?? null)}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -87,9 +93,16 @@ export default function AirtelPaymentsPage() {
         <CardHeader><CardTitle>Details</CardTitle><CardDescription>Payment information</CardDescription></CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Reference</Box><Box component="span" sx={{ fontFamily: 'monospace' }}>{payment?.payment_reference || "-"}</Box></Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Transaction</Box><Box component="span" sx={{ fontFamily: 'monospace' }}>{payment?.transaction_ref || "-"}</Box></Box>
+          {/* The "Transaction" row read `payment.transaction_ref`, a column
+              `payments` does not have, so it rendered a permanent "-" beside a
+              Reference row that already carries the provider id. Removed
+              rather than left as furniture. */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Created</Box><span>{payment?.created_at ? format(new Date(payment.created_at), "MMM d, yyyy h:mm a") : "-"}</span></Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}><Box component="span" sx={{ color: 'text.secondary' }}>Paid At</Box><span>{payment?.paid_at ? format(new Date(payment.paid_at), "MMM d, yyyy h:mm a") : "-"}</span></Box>
+          {/* `paid_at` is not a column either; the real one is `payment_date`,
+              which is @db.Date — a calendar DAY. Rendering it with a time
+              format would print a fabricated 12:00 AM and shift the day for
+              every viewer west of UTC. */}
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}><Box component="span" sx={{ color: 'text.secondary' }}>Paid On</Box><span>{payment?.payment_date ? formatCalendarDate(payment.payment_date) : "-"}</span></Box>
         </CardContent>
       </Card>
     </Box>

@@ -58,7 +58,10 @@ export function useStudentAssignmentDetail() {
   // Load existing submission content
   useEffect(() => {
     if (submission) {
-      setTextContent(submission.text_content || "");
+      // The response column is `submission_text`; `text_content` is the
+      // request DTO's name and is never sent back, so this read was always
+      // undefined and every reloaded draft came back blank.
+      setTextContent(submission.submission_text || "");
       setSubmissionNotes(submission.submission_notes || "");
     }
   }, [submission]);

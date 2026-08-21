@@ -27,6 +27,9 @@ describe('SyncHelperService', () => {
       club_memberships: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      student_house_assignments: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       // releaseStudentMemberships ends the boarding-HOUSE allocation with raw
       // SQL — that table has no Prisma model.
       $executeRaw: jest.fn().mockResolvedValue(1),
@@ -267,9 +270,9 @@ describe('SyncHelperService', () => {
         );
         expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
         expect(
-          (tx.$executeRaw.mock.calls[0][0] as { strings: string[] }).strings.join(
-            '?',
-          ),
+          (
+            tx.$executeRaw.mock.calls[0][0] as { strings: string[] }
+          ).strings.join('?'),
         ).toContain('public.boarding_house_allocations');
         // No bare raw UPDATE on the PRISMA client any more — the cascade IS the
         // delete. (The tx-scoped raw above is part of the cascade.)

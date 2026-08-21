@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,12 +13,25 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const wire = vi.hoisted(() => ({ data: null as any, isLoading: false }));
+
 vi.mock('@/hooks/useAdvancedAnalytics', () => ({
-  useFeeCollection: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useFeeCollection: () => ({ data: wire.data, isLoading: wire.isLoading, error: null, refetch: vi.fn() }),
 }));
 
+// Honours the real signature: (amount, currency = "KES"). The old stub was
+// `formatCurrency: vi.fn()`, which returned UNDEFINED — no assertion about a
+// rendered amount, let alone its unit, was possible.
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: (amount: number, currency = 'KES') => `${currency} ${amount}`,
+  cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
+}));
+
+// The tenant's own formatter, used only when the server names no currency.
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    formatCurrency: (amount: number) => `TENANT ${amount}`,
+  }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -34,15 +47,75 @@ vi.mock('@/components/ui/skeleton', () => ({
 }));
 
 import { FeeCollectionCard } from '@/components/analytics/FeeCollectionCard';
+import { feeCollectionSeries } from '@/components/analytics/fee-collection-series';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const collection = (over: Record<string, unknown> = {}) => ({
+  totalInvoiced: 500000,
+  currency: 'NGN',
+  collectionRate: 62.5,
+  statusBreakdown: { paid: 312500, pending: 100000, overdue: 87500 },
+  ...over,
+});
+
+beforeEach(() => {
+  wire.data = collection();
+  wire.isLoading = false;
+});
+
 describe('FeeCollectionCard', () => {
   it('renders FeeCollectionCard without crashing', () => {
     const { container } = wrap(<FeeCollectionCard />);
     expect(container).toBeTruthy();
   });
+  /**
+   * The server NAMES the unit: finance-analytics.service returns
+   * `{ currency: s.currency, ... }` from resolveTenantCurrency, and the rows
+   * really are narrowed to it (sameCurrencyWhere). The hook discarded it and
+   * this card called the one-argument formatCurrency, whose default is KES —
+   * so every school on the platform read "KSh".
+   */
+  it("REGRESSION: labels the total in the currency the SERVER stated", () => {
+    const { getByText, queryByText } = wrap(<FeeCollectionCard />);
+    expect(getByText('NGN 500000')).toBeTruthy();
+    expect(queryByText('KES 500000')).toBeNull();
+  });
+
+  it('falls back to the TENANT formatter, never a hard-coded unit', () => {
+    wire.data = collection({ currency: null });
+    const { getByText, queryByText } = wrap(<FeeCollectionCard />);
+    expect(getByText('TENANT 500000')).toBeTruthy();
+    expect(queryByText('KES 500000')).toBeNull();
+  });
+
+  /**
+   * The Overdue bar was the literal 0 while `pending` held every unpaid
+   * shilling, past due or not — so a school whose debt was entirely overdue
+   * saw a destructive-coloured bar at zero. The series is asserted through
+   * feeCollectionSeries because Recharts renders nothing measurable in jsdom:
+   * an assertion against the rendered chart would pass either way.
+   */
+  it('REGRESSION: plots the real overdue figure, not a zero literal', () => {
+    const series = feeCollectionSeries({ paid: 312500, pending: 100000, overdue: 87500 });
+    expect(series.map((s) => s.name)).toEqual(['Paid', 'Pending', 'Overdue']);
+    expect(series.find((s) => s.name === 'Overdue')?.value).toBe(87500);
+    expect(series.find((s) => s.name === 'Pending')?.value).toBe(100000);
+  });
+
+  it('OMITS the overdue series when the server could not state it', () => {
+    const series = feeCollectionSeries({ paid: 1, pending: 2, overdue: null });
+    expect(series.map((s) => s.name)).toEqual(['Paid', 'Pending']);
+  });
+
+  it('still plots a genuine zero when the server measured one', () => {
+    // 0 and "unknown" are different answers and must render differently.
+    const series = feeCollectionSeries({ paid: 1, pending: 2, overdue: 0 });
+    expect(series.map((s) => s.name)).toContain('Overdue');
+    expect(series.find((s) => s.name === 'Overdue')?.value).toBe(0);
+  });
+
 });

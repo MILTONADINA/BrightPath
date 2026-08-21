@@ -10,6 +10,7 @@ import {
   UpsertCurrencyRateDto,
 } from './dto/currency-rate.dto';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PLATFORM_REPORTING_CURRENCY } from '../platform/platform-revenue-currency.helper';
 
 /**
  * Platform-level currency reference data. The READS are used across surfaces
@@ -28,6 +29,25 @@ export class BillingCurrencyRatesController {
   @ApiOperation({ summary: 'Most-recent FX rate for a currency pair' })
   getRate(@Query() query: CurrencyRateQueryDto) {
     return this.svc.getRate(query);
+  }
+
+  /**
+   * The unit every stored rate must be QUOTED INTO for the platform to use it.
+   *
+   * This endpoint exists because restating the constant on the other side of
+   * the wire got it wrong immediately: the admin screen quoted its rates into
+   * USD while PlatformRevenueFxService looks up `X -> KES`, so every rate an
+   * operator typed was stored in a pair nothing queries, and every non-KES
+   * tenant stayed EXCLUDED from the platform revenue total with only a server
+   * log to say so. There is one source of truth and it is served, not copied.
+   */
+  @Get('reporting-currency')
+  @SkipRoles()
+  @ApiOperation({
+    summary: 'The currency platform reporting converts every tenant into',
+  })
+  reportingCurrency(): { currency: string } {
+    return { currency: PLATFORM_REPORTING_CURRENCY };
   }
 
   @Get('latest')

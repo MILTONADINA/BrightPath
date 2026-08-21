@@ -5,6 +5,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchMappedTeacherClasses } from './teacher-classes.fetch';
 
 // ============= INTERFACES =============
 
@@ -12,6 +13,13 @@ export interface TeacherClass {
   id: string;
   name: string;
   gradeLevel?: string;
+  /**
+   * The grade level under the name My Classes reads it by. Kept alongside
+   * `gradeLevel` because the page filters and renders `program`; declaring
+   * only `gradeLevel` is what let `classData.program` compile as an error the
+   * vacuous typecheck never surfaced.
+   */
+  program?: string;
   subject?: string;
   subjectCode?: string;
   courses: {
@@ -45,23 +53,19 @@ export const teacherPortalService = {
   /**
    * Get classes taught by a teacher
    */
-  async getTeacherClasses(_staffId: string, _tenantId: string): Promise<TeacherClass[]> {
-    // Backend derives the teacher from the JWT (req.user.sub); no staffId segment.
-    const { data } = await backendApi.get<TeacherClass[]>('/teacher/classes');
-    return data;
+  // Backend derives the teacher from the JWT; the endpoint returns raw
+  // `timetable_entries` rows, not class-shaped objects (see the mapper).
+  async getTeacherClasses(_s: string, _t: string): Promise<TeacherClass[]> {
+    return fetchMappedTeacherClasses();
   },
 
-  /**
-   * Get class roster (students)
-   */
+  /** Get class roster (students) */
   async getClassRoster(classId: string, _tenantId: string): Promise<TeacherStudent[]> {
     const { data } = await backendApi.get<TeacherStudent[]>(`/teacher/classes/${classId}/roster`);
     return data;
   },
 
-  /**
-   * Get current term
-   */
+  /** Get current term */
   async getCurrentTerm(_tenantId: string): Promise<{ id: string; name: string } | null> {
     const { data } = await backendApi.get<{ id: string; name: string } | null>('/teacher/term');
     return data;

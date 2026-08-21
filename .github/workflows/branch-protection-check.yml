@@ -6,53 +6,131 @@ on:
     - cron: '0 9 * * 1'
   workflow_dispatch: # Allow manual trigger
 
+# The token must be able to READ the protection rule, not just the branch.
+permissions:
+  contents: read
+  administration: read
+  issues: write
+
 jobs:
   check-protection:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check if main branch is protected
+      # WHAT THIS USED TO CHECK. `getBranch(...).protected` — a single boolean
+      # that is true the moment ANY rule exists. A rule that requires no status
+      # checks, requires no review, and permits force pushes satisfied it, so
+      # this job reported "✅ Main branch is protected" over a rule that
+      # protected nothing. It also never asked which checks were required, so
+      # the eight gates this repo runs on every PR could all be dropped from
+      # the rule without a word.
+      - name: Verify main branch protection is real
         uses: actions/github-script@v9
         with:
           script: |
-            const { data: branch } = await github.rest.repos.getBranch({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              branch: 'main'
-            });
+            // Every check this repository actually runs on a PR. A required
+            // check missing from the rule is a check that cannot block a merge.
+            const EXPECTED_CHECKS = [
+              'Local gates (mirror of scripts/ci-local-gates.sh)',
+              'Edge functions (Deno)',
+              'OpenAPI spec freshness',
+              'God-file line limits',
+              'No unbounded Prisma queries',
+              'sast-semgrep',
+              'Secret & Credential Scanning',
+            ];
 
-            const protection = branch.protected;
+            const problems = [];
+            let protection = null;
 
-            if (!protection) {
-              core.setFailed('⚠️ CRITICAL: Main branch is NOT protected! Enable branch protection immediately.');
-
-              // Create an issue to track this
-              await github.rest.issues.create({
+            try {
+              const { data } = await github.rest.repos.getBranchProtection({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                title: '🚨 CRITICAL: Main Branch Not Protected',
-                body: `## ⚠️ Security Alert
-
-                The main branch is currently **NOT protected**.
-
-                ### Risks:
-                - Accidental force pushes can destroy history
-                - Branch can be deleted
-                - Untested code can be merged
-
-                ### Action Required:
-                1. Go to: Settings → Branches
-                2. Add protection rule for \`main\`
-                3. Enable: PR required, status checks, block force push
-
-                ### Documentation:
-                See \`GITHUB-BRANCH-PROTECTION-SETUP.md\` for complete guide.
-
-                **Priority:** 🔴 HIGH
-                **Time to Fix:** 5 minutes`,
-                labels: ['security', 'critical', 'configuration']
+                branch: 'main',
               });
-            } else {
-              console.log('✅ Main branch is protected');
+              protection = data;
+            } catch (error) {
+              // A 404 means NO protection rule. A 403 means this token cannot
+              // read it — which is not the same as "fine", and must never be
+              // treated as a pass.
+              if (error.status === 404) {
+                problems.push('main has NO branch protection rule at all.');
+              } else {
+                core.setFailed(
+                  `Could not read main's protection rule (HTTP ${error.status}: ${error.message}). ` +
+                    'A permission error is not a pass — grant the workflow ' +
+                    '`administration: read` or run it with a token that can read it.',
+                );
+                return;
+              }
             }
 
+            if (protection) {
+              const required = new Set(
+                protection.required_status_checks?.contexts ?? [],
+              );
+              const missing = EXPECTED_CHECKS.filter((c) => !required.has(c));
+              if (missing.length > 0) {
+                problems.push(
+                  `Required status checks missing from the rule: ${missing.join(', ')}.`,
+                );
+              }
+
+              const reviews =
+                protection.required_pull_request_reviews
+                  ?.required_approving_review_count ?? 0;
+              if (reviews < 1) {
+                problems.push(
+                  `Required approving reviews is ${reviews} — a PR can be merged unreviewed.`,
+                );
+              }
+
+              if (protection.allow_force_pushes?.enabled) {
+                problems.push('Force pushes are ALLOWED on main.');
+              }
+              if (protection.allow_deletions?.enabled) {
+                problems.push('Branch deletion is ALLOWED on main.');
+              }
+            }
+
+            if (problems.length === 0) {
+              console.log(
+                `✅ main is protected: ${EXPECTED_CHECKS.length} required checks, ` +
+                  'review required, force-push and deletion blocked.',
+              );
+              return;
+            }
+
+            const body = [
+              '## ⚠️ Branch protection on `main` is incomplete',
+              '',
+              'The weekly verification found the following gaps:',
+              '',
+              ...problems.map((p) => `- ${p}`),
+              '',
+              '### Why this matters',
+              'A protection rule that requires no status checks and no review is',
+              'satisfied by the `protected: true` flag while blocking nothing. Every',
+              'gate this repository runs on a PR can be bypassed.',
+              '',
+              '### Action required',
+              '1. Settings → Branches → the `main` rule',
+              '2. Add every check listed above to *Require status checks to pass*',
+              '3. Set *Require approvals* to at least 1',
+              '4. Ensure *Allow force pushes* and *Allow deletions* are off',
+              '',
+              'See `GITHUB-BRANCH-PROTECTION-SETUP.md`.',
+              '',
+              '**Priority:** 🔴 HIGH',
+            ].join('\n');
+
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: '🚨 Branch protection on main is incomplete',
+              body,
+              labels: ['security', 'critical', 'configuration'],
+            });
+
+            core.setFailed(problems.join(' '));

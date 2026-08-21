@@ -12,6 +12,29 @@ import { mergeTenantSettings } from '../organization/tenant-settings-merge.helpe
 export class SettingsSystemService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Read one system_settings row for the tenant.
+   *
+   * The write side existed alone, so the Backup card's frequency select was a
+   * write-only sink: it always reopened on the hardcoded "weekly" whatever the
+   * tenant had actually saved, and an admin who had chosen Daily was shown
+   * Weekly on every visit.
+   */
+  async getSystemSetting(
+    tenantId: string,
+    key: string,
+    category = 'general',
+  ): Promise<{ value: unknown } | null> {
+    if (!tenantId) return null;
+    const row = await this.prisma.system_settings.findUnique({
+      where: {
+        tenant_id_category_key: { tenant_id: tenantId, category, key },
+      },
+      select: { value: true },
+    });
+    return row ? { value: row.value } : null;
+  }
+
   /** Upsert a single system_settings row for the tenant. */
   upsertSystemSetting(
     tenantId: string,

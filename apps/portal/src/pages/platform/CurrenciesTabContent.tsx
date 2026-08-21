@@ -7,11 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import Box from "@mui/material/Box";
-import {
-  CURRENCY_CATALOG,
-  RATE_QUOTE_CURRENCY,
-  type CurrencyCatalogEntry,
-} from "./currency-catalog";
+import { CURRENCY_CATALOG, type CurrencyCatalogEntry } from "./currency-catalog";
 
 export interface CurrencyRow extends CurrencyCatalogEntry {
   is_enabled: boolean;
@@ -29,6 +25,12 @@ export interface CurrencyRow extends CurrencyCatalogEntry {
 
 interface CurrenciesTabContentProps {
   rows: CurrencyRow[];
+  /**
+   * The unit every rate is quoted INTO, as stated by the backend. Passed in
+   * rather than imported: a copy of this value on the client is what silently
+   * wrote every rate into a pair the platform never reads.
+   */
+  quoteCurrency: string;
   defaultCurrency: string;
   ratesLoading: boolean;
   ratesError: unknown;
@@ -41,6 +43,7 @@ interface CurrenciesTabContentProps {
 
 export function CurrenciesTabContent({
   rows,
+  quoteCurrency,
   defaultCurrency,
   ratesLoading,
   ratesError,
@@ -60,7 +63,7 @@ export function CurrenciesTabContent({
             <CardTitle>Supported Currencies</CardTitle>
             <CardDescription>
               Enable currencies and record the reference rate into{' '}
-              {RATE_QUOTE_CURRENCY}. Rates are read from and written to the
+              {quoteCurrency}. Rates are read from and written to the
               platform rate table used to convert tenant revenue.
             </CardDescription>
           </div>
@@ -102,7 +105,7 @@ export function CurrenciesTabContent({
               <TableRow>
                 <TableHead>Currency</TableHead>
                 <TableHead>Symbol</TableHead>
-                <TableHead>Rate to {RATE_QUOTE_CURRENCY}</TableHead>
+                <TableHead>Rate to {quoteCurrency}</TableHead>
                 <TableHead>Recorded</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead sx={{ textAlign: 'right' }}>Enabled</TableHead>
@@ -123,13 +126,13 @@ export function CurrenciesTabContent({
                   </TableCell>
                   <TableCell sx={{ fontSize: '1.25rem' }}>{currency.symbol}</TableCell>
                   <TableCell>
-                    {currency.code === RATE_QUOTE_CURRENCY ? (
+                    {currency.code === quoteCurrency ? (
                       <Box component="span" sx={{ color: 'text.secondary' }}>1</Box>
                     ) : (
                       <Input
                         type="text"
                         inputMode="decimal"
-                        aria-label={`Rate ${currency.code} to ${RATE_QUOTE_CURRENCY}`}
+                        aria-label={`Rate ${currency.code} to ${quoteCurrency}`}
                         placeholder={ratesLoading ? '' : 'Not set'}
                         value={currency.draft}
                         onChange={(e) => onRateDraftChange(currency.code, e.target.value)}

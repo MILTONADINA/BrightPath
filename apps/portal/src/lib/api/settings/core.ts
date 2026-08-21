@@ -210,6 +210,24 @@ export async function revokeSession(_sessionId: string): Promise<void> {
 // SYSTEM SETTINGS
 // ============================================================================
 
+/**
+ * Read one tenant system setting back.
+ *
+ * The write half existed alone, so every settings select that persisted here
+ * was a write-only sink: it reopened on its hardcoded default whatever the
+ * tenant had saved.
+ */
+export async function fetchSystemSetting<T = Record<string, unknown>>(
+  key: string,
+  category = 'general',
+): Promise<T | null> {
+  const { data } = await backendApi.get<{ value: T } | null>(
+    `/settings/system/${encodeURIComponent(key)}`,
+    { params: { category } },
+  );
+  return (data?.value ?? null) as T | null;
+}
+
 export async function upsertSystemSetting(
   _tenantId: string,
   key: string,

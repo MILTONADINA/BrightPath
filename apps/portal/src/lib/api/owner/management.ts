@@ -103,6 +103,7 @@ export async function fetchNetworkDashboardStats(): Promise<NetworkDashboardStat
     total_students: stats.totalStudents,
     total_staff: stats.totalStaff,
     total_revenue: metrics.total_revenue,
+    currency: metrics.currency ?? null,
     collection_rate: metrics.collection_rate,
     attendance_rate: metrics.attendance_rate,
     active_subscriptions: stats.totalSchools,

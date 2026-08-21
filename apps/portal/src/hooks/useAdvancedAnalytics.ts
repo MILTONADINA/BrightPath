@@ -9,11 +9,8 @@ import {
 } from '@/lib/api/analytics';
 import type {
   AdvancedAnalyticsData,
-  _StudentRanking,
   StudentAtRisk,
   ClassPerformance,
-  _FeeCollectionAnalytics,
-  _StudentEngagement,
   ClassComparison,
 } from '@/types/analytics';
 
@@ -27,7 +24,10 @@ export function useAdvancedDashboardStats() {
 
   return useQuery({
     queryKey: ['advanced-dashboard-stats', profile?.tenant_id],
-    queryFn: () => fetchAdvancedAnalytics(profile!.tenant_id!),
+    // The tenant is derived server-side from the JWT; this argument was
+    // silently discarded (fetchAdvancedAnalytics takes none) and only looked
+    // like scoping.
+    queryFn: () => fetchAdvancedAnalytics(),
     enabled: !!profile?.tenant_id,
   });
 }
@@ -95,20 +95,44 @@ export function useFeeCollectionAnalytics(academicYearId?: string) {
 
       // Backend has no /analytics/fees; derive collection analytics from the
       // finance collection-rate endpoint and map into the card's shape.
-      const response = await backendApi.get(
-        '/finance/analytics/collection-rate',
-      );
+      //
+      // The OVERDUE bucket is fetched, not invented: it used to be the literal
+      // `overdue: 0` while every unpaid shilling — past due or not — was
+      // bucketed as Pending, so a school with nothing but overdue debt saw a
+      // destructive-coloured bar at zero. /finance/overdue-fees is narrowed by
+      // the same resolveTenantCurrency and is open to every caller of
+      // collection-rate.
+      const [response, overdueResponse] = await Promise.all([
+        backendApi.get('/finance/analytics/collection-rate'),
+        backendApi
+          .get('/finance/overdue-fees')
+          .catch(() => ({ data: null as unknown })),
+      ]);
       const d = (response.data ?? {}) as Record<string, unknown>;
+      const o = (overdueResponse?.data ?? null) as Record<string, unknown> | null;
       const totalInvoiced = Number(d.total_invoiced) || 0;
       const totalCollected = Number(d.total_collected) || 0;
       const outstanding = Math.max(totalInvoiced - totalCollected, 0);
+      // The server states which denomination each aggregate was narrowed to.
+      // Never label a server-summed figure with a client default.
+      const currency = typeof d.currency === 'string' ? d.currency : null;
+      // Combine the two aggregates only when they describe the SAME
+      // denomination; a mismatch means one side is stale, which is a
+      // "cannot say" and not a zero.
+      const overdueComparable =
+        o != null && (o.currency ?? null) === currency;
+      const overdue = overdueComparable ? Number(o.total) || 0 : null;
       return {
         totalInvoiced,
+        currency,
         collectionRate: Number(d.collection_rate) || 0,
         statusBreakdown: {
           paid: totalCollected,
-          pending: outstanding,
-          overdue: 0,
+          // The two buckets PARTITION the balance rather than double-counting
+          // it; with no comparable overdue figure, everything unpaid stays in
+          // Pending and Overdue is reported as unknown.
+          pending: overdue === null ? outstanding : Math.max(outstanding - overdue, 0),
+          overdue,
         },
       };
     },

@@ -163,7 +163,16 @@ export function toSafeReportData(type: string, raw: unknown): SafeReportData {
         return {
           student: studentName(row.invoice?.student ?? null),
           amount: netCompletedPaymentAmount(row),
-          date: row.created_at ?? row.payment_date ?? "",
+          // `payment_date` FIRST, and as a calendar day.
+          //
+          // This read `created_at ?? payment_date`, i.e. the RECORDING instant
+          // in preference to the payment day — while the report itself is
+          // filtered and ordered by `payment_date`. A bursar entering a cash
+          // payment received on the 1st on the 20th produced a row that the
+          // report selected for the 1st and then printed as
+          // "2026-08-20T09:12:33.123456+00:00": a date outside the requested
+          // window, and a raw instant where a calendar date belongs.
+          date: (row.payment_date ?? row.created_at ?? "").slice(0, 10),
         };
       });
     }

@@ -193,7 +193,8 @@ export function PaymentHistoryView() {
                           <Box component="span" sx={{ textTransform: 'capitalize' }}>{item.payment_method.replace('_', ' ')}</Box>
                         </Box>
                       </TableCell>
-                      <TableCell sx={{ fontWeight: 500 }}>{formatCurrency(item.amount)}</TableCell>
+                      {/* payments.currency is per-row; every sibling table already passes it. */}
+                      <TableCell sx={{ fontWeight: 500 }}>{formatCurrency(item.amount, item.currency)}</TableCell>
                       <TableCell>{getStatusBadge(item.status)}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                         {item.transaction_id || item.transaction_ref || '-'}

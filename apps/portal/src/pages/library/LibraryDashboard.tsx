@@ -4,6 +4,7 @@
  */
 
 import MenuBookIcon from "@mui/icons-material/MenuBook";
+import { overdueLoans, tenantToday } from "./overdue";
 import { ErrorState } from "@/components/shared/ErrorState";
 import BookIcon from "@mui/icons-material/Book";
 import HistoryIcon from "@mui/icons-material/History";
@@ -28,7 +29,7 @@ interface Borrowing { id: string; borrowed_date: string; due_date: string; retur
 export default function LibraryDashboard() {
   // library_fines are recorded in the tenant's currency; the tile printed a
   // hard-coded "$" over a KES/NGN ledger.
-  const { formatCurrency } = useTenantConfig();
+  const { formatCurrency, locale } = useTenantConfig();
   const navigate = useNavigate();
   const { data: books, isLoading: booksLoading, } = useLibraryBooks();
   const { data: borrowings, isLoading: borrowingsLoading, error, } = useLibraryBorrowings();
@@ -56,7 +57,10 @@ export default function LibraryDashboard() {
   const typedStats = stats || { totalBooks: 0, totalBorrowed: 0, overdueBorrowings: 0, pendingFinesAmount: 0 };
 
   const activeBorrowings = typedBorrowings.filter(b => !b.returned_date);
-  const overdue = typedBorrowings.filter(b => !b.returned_date && new Date(b.due_date) < new Date());
+  // due_date is @db.Date — a calendar DAY. Comparing it to `new Date()` made a
+  // loan due TODAY read as overdue from 00:00 UTC (03:00 in Nairobi), so this
+  // tile contradicted the server-filtered /library/overdue list all day.
+  const overdue = overdueLoans(typedBorrowings, tenantToday(locale?.timezone));
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -82,7 +86,7 @@ export default function LibraryDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
             <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.overdueBorrowings || overdue.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.overdueBorrowings ?? overdue.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

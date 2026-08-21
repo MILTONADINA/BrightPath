@@ -464,6 +464,51 @@ describe('GradesService', () => {
       expect(createCall.data.letter_grade).toBe('A+');
     });
 
+    /**
+     * Every sibling write path loads the tenant's configured bands
+     * (grades-update-data.helper, grades-import.helper, grades-grading.service);
+     * create was the one omission, so it fell back to the hardcoded A>=90
+     * ladder. A school whose scale says A>=80 had its POSTed grades stored one
+     * band low — and the STORED value wins on read
+     * (grades-student-stats reads letter_grade first), so the wrong letter
+     * outlived the request.
+     */
+    it("REGRESSION: computes the letter from the TENANT's configured bands", async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue({
+        grade_ranges: [
+          { grade: 'A', min: 80, max: 100 },
+          { grade: 'B', min: 70, max: 79 },
+          { grade: 'C', min: 0, max: 69 },
+        ],
+      });
+      mockPrismaService.grades.create.mockResolvedValue({ id: 'grade-1' });
+
+      // 85% is a B on the hardcoded ladder and an A on this tenant's scale.
+      await service.create({ ...createDto, marks_obtained: 85 }, 'user-1');
+
+      expect(mockPrismaService.grading_systems.findFirst).toHaveBeenCalled();
+      expect(
+        mockPrismaService.grades.create.mock.calls.at(-1)[0].data.letter_grade,
+      ).toBe('A');
+    });
+
+    it('falls back to the default ladder only when the tenant has no scale', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
+      mockPrismaService.grades.create.mockResolvedValue({ id: 'grade-1' });
+
+      await service.create({ ...createDto, marks_obtained: 85 }, 'user-1');
+
+      expect(
+        mockPrismaService.grades.create.mock.calls.at(-1)[0].data.letter_grade,
+      ).toBe('B');
+    });
+
     it('should handle missing assessment gracefully', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue(null);
       mockPrismaService.grades.create.mockResolvedValue({ id: 'grade-1' });

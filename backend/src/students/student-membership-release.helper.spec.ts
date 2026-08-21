@@ -22,6 +22,9 @@ describe('releaseStudentMemberships', () => {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     club_memberships: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    student_house_assignments: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     $executeRaw: jest.fn().mockResolvedValue(1),
   });
 
@@ -110,5 +113,38 @@ describe('releaseStudentMemberships', () => {
     expect(tx.club_memberships.updateMany.mock.calls[0][0].data.left_date).toBe(
       DAY,
     );
+  });
+
+  /**
+   * `student_house_assignments` has is_active + end_date and no deleted_at, and
+   * `assignStudentToHouse` never clears it. The houses roster _count filters on
+   * is_active + the current year, so a mid-year leaver kept inflating the house
+   * they left, with no writer anywhere able to release them.
+   */
+  it('REGRESSION: releases the house-competition assignment', async () => {
+    const tx = makeTx();
+    await run(tx);
+    expect(tx.student_house_assignments.updateMany).toHaveBeenCalledWith({
+      where: {
+        student_id: STUDENT,
+        tenant_id: TENANT,
+        // `{ not: false }` also releases the NULL rows the nullable
+        // `Boolean? @default(true)` column allows.
+        is_active: { not: false },
+      },
+      data: { is_active: false, end_date: DAY, updated_at: NOW },
+    });
+  });
+
+  it('reports what it actually changed, for callers that tally', async () => {
+    const tx = makeTx();
+    const counts = await run(tx);
+    expect(counts).toEqual({
+      bedsReleased: 1,
+      transportReleased: 1,
+      clubsReleased: 1,
+      houseAssignmentsReleased: 1,
+      boardingHouseAllocationsReleased: 1,
+    });
   });
 });

@@ -95,12 +95,22 @@ const rates = vi.hoisted(() => ({
   latest: [] as Array<{ from: string; to: string; rate: string; effective_date: string }>,
   save: vi.fn(),
   fail: null as unknown,
+  // What the backend says PlatformRevenueFxService converts into.
+  quote: 'KES',
+  quoteFail: null as unknown,
+  requestedQuote: '' as string,
 }));
 
 vi.mock('@/lib/api/platform/currency-rates', () => ({
-  fetchLatestCurrencyRates: vi.fn(async () => {
+  fetchLatestCurrencyRates: vi.fn(async (to: string) => {
+    rates.requestedQuote = to;
     if (rates.fail) throw rates.fail;
     return rates.latest;
+  }),
+  // The quote currency is SERVED by the backend, not restated on the client.
+  fetchReportingCurrency: vi.fn(async () => {
+    if (rates.quoteFail) throw rates.quoteFail;
+    return rates.quote;
   }),
   saveCurrencyRate: (...args: unknown[]) => rates.save(...args),
 }));
@@ -125,6 +135,9 @@ beforeEach(() => {
   settings.save = { mutate: vi.fn(), isPending: false };
   rates.latest = [];
   rates.fail = null;
+  rates.quote = 'KES';
+  rates.quoteFail = null;
+  rates.requestedQuote = '';
   rates.save = vi.fn().mockResolvedValue({});
 });
 
@@ -161,11 +174,11 @@ describe('CurrencyLocalizationSettings', () => {
     // also the point: no number is shown before one is known.
     await waitFor(() =>
       expect(
-        (within(rowFor('KES')).getByTestId('input') as HTMLInputElement).placeholder,
+        (within(rowFor('UGX')).getByTestId('input') as HTMLInputElement).placeholder,
       ).toBe('Not set'),
     );
     expect(
-      (within(rowFor('KES')).getByTestId('input') as HTMLInputElement).value,
+      (within(rowFor('UGX')).getByTestId('input') as HTMLInputElement).value,
     ).toBe('');
     expect(screen.queryByDisplayValue('153.5')).toBeNull();
     expect(screen.queryByDisplayValue('3750')).toBeNull();
@@ -174,22 +187,25 @@ describe('CurrencyLocalizationSettings', () => {
 
   it('shows the rate actually stored in currency_rates, with its date', async () => {
     rates.latest = [
-      { from: 'KES', to: 'USD', rate: '0.007752', effective_date: '2026-08-01' },
+      { from: 'UGX', to: 'KES', rate: '0.034521', effective_date: '2026-08-01' },
     ];
     wrap(<CurrencyLocalizationSettings />);
     await waitFor(() =>
       expect(
-        (within(rowFor('KES')).getByTestId('input') as HTMLInputElement).value,
-      ).toBe('0.007752'),
+        (within(rowFor('UGX')).getByTestId('input') as HTMLInputElement).value,
+      ).toBe('0.034521'),
     );
-    expect(within(rowFor('KES')).getByText('2026-08-01')).toBeTruthy();
+    expect(within(rowFor('UGX')).getByText('2026-08-01')).toBeTruthy();
     // A currency with no row still says so.
     expect(within(rowFor('NGN')).getByText('—')).toBeTruthy();
   });
 
-  it('does not offer a rate field for the quote currency itself', () => {
+  it('does not offer a rate field for the quote currency itself', async () => {
     wrap(<CurrencyLocalizationSettings />);
-    expect(within(rowFor('USD')).queryByTestId('input')).toBeNull();
+    // KES -> KES is 1 by definition, so that row has no input.
+    await waitFor(() =>
+      expect(within(rowFor('KES')).queryByTestId('input')).toBeNull(),
+    );
     expect(within(rowFor('EUR')).getByTestId('input')).toBeTruthy();
   });
 
@@ -203,6 +219,13 @@ describe('CurrencyLocalizationSettings', () => {
 
   it('writes an edited rate to currency_rates, and the toggles to settings', async () => {
     wrap(<CurrencyLocalizationSettings />);
+    // The rate inputs stay DISABLED until the server states the quote
+    // currency, so a change fired before that would be silently ignored.
+    await waitFor(() =>
+      expect(
+        (within(rowFor('GHS')).getByTestId('input') as HTMLInputElement).disabled,
+      ).toBe(false),
+    );
     fireEvent.change(within(rowFor('GHS')).getByTestId('input'), {
       target: { value: '0.0645' },
     });
@@ -212,7 +235,7 @@ describe('CurrencyLocalizationSettings', () => {
     // A STRING reaches the Decimal(10,6) column — never a float.
     expect(rates.save).toHaveBeenCalledWith({
       from: 'GHS',
-      to: 'USD',
+      to: 'KES',
       rate: '0.0645',
     });
 
@@ -227,13 +250,13 @@ describe('CurrencyLocalizationSettings', () => {
 
   it('REGRESSION: an untouched rate is not restamped with today', async () => {
     rates.latest = [
-      { from: 'KES', to: 'USD', rate: '0.007752', effective_date: '2026-08-01' },
+      { from: 'UGX', to: 'KES', rate: '0.034521', effective_date: '2026-08-01' },
     ];
     wrap(<CurrencyLocalizationSettings />);
     await waitFor(() =>
       expect(
-        (within(rowFor('KES')).getByTestId('input') as HTMLInputElement).value,
-      ).toBe('0.007752'),
+        (within(rowFor('UGX')).getByTestId('input') as HTMLInputElement).value,
+      ).toBe('0.034521'),
     );
     fireEvent.click(screen.getByText('Save Changes'));
     await waitFor(() => expect(settings.save.mutate).toHaveBeenCalled());
@@ -283,5 +306,61 @@ describe('CurrencyLocalizationSettings', () => {
     wrap(<CurrencyLocalizationSettings />);
     expect(screen.getByTestId('errorstate')).toBeTruthy();
     expect(screen.queryByText('Currency & Localization')).toBeNull();
+  });
+
+  /**
+   * THE DEFECT THIS ROUND. The client declared `RATE_QUOTE_CURRENCY = "USD"`
+   * while PlatformRevenueFxService looks up `X -> KES`
+   * (PLATFORM_REPORTING_CURRENCY), so every rate an operator typed was stored
+   * as (X, USD) — a pair nothing queries — and every non-KES tenant stayed
+   * EXCLUDED from the platform revenue total with only a server WARN.
+   */
+  it("REGRESSION: quotes rates into the unit the BACKEND states", async () => {
+    wrap(<CurrencyLocalizationSettings />);
+    await waitFor(() => expect(rates.requestedQuote).toBe('KES'));
+    await waitFor(() =>
+      expect(
+        (within(rowFor('UGX')).getByTestId('input') as HTMLInputElement).disabled,
+      ).toBe(false),
+    );
+    fireEvent.change(within(rowFor('UGX')).getByTestId('input'), {
+      target: { value: '0.034521' },
+    });
+    fireEvent.click(screen.getByText('Save Changes'));
+    await waitFor(() => expect(rates.save).toHaveBeenCalledTimes(1));
+    expect(rates.save).toHaveBeenCalledWith({
+      from: 'UGX',
+      to: 'KES',
+      rate: '0.034521',
+    });
+  });
+
+  it('follows the server when it names a different reporting currency', async () => {
+    rates.quote = 'NGN';
+    wrap(<CurrencyLocalizationSettings />);
+    await waitFor(() => expect(rates.requestedQuote).toBe('NGN'));
+    expect(screen.getByText(/Rate to NGN/)).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        (within(rowFor('KES')).getByTestId('input') as HTMLInputElement).disabled,
+      ).toBe(false),
+    );
+    fireEvent.change(within(rowFor('KES')).getByTestId('input'), {
+      target: { value: '0.012' },
+    });
+    fireEvent.click(screen.getByText('Save Changes'));
+    await waitFor(() => expect(rates.save).toHaveBeenCalledTimes(1));
+    expect(rates.save.mock.calls[0][0].to).toBe('NGN');
+  });
+
+  it('REGRESSION: writes NOTHING when the reporting currency is unavailable', async () => {
+    rates.quoteFail = new Error('down');
+    wrap(<CurrencyLocalizationSettings />);
+    // No rates query is issued at all — guessing a pair is the whole defect.
+    await waitFor(() => expect(screen.getByTestId('rates-error')).toBeTruthy());
+    expect(rates.requestedQuote).toBe('');
+    fireEvent.click(screen.getByText('Save Changes'));
+    expect(rates.save).not.toHaveBeenCalled();
+    expect(settings.save.mutate).not.toHaveBeenCalled();
   });
 });

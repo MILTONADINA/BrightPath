@@ -100,6 +100,60 @@ Deno.test("fee_collection: keeps narrow student name + amount + date only", () =
   assertEquals(safe, [{ student: "Ada Obi", amount: 500, date: "2026-01-01" }]);
 });
 
+/**
+ * The report is FILTERED and ORDERED by `payment_date`, but the Date column
+ * read `created_at ?? payment_date` — the RECORDING instant in preference to
+ * the payment day. A bursar entering a cash payment received on the 1st on the
+ * 20th produced a row the report selected for the 1st and printed as
+ * "2026-08-20T09:12:33.123456+00:00": a date outside the requested window, and
+ * a raw instant where a calendar date belongs.
+ */
+Deno.test("fee_collection: REGRESSION prints the payment day, not the recording instant", () => {
+  const safe = toSafeReportData("fee_collection", [
+    {
+      id: "p1",
+      status: "completed",
+      deleted_at: null,
+      amount: 500,
+      payment_date: "2026-08-01",
+      created_at: "2026-08-20T09:12:33.123456+00:00",
+      tenant_id: "t1",
+      invoice: { student: { first_name: "Ada", last_name: "Obi" } },
+    },
+  ]);
+  assertEquals(safe, [{ student: "Ada Obi", amount: 500, date: "2026-08-01" }]);
+});
+
+Deno.test("fee_collection: renders a calendar day, never a raw instant", () => {
+  const safe = toSafeReportData("fee_collection", [
+    {
+      id: "p1",
+      status: "completed",
+      deleted_at: null,
+      amount: 500,
+      payment_date: "2026-08-01T00:00:00.000Z",
+      tenant_id: "t1",
+      invoice: { student: { first_name: "Ada", last_name: "Obi" } },
+    },
+  ]) as Array<{ date: string }>;
+  assertEquals(safe[0].date, "2026-08-01");
+});
+
+Deno.test("fee_collection: falls back to created_at only when there is no payment day", () => {
+  const safe = toSafeReportData("fee_collection", [
+    {
+      id: "p1",
+      status: "completed",
+      deleted_at: null,
+      amount: 500,
+      created_at: "2026-08-20T09:12:33.123456+00:00",
+      tenant_id: "t1",
+      invoice: { student: { first_name: "Ada", last_name: "Obi" } },
+    },
+  ]) as Array<{ date: string }>;
+  assertEquals(safe[0].date, "2026-08-20");
+});
+
 Deno.test("attendance / grades projectors expose no extra columns", () => {
   assertEquals(
     toSafeReportData("attendance", [

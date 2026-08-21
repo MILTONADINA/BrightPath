@@ -50,22 +50,59 @@ describe('teacherPortalService', () => {
   // ============================================================================
 
   describe('getTeacherClasses', () => {
-    it('returns list of classes for a teacher', async () => {
-      const classes = [
-        { id: 'cls1', name: 'Form 1A', studentCount: 30, courses: [] },
-        { id: 'cls2', name: 'Form 2B', studentCount: 25, courses: [] },
-      ];
-      mockGet.mockResolvedValue({ data: classes });
+    /**
+     * The fixture below is the shape the ENDPOINT sends: raw
+     * `timetable_entries` rows, distinct on (class_section, subject). The old
+     * fixture was already class-shaped — `{ id, name, studentCount, courses }`
+     * — so the missing mapping was invisible here, while My Classes crashed on
+     * `classData.courses.map(...)` for any teacher with a timetable entry.
+     */
+    const timetableRows = [
+      {
+        class_section_id: 'sec-1',
+        subject_id: 'sub-math',
+        class_sections: { id: 'sec-1', name: 'Form 1A', grade_levels: { name: 'Form 1' } },
+        subjects: { id: 'sub-math', name: 'Mathematics', code: 'MATH' },
+      },
+      {
+        class_section_id: 'sec-2',
+        subject_id: 'sub-math',
+        class_sections: { id: 'sec-2', name: 'Form 2B', grade_levels: { name: 'Form 2' } },
+        subjects: { id: 'sub-math', name: 'Mathematics', code: 'MATH' },
+      },
+    ];
+
+    it('REGRESSION: maps timetable rows into the shape the page reads', async () => {
+      mockGet.mockResolvedValue({ data: timetableRows });
+      mockPost.mockResolvedValue({ data: { 'sec-1': 30, 'sec-2': 25 } });
+
       const result = await teacherPortalService.getTeacherClasses('staff-1', 'tenant-1');
+
       expect(mockGet).toHaveBeenCalledWith('/teacher/classes');
+      expect(mockPost).toHaveBeenCalledWith('/teacher/classes/student-count', {
+        classIds: ['sec-1', 'sec-2'],
+      });
       expect(result).toHaveLength(2);
       expect(result[0].name).toBe('Form 1A');
+      expect(result[0].studentCount).toBe(30);
+      // The exact expression that threw.
+      expect(result[0].courses.map((c) => c.code)).toEqual(['MATH']);
+    });
+
+    it('keeps the class list when the count call fails', async () => {
+      mockGet.mockResolvedValue({ data: timetableRows });
+      mockPost.mockRejectedValue(new Error('boom'));
+      const result = await teacherPortalService.getTeacherClasses('staff-1', 'tenant-1');
+      expect(result).toHaveLength(2);
+      expect(result[0].studentCount).toBe(0);
     });
 
     it('returns empty array when no classes', async () => {
       mockGet.mockResolvedValue({ data: [] });
       const result = await teacherPortalService.getTeacherClasses('staff-1', 'tenant-1');
       expect(result).toEqual([]);
+      // No section ids means no reason to ask for counts.
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

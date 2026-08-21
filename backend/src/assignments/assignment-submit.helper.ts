@@ -253,9 +253,24 @@ export async function saveStudentAssignmentDraft(
           graded_at: null,
         }
       : {};
+  // A field the caller did not send is UNTOUCHED, not blanked.
+  //
+  // `dto.text_content ?? null` nulled the stored answer on any partial save —
+  // a notes-only autosave, or a client that had failed to load the draft in
+  // the first place (the portal read `text_content` off a response that only
+  // ever carries `submission_text`, so its editor started empty and the next
+  // Save Draft wrote that emptiness over the student's work). A draft save is
+  // a PATCH; only what was sent may change.
+  //
+  // An explicit empty string still clears the field: that is a deliberate
+  // "delete my answer", and it is distinguishable from `undefined`.
   const data = {
-    submission_text: dto.text_content ?? null,
-    submission_notes: dto.submission_notes ?? null,
+    ...(dto.text_content !== undefined
+      ? { submission_text: dto.text_content }
+      : {}),
+    ...(dto.submission_notes !== undefined
+      ? { submission_notes: dto.submission_notes }
+      : {}),
     status: 'draft',
     updated_at: new Date(),
     ...clearGrade,

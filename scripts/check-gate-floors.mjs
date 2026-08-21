@@ -22,7 +22,7 @@ const SCRIPT = 'scripts/ci-local-gates.sh';
 const WALKS =
   /\bfind \S|os\.walk\(|readdirSync|glob\.glob|\bgrep -r|git ls-files|"ls-files"|git status --porcelain/;
 const FLOORED =
-  /require_files|scanned only|MIN_FILES|files_scanned|MIN_BLOCKS|scanned <|audited only|len\(candidates\) </;
+  /require_files|scanned only|MIN_FILES|files_scanned|MIN_BLOCKS|MIN_TARGETS|MIN_COMPILED|scanned <|audited only|len\(candidates\) </;
 /** Gates that legitimately do not walk a tree are simply never flagged. */
 
 const lines = readFileSync(SCRIPT, 'utf8').split('\n');

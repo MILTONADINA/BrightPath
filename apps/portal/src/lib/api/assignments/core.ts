@@ -160,6 +160,11 @@ export async function fetchStudentSubmissions(studentId: string): Promise<Submis
   return data;
 }
 
+/**
+ * OUTBOUND only. `text_content` IS the DTO contract on the write side
+ * (save-draft.dto.ts:18, create-submission.dto.ts:18); the backend maps it to
+ * the `submission_text` column. The RESPONSE never carries `text_content`.
+ */
 export interface SubmissionPayload {
   text_content?: string;
   submission_notes?: string;

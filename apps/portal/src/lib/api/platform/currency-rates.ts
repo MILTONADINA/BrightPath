@@ -34,6 +34,28 @@ export async function fetchLatestCurrencyRates(
   return data ?? [];
 }
 
+/**
+ * The unit every stored rate must be QUOTED INTO, asked of the backend rather
+ * than restated here.
+ *
+ * The first version of this screen declared `RATE_QUOTE_CURRENCY = "USD"` while
+ * PlatformRevenueFxService looks up `X -> KES`. Every rate an operator typed
+ * was therefore written into a pair nothing ever queries, and every non-KES
+ * tenant stayed excluded from the platform revenue total — with only a server
+ * WARN to say so. A constant copied across a wire is a constant that drifts.
+ */
+export async function fetchReportingCurrency(): Promise<string> {
+  const { data } = await backendApi.get<{ currency: string }>(
+    '/currency-rates/reporting-currency',
+  );
+  const code =
+    typeof data?.currency === 'string' ? data.currency.trim().toUpperCase() : '';
+  if (!/^[A-Z]{3}$/.test(code)) {
+    throw new Error('Platform reporting currency is unavailable');
+  }
+  return code;
+}
+
 /** Record one reference rate (PLATFORM_ADMIN). */
 export async function saveCurrencyRate(input: {
   from: string;

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { endOfDayExclusive } from '../common/date-query.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { utcMonthKey, utcMonthStart } from './month-bucket.helper';
@@ -26,7 +27,12 @@ export class OwnerAggregatedReportService {
     const startDate = dateRange?.start
       ? new Date(dateRange.start)
       : new Date(Date.now() - 180 * 24 * 60 * 60 * 1000);
-    const endDate = dateRange?.end ? new Date(dateRange.end) : new Date();
+    // EXCLUSIVE next-midnight, not `lte` the end date's own midnight: the
+    // latter excluded everything recorded DURING the end date, so a report for
+    // start=end=today returned zero however much was invoiced.
+    const endExclusive = dateRange?.end
+      ? endOfDayExclusive(dateRange.end)
+      : new Date();
 
     const [totalStudents, totalStaff, totalSchools] = await Promise.all([
       this.prisma.students.count({
@@ -52,7 +58,7 @@ export class OwnerAggregatedReportService {
     const totalsAgg = await this.prisma.invoices.aggregate({
       where: {
         ...buildOwnerInvoiceWhere(tenantId),
-        created_at: { gte: startDate, lte: endDate },
+        created_at: { gte: startDate, lt: endExclusive },
         // Real obligations only. Without this the aggregate counted `draft`
         // invoices (invoice-status.ts: "created, not yet issued to the payer" —
         // every invoice is BORN draft) and `cancelled` ones ("voided / written

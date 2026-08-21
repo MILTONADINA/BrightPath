@@ -80,6 +80,14 @@ describe('GdprService', () => {
             transport_assignments: {
               updateMany: jest.fn().mockResolvedValue({ count: 0 }),
             },
+            // Erasure delegates to the one canonical membership release, which
+            // also closes clubs and house assignments.
+            club_memberships: {
+              updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
+            student_house_assignments: {
+              updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
             students: {
               findMany: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
               // Erasure now anonymizes the students row itself, not just its

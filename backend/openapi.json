@@ -44637,6 +44637,43 @@
         ]
       }
     },
+    "/api/v1/settings/system/{key}": {
+      "get": {
+        "operationId": "SettingsSystemController_getSystem",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read one tenant system setting",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
     "/api/v1/settings/system": {
       "post": {
         "operationId": "SettingsSystemController_upsertSystem",
@@ -52939,6 +52976,26 @@
           }
         ],
         "summary": "Record a platform FX reference rate",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
+    "/api/v1/currency-rates/reporting-currency": {
+      "get": {
+        "operationId": "BillingCurrencyRatesController_reportingCurrency",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The currency platform reporting converts every tenant into",
         "tags": [
           "Billing"
         ]

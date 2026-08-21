@@ -65,8 +65,12 @@ class FeeBalanceScreen extends ConsumerWidget {
             );
           }
 
-          final totalBalance =
-              invoices.fold<double>(0, (sum, inv) => sum + inv.balance);
+          // One total PER CURRENCY. Folding every balance into a single
+          // number and labelling it `invoices.first.currency` showed a family
+          // with a KES invoice and a USD invoice their SUM in one arbitrary
+          // unit. The portal refuses the same operation
+          // (resolveFeeAggregateCurrency -> "mixed").
+          final totalsByCurrency = outstandingByCurrency(invoices);
 
           return Column(
             children: [
@@ -80,15 +84,15 @@ class FeeBalanceScreen extends ConsumerWidget {
                     Text(context.l10n.totalOutstanding,
                         style: theme.textTheme.bodyMedium),
                     const SizedBox(height: 4),
-                    Text(
-                      feeMoneyFormat(
-                        invoices.isNotEmpty ? invoices.first.currency : 'KES',
-                      ).format(totalBalance),
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onPrimaryContainer,
+                    for (final entry in totalsByCurrency.entries)
+                      Text(
+                        feeMoneyFormat(entry.key).format(entry.value),
+                        key: Key('outstanding-total-${entry.key}'),
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

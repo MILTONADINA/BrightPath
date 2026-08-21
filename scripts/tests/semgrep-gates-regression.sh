@@ -89,8 +89,16 @@ add(
     'console.log("fixture-{index}");\n',
     'console.log("fixture-0")',
 )
+# The ratchet now floors `paths.scanned` — a walk that covers nothing reports
+# zero findings, and the ratchet used to read that as compliance. Every fake
+# report must therefore look like a real, complete scan; the deliberately-empty
+# case below is asserted separately.
+scanned = [f"backend/src/scanned-{i}.ts" for i in range(2500)]
 with open(report_path, "w", encoding="utf-8") as handle:
-    json.dump({"results": results, "errors": []}, handle)
+    json.dump(
+        {"results": results, "errors": [], "paths": {"scanned": scanned}},
+        handle,
+    )
 PY
 }
 
@@ -475,6 +483,39 @@ else
 fi
 # Restore the source read by subsequent scan-error checks.
 make_semgrep_report "$GOOD_REPORT" 53 1 0
+
+# A scan that covered NOTHING must fail. Zero findings over zero targets is not
+# an improvement; it is the failure mode every other tree-walking gate in this
+# repo already floors against. This gate delegates its walk to a subprocess, so
+# the regex-based meta-check could not see the omission either.
+EMPTY_SCAN_REPORT="$TEST_ROOT/custom-empty-scan.json"
+printf '%s\n' '{"results":[],"errors":[],"paths":{"scanned":[]}}' >"$EMPTY_SCAN_REPORT"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$EMPTY_SCAN_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "a scan covering zero targets must not pass as an improved result"
+else
+  pass "custom-invariant gate floors the number of scanned targets"
+fi
+
+# ...and a report with NO paths.scanned at all is equally unusable.
+NO_PATHS_REPORT="$TEST_ROOT/custom-no-paths.json"
+printf '%s\n' '{"results":[],"errors":[]}' >"$NO_PATHS_REPORT"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$NO_PATHS_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "a report with no paths.scanned must not pass"
+else
+  pass "custom-invariant gate rejects a report that cannot say what it scanned"
+fi
 
 CUSTOM_ERROR_REPORT="$TEST_ROOT/custom-error-report.json"
 printf 'const broken = true;\n' >"$FIXTURE_REPO/apps/marketing/src/broken.ts"

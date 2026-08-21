@@ -17,8 +17,16 @@ export interface CurrencyCatalogEntry {
   symbol: string;
 }
 
-/** The currency every stored rate is quoted INTO on this screen. */
-export const RATE_QUOTE_CURRENCY = "USD";
+/*
+ * There is deliberately NO `RATE_QUOTE_CURRENCY` here any more.
+ *
+ * It was `"USD"`, while the only consumer of the rates this screen writes —
+ * PlatformRevenueFxService — looks up `X -> KES` (PLATFORM_REPORTING_CURRENCY).
+ * So every rate an operator typed was stored in a pair nothing queries, and
+ * every non-KES tenant stayed EXCLUDED from the platform revenue total with
+ * only a server WARN to say so. The quote currency now comes from the backend
+ * (`GET /currency-rates/reporting-currency`) so the two cannot drift again.
+ */
 
 export const CURRENCY_CATALOG: readonly CurrencyCatalogEntry[] = [
   { code: "KES", name: "Kenyan Shilling", symbol: "KSh" },

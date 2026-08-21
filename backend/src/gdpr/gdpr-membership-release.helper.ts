@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { releaseStudentMemberships } from '../students/student-membership-release.helper';
 
 /**
  * The tally an erasure reports. Lives beside the release because the two
@@ -36,12 +37,13 @@ export function emptyErasureCounts() {
  * reallocation through allocateBed's capacity count, and inflating boarding
  * occupancy) and kept their seat on the route roster.
  *
- * This is the same release the ordinary withdrawal path performs
- * (students/student-soft-delete.helper.ts). Erasure omitted it entirely: an
- * exhaustive search for writers of either table returned student-soft-delete,
- * student-status-transition, boarding-allocations and transport-assignments —
- * and nothing under gdpr/. Leaving a data subject occupying a bed is also the
- * wrong answer under GDPR, not merely an operational nuisance.
+ * This is the same release the ordinary withdrawal path performs, and it now
+ * DELEGATES to that one implementation (students/student-membership-release.helper)
+ * rather than keeping a third copy of the list. The copies had already drifted:
+ * erasure released only the bed and the bus seat, leaving the club membership,
+ * the boarding-HOUSE allocation and the house-competition place behind. Leaving
+ * a data subject occupying a bed is the wrong answer under GDPR, not merely an
+ * operational nuisance.
  *
  * `localDay` is the tenant-LOCAL calendar day: `deallocation_date` and
  * `end_date` are both `@db.Date`, so a UTC instant would stamp the wrong day
@@ -56,28 +58,24 @@ export async function releaseActiveMemberships(
   localDay: Date,
   now: Date,
 ): Promise<{ bedsReleased: number; transportReleased: number }> {
-  const [beds, transport] = await Promise.all([
-    tx.bed_allocations.updateMany({
-      where: {
-        student_id: { in: studentIds },
-        tenant_id: tenantId,
-        status: 'occupied',
-      },
-      data: {
-        status: 'vacated',
-        deallocation_date: localDay,
-        updated_at: now,
-      },
-    }),
-    tx.transport_assignments.updateMany({
-      where: {
-        student_id: { in: studentIds },
-        tenant_id: tenantId,
-        is_active: true,
-      },
-      data: { is_active: false, end_date: localDay, updated_at: now },
-    }),
-  ]);
+  // DELEGATES to the single canonical release. This helper used to carry its
+  // own copy of the list — beds and transport only — and so it drifted from the
+  // withdrawal path exactly as the withdrawal path drifted from soft-delete:
+  // an erased subject kept their club membership, their boarding-HOUSE
+  // allocation and their house-competition place, none of which any writer in
+  // the codebase could clear. Three copies of one list is two too many.
+  let bedsReleased = 0;
+  let transportReleased = 0;
+  for (const studentId of studentIds) {
+    const released = await releaseStudentMemberships(tx, {
+      studentId,
+      tenantId,
+      day: localDay,
+      now,
+    });
+    bedsReleased += released.bedsReleased;
+    transportReleased += released.transportReleased;
+  }
 
-  return { bedsReleased: beds.count, transportReleased: transport.count };
+  return { bedsReleased, transportReleased };
 }

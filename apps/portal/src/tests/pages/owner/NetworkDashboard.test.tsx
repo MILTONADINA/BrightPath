@@ -14,6 +14,16 @@ vi.mock('@/lib/api/owner', () => ({
   fetchOwnerInstitutions: mockFetchInstitutions,
 }));
 
+// The tenant's own formatter, used only when the server names no currency.
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ formatCurrency: (n: number) => `TENANT ${n}` }),
+}));
+
+vi.mock('@/lib/utils', () => ({
+  formatCurrency: (n: number, currency = 'KES') => `${currency} ${n}`,
+  cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
+}));
+
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children }: any) => <div data-testid="card">{children}</div>,
   CardContent: ({ children }: any) => <div>{children}</div>,
@@ -38,6 +48,8 @@ const statsFixture = {
   total_students: 321,
   total_staff: 44,
   total_revenue: 98765,
+  // The backend narrows the aggregate to ONE denomination and states it.
+  currency: 'NGN',
   collection_rate: 88,
 };
 
@@ -95,5 +107,24 @@ describe('NetworkDashboard', () => {
     expect(screen.getByText(/^1$/)).toBeInTheDocument();
     expect(screen.getAllByTestId('institution-row')).toHaveLength(1);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  /**
+   * The tile read `${(stats?.total_revenue || 0).toLocaleString()}` — a literal
+   * dollar sign over a sum the backend took across every currency the tenant
+   * bills in. Both halves are fixed: the aggregate is narrowed server-side, and
+   * the tile labels it with what the server said.
+   */
+  it("REGRESSION: labels network revenue in the SERVER's currency, not '$'", async () => {
+    renderDashboard();
+    await waitFor(() => expect(screen.getByText('NGN 98765')).toBeTruthy());
+    expect(document.body.textContent).not.toContain('$98,765');
+    expect(document.body.textContent).not.toContain('$98765');
+  });
+
+  it('falls back to the tenant formatter when the server names no unit', async () => {
+    mockFetchStats.mockResolvedValue({ ...statsFixture, currency: null });
+    renderDashboard();
+    await waitFor(() => expect(screen.getByText('TENANT 98765')).toBeTruthy());
   });
 });

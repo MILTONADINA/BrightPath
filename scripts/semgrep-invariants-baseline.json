@@ -2,15 +2,6 @@
   "algorithm": "sha256-v2:rule-null-posix-path-null-line-col-null-collapsed-match",
   "entries": [
     {
-      "col": 42,
-      "count": 1,
-      "fingerprint": "0219f51d71e5c4c2bc89652c8687f9d1d672957dd737dcc537c04e9f7436d154",
-      "line": 112,
-      "path": "backend/src/owner/owner-aggregated-report.service.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "db4c0754c7bf5f4de70330371cc14b1e6ba4b74000548db93cadd469908c9035"
-    },
-    {
       "col": 3,
       "count": 1,
       "fingerprint": "08197fa730f7c7e333f3c11bbc511d73f384b50809261d5d111e4a4771e3649d",
@@ -81,6 +72,15 @@
       "path": "backend/src/finance/bulk-invoice-generation.helper.ts",
       "rule": "brightpath-no-float-money",
       "source_sha256": "ea842e3a225e5ae86c4c5ef1b06c8db5cac10c56646e1d58903ec1c2930fff17"
+    },
+    {
+      "col": 42,
+      "count": 1,
+      "fingerprint": "3eb831ca865dc04e7c4ed07fbb95ede0e829ae6f71efd7a50e89bb0b2adcda95",
+      "line": 118,
+      "path": "backend/src/owner/owner-aggregated-report.service.ts",
+      "rule": "brightpath-no-float-money",
+      "source_sha256": "db4c0754c7bf5f4de70330371cc14b1e6ba4b74000548db93cadd469908c9035"
     },
     {
       "col": 50,

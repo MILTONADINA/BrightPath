@@ -135,7 +135,7 @@ describe('assignment-submit.helper', () => {
   });
 
   describe('saveStudentAssignmentDraft', () => {
-    it('persists an empty draft as explicit nulls with status draft, never submitted', async () => {
+    it('creates an empty draft with status draft, never submitted', async () => {
       prisma.assignment_submissions.create.mockResolvedValue({
         id: 'draft-tagged-1',
         status: 'draft',
@@ -154,12 +154,68 @@ describe('assignment-submit.helper', () => {
         tenant_id: TENANT,
         assignment_id: ASG_ID,
         student_id: STUDENT_ID,
-        submission_text: null,
-        submission_notes: null,
         status: 'draft',
       });
+      // A field the caller never sent is OMITTED, not written as null. On a
+      // create the column is null either way; on an UPDATE the difference is
+      // the student's answer.
+      expect(data).not.toHaveProperty('submission_text');
+      expect(data).not.toHaveProperty('submission_notes');
       expect(data.updated_at).toBeInstanceOf(Date);
       expect(data).not.toHaveProperty('submitted_at');
+    });
+
+    /**
+     * THE DEFECT. `submission_text: dto.text_content ?? null` blanked the
+     * stored answer on ANY partial save. It was reachable every day: the portal
+     * read `text_content` off a response that only carries `submission_text`,
+     * so the editor reloaded EMPTY and the next Save Draft wrote that emptiness
+     * over the student's work.
+     */
+    it('REGRESSION: a notes-only save does not blank the stored answer', async () => {
+      prisma.assignment_submissions.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        status: 'draft',
+        updated_at: new Date('2026-08-20T10:00:00.000Z'),
+        graded_at: null,
+      });
+      prisma.assignment_submissions.updateMany.mockResolvedValue({ count: 1 });
+
+      await saveStudentAssignmentDraft(prisma, {
+        assignmentId: ASG_ID,
+        tenantId: TENANT,
+        dto: { submission_notes: 'ran out of time' },
+        userId: STUDENT_USER,
+      });
+
+      const data =
+        prisma.assignment_submissions.updateMany.mock.calls[0][0].data;
+      expect(data).not.toHaveProperty('submission_text');
+      expect(data.submission_notes).toBe('ran out of time');
+    });
+
+    it('an EXPLICIT empty string still clears the answer', async () => {
+      // "Delete what I wrote" is a real intent and is distinguishable from
+      // "I sent nothing".
+      prisma.assignment_submissions.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        status: 'draft',
+        updated_at: new Date('2026-08-20T10:00:00.000Z'),
+        graded_at: null,
+      });
+      prisma.assignment_submissions.updateMany.mockResolvedValue({ count: 1 });
+
+      await saveStudentAssignmentDraft(prisma, {
+        assignmentId: ASG_ID,
+        tenantId: TENANT,
+        dto: { text_content: '' },
+        userId: STUDENT_USER,
+      });
+
+      expect(
+        prisma.assignment_submissions.updateMany.mock.calls[0][0].data
+          .submission_text,
+      ).toBe('');
     });
   });
 });

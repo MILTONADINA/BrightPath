@@ -1,4 +1,5 @@
 import { Injectable, Inject, forwardRef, Optional } from '@nestjs/common';
+import { resolveCreateLetterGrade } from './grades-create-letter.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -63,8 +64,11 @@ export class GradesCrudService {
     const maxMarks = assessmentMax ?? createDto.max_marks ?? 100;
     const percentage =
       maxMarks > 0 ? (createDto.marks_obtained / maxMarks) * 100 : 0;
-    const letterGrade =
-      createDto.letter_grade || this.calculateLetterGrade(percentage);
+    const letterGrade = await resolveCreateLetterGrade(
+      this,
+      createDto,
+      percentage,
+    );
 
     const grade = await this.upsertService.createOrRestore({
       tenant_id: createDto.tenant_id,

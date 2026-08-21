@@ -22,7 +22,9 @@ Deno.test("fee collection contains only live completed cash net of partial refun
   assertEquals(report, [{
     student: "Unknown",
     amount: 400,
-    date: "2026-08-01T10:00:00Z",
+    // A calendar DAY: the Date column used to print the raw recording instant,
+    // which is neither the column the report is filtered by nor a date.
+    date: "2026-08-01",
   }]);
 });
 

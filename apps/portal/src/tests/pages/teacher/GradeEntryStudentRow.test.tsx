@@ -113,9 +113,12 @@ describe('GradeEntryStudentRow', () => {
       />
     );
     const inputs = getAllByTestId('input');
-    // The remarks field maps to the backend letter-grade field (@MaxLength(8)),
-    // so the source slices the value to 8 chars before invoking the callback.
+    // The remarks field maps to SaveGradesDto.grade -> grades.letter_grade,
+    // which is @db.VarChar(5). The cap here (and the DTO's) was 8, so a 6-8
+    // character grade passed the form AND validation and then aborted the whole
+    // SERIALIZABLE upsert transaction with a bare 400. All three numbers must
+    // agree, so the source slices to 5.
     fireEvent.change(inputs[1], { target: { value: 'Great work' } });
-    expect(onRemarksChange).toHaveBeenCalledWith('s1', 'Great wo');
+    expect(onRemarksChange).toHaveBeenCalledWith('s1', 'Great');
   });
 });

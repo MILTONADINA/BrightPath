@@ -12,6 +12,9 @@ describe('AnalyticsChartsService', () => {
     subjects: { findMany: jest.fn() },
     students: { findMany: jest.fn() },
     $queryRaw: jest.fn(),
+    // The distribution now letters its buckets through the canonical ladder,
+    // which reads the TENANT's configured bands.
+    grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
   };
   const mockDashboard = { getTenantId: jest.fn() };
 
@@ -192,12 +195,15 @@ describe('AnalyticsChartsService', () => {
       // The DB already normalized/bucketed every matching row; the service only
       // coerces the count (bigint-safe) and applies canonical ordering. Rows
       // arrive unordered to prove the sort. No grades.findMany page is used.
+      // The DB now returns a STORED letter or a whole-percent bucket; the
+      // canonical ladder does the lettering, so this chart can no longer
+      // disagree with transcripts about the same grades.
       mockPrisma.$queryRaw.mockResolvedValue([
-        { grade: 'C', count: 1 },
-        { grade: 'A', count: 2n },
-        { grade: 'X', count: 3 },
-        { grade: 'B', count: 1 },
-        { grade: 'Y', count: 4 },
+        { letter: 'C', pct_bucket: null, count: 1 },
+        { letter: 'A', pct_bucket: null, count: 2n },
+        { letter: 'X', pct_bucket: null, count: 3 },
+        { letter: 'B', pct_bucket: null, count: 1 },
+        { letter: 'Y', pct_bucket: null, count: 4 },
       ]);
 
       const result = await service.getGradeDistributionChart('user-1', {
@@ -261,7 +267,9 @@ describe('AnalyticsChartsService', () => {
 
     it('degrades a missing bucket count to 0 rather than plotting NaN', async () => {
       mockDashboard.getTenantId.mockResolvedValue('tenant-1');
-      mockPrisma.$queryRaw.mockResolvedValue([{ grade: 'B' }]);
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { letter: 'B', pct_bucket: null },
+      ]);
 
       const result = await service.getGradeDistributionChart('user-1');
 
@@ -274,10 +282,10 @@ describe('AnalyticsChartsService', () => {
       // 'Z' first forces the comparison in the (known, unknown) direction too;
       // the ordering must be stable regardless of the DB's GROUP BY order.
       mockPrisma.$queryRaw.mockResolvedValue([
-        { grade: 'Z', count: 1 },
-        { grade: 'A', count: 2 },
-        { grade: 'MERIT', count: 3 },
-        { grade: 'C', count: 4 },
+        { letter: 'Z', pct_bucket: null, count: 1 },
+        { letter: 'A', pct_bucket: null, count: 2 },
+        { letter: 'MERIT', pct_bucket: null, count: 3 },
+        { letter: 'C', pct_bucket: null, count: 4 },
       ]);
 
       const result = await service.getGradeDistributionChart('user-1');

@@ -188,6 +188,29 @@ if not isinstance(results, list) or not isinstance(errors, list):
         "the scan is incomplete."
     )
     raise SystemExit(1)
+
+# A FLOOR on how much was actually scanned.
+#
+# Every other tree-walking gate in this repo pins a minimum, because a walk
+# that covers nothing reports zero findings and the ratchet reads that as
+# compliance. This one delegated its walk to a SUBPROCESS, so the regex-based
+# meta-check could not see the omission either: a bad --include, a moved tree
+# or a config typo would have printed "PASS (improved)".
+MIN_TARGETS = 2000
+scanned = report.get("paths", {}).get("scanned")
+if not isinstance(scanned, list):
+    print(
+        "FAIL: semgrep JSON has no paths.scanned[] — cannot tell what was "
+        "scanned, so zero findings prove nothing."
+    )
+    raise SystemExit(1)
+if len(scanned) < MIN_TARGETS:
+    print(
+        f"FAIL: semgrep scanned only {len(scanned)} targets "
+        f"(expected >= {MIN_TARGETS}) — a shrunken walk reports 0 findings "
+        "for the wrong reason."
+    )
+    raise SystemExit(1)
 def rule_id(result):
     value = result.get("check_id", "")
     return value.rsplit(".", 1)[-1]

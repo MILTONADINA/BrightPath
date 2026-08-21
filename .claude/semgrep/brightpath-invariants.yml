@@ -44,7 +44,14 @@ rules:
     paths:
       include: ["backend/src"]
     patterns:
-      - pattern-regex: 'parseFloat\(\s*\w*(amount|price|fee|balance|total)'
+      # `\w*` cannot cross a `.` or a `[`, so the DOMINANT spelling of money in
+      # this codebase — `parseFloat(invoice.amount)`, `parseFloat(row['total'])`
+      # — never matched and the rule reported clean over it. Mirror the
+      # character class the sibling no-float-money rule uses, and suppress the
+      # same counter/size words so `parseFloat(bytesTotal)` stays out.
+      - pattern-regex: 'parseFloat\(\s*(?:String\(\s*)?[\w$.\[\]\x27\x22]*\b(amount|price|fee|balance|total)'
+      - pattern-not-regex: '\b\w*(Count|Records|Students|Items|Days|Months|Bytes|Size|Percent|Rate)\b'
+      - pattern-not-regex: 'justified:'
 
   - id: brightpath-tenant-scope-on-skiproles-lookups
     languages: [ts]

@@ -132,6 +132,12 @@ export interface NetworkMetrics {
   collection_rate: number;
   total_revenue: number;
   total_invoiced: number;
+  /**
+   * The denomination the two totals are in. The aggregate is narrowed to one
+   * currency server-side; without this the console printed the sum under a
+   * literal "$".
+   */
+  currency?: string | null;
 }
 
 /** Dashboard-specific metrics (recent enrollments + per-school collection rates) */
@@ -189,6 +195,8 @@ export interface NetworkDashboardStats {
   total_students: number;
   total_staff: number;
   total_revenue: number;
+  /** The unit `total_revenue` is in, as narrowed and stated by the server. */
+  currency?: string | null;
   collection_rate: number;
   attendance_rate: number;
   active_subscriptions: number;

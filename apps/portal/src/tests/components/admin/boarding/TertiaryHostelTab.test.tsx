@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -26,18 +26,47 @@ vi.mock('lucide-react', async (importOriginal) => {
   return mocked;
 });
 
+/**
+ * Every hook used to be stubbed with `data: []`, so NO row was ever rendered
+ * and the table body — where `bill.amount.toLocaleString()` threw on a name the
+ * endpoint has never sent — was unreachable from this suite. The fixtures below
+ * are the WIRE shapes: `university_hostels` and `mess_bills` rows, unmapped,
+ * exactly as boarding-hostels.service and listMessBills return them.
+ */
+const wire = vi.hoisted(() => ({
+  hostels: [] as unknown[],
+  messBills: [] as unknown[],
+}));
+
 vi.mock('@/hooks/useBoarding', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
   const mocked: Record<string, unknown> = {};
+  const shell = (data: unknown) => ({
+    data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(),
+    isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success',
+  });
   for (const [key, val] of Object.entries(mod)) {
     if (typeof val === 'function' && key.startsWith('use')) {
-      mocked[key] = () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [], page: 1, pages: 1, hasNextPage: false });
+      mocked[key] =
+        key === 'useUniversityHostels'
+          ? () => shell(wire.hostels)
+          : key === 'useMessBills'
+            ? () => shell(wire.messBills)
+            : () => shell([]);
     } else {
       mocked[key] = val;
     }
   }
   return mocked;
 });
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ currency: { code: 'NGN' } }),
+}));
+
+vi.mock('@/lib/fee-currency', () => ({
+  formatStoredFeeMoney: (v: unknown, c: unknown) => `${c} ${v}`,
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>
@@ -57,6 +86,11 @@ const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
+
+beforeEach(() => {
+  wire.hostels = [];
+  wire.messBills = [];
+});
 
 describe('TertiaryHostelTab', () => {
   it('renders TertiaryHostelTab without crashing', () => {
@@ -78,5 +112,62 @@ describe('TertiaryHostelTab', () => {
     const btn = getByLabelText('Generate Bills (coming soon)');
     expect(btn).toHaveAttribute('disabled');
     expect(btn).toHaveAttribute('title', 'Mess bill generation coming soon');
+  });
+
+  /**
+   * `mess_bills` has `billing_period_start` (@db.Date), `total_amount`
+   * (@db.Decimal(10,2) — a STRING on the wire) and `payment_status`. It has no
+   * `amount` and no `month` column, so `bill.amount.toLocaleString()` threw for
+   * any tenant with a bill, taking the whole tab down.
+   */
+  it('REGRESSION: renders a mess-bill row from the real wire columns', () => {
+    wire.messBills = [
+      {
+        id: 'mb-1',
+        tenant_id: 't1',
+        hostel_allocation_id: 'ha-1',
+        billing_period_start: '2026-03-01',
+        billing_period_end: '2026-03-31',
+        total_amount: '18500.00',
+        amount_paid: '0.00',
+        payment_status: 'pending',
+        hostel_allocations: {
+          student_program_enrollments: {
+            students: { id: 's1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-9' },
+          },
+        },
+      },
+    ];
+    const { getByText, queryByText } = wrap(<TertiaryHostelTab />);
+    expect(getByText('Mar 2026')).toBeTruthy();
+    expect(getByText('NGN 18500.00')).toBeTruthy();
+    // The literal that stood in for every student.
+    expect(queryByText('Student Name')).toBeNull();
+    expect(getByText('Ada Obi (ADM-9)')).toBeTruthy();
+  });
+
+  /**
+   * `university_hostels` sends hostel_name / hostel_type / total_capacity /
+   * fee_per_semester / is_active. The declared type said
+   * `{ name, type, capacity, occupied }`, so the compiler flagged the CORRECT
+   * JSX and nothing flagged the mismatch.
+   */
+  it('REGRESSION: renders a hostel row from the real wire columns', () => {
+    wire.hostels = [
+      {
+        id: 'h-1',
+        tenant_id: 't1',
+        hostel_name: 'Nyayo Hall',
+        hostel_type: 'male',
+        total_capacity: 240,
+        fee_per_semester: '32000.00',
+        is_active: true,
+      },
+    ];
+    const { getByText } = wrap(<TertiaryHostelTab />);
+    expect(getByText('Nyayo Hall')).toBeTruthy();
+    expect(getByText('240')).toBeTruthy();
+    // A Decimal string must not be printed raw by toLocaleString().
+    expect(getByText('NGN 32000.00')).toBeTruthy();
   });
 });

@@ -1,8 +1,11 @@
 import {
   Controller,
+  Get,
   Post,
   Patch,
   Body,
+  Param,
+  Query,
   Req,
   UseGuards,
   HttpCode,
@@ -30,6 +33,29 @@ type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsSystemController {
   constructor(private readonly systemService: SettingsSystemService) {}
+
+  /**
+   * Read one setting back. Without this the write side was a sink: the Backup
+   * card's frequency select always reopened on its hardcoded default, so a
+   * tenant that had chosen Daily was shown Weekly forever.
+   */
+  @Get('system/:key')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'Read one tenant system setting' })
+  getSystem(
+    @Param('key') key: string,
+    @Req() req: AuthedReq,
+    @Query('category') category?: string,
+  ) {
+    // tenant_id comes from the JWT, never the request — a caller can only read
+    // its own tenant's settings.
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.systemService.getSystemSetting(
+      tenantId,
+      key,
+      category ?? 'general',
+    );
+  }
 
   @Post('system')
   @HttpCode(HttpStatus.CREATED)

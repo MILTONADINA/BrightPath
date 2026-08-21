@@ -1,4 +1,5 @@
 ﻿import React, { useState } from 'react';
+import { fetchActiveStudentCount } from "@/lib/api/students-count";
 
 import DescriptionIcon from "@mui/icons-material/Description";
 import GpsFixedIcon from "@mui/icons-material/GpsFixed";
@@ -18,12 +19,17 @@ import { ErrorState } from '@/components/shared/ErrorState';
 import {
   fetchBECEPrepModules,
   fetchActiveStudents,
-  _type } from '@/lib/api/institution';
+} from '@/lib/api/institution';
 import { PracticeTestList } from '@/components/exams/PracticeTestList';
 
 import Box from "@mui/material/Box";
 
 const BECEPrep: React.FC = () => {
+  // The real tenant-wide figure, not the length of a capped picker page.
+  const { data: activeStudentCount } = useQuery({
+    queryKey: ['active-student-count'],
+    queryFn: fetchActiveStudentCount,
+  });
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
@@ -119,10 +125,14 @@ const BECEPrep: React.FC = () => {
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Students Enrolled</CardTitle>
+            {/* Was "Students Enrolled" over `students?.length` — the length of a
+                PICKER page capped at take:100, so any school past 100 read
+                exactly 100 forever. It also counted every active student in the
+                tenant, not prep enrolees, so the label was wrong too. */}
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Students</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{students?.length || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{activeStudentCount ?? '—'}</Box>
           </CardContent>
         </Card>
         <Card>

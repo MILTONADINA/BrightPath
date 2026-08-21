@@ -62,7 +62,27 @@ export async function listMessBills(
   const [rows, total] = await Promise.all([
     prisma.mess_bills.findMany({
       where,
-      include: { hostel_allocations: true },
+      include: {
+        // Reach through to the student so the roster column can name a person.
+        // The portal's Recent Mess Bills table rendered the literal string
+        // "Student Name" in every row because nothing on the wire carried one.
+        hostel_allocations: {
+          include: {
+            student_program_enrollments: {
+              select: {
+                students: {
+                  select: {
+                    id: true,
+                    first_name: true,
+                    last_name: true,
+                    admission_number: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
       orderBy: [{ billing_period_start: 'desc' }, { id: 'desc' }],
       ...(cursor ? { cursor: { id: cursor.id }, skip } : {}),
       take: limit + 1,

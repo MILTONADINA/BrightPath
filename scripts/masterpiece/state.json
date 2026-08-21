@@ -860,5 +860,33 @@
       "round": 114,
       "reason": "first launch returned confirmed_count 0 with agents_done 0 / agents_error 7 (computer slept mid-response, stalls). Rejected; caffeinate -dimsu and relaunched."
     }
-  ]
+  ],
+  "round_115_result": {
+    "adjudicated": 19,
+    "confirmed": 19,
+    "refuted": 0,
+    "by_angle": {
+      "self-review": 2,
+      "fabricated-data": 6,
+      "dead-checks": 3,
+      "tenant-isolation": 0,
+      "money": 6,
+      "edge-writes": 0,
+      "destructive": 1,
+      "authz": 1
+    },
+    "all_fixed": true,
+    "commit": "f9a504037",
+    "verified": {
+      "backend_docker": "1319/1319 suites, 20473 tests, cov 99.36/99.07/99.05/83.02",
+      "portal": 21246,
+      "flutter_core": 1123,
+      "gates": "38/38 ALL PASS"
+    },
+    "trend": "R105=14, R106=11, R107=8, R108=6, R109=7, R110=6, R111=5, R112=8, R113=6, R114=9, R115=19",
+    "self_inflicted": 1,
+    "new_angle": "fabricated-data \u2014 literals typed into the JSX and rendered as the tenant's own measurements. Added after R114 found the Procurement Analytics tab; it returned SIX findings on its first run, the largest of any angle this round.",
+    "new_gate": "[34b] backend vacuous-test ratchet (residue gate [11] cannot see, baseline 97); vacuity detector parameterised by SCAN_ROOT/TEST_SUFFIXES/EXCLUDE_CATCH_SWALLOW",
+    "note": "19 is the highest count since R105 \u2014 because a NEW detection angle was added, not because quality regressed. One finding was self-inflicted: R114's own credential scanner matched assignment syntax only, so a credential seeded the canonical INSERT\u2026VALUES way passed the gate it was written to enforce. Its selftest fixtures had been fitted to the regexes instead of to real SQL, which is exactly how the blind spot survived."
+  }
 }

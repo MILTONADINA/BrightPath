@@ -1,5 +1,5 @@
 {
-  "round": 117,
+  "round": 118,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -83,6 +83,14 @@
       "fixed": 27,
       "refuted": 0,
       "note": "money-without-a-unit (7), fabricated data (5), contract drift (3), lifecycle release drift (2), gates that checked nothing (4: portal typecheck TS18003 vacuous pass, edge suite no floor, orphan gate type-only imports, rbac suite re-implementing its own subject). New: currency_rates read/write endpoint replaces the platform's hand-typed FX copy; shared releaseStudentMemberships; gate [37] role-rank; .deno-test-baseline floor 1354."
+    },
+    {
+      "round": 118,
+      "findings": 28,
+      "high": 8,
+      "fixed": 28,
+      "refuted": 8,
+      "note": "12 angles (2 new: time-and-timezone, cross-surface-parity). Self-review caught the FX-pair regression R117 introduced (client quoted USD, consumer queries KES). Clusters: money-without-a-unit 6, fabricated-data 5, contract-drift 4 (incl. a crashing route and silently-lost assignment drafts), cross-surface-parity 5, time 3, destructive 2, dead-checks 4 (branch-protection read only `protected`; semgrep had no scan floor and a money rule blind to property access; vacuous ratchet had a file-wide scope hole). New: GET /currency-rates/reporting-currency, GET /settings/system/:key, gate [38] money-pattern check."
     }
   ],
   "angle_yield": {

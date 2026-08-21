@@ -829,5 +829,36 @@
     "trend": "R105=14, R106=11, R107=8, R108=6, R109=7, R110=6, R111=5, R112=8, R113=6",
     "self_inflicted": 1,
     "critical": "sync DELETE of attendance_records skipped the class-ownership gate the REST DELETE enforces \u2014 any teacher could hard-delete another class's register, cascading attendance_entries, on trivially enumerable ids"
-  }
+  },
+  "round_114_result": {
+    "adjudicated": 10,
+    "confirmed": 9,
+    "refuted": 1,
+    "by_angle": {
+      "self-review": 2,
+      "dead-checks": 2,
+      "tenant-isolation": 0,
+      "money": 2,
+      "edge-writes": 0,
+      "destructive": 3,
+      "authz": 0
+    },
+    "all_fixed": true,
+    "commit": "f5288fae1",
+    "verified": {
+      "backend_docker": "1318/1318 suites, 20455 tests, cov 99.35/99.07/99.04/83.01",
+      "portal": 21219,
+      "gates": "37/37 ALL PASS"
+    },
+    "trend": "R105=14, R106=11, R107=8, R108=6, R109=7, R110=6, R111=5, R112=8, R113=6, R114=9",
+    "self_inflicted": 0,
+    "new_gate": "[36] portal orphan tests (check-portal-orphan-tests.mjs) + migration-credential-scan.mjs replaces gate [16]'s three blind greps",
+    "note": "Two gates were certifying trees they could not see. Fixing the fake tests surfaced FOUR extra live defects the finding did not name: a portal cache module importing a dependency that is in no package.json (unbuildable), a hook calling five API functions that do not exist, an Analytics date-range picker whose selection was discarded, and a Procurement Analytics tab whose four figures were literals typed into the JSX."
+  },
+  "false_zeros": [
+    {
+      "round": 114,
+      "reason": "first launch returned confirmed_count 0 with agents_done 0 / agents_error 7 (computer slept mid-response, stalls). Rejected; caffeinate -dimsu and relaunched."
+    }
+  ]
 }

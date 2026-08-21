@@ -1,5 +1,5 @@
 {
-  "round": 118,
+  "round": 119,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -91,6 +91,14 @@
       "fixed": 28,
       "refuted": 8,
       "note": "12 angles (2 new: time-and-timezone, cross-surface-parity). Self-review caught the FX-pair regression R117 introduced (client quoted USD, consumer queries KES). Clusters: money-without-a-unit 6, fabricated-data 5, contract-drift 4 (incl. a crashing route and silently-lost assignment drafts), cross-surface-parity 5, time 3, destructive 2, dead-checks 4 (branch-protection read only `protected`; semgrep had no scan floor and a money rule blind to property access; vacuous ratchet had a file-wide scope hole). New: GET /currency-rates/reporting-currency, GET /settings/system/:key, gate [38] money-pattern check."
+    },
+    {
+      "round": 119,
+      "findings": 101,
+      "high": 27,
+      "fixed": 101,
+      "refuted": 0,
+      "note": "Three surfaces in parallel: 37 core (invented letter grades, phantom columns, outages rendered as facts, tenant-calendar overdue, cross-currency sums), 34 edge (organization-scope authz, unchecked SELECTs, acknowledged-but-lost writes, whole-KES rounding), 30 flutter (Decimal via double, fabricated 0/100 grades, device-timezone school days, colliding idempotency keys). New gates [39] portal money-currency ratchet and [40] flutter analyze+test \u2014 the local mirror never ran flutter, which is how 196 broken tests sat behind 39 green gates."
     }
   ],
   "angle_yield": {
@@ -934,5 +942,54 @@
     "new_angle": "contract-drift \u2014 mine the REAL tsc output (the portal typecheck script compiles zero files) for TS2305/TS2339/TS2554/TS2551 that mean a runtime contract is wrong. 5 confirmed on its first run, including a student fee card that always read 'None'.",
     "critical": "R115 wired API_URL from an unset repository variable; GitHub expands that to '' and `?? default` does not fall back on empty string, so every API security probe silently ran against the Vite dev server instead of reporting NOT VERIFIED.",
     "note": "24 is the highest yet, and the trend is UP for a third round \u2014 because each new angle opens a surface the previous ones could not see, not because quality is falling. FOUR findings were self-inflicted by R115, the highest self-inflicted count of the loop: a large round needs its own review pass. Systemic fixture defect found: 988 test files mocked useAuth with a `tenantId` member the real context never exposed, which is what let nine dead dashboards survive."
+  },
+  "round_119_result": {
+    "adjudicated": 101,
+    "confirmed": 101,
+    "refuted": "see per-lane; the 12-angle sweep confirmed 37, the Codex edge lane 34, the Codex flutter lane 30",
+    "by_surface": {
+      "backend_portal_gates": 37,
+      "edge_functions": 34,
+      "flutter": 30
+    },
+    "by_angle_core": {
+      "self-review": 4,
+      "fabricated-data": 6,
+      "dead-checks": 3,
+      "input-validation": 5,
+      "money": 3,
+      "error-paths": 6,
+      "time-and-timezone": 4,
+      "cross-surface-parity": 4,
+      "contract-drift": 1,
+      "fixture-shape": 2
+    },
+    "all_fixed": true,
+    "commits": [
+      "d06f76393",
+      "0d96afc42",
+      "d957297e2"
+    ],
+    "verified": {
+      "backend_docker": "1333/1333 suites, 20647 tests, cov 99.35/99.07/99.04/83.01, receipt CURRENT at d957297e2",
+      "portal": 21421,
+      "edge_deno": 1436,
+      "flutter": "2816 tests, analyze exit 0 (0 errors, 0 warnings)",
+      "gates": "42/42 ALL PASS"
+    },
+    "trend": "R110=6, R111=5, R112=8, R113=6, R114=9, R115=19, R116=24, R117=27, R118=28, R119=101",
+    "self_inflicted": 5,
+    "new_gates": [
+      "[39] check-portal-money-currency.mjs \u2014 ratchets portal formatCurrency() calls that pass no currency (baseline 58; the default parameter is KES so the bug is invisible on a KES tenant)",
+      "[40] flutter analyze + full flutter test with a 2700-test floor \u2014 ci-local-gates.sh called itself a local CI mirror and never ran flutter at all"
+    ],
+    "gate_repairs": [
+      "[34] treated the RTL render container/baseElement as a real assertion subject; 1373 portal bodies were hidden behind a reported 159 (honest baseline now 1527)",
+      "[37] regex was blind to the ROLE_HIERARCHY[role] spelling 13 live backend authz sites use, and now bans rank <= N even inside allowlisted files",
+      "[38] never exercised brightpath-no-float-money, whose pattern could not match a money root used as a SUFFIX",
+      "branch-protection-check.yml could never run: `administration: read` is not a grantable workflow permission, which makes the file invalid"
+    ],
+    "critical": "The Codex Flutter lane mutation-proved every individual finding but its sandbox blocked the test runner, so it shipped 2615 pass / 196 FAIL and analyze exit 1. Worst of it: signIn/resetPassword were moved onto `extension AuthActions on AuthNotifier` to fit the 200-line cap \u2014 extension methods dispatch STATICALLY, so every test fake's @override went inert and the live Supabase call ran. Only flutter analyze's override_on_non_overriding_member reported it. A lane whose test runner was blocked is UNVERIFIED whatever its per-finding proofs say.",
+    "note": "101 is by far the highest yield of the loop, because two surfaces (flutter, edge) got their first dedicated deep pass in many rounds. The count is NOT converging."
   }
 }

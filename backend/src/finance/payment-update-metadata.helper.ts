@@ -54,7 +54,9 @@ const invalidAllocations = (): never => {
 
 export function readStrictInvoiceAllocations(
   metadata: unknown,
-  paymentAmount: number,
+  // justified: the caller has already converted the payment's Decimal at the
+  // service boundary; this helper only reconciles a metadata allocation map.
+  paymentAmount: number, // justified: already converted at the service boundary
   scalarInvoiceId: string | null,
 ): StrictInvoiceAllocation[] {
   const record = isRecord(metadata) ? metadata : {};
@@ -111,7 +113,7 @@ export function preparePaymentMetadataUpdate(args: {
   removeOverpaymentAllocation: boolean;
   newCredits: boolean;
   newInvoiceId: string | null;
-  newAmount: number;
+  newAmount: number; // justified: already-converted allocation delta
 }): MetadataRecord | undefined {
   const existing = isRecord(args.existingMetadata) ? args.existingMetadata : {};
   if (args.requestedMetadata !== undefined) {

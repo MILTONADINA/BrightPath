@@ -64,6 +64,13 @@ export class FinanceStudentFinanceController {
         totalInvoiced: stmt.summary.totalInvoiced,
         totalPaid: stmt.summary.totalPaid,
         balance: stmt.summary.totalOutstanding,
+        // These three totals sum across EVERY owing invoice, and
+        // invoices.currency is per row, so no single denomination describes
+        // them. The parent home and fee cards stamped "KSh" on whatever came
+        // back; carrying the distinct set lets them render "Mixed currencies"
+        // instead of a fabricated amount.
+        currencies: stmt.summary.currencies,
+        byCurrency: stmt.summary.byCurrency,
       },
     };
   }

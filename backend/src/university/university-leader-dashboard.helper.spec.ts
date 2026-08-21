@@ -8,6 +8,7 @@ describe('university leader ownership scope', () => {
     staff: { findFirst: jest.fn(), count: jest.fn() },
     faculties: { findMany: jest.fn() },
     academic_departments: { findMany: jest.fn(), count: jest.fn() },
+    academic_programs: { count: jest.fn() },
     university_courses: { findMany: jest.fn(), count: jest.fn() },
     course_sections: { count: jest.fn() },
     students: { count: jest.fn() },
@@ -59,20 +60,30 @@ describe('university leader ownership scope', () => {
 
   it('scopes every dean statistic to assigned departments', async () => {
     prisma.staff.findFirst.mockResolvedValue({ id: 'staff-dean-tagged' });
-    prisma.faculties.findMany.mockResolvedValue([{ id: 'faculty-own-tagged' }]);
+    prisma.faculties.findMany.mockResolvedValue([
+      { id: 'faculty-own-tagged', faculty_name: 'Faculty of Agriculture' },
+    ]);
     prisma.academic_departments.findMany.mockResolvedValue([
-      { id: 'department-own-tagged' },
+      { id: 'department-own-tagged', name: 'Soil Science' },
     ]);
     prisma.academic_departments.count.mockResolvedValue(1);
     prisma.staff.count.mockResolvedValue(2);
     prisma.students.count.mockResolvedValue(3);
     prisma.university_courses.count.mockResolvedValue(4);
+    prisma.academic_programs.count.mockResolvedValue(5);
 
     const stats = await deanStats(prisma, 'tenant-tagged', 'dean-user-tagged', [
       'dean',
     ]);
 
-    expect(Object.values(stats)).toEqual([1, 2, 3, 4]);
+    expect(stats).toEqual({
+      departments: 1,
+      lecturers: 2,
+      students: 3,
+      courses: 4,
+      programs: 5,
+      scopeLabel: 'Faculty of Agriculture',
+    });
     expect(prisma.academic_departments.count).toHaveBeenCalledWith({
       where: {
         tenant_id: 'tenant-tagged',
@@ -84,6 +95,105 @@ describe('university leader ownership scope', () => {
         tenant_id: 'tenant-tagged',
         department_id: { in: ['department-own-tagged'] },
       },
+    });
+  });
+
+  // R113/#14: the portal printed "Programs" as a literal 0 and captioned all five
+  // figures with the hard-coded string "Faculty of Science & Technology". Both are
+  // now measured/derived here, under the SAME leader scope as the other counts.
+  it('counts active programs under the leader scope instead of the portal literal 0', async () => {
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-dean-tagged' });
+    prisma.faculties.findMany.mockResolvedValue([
+      { id: 'faculty-own-tagged', faculty_name: 'Faculty of Agriculture' },
+    ]);
+    prisma.academic_departments.findMany.mockResolvedValue([
+      { id: 'department-own-tagged', name: 'Soil Science' },
+    ]);
+    prisma.academic_departments.count.mockResolvedValue(1);
+    prisma.staff.count.mockResolvedValue(2);
+    prisma.students.count.mockResolvedValue(3);
+    prisma.university_courses.count.mockResolvedValue(4);
+    prisma.academic_programs.count.mockResolvedValue(7);
+
+    const stats = await deanStats(prisma, 'tenant-tagged', 'dean-user-tagged', [
+      'dean',
+    ]);
+
+    expect(stats.programs).toBe(7);
+    expect(prisma.academic_programs.count).toHaveBeenCalledWith({
+      where: {
+        tenant_id: 'tenant-tagged',
+        is_active: true,
+        department_id: { in: ['department-own-tagged'] },
+      },
+    });
+  });
+
+  it('labels the dean figures with the faculty the scope actually resolved to', async () => {
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-dean-tagged' });
+    prisma.faculties.findMany.mockResolvedValue([
+      { id: 'faculty-own-tagged', faculty_name: 'Faculty of Law' },
+    ]);
+    prisma.academic_departments.findMany.mockResolvedValue([
+      { id: 'department-own-tagged', name: 'Public Law' },
+    ]);
+    prisma.academic_departments.count.mockResolvedValue(1);
+    prisma.staff.count.mockResolvedValue(0);
+    prisma.students.count.mockResolvedValue(0);
+    prisma.university_courses.count.mockResolvedValue(0);
+    prisma.academic_programs.count.mockResolvedValue(0);
+
+    const stats = await deanStats(prisma, 'tenant-tagged', 'dean-user-tagged', [
+      'dean',
+    ]);
+
+    expect(stats.scopeLabel).toBe('Faculty of Law');
+    expect(stats.scopeLabel).not.toBe('Faculty of Science & Technology');
+    expect(prisma.faculties.findMany).toHaveBeenLastCalledWith({
+      where: { tenant_id: 'tenant-tagged', id: { in: ['faculty-own-tagged'] } },
+      select: { faculty_name: true },
+      take: 100,
+    });
+  });
+
+  it('falls back to the department names when the leader is a chair, not a dean', async () => {
+    prisma.academic_departments.findMany.mockResolvedValue([
+      { id: 'chair-department-tagged', name: 'Department of Botany' },
+    ]);
+    prisma.academic_departments.count.mockResolvedValue(1);
+    prisma.staff.count.mockResolvedValue(0);
+    prisma.students.count.mockResolvedValue(0);
+    prisma.university_courses.count.mockResolvedValue(0);
+    prisma.academic_programs.count.mockResolvedValue(0);
+
+    const stats = await deanStats(
+      prisma,
+      'tenant-tagged',
+      'chair-user-tagged',
+      ['department_chair'],
+    );
+
+    expect(stats.scopeLabel).toBe('Department of Botany');
+    expect(prisma.faculties.findMany).not.toHaveBeenCalled();
+  });
+
+  it('returns a null scope label for tenant-wide readers rather than naming a faculty', async () => {
+    prisma.academic_departments.count.mockResolvedValue(9);
+    prisma.staff.count.mockResolvedValue(9);
+    prisma.students.count.mockResolvedValue(9);
+    prisma.university_courses.count.mockResolvedValue(9);
+    prisma.academic_programs.count.mockResolvedValue(9);
+
+    const stats = await deanStats(
+      prisma,
+      'tenant-tagged',
+      'admin-user-tagged',
+      ['admin'],
+    );
+
+    expect(stats.scopeLabel).toBeNull();
+    expect(prisma.academic_programs.count).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-tagged', is_active: true },
     });
   });
 

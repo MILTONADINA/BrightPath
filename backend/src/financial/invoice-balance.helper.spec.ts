@@ -38,7 +38,7 @@ describe('invoice-balance.helper', () => {
         amount_paid: 500,
         // a stale stored balance must be IGNORED in favour of the recompute.
         balance: 500,
-      } as { total_amount: number; amount_paid: number; balance: number });
+      } as { total_amount: number; amount_paid: number; balance: number }); // justified: test fixture cast
       expect(out.balance).toBe(0);
     });
 
@@ -72,7 +72,7 @@ describe('invoice-balance.helper', () => {
         id: 'inv-1',
         total_amount: 100,
         amount_paid: 25,
-      } as { id: string; total_amount: number; amount_paid: number });
+      } as { id: string; total_amount: number; amount_paid: number }); // justified: test fixture cast
       expect(out).toMatchObject({ id: 'inv-1', balance: 75 });
     });
   });

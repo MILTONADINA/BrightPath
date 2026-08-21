@@ -57,7 +57,11 @@ export interface FuelLog {
   created_at: string; vehicle?: Vehicle;
 }
 
-export interface TransportStats { totalRoutes: number; totalStops: number; totalCapacity: number; totalPassengers: number; totalStudents: number; utilizationRate: number; monthlyRevenue: number; }
+// `currency` is the tenant's own ISO code (tenants.currency, VARCHAR(3) DEFAULT
+// 'KES' per ROW) — GET /transport/stats returns it alongside monthlyRevenue so the
+// tiles stop hardcoding "KES". totalStops/totalStudents/monthlyRevenue were
+// declared here long before the endpoint sent them; it does now (transport-stats.helper.ts).
+export interface TransportStats { totalRoutes: number; totalStops: number; totalCapacity: number; totalPassengers: number; totalStudents: number; utilizationRate: number; monthlyRevenue: number; currency: string; }
 export interface TransportOfficerStats { totalVehicles: number; activeRoutes: number; todayTrips: number; needsService: number; }
 
 // ============================================

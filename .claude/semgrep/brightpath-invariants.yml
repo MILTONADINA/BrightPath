@@ -31,7 +31,12 @@ rules:
       # identifiers is a counter, not currency — excluded via pattern-not-regex.
       # The trailing `[^\n]*` lets an inline `// justified:` comment fall inside
       # the matched region so the justified opt-out below actually fires.
-      - pattern-regex: '\b(amount|price|fee|balance)\w*\s*:\s*(number|Float)\b[^\n]*'
+      # The money root may be a SUFFIX. `\b(amount|...)` anchored the root to the
+      # start of the identifier, so `totalAmount`, `refundAmount`,
+      # `paymentAmount`, `total_amount` and `discount_amount` — 14 live fields —
+      # were invisible to a rule whose entire job is to find money typed as a
+      # float. Allow leading characters and match either case of the root.
+      - pattern-regex: '\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance)\w*\s*:\s*(number|Float)\b[^\n]*'
       - pattern-not-regex: '\b\w*(Count|Records|Students|Items|Days|Months)\s*:'
       - pattern-not-regex: 'justified:'
 

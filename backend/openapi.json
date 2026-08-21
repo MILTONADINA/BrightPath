@@ -22652,6 +22652,26 @@
         ]
       }
     },
+    "/api/v1/grading/scale/effective": {
+      "get": {
+        "operationId": "GradesGradingScaleController_getEffectiveScale",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Effective grade scale bands"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the grade bands the server stamps letters with",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/grade-scale-settings": {
       "post": {
         "operationId": "GradesGradingScaleController_upsertBand",
@@ -63987,7 +64007,9 @@
           },
           "max_points": {
             "type": "number",
-            "description": "Total max points for the rubric"
+            "description": "Total max points for the rubric",
+            "minimum": 0,
+            "maximum": 99999999.99
           },
           "is_template": {
             "type": "boolean",
@@ -68891,7 +68913,9 @@
           },
           "max_points": {
             "type": "number",
-            "description": "Maximum points (maps to lms_assignments.max_score)"
+            "description": "Maximum points (maps to lms_assignments.max_score)",
+            "minimum": 0,
+            "maximum": 9999.99
           },
           "assigned_date": {
             "type": "string",

@@ -63,9 +63,17 @@ const TeacherAnalytics = () => {
       const performance: ClassPerformance[] = [];
 
       for (const combo of teacherClasses) {
-        const enrollments = await teacherPortalService.getClassEnrollments(combo.classId);
+        // Both reads are scoped to THIS class+subject. Fetching the tenant's
+        // whole assessment list once and reusing it for every combo made every
+        // row show the same numbers.
+        const [enrollments, assessments] = await Promise.all([
+          teacherPortalService.getClassEnrollments(combo.classId),
+          teacherPortalService.getAssessments({
+            classId: combo.classId,
+            subjectId: combo.courseId,
+          }),
+        ]);
         const studentCount = enrollments.length;
-        const assessments = await teacherPortalService.getAssessments(profile.tenant_id);
         const totalAssessments = assessments.length;
 
         let averageScore = 0;
@@ -75,14 +83,27 @@ const TeacherAnalytics = () => {
         if (assessments.length > 0) {
           const assessmentIds = assessments.map((a) => a.id);
           const grades = await teacherPortalService.getGradesForAssessments(assessmentIds);
+          // A grade with no percentage (marks never entered) is not a zero —
+          // averaging it in would drag the class average down for work that
+          // simply has not been marked yet.
+          const scored = grades.filter((g) => g.percentage != null);
 
-          if (grades.length > 0) {
-            const totalScore = grades.reduce((sum, g) => sum + (Number(g.score) || 0), 0);
-            const totalPossible = grades.length * 100;
-            averageScore = Math.round((totalScore / totalPossible) * 100);
-            passRate = Math.round((grades.filter((g) => Number(g.score) >= 50).length / grades.length) * 100);
-            submissionRate = Math.round((grades.length / (studentCount * assessments.length)) * 100);
+          if (scored.length > 0) {
+            // `percentage` already is 0-100 per row against that assessment's
+            // own max_marks. The old code averaged RAW MARKS and divided by a
+            // hardcoded 100, so an 18/20 (90%) was reported as 18% and counted
+            // as a fail.
+            const totalPercent = scored.reduce((sum, g) => sum + Number(g.percentage), 0);
+            averageScore = Math.round(totalPercent / scored.length);
+            passRate = Math.round(
+              (scored.filter((g) => Number(g.percentage) >= 50).length / scored.length) * 100
+            );
           }
+          // Submission rate counts every returned grade row, marked or not —
+          // an unmarked submission is still a submission. Guard the divisor:
+          // a class with no enrolments would make this Infinity → NaN.
+          const expected = studentCount * assessments.length;
+          submissionRate = expected > 0 ? Math.round((grades.length / expected) * 100) : 0;
         }
 
         performance.push({

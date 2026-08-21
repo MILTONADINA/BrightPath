@@ -10,7 +10,13 @@ import { fetchAllUniversityPages } from './page-loader';
 // DEAN DASHBOARD API
 // ============================================================================
 
-export interface DeanStats { departments: number; lecturers: number; students: number; courses: number; }
+// `programs` and `scopeLabel` come from deanStats() in
+// backend/src/university/university-dean-dashboard.helper.ts. The dean page used
+// to print a literal 0 for Programs and the hard-coded string "Faculty of Science
+// & Technology" as the subject of these figures; both are now measured/derived
+// under the same resolved leader scope as the other counts. `scopeLabel` is null
+// for tenant-wide readers (admin / VC / registrar) — they have no single faculty.
+export interface DeanStats { departments: number; lecturers: number; students: number; courses: number; programs: number; scopeLabel: string | null; }
 
 export async function fetchDeanStats(_tenantId: string): Promise<DeanStats> { const response = await backendApi.get('/university/dean/stats'); return response.data; }
 export async function fetchDeanDepartments(_tenantId: string): Promise<Department[]> { const response = await backendApi.get('/university/dean/departments'); return response.data; }

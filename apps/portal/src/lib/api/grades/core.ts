@@ -22,6 +22,26 @@ export interface GradeSubjectInfo {
   category?: string;
 }
 
+/**
+ * The assessment relation GET /grades/student/:studentId actually includes
+ * (backend/src/grades/grades-student-pagination.helper.ts —
+ * `{ subjects: true, assessments: { include: { terms: true } } }`).
+ *
+ * It was missing from GradeWithSubject, which is how ChildGrades came to read a
+ * `grade` field that exists on no table: with the shape under-specified, nothing
+ * flagged the invented key. Declaring the real relation makes a rename a compile
+ * error instead of a blank badge.
+ */
+export interface GradeAssessmentInfo {
+  id?: string;
+  name?: string | null;
+  type?: string | null;
+  max_marks?: number | null;
+  due_date?: string | null;
+  is_published?: boolean | null;
+  terms?: { id?: string; name?: string | null } | null;
+}
+
 export interface GradeWithSubject {
   id: string;
   term_id?: string;
@@ -29,9 +49,16 @@ export interface GradeWithSubject {
   marks_obtained: number;
   max_marks: number;
   percentage?: number;
+  /**
+   * The school's stored letter. `grades.letter_grade` is VARCHAR(5) and is
+   * stamped server-side from the TENANT'S configured bands
+   * (backend/src/grades/grades-create-letter.helper.ts). There is no `grade`
+   * column on any version of the table — do not reintroduce one.
+   */
   letter_grade?: string | null;
   remarks?: string | null;
   subjects: GradeSubjectInfo;
+  assessments?: GradeAssessmentInfo | null;
   name?: string;
   code?: string;
   category?: string;

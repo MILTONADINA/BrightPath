@@ -36,6 +36,7 @@ describe('FinanceStudentsService', () => {
         aggregate: jest
           .fn()
           .mockResolvedValue({ _sum: { total_amount: 0, amount_paid: 0 } }),
+        groupBy: jest.fn().mockResolvedValue([]),
       },
       payments: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -219,10 +220,76 @@ describe('FinanceStudentsService', () => {
     ]);
     const res = await service.getStatement(U, 's-1');
     expect(res.data.summary).toEqual({
+      byCurrency: [],
+      currencies: [],
       totalInvoiced: 15000,
       totalPaid: 4000,
       totalOutstanding: 11000,
     });
+  });
+
+  // invoices.currency is VARCHAR(3) DEFAULT 'KES' PER ROW and the ledger
+  // aggregate has no currency predicate, so the bare totals add KES to USD.
+  // Every consumer stamped its own default denomination on that sum; the
+  // distinct set is what lets them say "Mixed currencies" instead.
+  it('getStatement reports the distinct currencies behind the summed totals', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([]);
+    prisma.payments.findMany.mockResolvedValueOnce([]);
+    prisma.invoices.aggregate.mockResolvedValueOnce({
+      _sum: { total_amount: 310000, amount_paid: 0 },
+    });
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'USD', _sum: { total_amount: 10000, amount_paid: 0 } },
+      { currency: 'KES', _sum: { total_amount: 300000, amount_paid: 1000 } },
+    ]);
+
+    const res = await service.getStatement(U, 's-1');
+
+    expect(prisma.invoices.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({ by: ['currency'] }),
+    );
+    expect(res.data.summary.currencies).toEqual(['KES', 'USD']);
+    expect(res.data.summary.byCurrency).toEqual([
+      {
+        currency: 'KES',
+        totalInvoiced: 300000,
+        totalPaid: 1000,
+        totalOutstanding: 299000,
+      },
+      {
+        currency: 'USD',
+        totalInvoiced: 10000,
+        totalPaid: 0,
+        totalOutstanding: 10000,
+      },
+    ]);
+  });
+
+  // A stored NULL is a legacy KES row (the column has DEFAULT 'KES' and
+  // predates being populated). Folding it into KES stops an old single-currency
+  // tenant from reading as "mixed" against itself.
+  it('getStatement folds a null currency into legacy KES', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([]);
+    prisma.payments.findMany.mockResolvedValueOnce([]);
+    prisma.invoices.aggregate.mockResolvedValueOnce({
+      _sum: { total_amount: 500, amount_paid: 0 },
+    });
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      { currency: null, _sum: { total_amount: 200, amount_paid: 0 } },
+      { currency: 'kes', _sum: { total_amount: 300, amount_paid: 50 } },
+    ]);
+
+    const res = await service.getStatement(U, 's-1');
+
+    expect(res.data.summary.currencies).toEqual(['KES']);
+    expect(res.data.summary.byCurrency).toEqual([
+      {
+        currency: 'KES',
+        totalInvoiced: 500,
+        totalPaid: 50,
+        totalOutstanding: 450,
+      },
+    ]);
   });
 
   it('getStatement totalInvoiced follows the owing-status ledger aggregate (R62)', async () => {
@@ -256,6 +323,8 @@ describe('FinanceStudentsService', () => {
       }),
     );
     expect(res.data.summary).toEqual({
+      byCurrency: [],
+      currencies: [],
       totalInvoiced: 250000,
       totalPaid: 100000,
       totalOutstanding: 150000,
@@ -278,6 +347,8 @@ describe('FinanceStudentsService', () => {
     // totalPaid must NOT sum the payment rows (that would show 0 owed).
     expect(prisma.payments.aggregate).not.toHaveBeenCalled();
     expect(res.data.summary).toEqual({
+      byCurrency: [],
+      currencies: [],
       totalInvoiced: 10000,
       totalPaid: 6000,
       totalOutstanding: 4000,
@@ -346,6 +417,8 @@ describe('FinanceStudentsService', () => {
       'tagged-payment-b',
     ]);
     expect(res.data.summary).toEqual({
+      byCurrency: [],
+      currencies: [],
       totalInvoiced: 1500,
       totalPaid: 350,
       totalOutstanding: 1150,

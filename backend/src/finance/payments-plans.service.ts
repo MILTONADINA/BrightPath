@@ -55,7 +55,9 @@ export class PaymentsPlansService {
     tenantId: string,
     data: {
       studentId: string;
-      totalAmount: number;
+      // justified: validated DTO number; the installment rows it derives are
+      // written to @db.Decimal columns.
+      totalAmount: number; // justified: validated DTO number; rows written as Decimal
       installmentsCount: number;
       frequency: string;
       startDate: string;

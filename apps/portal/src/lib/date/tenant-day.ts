@@ -1,0 +1,56 @@
+/**
+ * "Has the DUE DAY passed?" — answered in the TENANT's zone, never the
+ * browser's and never UTC's.
+ *
+ * WHY this exists as its own module: `@db.Date` columns (invoices.due_date,
+ * library_borrowings.due_date, …) are CALENDAR DAYS, and Prisma serialises them
+ * as UTC midnight — "2026-08-21T00:00:00.000Z". Comparing that instant to
+ * `new Date()` marks a row due TODAY as overdue from 00:00 UTC onwards, i.e.
+ * from 03:00 local in Nairobi and 01:00 in Lagos — so for essentially the whole
+ * working day the UI painted rows red that the server does not consider overdue
+ * at all. The server's canonical rule is
+ * `due_date: { lt: await startOfTenantLocalDay(prisma, tenantId) }`
+ * (backend/src/finance/finance-dashboard.service.ts:43-46): STRICTLY BEFORE the
+ * start of the tenant's local day, so today is never overdue.
+ *
+ * It is NOT enough to anchor at the viewer's local midnight
+ * (`lib/calendar-date-compare.ts` does that, for rendering): a bursar checking
+ * a Nairobi school's ledger from London must see the same overdue set the
+ * Nairobi backend computed. The tenant's `locale.timezone`
+ * (`useTenantConfig().locale.timezone`) is the only zone that agrees with the
+ * server.
+ *
+ * Rendering a `@db.Date` is a different job — use `lib/db-calendar-date.ts`.
+ */
+
+/** `YYYY-MM-DD` in the tenant's own zone. */
+export function tenantToday(timezone?: string): string {
+  try {
+    // en-CA formats as YYYY-MM-DD, which sorts and compares lexically.
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone || undefined,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  } catch {
+    // An unknown zone must not take the page down; fall back to UTC.
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+/**
+ * True only once the due DAY is strictly in the past for `today`
+ * (`tenantToday(...)`). A row due today is NOT overdue — that is the whole
+ * point, and it matches `due_date: { lt: startOfTenantLocalDay }`.
+ *
+ * Accepts either wire form of a `@db.Date`: the bare "2026-08-21" some
+ * endpoints emit, or Prisma's "2026-08-21T00:00:00.000Z". Both begin with the
+ * same 10 lexically-comparable characters. Anything else (null, a Date object,
+ * a truncated string) is treated as "not overdue" rather than guessed at — a
+ * missing due date is not a debt.
+ */
+export function isPastDueDay(due: unknown, today: string): boolean {
+  if (typeof due !== 'string' || due.length < 10) return false;
+  return due.slice(0, 10) < today;
+}

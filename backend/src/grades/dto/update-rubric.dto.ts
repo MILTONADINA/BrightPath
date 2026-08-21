@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -26,10 +27,20 @@ export class UpdateRubricDto {
   @MaxLength(5000)
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Total max points for the rubric' })
+  @ApiPropertyOptional({
+    description: 'Total max points for the rubric',
+    minimum: 0,
+    maximum: 99999999.99,
+  })
   @IsOptional()
   @IsNumber()
   @Min(0)
+  // grading_rubrics.max_points is @db.Decimal(10,2) — cap at the column max.
+  // PATCH previously carried NO upper bound while the sibling create DTO did
+  // (create-rubric.dto.ts:110), so the update path was an unguarded route to a
+  // Postgres numeric overflow; that code is unmapped in prisma-error.mapper.ts
+  // and so surfaced as a bare 500 instead of a field-level 400.
+  @Max(99999999.99)
   max_points?: number;
 
   @ApiPropertyOptional({

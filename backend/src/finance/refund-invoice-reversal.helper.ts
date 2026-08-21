@@ -21,7 +21,8 @@ export async function reverseInvoiceCreditForRefund(
   tx: Tx,
   tenantId: string,
   invoiceId: string | null | undefined,
-  refundAmount: number,
+  // justified: already-converted at the refund service boundary.
+  refundAmount: number, // justified: converted at the refund service boundary
 ): Promise<boolean> {
   if (!invoiceId || !(refundAmount > 0)) return false;
   const amount = Math.round(refundAmount * 100) / 100;
@@ -56,7 +57,8 @@ export async function applyRefundToLedger(
   tenantId: string,
   paymentId: string,
   invoiceId: string | null | undefined,
-  refundAmount: number,
+  // justified: already-converted at the refund service boundary.
+  refundAmount: number, // justified: converted at the refund service boundary
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     const flipped = await tx.payments.updateMany({

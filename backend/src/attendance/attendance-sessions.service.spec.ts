@@ -3,6 +3,8 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AttendanceSessionsService } from './attendance-sessions.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 const knownRequestError = (code: string) =>
   new Prisma.PrismaClientKnownRequestError(code, {
@@ -39,6 +41,12 @@ describe('AttendanceSessionsService', () => {
     classes: {
       findFirst: jest.fn(),
     },
+    // R113-37 (completion): createSession now rejects a day that is future on
+    // the TENANT's calendar (assertNotFutureTenantDay → resolveTenantLocalDate),
+    // so the tenant's IANA zone has to resolve on every create.
+    tenants: {
+      findUnique: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -57,6 +65,8 @@ describe('AttendanceSessionsService', () => {
       { id: 'sec-1', class_teacher_id: 'user-1' },
     ]);
     prisma.class_subjects.findFirst.mockResolvedValue(null);
+    // EAT is the schema default for organizations/tenants.timezone.
+    prisma.tenants.findUnique.mockResolvedValue({ timezone: 'Africa/Nairobi' });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -152,6 +162,95 @@ describe('AttendanceSessionsService', () => {
   });
 
   describe('createSession', () => {
+    /**
+     * R113-37 (completion): the tenant-calendar day guard was originally wired
+     * into the BULK mark path only, leaving POST /attendance/sessions bounded by
+     * @IsReasonableDate alone. That validator was deliberately widened to
+     * UTC-today + 1 so a UTC+ tenant's legitimate local "today" is no longer
+     * 400'd (a 400 is not a connectivity error, so the Flutter client DROPPED
+     * those marks instead of queueing them) — which means the DTO by itself now
+     * admits a genuinely future day here. A session IS the attendance_records
+     * row every entry hangs off, so an unguarded future session is exactly how
+     * attendance for a class that has not met yet gets created.
+     */
+    describe('tenant-calendar day guard', () => {
+      beforeEach(() => {
+        // 22:00 UTC on the 20th is already 01:00 on the 21st in Nairobi
+        // (UTC+3): the tenant's school day is 2026-03-21 while UTC-today is
+        // still 2026-03-20.
+        jest.useFakeTimers().setSystemTime(new Date('2026-03-20T22:00:00Z'));
+      });
+      afterEach(() => jest.useRealTimers());
+
+      it("accepts the tenant's local today even though it is TOMORROW in UTC", async () => {
+        // Sanity-anchor the fixture: the submitted day really is ahead of
+        // UTC-today, so this test is meaningless if the clock stops being faked.
+        expect(new Date().toISOString().slice(0, 10)).toBe('2026-03-20');
+        prisma.class_sections.findFirst.mockResolvedValue({
+          id: 'sec-1',
+          name: 'Stream A',
+          class_id: 'class-1',
+        });
+        prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+        prisma.attendance_records.create.mockResolvedValue({
+          id: 'rec-tenant-today',
+          date: new Date('2026-03-21T00:00:00Z'),
+          created_at: new Date('2026-03-21T01:00:00Z'),
+        });
+
+        const result = await service.createSession(
+          'admin-a',
+          'sec-1',
+          '2026-03-21',
+          ['admin'],
+        );
+
+        expect(result.id).toBe('rec-tenant-today');
+        const created = prisma.attendance_records.create.mock.calls[0][0].data;
+        expect((created.date as Date).toISOString()).toBe(
+          '2026-03-21T00:00:00.000Z',
+        );
+        // The TENANT's zone is what was consulted — not the (UTC) server's.
+        expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
+          where: { id: 'tenant-1' },
+          select: { timezone: true },
+        });
+      });
+
+      it("rejects the day after the tenant's own today with the bulk path's 400", async () => {
+        prisma.class_sections.findFirst.mockResolvedValue({
+          id: 'sec-1',
+          name: 'Stream A',
+          class_id: 'class-1',
+        });
+        prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+
+        const error = await service
+          .createSession('admin-a', 'sec-1', '2026-03-22', ['admin'])
+          .catch((e: DomainException) => e);
+
+        expect(error).toBeInstanceOf(DomainException);
+        expect((error as DomainException).code).toBe(
+          ErrorCode.ATTENDANCE_DATE_INVALID,
+        );
+        expect((error as DomainException).getStatus()).toBe(400);
+        expect((error as DomainException).message).toBe(
+          'Attendance cannot be marked for a future date',
+        );
+        expect((error as DomainException).details).toEqual({
+          date: '2026-03-22',
+          tenantToday: '2026-03-21',
+        });
+
+        // The guard sits immediately after tenant resolution: the section is
+        // never resolved, authz never runs, and neither the idempotency read nor
+        // the insert happens.
+        expect(prisma.class_sections.findFirst).not.toHaveBeenCalled();
+        expect(prisma.attendance_records.findFirst).not.toHaveBeenCalled();
+        expect(prisma.attendance_records.create).not.toHaveBeenCalled();
+      });
+    });
+
     it('rejects an unrelated plain teacher before reading or creating a session', async () => {
       prisma.class_sections.findFirst.mockResolvedValue({
         id: 'sec-victim',

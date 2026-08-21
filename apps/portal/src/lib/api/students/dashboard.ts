@@ -175,6 +175,13 @@ export async function fetchStudentPayments(studentId: string): Promise<StudentPa
  * explicitly because the untyped `data` let the student home read a field that
  * has never existed and report "None / All clear" over a real debt.
  */
+export interface StudentFeeSummaryCurrencyTotal {
+  currency: string;
+  totalInvoiced: number;
+  totalPaid: number;
+  totalOutstanding: number;
+}
+
 export interface StudentFeeSummary {
   invoices: unknown[];
   payments: unknown[];
@@ -182,6 +189,16 @@ export interface StudentFeeSummary {
     totalInvoiced: number;
     totalPaid: number;
     balance: number;
+    /**
+     * Distinct ISO codes behind the three sums above. The server aggregates
+     * over EVERY owing invoice and `invoices.currency` is per row, so no single
+     * denomination describes the totals — one code means the whole ledger is in
+     * it, more than one means the sums are cross-currency and must be rendered
+     * as "Mixed currencies" rather than stamped with a default. Absent when
+     * talking to an older backend: that is "unavailable", not KES.
+     */
+    currencies?: string[];
+    byCurrency?: StudentFeeSummaryCurrencyTotal[];
   };
 }
 

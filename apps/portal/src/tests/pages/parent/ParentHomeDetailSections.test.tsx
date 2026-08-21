@@ -13,10 +13,6 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
-}));
-
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
@@ -40,9 +36,41 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const summary = { totalOwed: 310000, totalPaid: 10000, balance: 300000, invoices: [] };
+
+const renderSections = (feeCurrency: any) =>
+  wrap(
+    <ParentHomeDetailSections
+      feeSummary={summary as any}
+      feeCurrency={feeCurrency}
+      academicPerformance={null}
+      attendanceSummary={{ present: 1, absent: 0, late: 0, rate: 100 } as any}
+      recentCommunications={[] as any}
+      upcomingEvents={[] as any}
+      effectiveChildId="id1"
+      onNavigate={vi.fn()}
+    />
+  );
+
 describe('ParentHomeDetailSections', () => {
-  it('renders ParentHomeDetailSections without crashing', () => {
-    const { container } = wrap(<ParentHomeDetailSections feeSummary={undefined as any} academicPerformance={undefined as any} attendanceSummary={undefined as any} recentCommunications={undefined as any} upcomingEvents={undefined as any} effectiveChildId="id1" onNavigate={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('renders the fee breakdown in the tenant currency the server reported', () => {
+    const { getAllByText } = renderSections({ kind: 'single', currency: 'USD' });
+    expect(getAllByText(/310,000/).length).toBeGreaterThan(0);
+    expect(getAllByText(/300,000/).length).toBeGreaterThan(0);
+  });
+
+  // Regression: Total Fees / Paid / Balance Due each sum across every owing
+  // invoice, and invoices.currency is per row — formatCurrency's "KES" default
+  // stamped "KSh" on a cross-currency sum.
+  it('refuses to stamp a denomination on cross-currency sums', () => {
+    const { getAllByText, queryByText } = renderSections({ kind: 'mixed' });
+    expect(getAllByText('Mixed currencies').length).toBe(3);
+    expect(queryByText(/KSh/)).toBeNull();
+  });
+
+  it('says the currency is unavailable rather than assuming KES', () => {
+    const { getAllByText, queryByText } = renderSections({ kind: 'unavailable' });
+    expect(getAllByText('Currency unavailable').length).toBe(3);
+    expect(queryByText(/KSh/)).toBeNull();
   });
 });

@@ -13,7 +13,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ErrorState } from '@/components/shared/ErrorState';
 import {
@@ -137,11 +136,21 @@ const BECEPrep: React.FC = () => {
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
+            {/* Was a literal "0%" plus a <Progress value={0} /> bar, with no query
+                behind either — a definite measurement asserted next to three cards
+                that ARE fetched from tenant data. There is no per-student module
+                progress source yet (fetchBECEPrepModules returns [] because no
+                backend BECE endpoint exists), so this follows the same convention
+                as the Active Students card two cards left: an em dash, and the
+                "(coming soon)" labelling used everywhere else on this page. */}
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg. Progress</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>0%</Box>
-            <Progress value={0} sx={{ mt: 1 }} />
+            <Box
+              sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}
+              title="Progress tracking coming soon"
+              aria-label="Average progress (coming soon)"
+            >{'\u2014'}</Box>
           </CardContent>
         </Card>
       </Box>

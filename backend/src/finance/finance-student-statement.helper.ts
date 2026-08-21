@@ -16,7 +16,13 @@ export async function getStudentStatementSnapshot(
   const empty = {
     invoices: [] as unknown[],
     payments: [] as unknown[],
-    summary: { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0 },
+    summary: {
+      totalInvoiced: 0,
+      totalPaid: 0,
+      totalOutstanding: 0,
+      currencies: [] as string[],
+      byCurrency: [] as StatementCurrencyTotal[],
+    },
   };
   if (!tenantId) {
     return {
@@ -46,30 +52,45 @@ export async function getStudentStatementSnapshot(
   };
   return prisma.$transaction(
     async (tx) => {
-      const [invoices, payments, ledgerAgg] = await Promise.all([
-        loadAllRows(STATEMENT_INTERNAL_BATCH_SIZE, (after) =>
-          tx.invoices.findMany({
-            where: invoiceWhere,
-            take: STATEMENT_INTERNAL_BATCH_SIZE,
-            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-            ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+      const [invoices, payments, ledgerAgg, currencyGroups] = await Promise.all(
+        [
+          loadAllRows(STATEMENT_INTERNAL_BATCH_SIZE, (after) =>
+            tx.invoices.findMany({
+              where: invoiceWhere,
+              take: STATEMENT_INTERNAL_BATCH_SIZE,
+              orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+              ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+            }),
+          ),
+          loadAllRows(STATEMENT_INTERNAL_BATCH_SIZE, (after) =>
+            tx.payments.findMany({
+              where: paymentWhere,
+              take: STATEMENT_INTERNAL_BATCH_SIZE,
+              orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+              ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+            }),
+          ),
+          tx.invoices.aggregate({
+            where: owingWhere,
+            _sum: { total_amount: true, amount_paid: true },
           }),
-        ),
-        loadAllRows(STATEMENT_INTERNAL_BATCH_SIZE, (after) =>
-          tx.payments.findMany({
-            where: paymentWhere,
-            take: STATEMENT_INTERNAL_BATCH_SIZE,
-            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-            ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+          // invoices.currency is VARCHAR(3) DEFAULT 'KES' PER ROW, and the
+          // aggregate above has no currency predicate — it adds KES 300,000 to
+          // USD 10,000 and returns a bare number. Every consumer then stamped its
+          // own default denomination on that sum ("KSh 310,000"). The distinct
+          // currency set travels with the totals so a client can say "Mixed
+          // currencies" instead of inventing one, exactly as ChildFees already
+          // does from the invoice rows.
+          tx.invoices.groupBy({
+            by: ['currency'],
+            where: owingWhere,
+            _sum: { total_amount: true, amount_paid: true },
           }),
-        ),
-        tx.invoices.aggregate({
-          where: owingWhere,
-          _sum: { total_amount: true, amount_paid: true },
-        }),
-      ]);
+        ],
+      );
       const totalInvoiced = Number(ledgerAgg._sum.total_amount ?? 0);
       const totalPaid = Number(ledgerAgg._sum.amount_paid ?? 0);
+      const byCurrency = summariseByCurrency(currencyGroups);
       return {
         data: {
           invoices,
@@ -78,6 +99,8 @@ export async function getStudentStatementSnapshot(
             totalInvoiced,
             totalPaid,
             totalOutstanding: totalInvoiced - totalPaid,
+            currencies: byCurrency.map((c) => c.currency),
+            byCurrency,
           },
         },
         meta: {
@@ -96,6 +119,45 @@ export async function getStudentStatementSnapshot(
       timeout: STATEMENT_TRANSACTION_TIMEOUT_MS,
     },
   );
+}
+
+export interface StatementCurrencyTotal {
+  currency: string;
+  totalInvoiced: number;
+  totalPaid: number;
+  totalOutstanding: number;
+}
+
+/**
+ * Normalise the per-currency groups into one row per ISO code.
+ *
+ * A stored NULL is a LEGACY KES row (the column has DEFAULT 'KES' and predates
+ * being populated), so it folds into KES rather than becoming a separate
+ * currency — otherwise an old tenant would read as "mixed" against itself.
+ * Sorted so the wire order is stable for callers and snapshots.
+ */
+function summariseByCurrency(
+  groups: {
+    currency: string | null;
+    _sum: { total_amount: unknown; amount_paid: unknown };
+  }[],
+): StatementCurrencyTotal[] {
+  const totals = new Map<string, { invoiced: number; paid: number }>();
+  for (const group of groups) {
+    const code = (group.currency ?? 'KES').trim().toUpperCase() || 'KES';
+    const entry = totals.get(code) ?? { invoiced: 0, paid: 0 };
+    entry.invoiced += Number(group._sum.total_amount ?? 0);
+    entry.paid += Number(group._sum.amount_paid ?? 0);
+    totals.set(code, entry);
+  }
+  return [...totals]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([currency, v]) => ({
+      currency,
+      totalInvoiced: v.invoiced,
+      totalPaid: v.paid,
+      totalOutstanding: v.invoiced - v.paid,
+    }));
 }
 
 async function loadAllRows<T extends { id: string }>(

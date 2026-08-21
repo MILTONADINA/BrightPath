@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, within } from '@testing-library/react';
 import { format } from 'date-fns';
 import React from 'react';
@@ -100,5 +100,58 @@ describe('LibraryDashboard', () => {
     expect(queryByText('Returned Book')).toBeNull();
     // Active count description reflects only the one un-returned borrowing.
     expect(within(container).getByText('1 active')).toBeTruthy();
+  });
+
+  /**
+   * REGRESSION (R113-25): the per-row status badge kept its OWN
+   * `new Date(b.due_date) < new Date()` comparison while the Overdue tile 87
+   * lines above already used the tenant-calendar-day predicate. `due_date` is
+   * `@db.Date` (UTC midnight), so the badge flipped to "Overdue" at 00:00 UTC —
+   * 03:00 in Nairobi — and one component printed two contradictory answers
+   * about the same loan for the whole of its due day. Both now read the same
+   * `today`, so the tile and the badge cannot disagree.
+   */
+  describe("REGRESSION: badge and tile answer from one tenant-day predicate", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      libraryState.borrowings = [];
+    });
+
+    const dueTodayRow = (due: string) => [
+      { id: 'b1', borrowed_date: '2026-08-01', due_date: due, returned_date: null, library_books: { title: 'Half of a Yellow Sun' } },
+    ];
+
+    // The tenant default zone is Africa/Nairobi (UTC+3): at 00:30 UTC on the
+    // 21st it is 03:30 ON the 21st there, so a loan due the 21st is current.
+    const AT_0030_UTC = new Date('2026-08-21T00:30:00.000Z');
+
+    const overdueTileValue = (container: HTMLElement) => {
+      const card = Array.from(container.querySelectorAll('[data-testid="card"]')).find(
+        (c) => within(c as HTMLElement).queryByText('Overdue'),
+      ) as HTMLElement;
+      return within(card).getByTestId('cardcontent').textContent;
+    };
+
+    it('a loan due TODAY is badged Active and counted 0, not Overdue', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(AT_0030_UTC);
+      libraryState.borrowings = dueTodayRow('2026-08-21T00:00:00.000Z');
+
+      const { container, getAllByTestId } = wrap(<LibraryDashboard />);
+
+      expect(getAllByTestId('badge').map((b) => b.textContent)).toEqual(['Active']);
+      expect(overdueTileValue(container)).toBe('0');
+    });
+
+    it('a loan whose due DAY has passed is still badged Overdue and counted 1', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(AT_0030_UTC);
+      libraryState.borrowings = dueTodayRow('2026-08-20T00:00:00.000Z');
+
+      const { container, getAllByTestId } = wrap(<LibraryDashboard />);
+
+      expect(getAllByTestId('badge').map((b) => b.textContent)).toEqual(['Overdue']);
+      expect(overdueTileValue(container)).toBe('1');
+    });
   });
 });

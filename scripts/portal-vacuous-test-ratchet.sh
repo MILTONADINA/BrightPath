@@ -29,6 +29,19 @@
 #                   expect.anything(). The assertion RUNS and still cannot fail,
 #                   so `--list` used to show these bodies as clean and the
 #                   suite counted them as coverage.
+#                   2026-08-21: the render RESULT belongs in that list too —
+#                     const { container } = render(<Page />);
+#                     expect(container).toBeTruthy();
+#                   is the `renders without crashing` shape above wearing an
+#                   expect(). Testing Library builds container and attaches it
+#                   before the component mounts, so no product change can make
+#                   that line fail. Missing it cost the gate 1,373 bodies (159
+#                   reported vs 1,532 real) and, worse, handed anyone a legal
+#                   way to walk the ratchet DOWN: append that line to a flagged
+#                   body and it stops being flagged while proving no more than
+#                   it did before. Reading anything OFF the container
+#                   (container.querySelector(...), container.textContent) is
+#                   still a real assertion and is untouched.
 #   guarded-only  — an it()/test() body whose every REAL assertion sits inside
 #                   an if(...) / for / while / catch / .forEach(...)-style
 #                   callback whose subject the test never proved non-empty.
@@ -401,10 +414,14 @@ EXPECT_CALL = re.compile(r'expect\s*\(')
 # Modifiers that change the verdict but not the subject.
 MATCHER_MODIFIERS = {'not', 'resolves', 'rejects'}
 
-# Matchers that assert nothing beyond the subject itself.
+# Matchers that assert nothing beyond the subject itself. toBeInTheDocument
+# joins them because it reads only whether the subject is ATTACHED, and for an
+# environment fixture (document.body, an RTL container) attachment is arranged
+# by the harness before the test body starts. On a real, queried node it still
+# asserts something, so it only turns tautological via _is_constant below.
 UNARY_SELF_EVIDENT = {
     'toBeTruthy', 'toBeFalsy', 'toBeNull', 'toBeUndefined', 'toBeDefined',
-    'toBeNaN',
+    'toBeNaN', 'toBeInTheDocument',
 }
 
 # Matchers whose verdict is fixed once BOTH sides are constants.
@@ -430,9 +447,26 @@ LITERAL_RE = re.compile(
 
 # Fixtures of the test ENVIRONMENT, not of the product: jsdom guarantees every
 # one of them, so asserting they exist tells you nothing about the code.
+#
+# 2026-08-21: `container` / `baseElement` were missing, and they are fixtures of
+# the HARNESS in exactly the same way. Testing Library render() manufactures
+# container itself (always an HTMLElement) and appends it to baseElement, which
+# defaults to document.body, BEFORE the component is mounted. So
+# expect(container).toBeTruthy() / .toBeDefined() / .toBeInTheDocument() cannot
+# fail for any product change whatsoever: it reports only that render() returned
+# — the identical nothing that the zero-assertion shape quoted in the header of
+# this file at :14-15 reports. Omitting them cost the gate 1,373 bodies: it
+# scored 159 vacuous portal tests where the honest count was 1,532, and worse,
+# any of those 159 could be retired by appending one such line, walking the
+# ratchet DOWN with no change in what the suite proves.
+#
+# Reading anything OFF them stays a real assertion — _is_constant matches the
+# whole flattened subject, so container.querySelector(...) / container.
+# textContent are untouched. See the SELFTEST_CLEAN cases below.
 ENV_CONSTANTS = {
     'document', 'document.body', 'document.documentElement', 'document.head',
     'window', 'window.document', 'globalThis', 'navigator', 'self',
+    'container', 'baseElement',
 }
 
 ANYTHING_ONLY = re.compile(r'^expect\s*\.\s*anything\s*\(\s*\)$')
@@ -683,6 +717,28 @@ SELFTEST_FLAG = [
      "it('not', () => { expect(true).not.toBe(false); });"),
     ("jsdom always has a body",
      "it('dom', () => { render(<X/>); expect(document.body).toBeTruthy(); });"),
+    # THE RENDER-CONTAINER HOLE. ENV_CONSTANTS listed jsdom globals but not the
+    # render result, so the four bodies below scored as REAL assertions. They
+    # are not: render() builds container and attaches it before the component
+    # mounts, so each one says only that render() returned. 1,373 portal bodies
+    # sat in this hole while the gate reported 159 — and each of the 159 could
+    # be silenced by appending one of these lines.
+    ("RTL always returns a container",
+     "it('r', () => { const { container } = render(<X/>);"
+     " expect(container).toBeTruthy(); });"),
+    ("RTL container is always attached to the document",
+     "it('r', () => { const { container } = render(<X/>);"
+     " expect(container).toBeInTheDocument(); });"),
+    ("RTL always returns a baseElement",
+     "it('r', () => { const { baseElement } = render(<X/>);"
+     " expect(baseElement).toBeDefined(); });"),
+    ("a render container behind a fallback is doubly unfailable",
+     "it('r', () => { render(<X/>);"
+     " const container = document.querySelector('.rdp') || document.body;"
+     " expect(container).toBeTruthy(); });"),
+    ("jsdom body is always in the document",
+     "it('dom', () => { render(<X/>);"
+     " expect(document.body).toBeInTheDocument(); });"),
     ("empty literals compared to themselves",
      "it('arr', () => { expect([]).toEqual([]); });"),
     ("expect.anything() asserts nothing about the value",
@@ -740,6 +796,14 @@ SELFTEST_CLEAN = [
      "it('set', () => { expect(['a', 'b']).toContain(mode); });"),
     ("a DOM global is only vacuous when nothing is read off it",
      "it('text', () => { expect(document.body.textContent).toContain('Hi'); });"),
+    ("a node queried OFF the render container is a real assertion",
+     "it('q', () => { const { container } = render(<X/>);"
+     " expect(container.querySelector('.row')).toBeInTheDocument(); });"),
+    ("text read off the render container is a real assertion",
+     "it('t', () => { const { container } = render(<X/>);"
+     " expect(container.textContent).toContain('Hi'); });"),
+    ("toBeInTheDocument on a queried node is a real assertion",
+     "it('el', () => { expect(screen.getByRole('button')).toBeInTheDocument(); });"),
     ("one tautology beside one real assertion",
      "it('both', () => { expect(true).toBe(true); expect(f()).toBe(2); });"),
     ("expect.anything() as one field of a real shape assertion",
@@ -841,12 +905,20 @@ if [ "$BLOCKS" -lt "$MIN_BLOCKS" ]; then
 fi
 
 if [ "${1:-}" = "--update" ]; then
-  echo "$COUNT" > "$BASELINE_FILE"
+  # Carry the file's `#` provenance header across. A bare number cannot say WHY
+  # it is what it is, and the first --update after the 2026-08-21 detector fix
+  # would otherwise silently erase the note explaining that 159 -> 1532 was the
+  # detector starting to see, not 1,373 tests rotting overnight.
+  { grep '^[[:space:]]*#' "$BASELINE_FILE" 2>/dev/null; echo "$COUNT"; } \
+    > "$BASELINE_FILE.tmp" && mv "$BASELINE_FILE.tmp" "$BASELINE_FILE"
   echo "baseline updated -> $COUNT (over $BLOCKS tests in $FILES $LABEL files)"
   exit 0
 fi
 
-BASELINE=$(tr -d ' \t\r\n' < "$BASELINE_FILE" 2>/dev/null || echo "")
+# `#` lines are provenance, not data — strip them before the digit check so the
+# baseline can record its own history. Bare-number baselines (the backend one)
+# are unaffected.
+BASELINE=$(sed 's/#.*//' "$BASELINE_FILE" 2>/dev/null | tr -d ' \t\r\n')
 case "${BASELINE:-x}" in
   ''|*[!0-9]*)
     echo "FAIL: $BASELINE_FILE missing or not a number ('$BASELINE')."

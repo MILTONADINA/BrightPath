@@ -216,6 +216,71 @@ describe('AttendanceService', () => {
       ).rejects.toThrow('User not found or no tenant associated');
     });
 
+    /**
+     * R113-37 (completion): the tenant-calendar day guard used to be wired into
+     * the BULK mark path only. @IsReasonableDate was widened to UTC-today + 1 so
+     * a UTC+ tenant's legitimate local "today" is no longer 400'd and dropped by
+     * the Flutter client — which means the DTO by itself now admits a genuinely
+     * future day on THIS path. These assert the guard is reachable through the
+     * facade, not merely present in the helper.
+     */
+    describe('tenant-calendar day guard (wired through the facade)', () => {
+      beforeEach(() => {
+        // 22:00 UTC on the 20th is already 01:00 on the 21st in Nairobi (UTC+3).
+        jest.useFakeTimers().setSystemTime(new Date('2026-03-20T22:00:00Z'));
+        mockUserProfile('tenant-1');
+        mockPrismaService.tenants.findUnique.mockResolvedValue({
+          timezone: 'Africa/Nairobi',
+        });
+        mockPrismaService.classes.findFirst.mockResolvedValue({
+          id: 'class-1',
+        });
+      });
+      afterEach(() => {
+        jest.useRealTimers();
+        // clearAllMocks keeps implementations — restore the shared default.
+        mockPrismaService.tenants.findUnique.mockResolvedValue({
+          timezone: 'UTC',
+        });
+      });
+
+      it("accepts the tenant's local today even though it is TOMORROW in UTC", async () => {
+        expect(new Date().toISOString().slice(0, 10)).toBe('2026-03-20');
+        mockPrismaService.attendance_records.create.mockResolvedValue({
+          id: 'rec-tenant-today',
+        });
+
+        const result = await service.createRecord(
+          'admin-1',
+          {
+            class_id: 'class-1',
+            date: '2026-03-21' as any,
+            tenant_id: 'tenant-1',
+          },
+          ['admin'],
+        );
+
+        expect(result.id).toBe('rec-tenant-today');
+      });
+
+      it("rejects the day after the tenant's own today, before any write", async () => {
+        await expect(
+          service.createRecord(
+            'admin-1',
+            {
+              class_id: 'class-1',
+              date: '2026-03-22' as any,
+              tenant_id: 'tenant-1',
+            },
+            ['admin'],
+          ),
+        ).rejects.toThrow('Attendance cannot be marked for a future date');
+        expect(
+          mockPrismaService.attendance_records.create,
+        ).not.toHaveBeenCalled();
+      });
+    });
+
     // Object-level authz (HIGH): createRecord must enforce the SAME
     // assertCanMarkClass ownership gate the online mark path does. A plain
     // teacher may only create a record for a class they are ASSIGNED to;

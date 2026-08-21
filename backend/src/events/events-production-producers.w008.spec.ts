@@ -146,6 +146,12 @@ describe('W008 production mutations publish to the SSE stream', () => {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-W008' }),
       },
+      // R113-37: markBulkAttendance rejects a day that is future on the
+      // TENANT's calendar, so it resolves the tenant's IANA zone first. The
+      // date below is in the past, so the guard passes.
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       $transaction: jest.fn().mockResolvedValue({
         record: { id: 'attendance-W008' },
         results: [{ id: 'entry-W008' }],

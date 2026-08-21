@@ -185,7 +185,10 @@ describe('teacherPortalService', () => {
 
   describe('getGradesForAssessments', () => {
     it('returns grades when assessment IDs provided', async () => {
-      const grades = [{ score: 85, assessment_id: 'a1' }, { score: null, assessment_id: 'a2' }];
+      const grades = [
+        { score: 85, percentage: 85, assessment_id: 'a1' },
+        { score: null, percentage: null, assessment_id: 'a2' },
+      ];
       mockGet.mockResolvedValue({ data: grades });
       const result = await teacherPortalService.getGradesForAssessments(['a1', 'a2']);
       expect(mockGet).toHaveBeenCalledWith('/grades/by-assessments', {
@@ -363,12 +366,41 @@ describe('teacherPortalService', () => {
   // ============================================================================
 
   describe('getAssessments', () => {
-    it('returns basic assessments list', async () => {
-      const assessments = [{ id: 'a1', max_marks: 100 }, { id: 'a2', max_marks: 50 }];
-      mockGet.mockResolvedValue({ data: assessments });
-      const result = await teacherPortalService.getAssessments('tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/assessments');
+    // The server ALWAYS answers with the cursor envelope (the controller passes
+    // a caller unconditionally, so findReadableAssessments runs). Returning
+    // `data` verbatim gave the caller an object whose `.length` is undefined.
+    it('unwraps the { success, data, meta } cursor envelope', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          success: true,
+          data: [{ id: 'a1', max_marks: 100 }, { id: 'a2', max_marks: 50 }],
+          meta: { total: 2, limit: 100, hasMore: false, nextCursor: null },
+        },
+      });
+      const result = await teacherPortalService.getAssessments({
+        classId: 'c1',
+        subjectId: 's1',
+      });
+      expect(result).toHaveLength(2);
       expect(result[0].max_marks).toBe(100);
+    });
+
+    it('scopes the query to the given class + subject', async () => {
+      mockGet.mockResolvedValue({ data: { data: [] } });
+      await teacherPortalService.getAssessments({ classId: 'c1', subjectId: 's1' });
+      expect(mockGet).toHaveBeenCalledWith('/assessments', {
+        params: { classId: 'c1', subjectId: 's1', limit: 100 },
+      });
+    });
+
+    it('omits absent filters and still tolerates a bare array', async () => {
+      const assessments = [{ id: 'a1', max_marks: 100 }];
+      mockGet.mockResolvedValue({ data: assessments });
+      const result = await teacherPortalService.getAssessments();
+      expect(mockGet).toHaveBeenCalledWith('/assessments', {
+        params: { limit: 100 },
+      });
+      expect(result).toEqual(assessments);
     });
   });
 

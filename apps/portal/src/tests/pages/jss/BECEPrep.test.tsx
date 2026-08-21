@@ -65,4 +65,31 @@ describe('BECEPrep', () => {
     const { container } = wrap(<BECEPrep />);
     expect(container).toBeTruthy();
   });
+
+  // #34: "Avg. Progress" printed a definite "0%" and a <Progress value={0} /> bar
+  // with no query behind either, next to three cards computed from tenant data.
+  // No per-student module progress source exists (fetchBECEPrepModules returns []
+  // because the backend has no BECE endpoint), so the honest render is an em dash
+  // — the same convention the Active Students card already uses.
+  it('renders an em dash for Avg. Progress instead of asserting 0%', () => {
+    const { getAllByTestId, queryByTestId, container } = wrap(<BECEPrep />);
+    const cards = getAllByTestId('card');
+    const progressCard = cards.find((c) => c.textContent?.includes('Avg. Progress'));
+    expect(progressCard).toBeTruthy();
+    expect(progressCard?.textContent).toContain('\u2014');
+    expect(progressCard?.textContent).not.toContain('0%');
+    // The zero-valued bar is gone too — a full-width empty bar reads as a real
+    // measurement of "no progress".
+    expect(queryByTestId('progress')).toBeNull();
+    expect(container.textContent).not.toContain('0%');
+  });
+
+  it('labels the unmeasured progress figure as coming soon', () => {
+    const { getAllByTestId } = wrap(<BECEPrep />);
+    const cards = getAllByTestId('card');
+    const progressCard = cards.find((c) => c.textContent?.includes('Avg. Progress'));
+    const dash = progressCard?.querySelector('[aria-label]');
+    expect(dash?.getAttribute('aria-label')?.toLowerCase()).toContain('coming soon');
+    expect(dash?.getAttribute('title')?.toLowerCase()).toContain('coming soon');
+  });
 });

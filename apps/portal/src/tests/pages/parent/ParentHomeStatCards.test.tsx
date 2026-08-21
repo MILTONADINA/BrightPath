@@ -3,19 +3,16 @@ import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { FeeCurrencyResolution } from '@/lib/fee-currency';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'parent' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
-}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -31,9 +28,45 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const summary = { totalOwed: 310000, totalPaid: 0, balance: 310000, invoices: [] };
+
+const renderCards = (feeCurrency: FeeCurrencyResolution) =>
+  wrap(
+    <ParentHomeStatCards
+      feeSummary={summary}
+      feeCurrency={feeCurrency}
+      academicPerformance={null}
+      attendanceSummary={{ present: 1, absent: 0, late: 0, rate: 100 }}
+      unreadCount={0}
+      onNavigate={vi.fn()}
+    />
+  );
+
 describe('ParentHomeStatCards', () => {
-  it('renders ParentHomeStatCards without crashing', () => {
-    const { container } = wrap(<ParentHomeStatCards feeSummary={undefined as any} academicPerformance={undefined as any} attendanceSummary={undefined as any} unreadCount={undefined as any} onNavigate={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('renders the balance in the tenant currency the server reported', () => {
+    const { getByText } = renderCards({ kind: 'single', currency: 'USD' });
+    expect(getByText(/310,000/)).toBeTruthy();
+    expect(getByText(/\$|USD/)).toBeTruthy();
+  });
+
+  // Regression: the totals sum across every owing invoice and invoices.currency
+  // is per row, so no denomination describes them. formatCurrency's default
+  // parameter stamped "KSh" on KES 300,000 + USD 10,000.
+  it('refuses to stamp a denomination on a cross-currency sum', () => {
+    const { getByText, queryByText } = renderCards({ kind: 'mixed' });
+    expect(getByText('Mixed currencies')).toBeTruthy();
+    expect(queryByText(/KSh/)).toBeNull();
+  });
+
+  // An older backend omits the currency set entirely — unknown, not KES.
+  it('says the currency is unavailable rather than assuming KES', () => {
+    const { getByText, queryByText } = renderCards({ kind: 'unavailable' });
+    expect(getByText('Currency unavailable')).toBeTruthy();
+    expect(queryByText(/KSh/)).toBeNull();
+  });
+
+  it('shows the outstanding-balance caption when money is owed', () => {
+    const { getByText } = renderCards({ kind: 'single', currency: 'KES' });
+    expect(getByText('Outstanding balance')).toBeTruthy();
   });
 });

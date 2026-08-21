@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -25,6 +25,14 @@ vi.mock('@/lib/api/finance', () => ({
 // unit and hard-coded the very literal the page was wrong about.
 vi.mock('@/lib/utils', () => ({
   formatCurrency: (value: number, currency = 'KES') => `${currency} ${value}`,
+}));
+
+// The page reads only `locale.timezone` off this hook, and the overdue tests
+// below turn on exactly which zone the day boundary is measured in — so pin it
+// rather than letting the real hook fall back through a network query.
+const tenant = vi.hoisted(() => ({ timezone: 'Africa/Nairobi' }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: tenant.timezone } }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -179,5 +187,53 @@ describe('Reconciliation', () => {
 
     wrap(<Reconciliation />);
     expect(await screen.findByText('KES 4100')).toBeInTheDocument();
+  });
+
+  /**
+   * REGRESSION (R113-26): the flag was `new Date(invoice.due_date) < new Date()`.
+   * `invoices.due_date` is `@db.Date`, so Prisma serialises it as UTC midnight
+   * and that comparison turned true the instant UTC rolled over — 03:00 in
+   * Nairobi, 01:00 in Lagos. A bursar reconciling ON the due date saw every
+   * due-today invoice stamped "Overdue" for the whole local business day, on the
+   * one screen whose entire job is deciding whether a receipt settles an
+   * invoice. The server never agreed: finance-dashboard.service.ts filters
+   * `due_date: { lt: startOfTenantLocalDay(...) }`.
+   */
+  describe('REGRESSION: "Overdue" waits for the tenant\'s due DAY to pass', () => {
+    // 00:30 UTC on the 21st is 03:30 ON the 21st in Nairobi (UTC+3).
+    const AT_0030_UTC = new Date('2026-08-21T00:30:00.000Z');
+
+    afterEach(() => {
+      vi.useRealTimers();
+      tenant.timezone = 'Africa/Nairobi';
+    });
+
+    it('does not stamp an invoice due today Overdue east of UTC', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.setSystemTime(AT_0030_UTC);
+      vi.mocked(fetchUnmatchedPayments).mockResolvedValue([] as never);
+      vi.mocked(fetchUnpaidInvoices).mockResolvedValue([
+        { ...invoice, due_date: '2026-08-21T00:00:00.000Z' },
+      ] as never);
+
+      wrap(<Reconciliation />);
+
+      expect(await screen.findByText('INV-TAGGED-202')).toBeInTheDocument();
+      expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
+    });
+
+    it('still stamps an invoice whose due DAY has passed', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.setSystemTime(AT_0030_UTC);
+      vi.mocked(fetchUnmatchedPayments).mockResolvedValue([] as never);
+      vi.mocked(fetchUnpaidInvoices).mockResolvedValue([
+        { ...invoice, due_date: '2026-08-20T00:00:00.000Z' },
+      ] as never);
+
+      wrap(<Reconciliation />);
+
+      expect(await screen.findByText('INV-TAGGED-202')).toBeInTheDocument();
+      expect(screen.getByText('Overdue')).toBeInTheDocument();
+    });
   });
 });

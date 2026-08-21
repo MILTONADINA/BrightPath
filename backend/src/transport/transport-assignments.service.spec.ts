@@ -14,8 +14,12 @@ describe('TransportAssignmentsService', () => {
 
   const mockPrismaService = {
     students: { findFirst: jest.fn() },
-    transport_routes: { findFirst: jest.fn(), count: jest.fn() },
-    route_stops: { findFirst: jest.fn() },
+    transport_routes: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
+    },
+    route_stops: { findFirst: jest.fn(), count: jest.fn() },
     academic_years: { findFirst: jest.fn() },
     transport_drivers: { findFirst: jest.fn(), count: jest.fn() },
     transport_vehicles: { findFirst: jest.fn(), count: jest.fn() },
@@ -25,6 +29,7 @@ describe('TransportAssignmentsService', () => {
       create: jest.fn(),
       update: jest.fn(),
       count: jest.fn(),
+      groupBy: jest.fn(),
     },
     driver_vehicle_assignments: {
       findFirst: jest.fn(),
@@ -671,7 +676,10 @@ describe('TransportAssignmentsService', () => {
   });
 
   describe('getTransportStats', () => {
-    it('aggregates the tenant-scoped counts', async () => {
+    // #19: the four portal tiles read totalRoutes/totalStops/totalStudents/
+    // monthlyRevenue, and this handler returned only counts — so three tiles
+    // rendered `undefined || 0` and "Monthly Revenue" was a constant "KES 0K".
+    const primeStats = () => {
       mockPrismaService.transport_vehicles.count
         .mockResolvedValueOnce(10)
         .mockResolvedValueOnce(8);
@@ -682,6 +690,16 @@ describe('TransportAssignmentsService', () => {
         .mockResolvedValueOnce(3)
         .mockResolvedValueOnce(2);
       mockPrismaService.transport_assignments.count.mockResolvedValueOnce(20);
+      mockPrismaService.route_stops.count.mockResolvedValueOnce(17);
+    };
+
+    it('aggregates the tenant-scoped counts', async () => {
+      primeStats();
+      mockPrismaService.transport_routes.findMany.mockResolvedValueOnce([]);
+      mockPrismaService.transport_assignments.groupBy.mockResolvedValueOnce([]);
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        currency: 'KES',
+      });
 
       const result = await service.getTransportStats('tenant-1');
 
@@ -693,7 +711,74 @@ describe('TransportAssignmentsService', () => {
         totalRoutes: 3,
         activeRoutes: 2,
         studentsUsingTransport: 20,
+        totalStops: 17,
+        totalStudents: 20,
+        monthlyRevenue: 0,
+        currency: 'KES',
       });
+    });
+
+    it('measures monthly revenue from active assignments x route fee, in the tenant currency', async () => {
+      primeStats();
+      // monthly_fee is @db.Decimal(10,2): Prisma serialises it to a STRING, so a
+      // `+` on the raw value would concatenate instead of add.
+      mockPrismaService.transport_routes.findMany.mockResolvedValueOnce([
+        { id: 'route-a', monthly_fee: '3000.50' },
+        { id: 'route-b', monthly_fee: '1500.00' },
+        { id: 'route-no-fee', monthly_fee: null },
+      ]);
+      mockPrismaService.transport_assignments.groupBy.mockResolvedValueOnce([
+        { route_id: 'route-a', _count: { _all: 4 } },
+        { route_id: 'route-b', _count: { _all: 2 } },
+        // A deactivated route is absent from the fee map — its riders must NOT
+        // be billed into the total, and must not blow the sum up to NaN either.
+        { route_id: 'route-retired', _count: { _all: 99 } },
+        { route_id: 'route-no-fee', _count: { _all: 5 } },
+      ]);
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        currency: 'NGN',
+      });
+
+      const result = await service.getTransportStats('tenant-1');
+
+      // 4 * 3000.50 + 2 * 1500.00 + 5 * 0 = 15002
+      expect(result.monthlyRevenue).toBe(15002);
+      expect(result.currency).toBe('NGN');
+      expect(result.totalStops).toBe(17);
+      expect(result.totalStudents).toBe(20);
+      expect(
+        mockPrismaService.transport_assignments.groupBy,
+      ).toHaveBeenCalledWith({
+        by: ['route_id'],
+        where: { tenant_id: 'tenant-1', is_active: true },
+        _count: { _all: true },
+      });
+    });
+
+    it('counts stops through the parent route because route_stops.tenant_id is nullable', async () => {
+      primeStats();
+      mockPrismaService.transport_routes.findMany.mockResolvedValueOnce([]);
+      mockPrismaService.transport_assignments.groupBy.mockResolvedValueOnce([]);
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        currency: 'KES',
+      });
+
+      await service.getTransportStats('tenant-1');
+
+      expect(mockPrismaService.route_stops.count).toHaveBeenCalledWith({
+        where: { transport_routes: { tenant_id: 'tenant-1' } },
+      });
+    });
+
+    it('falls back to KES only when the tenant row carries no currency', async () => {
+      primeStats();
+      mockPrismaService.transport_routes.findMany.mockResolvedValueOnce([]);
+      mockPrismaService.transport_assignments.groupBy.mockResolvedValueOnce([]);
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce(null);
+
+      const result = await service.getTransportStats('tenant-1');
+
+      expect(result.currency).toBe('KES');
     });
   });
 });

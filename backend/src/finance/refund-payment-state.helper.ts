@@ -71,7 +71,10 @@ export async function recordManualRefundOnPayment(
   tx: Tx,
   tenantId: string,
   payment: RefundPaymentState,
+  // justified: this module computes in integer cents (`cents()`); the returned
+  // cumulativeAmount is that cents value converted back for the caller.
 ): Promise<{ cumulativeAmount: number; fullyRefunded: boolean }> {
+  // justified: integer-cents result
   const aggregate = await tx.refunds.aggregate({
     _sum: { amount: true },
     where: {

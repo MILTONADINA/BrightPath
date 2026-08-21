@@ -24,8 +24,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useStudentProfile, useStudentGrades, useStudentTerms } from "@/hooks/useStudentPortal";
+import { useQuery } from "@tanstack/react-query";
+import { fetchEffectiveGradeScale } from "@/lib/api/grades";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
-import { computeSubjectPerformance, computeOverallStats, calculateGrade } from "./gradeUtils";
+import { computeSubjectPerformance, computeOverallStats, letterFromScale } from "./gradeUtils";
 import { GradesSummaryCards } from "./GradesSummaryCards";
 
 const StudentGrades = () => {
@@ -35,16 +38,31 @@ const StudentGrades = () => {
 
   const { data: studentData, isLoading: studentLoading } = useStudentProfile();
   const { data: terms, isLoading: termsLoading } = useStudentTerms();
-  const { data: grades, isLoading: gradesLoading } = useStudentGrades(studentData?.id, selectedTermId);
+  const {
+    data: grades,
+    isLoading: gradesLoading,
+    error: gradesError,
+    refetch: refetchGrades,
+  } = useStudentGrades(studentData?.id, selectedTermId);
+
+  // Every letter on this page comes from the school's own bands. Failure is
+  // NOT an empty scale: a rejection leaves `gradeBands` undefined and
+  // letterFromScale returns null, so the page shows percentages rather than
+  // inventing a ladder.
+  const { data: gradeBands } = useQuery({
+    queryKey: ["effective-grade-scale"],
+    queryFn: fetchEffectiveGradeScale,
+    staleTime: 10 * 60 * 1000,
+  });
 
   const subjectPerformance = useMemo(() => {
     if (!grades) return [];
-    return computeSubjectPerformance(grades);
-  }, [grades]);
+    return computeSubjectPerformance(grades, gradeBands);
+  }, [grades, gradeBands]);
 
   const overallStats = useMemo(() => {
-    return computeOverallStats(subjectPerformance, grades?.length || 0);
-  }, [subjectPerformance, grades]);
+    return computeOverallStats(subjectPerformance, grades?.length || 0, gradeBands);
+  }, [subjectPerformance, grades, gradeBands]);
 
   const isLoading = studentLoading || termsLoading || gradesLoading;
 
@@ -57,6 +75,22 @@ const StudentGrades = () => {
           <Skeleton sx={{ height: 128 }} />
           <Skeleton sx={{ height: 128 }} />
         </Box>
+      </Box>
+    );
+  }
+
+  // A failed grades fetch used to be indistinguishable from "no grades yet":
+  // the page rendered "Overall Average 0%", a zeroed progress bar and
+  // "Based on 0 subjects" — a fabricated figure the student had no way to
+  // recognise as an outage.
+  if (gradesError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader
+          title="My Grades & Progress"
+          description="View your released grades and track progress"
+        />
+        <ErrorState error={gradesError} retry={() => refetchGrades()} />
       </Box>
     );
   }
@@ -123,12 +157,15 @@ const StudentGrades = () => {
                       {subject.subjectName} ({subject.subjectCode})
                     </CardTitle>
                     <CardDescription>
-                      Average: {subject.average}% | Grade: {subject.letterGrade}
+                      Average: {subject.average}%
+                      {subject.letterGrade ? ` | Grade: ${subject.letterGrade}` : ""}
                     </CardDescription>
                   </div>
-                  <Badge variant={subject.average >= 50 ? "default" : "destructive"}>
-                    {subject.letterGrade}
-                  </Badge>
+                  {subject.letterGrade && (
+                    <Badge variant={subject.average >= 50 ? "default" : "destructive"}>
+                      {subject.letterGrade}
+                    </Badge>
+                  )}
                 </Box>
               </CardHeader>
               <CardContent>
@@ -171,7 +208,15 @@ const StudentGrades = () => {
                             variant={isPass ? "default" : "destructive"}
                             sx={{ fontSize: '0.75rem' }}
                           >
-                            {grade.letter_grade ?? calculateGrade(percentage)} ({Math.round(percentage)}%)
+                            {(() => {
+                              // Stored letter first, then the school's ladder,
+                              // then nothing — never a locally invented band.
+                              const letter =
+                                grade.letter_grade ?? letterFromScale(percentage, gradeBands);
+                              return letter
+                                ? `${letter} (${Math.round(percentage)}%)`
+                                : `${Math.round(percentage)}%`;
+                            })()}
                           </Badge>
                         </Box>
                       </Box>

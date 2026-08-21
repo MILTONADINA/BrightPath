@@ -13,7 +13,9 @@ export interface DetailedInstallment {
 
 export interface DetailedPlan {
   id: string;
-  total_amount: number;
+  // justified: read projection for the plan list — the stored column stays
+  // @db.Decimal; this is the already-converted number the API emits.
+  total_amount: number; // justified: read projection; the column stays @db.Decimal
   status: string;
   student: {
     first_name: string;

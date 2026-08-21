@@ -32,6 +32,12 @@ describe('AttendanceMarkService', () => {
         findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
       },
       profiles: { findUnique: jest.fn() },
+      // R113-37: markBulkAttendance now rejects a day that is future on the
+      // TENANT's calendar (assertNotFutureTenantDay → resolveTenantLocalDate),
+      // so the tenant's IANA zone has to resolve. EAT is the schema default.
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       attendance_records: {
         findUnique: jest.fn(),
         create: jest.fn(),
@@ -131,6 +137,43 @@ describe('AttendanceMarkService', () => {
           'present',
         ),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    /**
+     * R113-37: the only "not in the future" bound used to be the DTO's
+     * @IsReasonableDate, which compares against UTC-today — the wrong calendar
+     * for an African tenant. Widening it to +1 UTC day (so the Flutter client's
+     * correct tenant-local today is no longer 400'd and dropped) is only safe
+     * because the exact tenant-calendar bound is enforced HERE, before any row
+     * is written and before absence push/SMS fans out to guardians.
+     */
+    it('rejects a day that is future on the tenant calendar, before any write', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      // +5 days is future in every timezone on earth (max real offset ±14h).
+      const future = new Date();
+      future.setUTCDate(future.getUTCDate() + 5);
+      future.setUTCHours(0, 0, 0, 0);
+
+      await expect(
+        service.markBulkAttendance(
+          'user-1',
+          'class-1',
+          future,
+          ['s1'],
+          'absent',
+        ),
+      ).rejects.toThrow('Attendance cannot be marked for a future date');
+
+      // Guard runs before authz, before the roster write and before the fan-out.
+      expect(prisma.attendance_records.upsert).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.upsert).not.toHaveBeenCalled();
+      expect(notify.notifyAbsence).not.toHaveBeenCalled();
+      expect(audit.log).not.toHaveBeenCalled();
+      // The tenant's own zone is what was consulted — not the server's.
+      expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: 'tenant-1' },
+        select: { timezone: true },
+      });
     });
 
     it('rejects a plain teacher NOT assigned to the class (object-level authz)', async () => {

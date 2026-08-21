@@ -30,7 +30,9 @@ export async function findExistingFinanceInvoice(
   args: {
     clientRequestId?: string;
     studentId: string;
-    totalAmount: number;
+    // justified: the caller's already-validated DTO number, used only to build
+    // an idempotency fingerprint — never persisted as money from here.
+    totalAmount: number; // justified: DTO number used only for an idempotency fingerprint
     dueDate: Date;
   },
 ): Promise<{ id: string } | null> {

@@ -830,12 +830,20 @@ describe('PlatformService', () => {
       expect(result).toHaveLength(2);
     });
 
-    it('should return empty array on error', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('table missing'));
+    // Regression: a query failure must PROPAGATE. This used to warn-and-return
+    // [], which rendered as "0 open / 0 in progress / 0 resolved" on the
+    // operator dashboard and bypassed its <ErrorState/> branch — an outage was
+    // indistinguishable from an empty support queue. support_tickets is in the
+    // baseline DDL, so a throw here is a real failure, not a missing table.
+    it('should propagate the error instead of faking an empty queue', async () => {
+      prisma.$queryRaw.mockRejectedValue(new Error('connection reset'));
 
-      const result = await service.getSupportTickets();
-
-      expect(result).toEqual([]);
+      await expect(service.getSupportTickets()).rejects.toThrow(
+        'connection reset',
+      );
+      await expect(service.getSupportTickets('open')).rejects.toThrow(
+        'connection reset',
+      );
     });
   });
 
@@ -917,8 +925,18 @@ describe('PlatformService', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('should return failure on error', async () => {
-      prisma.$executeRaw = jest.fn().mockRejectedValue(new Error('no table'));
+    // R113-05: the soft-fail envelope is now reserved for a genuinely absent
+    // relation. A blanket catch is what let a phantom `is_active` column
+    // masquerade as "table not available" on every call for the life of this
+    // endpoint, so the error has to look like 42P01 to earn the 200.
+    it('should return failure when the relation itself is absent', async () => {
+      prisma.$executeRaw = jest
+        .fn()
+        .mockRejectedValue(
+          new Error(
+            'db error: ERROR: relation "scheduled_jobs" does not exist',
+          ),
+        );
 
       const result = await service.updateScheduledJob('j1', {
         is_active: false,
@@ -1397,40 +1415,38 @@ describe('PlatformService', () => {
   // getQuotaBreaches
   // =========================================================================
   describe('getQuotaBreaches', () => {
-    it('should return quota breaches when the counter table exists', async () => {
-      prisma.$queryRaw
-        .mockResolvedValueOnce([{ regclass: 'quota_counters' }]) // to_regclass probe
-        .mockResolvedValueOnce([
-          {
-            tenant_id: 't1',
-            tenant_name: 'School A',
-            counter_key: 'students',
-            current_value: 150,
-            limit_value: 100,
-          },
-        ]);
+    // R113-18: this used to mock a to_regclass('public.quota_counters') probe
+    // in front of the breach query. quota_counters exists in no migration, so
+    // in production the probe returned NULL and the helper short-circuited to
+    // [] on every call — which the dashboard renders as a bold "0 tenants
+    // currently over limits". One query, against usage_counters, no probe.
+    it('should return quota breaches from the live counter table', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([
+        {
+          tenant_id: 't1',
+          tenant_name: 'School A',
+          counter_key: 'students',
+          current_value: 150,
+          limit_value: 100,
+        },
+      ]);
 
       const result = await service.getQuotaBreaches();
 
       expect(result).toHaveLength(1);
-    });
-
-    it('should degrade to [] without querying when counter table is absent', async () => {
-      prisma.$queryRaw.mockResolvedValueOnce([{ regclass: null }]); // probe: not provisioned
-
-      const result = await service.getQuotaBreaches();
-
-      expect(result).toEqual([]);
-      // only the existence probe runs — no breach query, no logged error
       expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      const sql = (prisma.$queryRaw.mock.calls[0][0] as string[]).join(' ');
+      expect(sql).toContain('FROM usage_counters');
+      expect(sql).not.toContain('quota_counters');
+      expect(sql).not.toContain('to_regclass');
     });
 
-    it('should return empty array on error', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('no table'));
+    it('should propagate a query failure instead of faking zero breaches', async () => {
+      prisma.$queryRaw.mockRejectedValue(new Error('connection reset'));
 
-      const result = await service.getQuotaBreaches();
-
-      expect(result).toEqual([]);
+      await expect(service.getQuotaBreaches()).rejects.toThrow(
+        'connection reset',
+      );
     });
   });
 

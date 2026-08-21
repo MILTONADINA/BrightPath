@@ -5,6 +5,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from '@/hooks/useToast';
 import {
   fetchPlatformStats,
   fetchTenants,
@@ -90,6 +91,19 @@ export function useUpdateSupportTicket() {
     mutationFn: ({ id, ticket }: { id: string; ticket: Partial<Pick<SupportTicket, 'status' | 'priority'>> }) =>
       updateSupportTicket(id, ticket),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['support-tickets'] }),
+    // onError lives HERE, not in the caller. SupportTicketsDashboard only passes
+    // a per-call onSuccess toast, so every failure mode was silent: the operator
+    // saw the dropdown snap back with no explanation and assumed the status had
+    // stuck. All three failure modes reject (network, 5xx, and the backend's
+    // `{ success: false }` envelope which lib/api/platform/core.ts turns into a
+    // throw), so one hook-level handler covers them all.
+    onError: (error: Error) => {
+      toast({
+        title: "Couldn't update ticket",
+        description: error.message || 'An error occurred. Please try again.',
+        variant: 'destructive',
+      });
+    },
   });
 }
 

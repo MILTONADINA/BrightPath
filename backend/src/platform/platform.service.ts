@@ -114,14 +114,13 @@ export class PlatformService {
     userId?: string,
   ) {
     const result = await this.system.updateScheduledJob(id, data);
-    this.audit.log({
-      tenantId: '',
-      userId: userId ?? '',
-      action: 'UPDATE',
-      resourceType: 'ScheduledJob',
-      resourceId: id,
-      changes: data,
-    });
+    // R113-05: this logged unconditionally. updateScheduledJob returns a
+    // soft-fail envelope ({success:false}) rather than throwing, so while the
+    // write was silently failing on a phantom column the audit trail recorded
+    // every one of those non-changes as an applied UPDATE. A trail that asserts
+    // changes the database rejected is worse than no trail at all.
+    if (result?.success)
+      this.audit.log({ tenantId: '', userId: userId ?? '', action: 'UPDATE', resourceType: 'ScheduledJob', resourceId: id, changes: data }); // prettier-ignore
     return result;
   }
   getSystemHealth() {

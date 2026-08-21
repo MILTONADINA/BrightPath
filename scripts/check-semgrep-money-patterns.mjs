@@ -110,6 +110,58 @@ const CASES = [
     code: 'const s = formatCurrency(invoice.amount);',
     why: 'not a parseFloat call at all',
   },
+
+  // The SECOND money rule was shipped with no case exercising it at all, so
+  // its own blindness — a money root anchored to the START of the identifier —
+  // survived the gate that exists to catch exactly that.
+  {
+    rule: 'brightpath-no-float-money',
+    want: true,
+    code: '  totalAmount: number;',
+    why: 'money root as a SUFFIX — the spelling the rule could not see',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: true,
+    code: '  refundAmount: number;',
+    why: 'suffix root, camelCase',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: true,
+    code: '  total_amount: number;',
+    why: 'suffix root, snake_case — the wire spelling',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: true,
+    code: '  amount: number;',
+    why: 'the bare root that always matched',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: false,
+    code: '  studentCount: number;',
+    why: 'a counter is not money',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: false,
+    code: '  totalRecords: number;',
+    why: 'a record count is not money',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: false,
+    code: '  totalAmount: number; // justified: already integer minor units',
+    why: 'an explicitly justified field',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: false,
+    code: '  amount: string;',
+    why: 'money kept as a string is the CORRECT shape',
+  },
 ];
 
 export function evaluate(yaml) {

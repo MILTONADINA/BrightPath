@@ -18,8 +18,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useInvoice, usePayments } from "@/hooks/useFees";
-import { generateInvoicePDFViaEdge } from "@/lib/api/financial";
-import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
 import { RecordPaymentDialog } from "@/components/fees/RecordPaymentDialog";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
@@ -30,35 +28,26 @@ import Box from "@mui/material/Box";
 import { getInvoiceStatusColor } from "./invoiceStatusUtils";
 import { InvoiceDetailLoadState } from "@/hooks/invoice-detail-state";
 import { resolveInvoiceDetailState } from "@/hooks/invoice-detail-status";
+import { useInvoicePdfDownload } from "@/hooks/useInvoicePdfDownload";
 
 const InvoiceDetail = () => {
-  const { invoiceId } = useParams<{ invoiceId: string }>();
+  // The route is `/invoice/:id` (finance.routes.tsx) — the ONLY mount — and
+  // five call sites navigate to `/invoice/${id}`. Reading `invoiceId` yielded
+  // undefined, which disabled the query, so `isLoading` was false with no data
+  // and EVERY invoice rendered "Invoice not found". The unit test hid it by
+  // mocking useParams with the name the router never supplies.
+  const { id: invoiceId } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [isMpesaDialogOpen, setIsMpesaDialogOpen] = useState(false);
   const [isVoidDialogOpen, setIsVoidDialogOpen] = useState(false);
-  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
-
-  const handleDownloadPdf = async () => {
-    if (!invoiceId) return;
-    setIsDownloadingPdf(true);
-    try {
-      const url = await generateInvoicePDFViaEdge(invoiceId);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${invoice?.invoice_number ?? "invoice"}.pdf`;
-      link.click();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not generate the PDF.";
-      toast({ title: "Download failed", description: message, variant: "destructive" });
-    } finally {
-      setIsDownloadingPdf(false);
-    }
-  };
-
   const { data: invoice, isLoading, isError, error, refetch } = useInvoice(invoiceId!);
   usePayments(invoiceId);
+
+  const { isDownloadingPdf, handleDownloadPdf } = useInvoicePdfDownload(
+    invoiceId,
+    invoice?.invoice_number,
+  );
 
   const loadState = resolveInvoiceDetailState({
     isLoading,

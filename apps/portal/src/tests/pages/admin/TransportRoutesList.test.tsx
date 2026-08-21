@@ -76,7 +76,7 @@ const mockRoutes = [
   },
 ] as any[];
 
-const mockStats = { totalRoutes: 1, totalStops: 5, totalStudents: 20, monthlyRevenue: 100000 };
+const mockStats = { totalRoutes: 1, totalStops: 5, totalStudents: 20, monthlyRevenue: 100000, currency: 'KES' };
 
 const defaultProps = {
   routes: mockRoutes,
@@ -119,5 +119,44 @@ describe('TransportRoutesList', () => {
   it('shows Routes table header', () => {
     const { getByText } = wrap(<TransportRoutesList {...defaultProps} />);
     expect(getByText('Routes')).toBeTruthy();
+  });
+
+  // #19: the tile used to read `KES {((stats?.monthlyRevenue || 0) / 1000)}K`
+  // against a key /transport/stats never sent, so it printed a constant "KES 0K"
+  // beside a populated routes table, in a hardcoded currency.
+  it('renders the measured monthly revenue, not a rounded-to-zero constant', () => {
+    const { container } = wrap(<TransportRoutesList {...defaultProps} />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('100,000');
+    expect(text).not.toContain('KES 0K');
+    expect(text).not.toMatch(/\b0K\b/);
+  });
+
+  it('labels revenue in the tenant currency rather than a hardcoded KES', () => {
+    const { container } = wrap(
+      <TransportRoutesList
+        {...defaultProps}
+        stats={{ ...mockStats, monthlyRevenue: 250000, currency: 'NGN' }}
+        routes={[{ ...mockRoutes[0], monthly_fee: 7500 }] as any[]}
+      />,
+    );
+    const text = container.textContent ?? '';
+    // Intl renders NGN as "NGN" or "₦" depending on the runtime locale data;
+    // either is correct — what must NOT appear is the Kenyan shilling.
+    expect(text).toMatch(/NGN|₦/);
+    expect(text).not.toContain('KES');
+    expect(text).not.toContain('KSh');
+  });
+
+  it('renders an em dash, never a zero, when revenue was not measured', () => {
+    const { container } = wrap(
+      <TransportRoutesList
+        {...defaultProps}
+        stats={{ totalRoutes: 1, totalStops: 5, totalStudents: 20 }}
+      />,
+    );
+    const text = container.textContent ?? '';
+    expect(text).toContain('—');
+    expect(text).not.toContain('KES 0K');
   });
 });

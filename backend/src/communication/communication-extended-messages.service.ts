@@ -17,29 +17,15 @@ import {
   canonicalAudience,
   SCHOOL_STAFF_ROLES,
 } from './comm-messages-audience';
+// Audience -> role sets, derived from the canonical role registry. They used to
+// be five hardcoded strings here, which made "All Staff" undeliverable to the
+// bursar/deputy principal/nurse and "All Teachers" undeliverable to a
+// class_teacher or hod_tvet — silently, since recipientCount still said "sent".
+import { BROADCAST_AUDIENCE_ROLES } from './comm-audience-roles.helper';
 
 /** Extended portal messaging: audience broadcasts + the parent→school channel. */
 @Injectable()
 export class CommunicationExtendedMessagesService {
-  // Portal audience labels -> (recipient_type, role filter) for dispatch.
-  private static readonly AUDIENCE: Record<
-    string,
-    { recipient_type: string; roles: string[] }
-  > = {
-    all: { recipient_type: 'all', roles: [] },
-    all_parents: { recipient_type: 'role', roles: ['parent'] },
-    all_staff: {
-      recipient_type: 'role',
-      roles: ['teacher', 'hod', 'principal', 'admin', 'finance'],
-    },
-    // Teaching staff only (all_staff also reaches admin/finance).
-    all_teachers: {
-      recipient_type: 'role',
-      roles: ['teacher', 'hod', 'principal'],
-    },
-    all_students: { recipient_type: 'role', roles: ['student'] },
-  };
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationService,
@@ -81,7 +67,7 @@ export class CommunicationExtendedMessagesService {
     }
     // Communications-Policy toggles (principal/HOD/teacher/mass) — 403 on denial.
     await this.policy.assertCanBroadcast(tenantId, senderRoles, audience);
-    const mapping = CommunicationExtendedMessagesService.AUDIENCE[audience] ?? {
+    const mapping = BROADCAST_AUDIENCE_ROLES[audience] ?? {
       recipient_type: 'role',
       roles: [audience],
     };

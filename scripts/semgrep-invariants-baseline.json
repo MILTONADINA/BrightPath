@@ -128,24 +128,6 @@
       "source_sha256": "3fe0f7d3c568a885992c0d1364f2d7caa166bc6b913d0bc38bf53411ed17a1f1"
     },
     {
-      "col": 18,
-      "count": 1,
-      "fingerprint": "74be452deed3c3a86dca56a18f17b0e5bd6a62b819e5405f6943811a00206667",
-      "line": 8,
-      "path": "backend/src/platform/platform-plan-catalog-write.helper.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "cb5b9ed475ad8898af1208203add9e72ed12c36ddadac4d9c8458aae921e0803"
-    },
-    {
-      "col": 36,
-      "count": 1,
-      "fingerprint": "78083ea35a5cdfb76b18e8b87809d4dabf91ed6e26fe2f3cf1b5ed47b5cfe6b5",
-      "line": 41,
-      "path": "backend/src/financial/invoice-balance.helper.spec.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "795aa5e3eee7cbe5b24e20f938a977dba5da38e167091cbe02f2874e784a34c0"
-    },
-    {
       "col": 5,
       "count": 1,
       "fingerprint": "820c549d85c9486c20cdcfcaea09e1c1870234075d5a047f5f1fdb39292f235f",
@@ -153,15 +135,6 @@
       "path": "backend/src/tvet/tvet-industry.service.ts",
       "rule": "brightpath-no-unlocked-count-then-cascade-delete",
       "source_sha256": "4691515d0dceff05aa3fda542bbab00a48a876d6e67f97c93dd24ff1b6a73950"
-    },
-    {
-      "col": 48,
-      "count": 1,
-      "fingerprint": "85e7dc96f4d8f96b49395cc734b2dc6c4a1a5be9b9951c4bf127b2272c439520",
-      "line": 75,
-      "path": "backend/src/financial/invoice-balance.helper.spec.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "15c1c5a6b624ab9e9881ce6474fb1986b7f5cfcc8c5f17eaac41f42b1db32848"
     },
     {
       "col": 5,
@@ -335,6 +308,6 @@
       "source_sha256": "cc9a455c6a8672ca03077bbfedd02c1b5a23728048c0a5046e8c55badd5848da"
     }
   ],
-  "total": 37,
+  "total": 34,
   "version": 1
 }

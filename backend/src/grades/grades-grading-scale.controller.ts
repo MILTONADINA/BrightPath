@@ -38,6 +38,37 @@ export class GradesGradingScaleController {
     return this.service.getScale(req.user?.tenant_id ?? '');
   }
 
+  /**
+   * The effective ladder — the bands the server itself stamps letters with.
+   *
+   * Deliberately readable by STUDENT and PARENT, unlike the editor read above:
+   * without it the student and parent grade pages had no source for a band
+   * label and each carried a private 12-band ladder ("A-", "B+", "C-"…) that
+   * no school configured, so one screen showed the stored letter for an
+   * assessment and an invented letter for the subject average of the same
+   * marks. It exposes only the school's own published band table (label,
+   * bounds, points), tenant-scoped from the JWT.
+   */
+  @Get('grading/scale/effective')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.CLASS_TEACHER,
+    UserRole.HOD,
+    UserRole.EXAM_OFFICER,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
+  @ApiOperation({
+    summary: 'Get the grade bands the server stamps letters with',
+  })
+  @ApiResponse({ status: 200, description: 'Effective grade scale bands' })
+  getEffectiveScale(@Req() req: Request) {
+    return this.service.getEffectiveScale(req.user?.tenant_id ?? '');
+  }
+
   @Post('grade-scale-settings')
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Upsert a single grade band into the scale' })

@@ -14,6 +14,7 @@ import { useMedicalRecords, useCreateMedicalRecord, useUpdateMedicalRecord, useD
 import { useStudents } from "@/hooks/useStudents";
 import { useToast } from "@/hooks/useToast";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 import { MedicalRecordFormDialog, MedicalFormData } from "./MedicalRecordFormDialog";
 
@@ -46,7 +47,7 @@ export default function MedicalRecords() {
         emergency_medical_contact: ""
     });
 
-    const { data: records, isLoading: recordsLoading } = useMedicalRecords();
+    const { data: records, isLoading: recordsLoading, error: recordsError, refetch: refetchRecords } = useMedicalRecords();
     const { data: students, isLoading: studentsLoading } = useStudents();
 
     const createMutation = useCreateMedicalRecord();
@@ -120,6 +121,25 @@ export default function MedicalRecords() {
 
     if (recordsLoading || studentsLoading) return <LoadingSpinner />;
 
+    // A FAILED records query used to fall straight through to the table with
+    // `records === undefined`. That silently rendered the "Records Database"
+    // card as column headers over an empty <TableBody> — no rows, no empty
+    // state, no error (see the `?? 0` note at the ternary below for why the
+    // "No records found" row was skipped). On a clinical screen a blank table
+    // reads as "this cohort has no allergies / conditions / blood groups on
+    // file", which is the most dangerous possible way to render a fetch
+    // failure. Fail loudly with a retry instead.
+    if (recordsError) {
+        return (
+            <ErrorState
+                error={recordsError}
+                title="Failed to load medical records"
+                message="Medical records could not be loaded. Do not treat this as an empty record set — retry or contact support."
+                retry={() => { void refetchRecords(); }}
+            />
+        );
+    }
+
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
@@ -167,7 +187,14 @@ export default function MedicalRecords() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredRecords?.length === 0 ? (
+                            {/* `?? 0` is load-bearing. `filteredRecords` is undefined
+                                whenever `records` is (the query is `enabled: !!tenant_id`,
+                                so a missing tenant context leaves data undefined with NO
+                                error and isLoading false). `undefined?.length === 0` is
+                                false, so the old ternary took the ELSE branch and
+                                `undefined?.map()` rendered nothing at all — an empty body
+                                instead of the empty-state row. */}
+                            {(filteredRecords?.length ?? 0) === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={5} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                                         No records found

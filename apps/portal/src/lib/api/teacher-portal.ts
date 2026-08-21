@@ -6,6 +6,10 @@
 
 import { backendApi } from './backendApi';
 import { fetchMappedTeacherClasses } from './teacher-classes.fetch';
+import {
+  fetchScopedAssessments,
+  fetchGradesForAssessments,
+} from './teacher-assessments.fetch';
 
 // ============= INTERFACES =============
 
@@ -241,27 +245,11 @@ export const teacherPortalService = {
     return data;
   },
 
-  /**
-   * Get assessments list
-   */
-  async getAssessments(_tenantId: string): Promise<{ id: string; max_marks: number }[]> {
-    const { data } = await backendApi.get<{ id: string; max_marks: number }[]>('/assessments');
-    return data;
-  },
+  /** @see fetchScopedAssessments — assessments for ONE class-section + subject. */
+  getAssessments: fetchScopedAssessments,
 
-  /**
-   * Get grades for assessments
-   */
-  async getGradesForAssessments(
-    assessmentIds: string[]
-  ): Promise<{ score: number | null; assessment_id: string }[]> {
-    if (assessmentIds.length === 0) return [];
-    const { data } = await backendApi.get<{ score: number | null; assessment_id: string }[]>(
-      '/grades/by-assessments',
-      { params: { assessmentIds: assessmentIds.join(',') } }
-    );
-    return data;
-  },
+  /** @see fetchGradesForAssessments — scores + percentages for a set of assessments. */
+  getGradesForAssessments: fetchGradesForAssessments,
 
   /**
    * Get teacher's class-subject combinations.

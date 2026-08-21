@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
@@ -36,7 +37,12 @@ const StudentAttendance = () => {
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
 
   // Get student ID
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const {
+    data: studentData,
+    isLoading: studentLoading,
+    error: studentError,
+    refetch: refetchStudent,
+  } = useQuery({
     queryKey: ["student-for-attendance", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
@@ -46,7 +52,12 @@ const StudentAttendance = () => {
   });
 
   // Get attendance records for selected month
-  const { data: attendanceRecords, isLoading: attendanceLoading } = useQuery({
+  const {
+    data: attendanceRecords,
+    isLoading: attendanceLoading,
+    error: attendanceError,
+    refetch: refetchAttendance,
+  } = useQuery({
     queryKey: ["student-attendance", studentData?.id, selectedMonth, profile?.tenant_id],
     queryFn: async () => {
       if (!studentData?.id || !profile?.tenant_id) return [];
@@ -112,6 +123,19 @@ const StudentAttendance = () => {
         </Box>
       </Box>
     );
+  }
+
+  // A failed request is NOT an empty attendance month and NOT a missing profile.
+  // Without these branches `stats` fell back to its all-zero seed and the page
+  // published a fabricated "Attendance Rate 0%" plus "No attendance records found
+  // for this month" during an outage - indistinguishable from a real 0% term.
+  // Mirrors the parent-facing twin, pages/parent/ChildAttendance.tsx.
+  if (studentError) {
+    return <ErrorState error={studentError} retry={() => refetchStudent()} />;
+  }
+
+  if (attendanceError) {
+    return <ErrorState error={attendanceError} retry={() => refetchAttendance()} />;
   }
 
   if (!studentData) {

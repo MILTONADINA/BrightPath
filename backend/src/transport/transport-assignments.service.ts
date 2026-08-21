@@ -19,6 +19,7 @@ import {
   assertStopInRouteTenant,
 } from './transport-tenant-guards';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { computeTransportStats } from './transport-stats.helper';
 
 @Injectable()
 export class TransportAssignmentsService {
@@ -142,41 +143,12 @@ export class TransportAssignmentsService {
   }
 
   // ========== STATS ==========
-  async getTransportStats(tenantId: string) {
-    const [
-      totalVehicles,
-      activeVehicles,
-      totalDrivers,
-      activeDrivers,
-      totalRoutes,
-      activeRoutes,
-      totalAssignments,
-    ] = await Promise.all([
-      this.prisma.transport_vehicles.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_vehicles.count({
-        where: { tenant_id: tenantId, status: 'active' },
-      }),
-      this.prisma.transport_drivers.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_drivers.count({
-        where: { tenant_id: tenantId, status: 'active' },
-      }),
-      this.prisma.transport_routes.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_routes.count({
-        where: { tenant_id: tenantId, is_active: true },
-      }),
-      this.prisma.transport_assignments.count({
-        where: { tenant_id: tenantId, is_active: true },
-      }),
-    ]);
-
-    return {
-      totalVehicles,
-      activeVehicles,
-      totalDrivers,
-      activeDrivers,
-      totalRoutes,
-      activeRoutes,
-      studentsUsingTransport: totalAssignments,
-    };
+  // Delegated to transport-stats.helper: this used to be seven bare .count()
+  // calls returning no `monthlyRevenue`/`totalStops`/`totalStudents`, so three of
+  // the portal's four transport tiles rendered `undefined || 0` — a constant
+  // "KES 0K" next to a populated routes table. The helper measures all of them
+  // (and the tenant's currency); the maths does not fit under the service cap.
+  getTransportStats(tenantId: string) {
+    return computeTransportStats(this.prisma, tenantId);
   }
 }

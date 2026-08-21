@@ -11,6 +11,7 @@ import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
 import { commitBulkAttendance } from './attendance-mark-transaction.helper';
 import { EventsService } from '../events/events.service';
 
@@ -40,6 +41,12 @@ export class AttendanceMarkService {
     });
     if (!user || !user.tenant_id)
       throw new ForbiddenException('User not found or no tenant associated');
+
+    // R113-37: the real "no future day" bound. The DTO validator can only
+    // sanity-check the shape against UTC (it has no tenant, so no timezone);
+    // this rejects anything past the TENANT's own calendar day before a single
+    // row is written or a single guardian absence alert fans out.
+    await assertNotFutureTenantDay(this.prisma, user.tenant_id, date);
 
     // Object-level authz: a plain teacher may only mark a class assigned to them.
     await assertCanMarkClass(

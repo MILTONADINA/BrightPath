@@ -28,8 +28,18 @@ describe('GradesAssessmentReadsService', () => {
 
     it('maps marks_obtained → numeric score, tenant-scoped, excludes soft-deleted', async () => {
       mockPrisma.grades.findMany.mockResolvedValue([
-        { marks_obtained: '85.50', assessment_id: 'a1' },
-        { marks_obtained: null, assessment_id: 'a2' },
+        {
+          marks_obtained: '85.50',
+          percentage: '85.50',
+          max_marks: 100,
+          assessment_id: 'a1',
+        },
+        {
+          marks_obtained: null,
+          percentage: null,
+          max_marks: 100,
+          assessment_id: 'a2',
+        },
       ]);
 
       const result = await service.gradesByAssessments('t1', ['a1', 'a2']);
@@ -45,8 +55,62 @@ describe('GradesAssessmentReadsService', () => {
         }),
       );
       expect(result).toEqual([
-        { score: 85.5, assessment_id: 'a1' },
-        { score: null, assessment_id: 'a2' },
+        { score: 85.5, percentage: 85.5, assessment_id: 'a1' },
+        { score: null, percentage: null, assessment_id: 'a2' },
+      ]);
+    });
+
+    // A 20-mark quiz is the whole point of carrying `percentage`: the raw score
+    // (18) is NOT a percentage, and the analytics page divided it by 100.
+    it('carries the per-row percentage for non-100 scales', async () => {
+      mockPrisma.grades.findMany.mockResolvedValue([
+        {
+          marks_obtained: '18.00',
+          percentage: '90.00',
+          max_marks: 20,
+          assessment_id: 'a1',
+        },
+      ]);
+
+      const result = await service.gradesByAssessments('t1', ['a1']);
+
+      expect(result).toEqual([
+        { score: 18, percentage: 90, assessment_id: 'a1' },
+      ]);
+      expect(
+        (mockPrisma.grades.findMany.mock.calls[0][0] as { select: object })
+          .select,
+      ).toEqual({
+        marks_obtained: true,
+        percentage: true,
+        max_marks: true,
+        assessment_id: true,
+      });
+    });
+
+    // Rows written before the generated default existed have a null percentage.
+    it('derives percentage from marks/max_marks when the column is null', async () => {
+      mockPrisma.grades.findMany.mockResolvedValue([
+        {
+          marks_obtained: '18.00',
+          percentage: null,
+          max_marks: 20,
+          assessment_id: 'a1',
+        },
+        // max_marks 0 would divide by zero — stays null rather than Infinity.
+        {
+          marks_obtained: '5.00',
+          percentage: null,
+          max_marks: 0,
+          assessment_id: 'a2',
+        },
+      ]);
+
+      const result = await service.gradesByAssessments('t1', ['a1', 'a2']);
+
+      expect(result).toEqual([
+        { score: 18, percentage: 90, assessment_id: 'a1' },
+        { score: 5, percentage: null, assessment_id: 'a2' },
       ]);
     });
   });

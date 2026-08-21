@@ -15,6 +15,7 @@ import { useStudents } from "@/hooks/useStudents";
 import { useClinicVisits, useCreateClinicVisit, CreateClinicVisitInput } from "@/hooks/useClinicVisits";
 import { format } from "date-fns";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 
 type VisitStatus = 'observation' | 'discharged' | 'admitted' | 'referred';
@@ -25,7 +26,12 @@ export default function ClinicVisits() {
 
     // Hooks
     const { data: students, isLoading: studentsLoading } = useStudents();
-    const { data: visits, isLoading: visitsLoading } = useClinicVisits();
+    const {
+        data: visits,
+        isLoading: visitsLoading,
+        error: visitsError,
+        refetch: refetchVisits,
+    } = useClinicVisits();
     const createMutation = useCreateClinicVisit();
 
     const [newVisit, setNewVisit] = useState<Partial<CreateClinicVisitInput>>({
@@ -73,6 +79,21 @@ export default function ClinicVisits() {
     });
 
     if (visitsLoading || studentsLoading) return <LoadingSpinner />;
+
+    // A failed visits query used to fall straight through to the table, which
+    // rendered column headers over an empty body — on a clinical log that reads
+    // as "no student has been seen today", not "we could not check". Same
+    // omission the sibling MedicalRecords page carried.
+    if (visitsError) {
+        return (
+            <ErrorState
+                error={visitsError}
+                title="Failed to load clinic visits"
+                message="The visit log could not be loaded. Do not treat this as an empty log."
+                retry={() => { void refetchVisits(); }}
+            />
+        );
+    }
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -166,7 +187,12 @@ export default function ClinicVisits() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredVisits?.length === 0 ? (
+                            {/* `visits` is undefined while the query is
+                                disabled (no tenant context yet), and
+                                `undefined?.length === 0` is FALSE — so the row
+                                below was skipped and `undefined?.map()`
+                                rendered nothing at all. */}
+                            {(filteredVisits?.length ?? 0) === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={5} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No visits recorded</TableCell>
                                 </TableRow>

@@ -226,7 +226,17 @@ const ChildGrades = () => {
                         const score = Number(grade.marks_obtained || 0);
                         const total = Number(grade.assessments?.max_marks || 100);
                         const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
-                        const gradeDisplay = grade.grade || calculateGrade(percentage);
+                        // The school's stored letter, or NOTHING. `grade.grade`
+                        // is not a column on any version of the grades table
+                        // (it is `letter_grade`, VARCHAR(5)), so the `||` never
+                        // short-circuited and every mark a parent saw carried a
+                        // letter from a 12-band ladder no school configured —
+                        // contradicting the same assessment on the student's own
+                        // page and on the report card. A parent cannot read the
+                        // tenant scale (GET /grades/grading/scale admits only
+                        // admin/school_admin/principal/teacher/hod), so the page
+                        // must never invent one: show the percentage alone.
+                        const gradeDisplay = grade.letter_grade ?? null;
 
                         return (
                           <Box
@@ -255,7 +265,7 @@ const ChildGrades = () => {
                                 {score}/{total}
                               </Box>
                               <Badge variant={percentage >= 70 ? "default" : percentage >= 50 ? "secondary" : "destructive"}>
-                                {gradeDisplay} ({percentage}%)
+                                {gradeDisplay ? `${gradeDisplay} (${percentage}%)` : `${percentage}%`}
                               </Badge>
                             </Box>
                           </Box>
@@ -273,19 +283,5 @@ const ChildGrades = () => {
   );
 };
 
-// Helper function to calculate grade from percentage
-function calculateGrade(percentage: number): string {
-  if (percentage >= 90) return "A";
-  if (percentage >= 80) return "A-";
-  if (percentage >= 75) return "B+";
-  if (percentage >= 70) return "B";
-  if (percentage >= 65) return "B-";
-  if (percentage >= 60) return "C+";
-  if (percentage >= 55) return "C";
-  if (percentage >= 50) return "C-";
-  if (percentage >= 45) return "D+";
-  if (percentage >= 40) return "D";
-  return "E";
-}
 
 export default ChildGrades;

@@ -18,16 +18,30 @@ import { useNavigate } from "react-router-dom";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
 import { useDepartmentStats } from "@/hooks/useDepartmentStats";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import Box from "@mui/material/Box";
 
 export default function HODDashboardNew() {
   const navigate = useNavigate();
-  const { data: department, isLoading: deptLoading } = useHODDepartment();
+  const {
+    data: department,
+    isLoading: deptLoading,
+    error: deptError,
+    refetch: refetchDepartment,
+  } = useHODDepartment();
   const { data: stats, isLoading: statsLoading } = useDepartmentStats(department?.id);
-  
+
   if (deptLoading || statsLoading) {
     return <LoadingSpinner size="lg" text="Loading department data..." />;
+  }
+
+  // A failed /hod/department lookup is NOT "no department assigned". This branch
+  // must come before the `!department` copy below, which previously absorbed every
+  // outage and told a real HOD to go ask their Principal for an assignment they
+  // already have. Retry is offered because the honest fix is to re-fetch.
+  if (deptError) {
+    return <ErrorState error={deptError} retry={() => refetchDepartment()} />;
   }
 
   if (!department) {

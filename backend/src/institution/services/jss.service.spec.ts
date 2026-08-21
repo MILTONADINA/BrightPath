@@ -1200,10 +1200,15 @@ describe('JssService', () => {
       });
     });
 
-    // R7-17 sibling regression: the ON CONFLICT DO UPDATE must be tenant-scoped
-    // so a tenant-A caller passing a tenant-B student_id cannot overwrite B's
-    // career-interest notes via the conflict-update branch (raw SQL → no RLS).
-    it('tenant-scopes the ON CONFLICT DO UPDATE branch', async () => {
+    // R113-04 regression: this test used to assert
+    // `ON CONFLICT (student_id, career_field) DO UPDATE` — it enshrined the
+    // bug. `career_field` and `created_at` exist on no version of
+    // student_career_interests (baseline migration.sql:5890-5900 has
+    // career_cluster / recorded_at, and `career_field` appears in no .sql file),
+    // so every save raised 42703 and was swallowed. Assert the REAL columns,
+    // and that no ON CONFLICT arbiter is used at all — there is no unique index
+    // on (student_id, career_cluster) for one to name.
+    it('writes the real columns and uses no phantom ON CONFLICT arbiter', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       const execMock = jest.fn().mockResolvedValue(1);
       (mockPrisma as any).$executeRaw = execMock;
@@ -1213,10 +1218,71 @@ describe('JssService', () => {
         student_id: 'stu-1',
       } as any);
 
-      const sqlSegments: string[] = execMock.mock.calls[0][0];
-      const sql = sqlSegments.join(' ');
-      expect(sql).toContain('ON CONFLICT (student_id, career_field) DO UPDATE');
-      expect(sql).toContain('WHERE student_career_interests.tenant_id =');
+      const sql = (execMock.mock.calls[0][0] as string[]).join(' ');
+      expect(sql).toContain('career_cluster');
+      expect(sql).not.toContain('career_field');
+      expect(sql).not.toContain('created_at');
+      expect(sql).not.toContain('updated_at');
+      expect(sql).not.toContain('ON CONFLICT');
+    });
+
+    // R7-17 sibling regression, preserved through the rewrite: the UPDATE half
+    // of the upsert must stay tenant-scoped so a tenant-A caller passing a
+    // tenant-B student_id cannot overwrite B's notes (raw SQL → no RLS).
+    it('tenant-scopes the UPDATE half of the upsert', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      const execMock = jest.fn().mockResolvedValue(1);
+      (mockPrisma as any).$executeRaw = execMock;
+
+      await service.recordCareerInterest(userId, {
+        interest: 'Engineering',
+        student_id: 'stu-1',
+      } as any);
+
+      const sql = (execMock.mock.calls[0][0] as string[]).join(' ');
+      expect(sql).toContain('UPDATE student_career_interests');
+      expect(sql).toContain('WHERE tenant_id =');
+      expect(sql).toContain('AND career_cluster =');
+      // A matched row means the INSERT half must NOT also run.
+      expect(execMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('inserts with career_cluster/recorded_at when no row matched', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      const execMock = jest.fn().mockResolvedValue(0); // UPDATE matched nothing
+      (mockPrisma as any).$executeRaw = execMock;
+
+      const result = await service.recordCareerInterest(userId, {
+        interest: 'Engineering',
+        student_id: 'stu-1',
+      } as any);
+
+      expect(result).toEqual({ success: true });
+      expect(execMock).toHaveBeenCalledTimes(2);
+      const insertSql = (execMock.mock.calls[1][0] as string[]).join(' ');
+      expect(insertSql).toContain('INSERT INTO student_career_interests');
+      expect(insertSql).toContain('career_cluster');
+      expect(insertSql).toContain('recorded_at');
+      expect(insertSql).not.toContain('career_field');
+    });
+
+    // The other half of the finding: a blanket catch laundered 42703 into a
+    // {success:false} envelope, so the write's TOTAL failure looked like a
+    // deployment quirk. Only an absent relation may soft-fail now.
+    it('rethrows a phantom-column (42703) failure instead of soft-failing', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      (mockPrisma as any).$executeRaw = jest.fn().mockRejectedValue(
+        Object.assign(new Error('db error'), {
+          code: 'P2010',
+          meta: { code: '42703' },
+        }),
+      );
+
+      await expect(
+        service.recordCareerInterest(userId, {
+          interest: 'Engineering',
+        } as any),
+      ).rejects.toThrow('db error');
     });
 
     it('throws ForbiddenException when profile has no tenant', async () => {
@@ -1236,18 +1302,59 @@ describe('JssService', () => {
     it('queries student_career_interests scoped to tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.$queryRaw.mockResolvedValueOnce([
-        { id: 'ci-1', career_field: 'Engineering' },
+        { id: 'ci-1', career_cluster: 'Engineering' },
       ]);
       const result = await service.getCareerInterests('user-1', 'stu-1');
       expect(mockPrisma.$queryRaw).toHaveBeenCalled();
-      expect(result).toEqual([{ id: 'ci-1', career_field: 'Engineering' }]);
+      expect(result).toEqual([{ id: 'ci-1', career_cluster: 'Engineering' }]);
     });
 
-    it('degrades to [] when the optional table is absent', async () => {
+    // R113-04: the read ordered by `created_at`, which this table does not
+    // have, so every read 42703'd into an empty list — the student's saved
+    // interests were invisible AND the failure was invisible.
+    it('orders by recorded_at, the column that exists (both scopes)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrisma.$queryRaw.mockRejectedValueOnce(new Error('no such table'));
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await service.getCareerInterests('user-1', 'stu-1');
+      await service.getCareerInterests('user-1');
+
+      // Assert the loop HAS a subject before looping over it: if the service
+      // short-circuited and never queried, a bare for-of would pass while
+      // proving nothing about the SQL.
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(2);
+      const sqls = mockPrisma.$queryRaw.mock.calls.map((call) =>
+        (call[0] as string[]).join(' '),
+      );
+      expect(sqls).toHaveLength(2);
+      for (const sql of sqls) {
+        expect(sql).toContain('ORDER BY recorded_at DESC');
+        expect(sql).not.toContain('created_at');
+      }
+    });
+
+    it('degrades to [] when the relation itself is absent', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.$queryRaw.mockRejectedValueOnce(
+        new Error(
+          'db error: ERROR: relation "student_career_interests" does not exist',
+        ),
+      );
       const result = await service.getCareerInterests('user-1');
       expect(result).toEqual([]);
+    });
+
+    it('rethrows a phantom-column (42703) read failure', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.$queryRaw.mockRejectedValueOnce(
+        Object.assign(new Error('db error'), {
+          code: 'P2010',
+          meta: { code: '42703' },
+        }),
+      );
+      await expect(service.getCareerInterests('user-1')).rejects.toThrow(
+        'db error',
+      );
     });
 
     it('throws ForbiddenException without tenant', async () => {

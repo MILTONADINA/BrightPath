@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,8 +17,17 @@ vi.mock('@/hooks/useStudents', () => ({
   useStudents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
+const h = vi.hoisted(() => ({
+  visits: {
+    data: [] as unknown[] | undefined,
+    isLoading: false,
+    error: null as unknown,
+    refetch: vi.fn(),
+  },
+}));
+
 vi.mock('@/hooks/useClinicVisits', () => ({
-  useClinicVisits: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useClinicVisits: () => h.visits,
   useCreateClinicVisit: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   CreateClinicVisitInput: vi.fn()
 }));
@@ -75,6 +84,24 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => (
+    <div data-testid="errorstate">
+      <span>{title}</span>
+      <button type="button" onClick={retry}>Retry</button>
+    </div>
+  ),
+}));
+
+vi.mock('@/components/ui/table', () => ({
+  Table: ({ children }: any) => <div data-testid="table">{children}</div>,
+  TableBody: ({ children }: any) => <div data-testid="tablebody">{children}</div>,
+  TableCell: ({ children }: any) => <div>{children}</div>,
+  TableHead: ({ children }: any) => <div>{children}</div>,
+  TableHeader: ({ children }: any) => <div>{children}</div>,
+  TableRow: ({ children }: any) => <div>{children}</div>,
+}));
+
 import ClinicVisits from '@/pages/nurse/ClinicVisits';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -83,8 +110,38 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ClinicVisits', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ClinicVisits />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.visits.data = [];
+    h.visits.isLoading = false;
+    h.visits.error = null;
+    h.visits.refetch = vi.fn();
+  });
+
+  it('renders the empty-log row when there are genuinely no visits', () => {
+    const { getByText, queryByTestId } = wrap(<ClinicVisits />);
+    expect(getByText(/No visits/i)).toBeTruthy();
+    expect(queryByTestId('errorstate')).toBeNull();
+  });
+
+  // Regression: the failed query fell through to the table, which rendered
+  // column headers over an empty body — on a clinical log that reads as "no
+  // student has been seen", not "we could not check".
+  it('shows a retryable error state instead of a blank visit log on failure', () => {
+    h.visits.error = new Error('gateway down');
+    const { getByTestId, queryByTestId, getByText } = wrap(<ClinicVisits />);
+    expect(getByTestId('errorstate')).toBeTruthy();
+    expect(queryByTestId('tablebody')).toBeNull();
+    fireEvent.click(getByText('Retry'));
+    expect(h.visits.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  // `visits` is undefined while the query is disabled (no tenant context yet),
+  // and `undefined?.length === 0` is FALSE, so the empty row was skipped and
+  // `undefined?.map()` rendered nothing at all.
+  it('still shows the empty-log row when the list is undefined without an error', () => {
+    h.visits.data = undefined;
+    const { getByText, queryByTestId } = wrap(<ClinicVisits />);
+    expect(getByText(/No visits/i)).toBeTruthy();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 });

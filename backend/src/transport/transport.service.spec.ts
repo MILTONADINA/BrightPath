@@ -46,6 +46,9 @@ describe('TransportService', () => {
       // addRouteStop computes stop_order server-side (max+1); default: empty.
       aggregate: jest.fn().mockResolvedValue({ _max: { stop_order: null } }),
       deleteMany: jest.fn(),
+      // getTransportStats now measures "Total Stops" (the portal tile used to
+      // read a key the endpoint never sent) — see transport-stats.helper.ts.
+      count: jest.fn().mockResolvedValue(0),
     },
     transport_assignments: {
       findMany: jest.fn(),
@@ -53,6 +56,8 @@ describe('TransportService', () => {
       create: jest.fn(),
       update: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
+      // Monthly revenue = active assignments per route x that route's fee.
+      groupBy: jest.fn().mockResolvedValue([]),
     },
     // The delete guard counts dependent history before allowing a hard delete
     // (fuel spend is money, trips are a safety record). Default 0 = nothing
@@ -1218,9 +1223,21 @@ describe('TransportService', () => {
         .mockResolvedValueOnce(3)
         .mockResolvedValueOnce(2);
       mockPrismaService.transport_assignments.count.mockResolvedValue(50);
+      mockPrismaService.route_stops.count.mockResolvedValue(12);
+      mockPrismaService.transport_routes.findMany.mockResolvedValue([
+        { id: 'route-a', monthly_fee: '2500.00' },
+      ]);
+      mockPrismaService.transport_assignments.groupBy.mockResolvedValue([
+        { route_id: 'route-a', _count: { _all: 4 } },
+      ]);
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        currency: 'UGX',
+      });
 
       const result = await service.getTransportStats('tenant-1');
 
+      // The three keys the portal tiles bind — totalStops / totalStudents /
+      // monthlyRevenue — used to be absent from this body entirely.
       expect(result).toEqual({
         totalVehicles: 10,
         activeVehicles: 8,
@@ -1229,6 +1246,10 @@ describe('TransportService', () => {
         totalRoutes: 3,
         activeRoutes: 2,
         studentsUsingTransport: 50,
+        totalStops: 12,
+        totalStudents: 50,
+        monthlyRevenue: 10000,
+        currency: 'UGX',
       });
     });
   });

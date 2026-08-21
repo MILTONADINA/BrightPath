@@ -6,9 +6,12 @@ const cents = (n: number): number => Math.round((Number(n) || 0) * 100);
 const money = (n: number): number => cents(n) / 100;
 
 export interface DerivedInvoiceTotals {
-  subtotal: number;
-  discount_amount: number;
-  total_amount: number;
+  // justified: this module does its arithmetic in INTEGER CENTS (`cents()`
+  // above) precisely so a float cannot drift; these three are the rounded
+  // result handed back to the caller, which writes them to @db.Decimal columns.
+  subtotal: number; // justified: integer-cents derived total
+  discount_amount: number; // justified: integer-cents derived total
+  total_amount: number; // justified: integer-cents derived total
 }
 
 /**

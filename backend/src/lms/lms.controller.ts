@@ -60,8 +60,16 @@ export class LmsController {
         classId,
       });
     } catch (error) {
+      // Log, then RETHROW. This used to `return []`, which turned every query
+      // failure into a 200 with an empty body — indistinguishable from "this
+      // student genuinely has no materials". That made the portal's own error
+      // UI unreachable (StudentMaterials.tsx renders <ErrorState … retry/> only
+      // on a rejected query) AND skipped the shared client's >=500 toast, so an
+      // outage looked like an empty shelf. The global HttpExceptionFilter maps
+      // this to a real status. (The `return []` above is a different case: no
+      // tenant context means an empty tenant view, not a failure.)
       this.logger.error('Error fetching materials:', error);
-      return [];
+      throw error;
     }
   }
 }

@@ -11,7 +11,7 @@ type InvoiceRow = {
   id: string;
   tenant_id: string;
   student_id: string;
-  total_amount: number;
+  total_amount: number; // justified: test fixture shape, not a stored column
   amount_paid: ExactFixtureMoney;
   balance: ExactFixtureMoney;
   status: string;

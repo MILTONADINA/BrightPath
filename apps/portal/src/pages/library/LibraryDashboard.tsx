@@ -4,7 +4,7 @@
  */
 
 import MenuBookIcon from "@mui/icons-material/MenuBook";
-import { overdueLoans, tenantToday } from "./overdue";
+import { isOverdue as isLoanOverdue, overdueLoans, tenantToday } from "./overdue";
 import { ErrorState } from "@/components/shared/ErrorState";
 import BookIcon from "@mui/icons-material/Book";
 import HistoryIcon from "@mui/icons-material/History";
@@ -60,7 +60,12 @@ export default function LibraryDashboard() {
   // due_date is @db.Date — a calendar DAY. Comparing it to `new Date()` made a
   // loan due TODAY read as overdue from 00:00 UTC (03:00 in Nairobi), so this
   // tile contradicted the server-filtered /library/overdue list all day.
-  const overdue = overdueLoans(typedBorrowings, tenantToday(locale?.timezone));
+  // Resolved ONCE here so the tile and the per-row badge below cannot answer
+  // from different predicates — the badge used to keep its own `new Date()`
+  // comparison and so read "Overdue" on the very loans this tile counted as
+  // fine, 87 lines apart in the same component.
+  const today = tenantToday(locale?.timezone);
+  const overdue = overdueLoans(typedBorrowings, today);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -86,7 +91,12 @@ export default function LibraryDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
             <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.overdueBorrowings ?? overdue.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{/* Read the QUERY, not the zero-filled fallback: `typedStats` is
+                  `stats || { …overdueBorrowings: 0 }`, so `0 ?? overdue.length`
+                  is 0 and an unresolved or failed /library/stats printed a
+                  fabricated zero beside a non-empty overdue list.
+                  `undefined ?? …` falls through; a genuine server 0 still wins. */}
+              {stats?.overdueBorrowings ?? overdue.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -141,7 +151,7 @@ export default function LibraryDashboard() {
                   <TableHeader><TableRow><TableHead>Book</TableHead><TableHead>Borrowed</TableHead><TableHead>Due</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {activeBorrowings.slice(0, 20).map((b) => {
-                      const isOverdue = new Date(b.due_date) < new Date();
+                      const isOverdue = isLoanOverdue(b, today);
                       return (
                         <TableRow key={b.id}>
                           <TableCell sx={{ fontWeight: 500 }}>{b.library_books?.title || "-"}</TableCell>

@@ -446,10 +446,19 @@ describe('Staff API Service', () => {
       expect(result).toEqual(dept);
     });
 
-    it('returns null on error', async () => {
-      mockGet.mockRejectedValueOnce(new Error('Not found'));
+    it('returns null when the backend reports the HOD genuinely has no department', async () => {
+      // Honest-empty: backend answers 200 with a null body.
+      mockGet.mockResolvedValueOnce({ data: null });
       const result = await fetchUserHODDepartment('u1');
       expect(result).toBeNull();
+    });
+
+    it('PROPAGATES a request failure instead of masking it as "no department"', async () => {
+      // Regression: the old `catch { return null }` made an outage indistinguishable
+      // from the honest-empty case above, so the HOD dashboard rendered
+      // "You have not been assigned to a department yet" during a 5xx/403.
+      mockGet.mockRejectedValueOnce(new Error('Request failed with status code 503'));
+      await expect(fetchUserHODDepartment('u1')).rejects.toThrow('503');
     });
   });
 

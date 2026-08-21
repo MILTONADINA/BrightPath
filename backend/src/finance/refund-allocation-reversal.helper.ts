@@ -143,7 +143,9 @@ export async function reverseRefundAcrossAllocations(
   tx: Tx,
   tenantId: string,
   payment: PaymentAllocationState | null | undefined,
-  refundAmount: number,
+  // justified: the refund service converts the Decimal once at its boundary
+  // and passes the same number to every reversal helper.
+  refundAmount: number, // justified: converted once at the refund service boundary
 ): Promise<boolean> {
   const amountCents = toCents(refundAmount);
   if (amountCents === null) return false;

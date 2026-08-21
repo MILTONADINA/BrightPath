@@ -20,10 +20,19 @@ import {
  *    chart and another everywhere the canonical helper is used (transcripts,
  *    student stats, imports).
  *
- * SQL now groups rows that HAVE a stored letter by that letter, and rows that
- * do not by their whole-percent value — at most 101 buckets — which TypeScript
- * then letters through `calculateLetterGrade(pct, ranges)`. Grade bands are
- * defined with integer bounds, so a whole-percent bucket cannot straddle one.
+ * SQL groups rows that HAVE a stored letter by that letter, and rows that do
+ * not by their percentage, which TypeScript then letters through
+ * `calculateLetterGrade(pct, ranges)`.
+ *
+ * The percentage is grouped EXACTLY, not floored. An earlier version floored to
+ * a whole percent on the stated grounds that "grade bands are defined with
+ * integer bounds" — which nothing enforces: GradeScaleItemDto/GradeScaleBandDto
+ * validate min_score/max_score with @IsNumber + @Min(0) + @Max(100) and no
+ * @IsInt, the portal's scale editor writes `Number(e.target.value)` with no
+ * step, and `grades.percentage` is `Decimal(5,2)` — two stored decimals. A band
+ * bound of 79.5 therefore put every 79.6 into the band BELOW, and the chart
+ * disagreed with the student's own stats page, which letters the exact value.
+ * `percentage` is Decimal(5,2), so the distinct-value count is bounded anyway.
  */
 
 export interface GradeDistributionRow {
@@ -33,7 +42,8 @@ export interface GradeDistributionRow {
 
 interface RawBucket {
   letter: string | null;
-  pct_bucket: number | null;
+  /** `@db.Decimal` serialises to a STRING; Number() at the use site. */
+  pct_bucket: string | number | null;
   count: number;
 }
 
@@ -58,7 +68,7 @@ export async function computeGradeDistribution(
              END AS letter,
              CASE
                WHEN btrim(coalesce(letter_grade, '')) <> '' THEN NULL
-               ELSE floor(coalesce(percentage, 0))::int
+               ELSE coalesce(percentage, 0)
              END AS pct_bucket,
              COUNT(*)::int AS count
       FROM grades
@@ -71,8 +81,16 @@ export async function computeGradeDistribution(
 
   const totals = new Map<string, number>();
   for (const row of rows) {
-    const grade =
-      row.letter ?? calculateLetterGrade(Number(row.pct_bucket ?? 0), ranges);
+    // BOTH branches are normalised the same way. SQL upper-cases the stored
+    // letter, so a tenant with bands `Pass`/`Fail` got `PASS` from lettered
+    // rows and `Pass` from computed ones — two bars for one band, the count
+    // split between them, neither matching GRADE_ORDER. Same convention as
+    // grades-scale.helper's own `(letter ?? grade ?? '').trim().toUpperCase()`.
+    const grade = (
+      row.letter ?? calculateLetterGrade(Number(row.pct_bucket ?? 0), ranges)
+    )
+      .trim()
+      .toUpperCase();
     totals.set(grade, (totals.get(grade) ?? 0) + (Number(row.count) || 0));
   }
   return [...totals].map(([grade, count]) => ({ grade, count }));

@@ -17,8 +17,19 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
+const deanState = vi.hoisted(() => ({
+  stats: {
+    departments: 4,
+    courses: 20,
+    students: 500,
+    lecturers: 30,
+    programs: 11,
+    scopeLabel: 'Faculty of Agriculture' as string | null,
+  },
+}));
+
 vi.mock('@/hooks/useUniversity', () => ({
-  useDeanStats: () => ({ data: { departments: 4, courses: 20, students: 500, lecturers: 30 }, isLoading: false }),
+  useDeanStats: () => ({ data: deanState.stats, isLoading: false }),
   useDeanDepartments: () => ({ data: [] }),
   useDeanCourseSections: () => ({ data: [] }),
 }));
@@ -91,5 +102,33 @@ describe('DeanDashboard', () => {
   it('shows no departments empty state when no departments', () => {
     const { getByText } = wrap(<DeanDashboard />);
     expect(getByText('No departments configured')).toBeTruthy();
+  });
+
+  // #14: "Programs" was a hard-coded literal 0 rendered next to four measured
+  // figures, and the subtitle was the static string "Faculty of Science &
+  // Technology overview" — so every dean but one read a stranger's faculty name
+  // over their own numbers.
+  it('renders the measured programs count, never a hard-coded 0', () => {
+    const { getByText, getAllByTestId } = wrap(<DeanDashboard />);
+    const cards = getAllByTestId('card');
+    const programsCard = cards.find((card) => card.textContent?.includes('Programs'));
+    expect(programsCard).toBeTruthy();
+    expect(programsCard?.textContent).toContain('11');
+    expect(getByText('Programs')).toBeTruthy();
+  });
+
+  it('captions the figures with the faculty the backend actually scoped them to', () => {
+    const { getByText, queryByText } = wrap(<DeanDashboard />);
+    expect(getByText('Faculty of Agriculture overview')).toBeTruthy();
+    // The old static copy must never reappear for a dean of another faculty.
+    expect(queryByText(/Faculty of Science & Technology/)).toBeNull();
+  });
+
+  it('says institution-wide instead of inventing a faculty for tenant-wide readers', () => {
+    deanState.stats = { ...deanState.stats, scopeLabel: null };
+    const { getByText, queryByText } = wrap(<DeanDashboard />);
+    expect(getByText('Institution-wide faculty overview')).toBeTruthy();
+    expect(queryByText(/Faculty of Science & Technology/)).toBeNull();
+    deanState.stats = { ...deanState.stats, scopeLabel: 'Faculty of Agriculture' };
   });
 });

@@ -8,7 +8,8 @@ import React from 'react';
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
-  useParams: () => ({ invoiceId: 'inv-123' }),
+  // The router supplies `id` (route `/invoice/:id`), not `invoiceId`.
+  useParams: () => ({ id: 'inv-123' }),
   Link: (p: any) => <a {...p} />,
 }));
 

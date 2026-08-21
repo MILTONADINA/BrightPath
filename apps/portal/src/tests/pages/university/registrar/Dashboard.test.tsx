@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -119,6 +119,53 @@ describe('RegistrarDashboard', () => {
     expect(getByText('ADM-001')).toBeTruthy();
     // No "Email" table header remains.
     expect(queryByText('Email')).toBeNull();
+  });
+
+  // #35: `searchTerm` occurred exactly twice in the whole file — the useState and
+  // the Input's value — so the box was operable and did nothing. Neighbouring
+  // unwired controls are all `disabled` + "coming soon", so this was an omission.
+  it('filters the recent-students list by the typed search term', () => {
+    mockState.recentStudents = [
+      { id: 's1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-001', status: 'active', created_at: '2026-01-01' },
+      { id: 's2', first_name: 'Kwame', last_name: 'Mensah', admission_number: 'ADM-002', status: 'active', created_at: '2026-01-01' },
+    ];
+    const { getByPlaceholderText, getByText, queryByText } = wrap(<RegistrarDashboard />);
+    expect(getByText('Ada Obi')).toBeTruthy();
+    expect(getByText('Kwame Mensah')).toBeTruthy();
+
+    fireEvent.change(getByPlaceholderText('Search by name or admission number...'), {
+      target: { value: 'kwame' },
+    });
+
+    expect(queryByText('Ada Obi')).toBeNull();
+    expect(getByText('Kwame Mensah')).toBeTruthy();
+  });
+
+  it('matches on admission number as the placeholder promises', () => {
+    mockState.recentStudents = [
+      { id: 's1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-001', status: 'active', created_at: '2026-01-01' },
+      { id: 's2', first_name: 'Kwame', last_name: 'Mensah', admission_number: 'ADM-002', status: 'active', created_at: '2026-01-01' },
+    ];
+    const { getByPlaceholderText, getByText, queryByText } = wrap(<RegistrarDashboard />);
+    fireEvent.change(getByPlaceholderText('Search by name or admission number...'), {
+      target: { value: 'ADM-001' },
+    });
+    expect(getByText('Ada Obi')).toBeTruthy();
+    expect(queryByText('Kwame Mensah')).toBeNull();
+  });
+
+  it('says a search MISSED rather than reusing the empty-roster copy', () => {
+    mockState.recentStudents = [
+      { id: 's1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-001', status: 'active', created_at: '2026-01-01' },
+    ];
+    const { getByPlaceholderText, getByText, queryByText } = wrap(<RegistrarDashboard />);
+    fireEvent.change(getByPlaceholderText('Search by name or admission number...'), {
+      target: { value: 'zzz-nobody' },
+    });
+    expect(getByText('No student matches "zzz-nobody"')).toBeTruthy();
+    // "No students found" would let a miss be read as "not enrolled".
+    expect(queryByText('No students found')).toBeNull();
+    expect(getByText('Students matching "zzz-nobody"')).toBeTruthy();
   });
 
   it('marks not-yet-wired action buttons as disabled with a coming-soon title (no silent no-op clicks)', () => {

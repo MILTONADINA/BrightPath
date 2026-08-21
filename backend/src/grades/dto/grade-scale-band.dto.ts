@@ -35,8 +35,26 @@ class MinScoreNotAboveMax implements ValidatorConstraintInterface {
  */
 export class GradeScaleBandDto {
   @ApiProperty({ description: 'Grade label (e.g. A, B+)' })
+  /**
+   * Capped at the width of the column the label ends up IN.
+   *
+   * `grades.letter_grade` is `@db.VarChar(5)` (model grades; baseline
+   * "letter_grade" VARCHAR(5), never widened by applied-ddl — the one
+   * VARCHAR(20) widening in applied-ddl is on assignment_submissions, a
+   * different table). A configured band label is written there verbatim by
+   * THREE server-derived paths — grades-crud create, grades-update-data and
+   * grades-import — none of which clamps it. Accepting a 20-character label at
+   * setup therefore bought a tenant a scale that made every teacher's grade
+   * save fail at the column, long after the person who configured it had gone.
+   *
+   * Rejecting the unstorable scale HERE, once, with a clear 400, is the honest
+   * place to fail. Raising this back to 20 requires first widening
+   * public.grades.letter_grade (and term_grade_summaries.letter_grade) — an
+   * owner-applied migration — and raising CreateGradeDto/SyncPushGradeDto to
+   * match. All of those numbers must move together.
+   */
   @IsString()
-  @MaxLength(20)
+  @MaxLength(5)
   grade!: string;
 
   @ApiProperty({ description: 'Minimum score for this band' })

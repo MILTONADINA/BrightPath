@@ -778,6 +778,17 @@ echo "     code it exists to find. The ratchet counted that zero as compliance."
 node scripts/check-semgrep-money-patterns.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[39] Portal money is never formatted without saying WHICH money."
+echo "     apps/portal/src/lib/utils.ts declares formatCurrency(amount,"
+echo "     currency = \"KES\"), so formatCurrency(x) stamps Kenyan shillings on"
+echo "     a figure whose denomination the call site never established."
+echo "     invoices.currency/payments.currency are VARCHAR(3) PER ROW, so the"
+echo "     default is wrong for every non-KES tenant and every mixed ledger."
+echo "     R119 fixed the four parent-home sites; a hand sweep will not hold"
+echo "     the rest, because the failure is invisible on a KES tenant. Ratchet."
+node scripts/check-portal-money-currency.mjs --selftest && node scripts/check-portal-money-currency.mjs
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[35] Every tree-walking gate asserts it scanned something."
 # Enforced mechanically because fixing it by sweep failed three times: gates
 # 1/2/4, then 3 + the backend ratchet, then 5/10/16 — each pass covered the

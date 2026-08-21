@@ -28,6 +28,8 @@ import {
 } from "@/lib/api/finance";
 import type { UnmatchedPayment } from "@/lib/api/finance";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { isPastDueDay, tenantToday } from "@/lib/date/tenant-day";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
@@ -38,6 +40,15 @@ const Reconciliation = () => {
   const [matchDialogOpen, setMatchDialogOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<UnmatchedPayment | null>(null);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>("");
+
+  // invoices.due_date is @db.Date — a calendar DAY at UTC midnight. The row flag
+  // below was `new Date(invoice.due_date) < new Date()`, which turns true the
+  // moment UTC ticks over (03:00 Nairobi, 01:00 Lagos), so a bursar reconciling
+  // ON the due date saw every due-today invoice stamped "Overdue" all day while
+  // the server still counted it current (finance-dashboard.service.ts:43-46,
+  // `due_date: { lt: startOfTenantLocalDay(...) }`). See @/lib/date/tenant-day.
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale?.timezone);
 
   // Fetch unmatched payments (invoice_id is null)
   const {
@@ -244,7 +255,7 @@ const Reconciliation = () => {
                         </Box>
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           Due: {format(new Date(invoice.due_date), "MMM d, yyyy")}
-                          {new Date(invoice.due_date) < new Date() && (
+                          {isPastDueDay(invoice.due_date, today) && (
                             <Box component="span" sx={{ color: 'error.main', ml: 1 }}>Overdue</Box>
                           )}
                         </Box>

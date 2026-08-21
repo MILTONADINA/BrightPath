@@ -2,10 +2,10 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpsertSubscriptionPlanDto } from './dto/update-tenant.dto';
 
-type PlanIdentity = { id: string; name: string; monthly_price_cents: number };
+type PlanIdentity = { id: string; name: string; monthly_price_cents: number }; // justified: integer MINOR UNITS by definition
 type DefinitionIdentity = { id: string; tier: string };
 
-const toCents = (amount: number) => Math.round(amount * 100);
+const toCents = (amount: number) => Math.round(amount * 100); // justified: converts INTO minor units
 
 async function resolvePlanForUpdate(
   tx: Prisma.TransactionClient,

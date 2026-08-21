@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -45,6 +45,10 @@ vi.mock('@/components/ui/alert', () => ({
   AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: () => <div data-testid="error-state">error-state</div>,
+}));
+
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
 }));
@@ -56,15 +60,49 @@ vi.mock('@/pages/student/AttendanceCalendar', () => ({
 
 import StudentAttendance from '@/pages/student/StudentAttendance';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('StudentAttendance', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentAttendance />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    getStudentProfile.mockReset();
+    getAttendanceRecords.mockReset();
+    getStudentProfile.mockResolvedValue({ id: 's1' });
+    getAttendanceRecords.mockResolvedValue([]);
+  });
+
+  it('shows the empty-month message when the student genuinely has no records', async () => {
+    wrap(<StudentAttendance />);
+    await waitFor(() =>
+      expect(screen.getByText(/No attendance records found/)).toBeInTheDocument(),
+    );
+  });
+
+  // Regression: neither query's `error` was read, so a failure fell through to
+  // the all-zero `stats` seed and the page published a fabricated
+  // "Attendance Rate 0%" plus "No attendance records found for this month" —
+  // indistinguishable, to the student, from a real 0% month.
+  it('shows a retryable error instead of a fabricated 0% when the records request fails', async () => {
+    getAttendanceRecords.mockRejectedValue(new Error('gateway down'));
+    wrap(<StudentAttendance />);
+    await waitFor(() =>
+      expect(screen.getByTestId('error-state')).toBeInTheDocument(),
+    );
+    expect(screen.queryByText('0%')).toBeNull();
+    expect(screen.queryByText(/No attendance records found/)).toBeNull();
+  });
+
+  it('shows a retryable error when the student profile lookup fails', async () => {
+    getStudentProfile.mockRejectedValue(new Error('gateway down'));
+    wrap(<StudentAttendance />);
+    await waitFor(() =>
+      expect(screen.getByTestId('error-state')).toBeInTheDocument(),
+    );
+    expect(screen.queryByText(/Student profile not found/)).toBeNull();
   });
 
   it('renders detailed records from the { status, date } endpoint shape (no check-in/notes UI)', async () => {

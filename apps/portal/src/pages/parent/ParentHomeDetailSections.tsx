@@ -10,7 +10,10 @@ import DownloadIcon from "@mui/icons-material/Download";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/utils";
+import {
+  formatFeeAggregate,
+  type FeeCurrencyResolution,
+} from "@/lib/fee-currency";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
@@ -56,6 +59,13 @@ interface UpcomingEvent {
 
 interface ParentHomeDetailSectionsProps {
   feeSummary: FeeSummary;
+  /**
+   * The denomination of the summed fee figures, or the fact that there isn't
+   * one. invoices.currency is per row and these totals span every owing
+   * invoice, so formatCurrency's `currency = "KES"` default mislabelled both
+   * non-KES tenants and cross-currency ledgers.
+   */
+  feeCurrency: FeeCurrencyResolution;
   academicPerformance: AcademicPerformance | null | undefined;
   attendanceSummary: AttendanceSummary;
   recentCommunications: Communication[];
@@ -66,6 +76,7 @@ interface ParentHomeDetailSectionsProps {
 
 export function ParentHomeDetailSections({
   feeSummary,
+  feeCurrency,
   academicPerformance,
   attendanceSummary,
   recentCommunications,
@@ -94,16 +105,16 @@ export function ParentHomeDetailSections({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Fees</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{formatCurrency(feeSummary?.totalOwed || 0)}</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>{formatFeeAggregate(feeSummary?.totalOwed ?? 0, feeCurrency)}</Box>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Paid</Box>
-              <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>{formatCurrency(feeSummary?.totalPaid || 0)}</Box>
+              <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>{formatFeeAggregate(feeSummary?.totalPaid ?? 0, feeCurrency)}</Box>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
               <Box component="span" sx={{ fontWeight: 500 }}>Balance Due</Box>
               <Box component="span" sx={{ fontWeight: 700, fontSize: '1.125rem', color: feeSummary && feeSummary.balance > 0 ? 'error.main' : 'success.main' }}>
-                {formatCurrency(feeSummary?.balance || 0)}
+                {formatFeeAggregate(feeSummary?.balance ?? 0, feeCurrency)}
               </Box>
             </Box>
             {feeSummary && feeSummary.invoices.length > 0 && (

@@ -4,6 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertClassInTenant } from './attendance-record-fk-guard';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
 import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
+import {
+  AttendanceWeeklySummary,
+  computeWeeklySummary,
+} from './attendance-weekly-summary.helper';
 /**
  * Portal read/write view over attendance_records (one row per class+date, with
  * per-student attendance_entries as a status array; there is no separate
@@ -88,6 +93,19 @@ export class AttendanceSessionsService {
     roles?: string[],
   ): Promise<AttendanceSessionView> {
     const tenantId = await this.resolveTenant(userId);
+    // The submitted calendar day as the UTC-midnight instant that IS that day.
+    // Hoisted above the section lookup so the day guard runs at the same point
+    // in the flow as the bulk path's — right after tenant resolution.
+    const sessionDate = new Date(`${date.slice(0, 10)}T00:00:00Z`);
+    // R113-37 (completion): the real "no future day" bound, previously wired
+    // into the BULK path only. @IsReasonableDate now admits UTC-today + 1 so a
+    // UTC+ tenant's legitimate local today is not 400'd and its marks dropped —
+    // which means the DTO alone lets a genuinely-future day reach THIS path.
+    // A session IS the attendance_records row every entry hangs off, so a
+    // session dated tomorrow is how future attendance (and its guardian absence
+    // alerts) gets created at all. Reject past the TENANT's own calendar day,
+    // before authz and before either the read or the insert.
+    await assertNotFutureTenantDay(this.prisma, tenantId, sessionDate);
     const section = await this.prisma.class_sections.findFirst({
       where: { id: classSectionId, tenant_id: tenantId },
       select: { id: true, name: true, class_id: true },
@@ -101,7 +119,6 @@ export class AttendanceSessionsService {
     await assertClassInTenant(this.prisma, tenantId, classId);
     await assertCanMarkClass(this.prisma, userId, classId, tenantId, roles);
 
-    const sessionDate = new Date(`${date.slice(0, 10)}T00:00:00Z`);
     const sectionView = { id: section.id, name: section.name };
 
     const loadExisting = async (): Promise<AttendanceSessionView | null> => {
@@ -153,48 +170,11 @@ export class AttendanceSessionsService {
 
   /**
    * Weekly tenant attendance summary (last 7 days) for AttendanceSummaryCards.
+   * The aggregation itself lives in attendance-weekly-summary.helper.ts so this
+   * service keeps room under the 200-line service cap for the tenant-day guard
+   * createSession now runs; behaviour is byte-for-byte the same.
    */
-  async weeklySummary(userId: string): Promise<{
-    totalRecords: number;
-    totalPresent: number;
-    totalAbsent: number;
-    totalLate: number;
-    attendanceRate: number;
-  }> {
-    const tenantId = await this.resolveTenant(userId);
-    const weekAgo = new Date();
-    weekAgo.setUTCHours(0, 0, 0, 0);
-    weekAgo.setUTCDate(weekAgo.getUTCDate() - 7);
-
-    const grouped = await this.prisma.attendance_entries.groupBy({
-      by: ['status'],
-      where: {
-        tenant_id: tenantId,
-        attendance_records: { tenant_id: tenantId, date: { gte: weekAgo } },
-      },
-      _count: { status: true },
-    });
-
-    let totalPresent = 0;
-    let totalAbsent = 0;
-    let totalLate = 0;
-    let totalRecords = 0;
-    for (const g of grouped) {
-      const n = g._count.status;
-      totalRecords += n;
-      if (g.status === 'present') totalPresent += n;
-      else if (g.status === 'absent') totalAbsent += n;
-      else if (g.status === 'late') totalLate += n;
-    }
-    return {
-      totalRecords,
-      totalPresent,
-      totalAbsent,
-      totalLate,
-      attendanceRate:
-        totalRecords > 0
-          ? Math.round((totalPresent / totalRecords) * 1000) / 10
-          : 0,
-    };
+  async weeklySummary(userId: string): Promise<AttendanceWeeklySummary> {
+    return computeWeeklySummary(this.prisma, await this.resolveTenant(userId));
   }
 }

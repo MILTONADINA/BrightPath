@@ -72,27 +72,30 @@ export class PlatformBillingService {
     }
   }
 
+  // NO try/catch here on purpose. This used to warn-and-`return []`, but
+  // support_tickets is NOT an optional table — it is in the baseline DDL
+  // (0_baseline/migration.sql:6541) and RLS-enabled in applied-ddl.sql:8631,
+  // so a throw here means a real outage, not a missing feature. A 200 [] made
+  // the operator dashboard render "0 open / 0 in progress / 0 resolved" and
+  // skipped its own <ErrorState/> branch, i.e. an outage looked like an empty
+  // support queue — the single worst thing to fake for the on-call operator.
+  // Let it reach the global HttpExceptionFilter as a real 5xx.
   async getSupportTickets(status?: string) {
-    try {
-      if (status) {
-        return await this.prisma.$queryRaw`
-          SELECT st.*, t.name as tenant_name
-          FROM support_tickets st
-          LEFT JOIN tenants t ON st.tenant_id = t.id
-          WHERE st.status = ${status}
-          ORDER BY st.created_at DESC
-        `;
-      }
+    if (status) {
       return await this.prisma.$queryRaw`
         SELECT st.*, t.name as tenant_name
         FROM support_tickets st
         LEFT JOIN tenants t ON st.tenant_id = t.id
+        WHERE st.status = ${status}
         ORDER BY st.created_at DESC
       `;
-    } catch (error) {
-      this.logger.warn('Failed to fetch support tickets', error);
-      return [];
     }
+    return await this.prisma.$queryRaw`
+      SELECT st.*, t.name as tenant_name
+      FROM support_tickets st
+      LEFT JOIN tenants t ON st.tenant_id = t.id
+      ORDER BY st.created_at DESC
+    `;
   }
 
   async updateSupportTicket(id: string, data: Record<string, unknown>) {

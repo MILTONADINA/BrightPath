@@ -8,12 +8,22 @@ import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import ChatIcon from "@mui/icons-material/Chat";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils";
+import {
+  formatFeeAggregate,
+  type FeeCurrencyResolution,
+} from "@/lib/fee-currency";
 import { onActivate } from "@/lib/a11y/activate";
 import Box from "@mui/material/Box";
 
 interface ParentHomeStatCardsProps {
   feeSummary: { totalOwed: number; totalPaid: number; balance: number; invoices: unknown[] };
+  /**
+   * The denomination of the summed balance, or the fact that there isn't one.
+   * These totals span every owing invoice and invoices.currency is per row, so
+   * formatCurrency's `currency = "KES"` default silently mislabelled every
+   * non-KES tenant and every cross-currency ledger.
+   */
+  feeCurrency: FeeCurrencyResolution;
   academicPerformance: { average: number; grade: string; termName?: string } | null | undefined;
   attendanceSummary: { present: number; absent: number; late: number; rate: number };
   unreadCount: number;
@@ -22,6 +32,7 @@ interface ParentHomeStatCardsProps {
 
 export function ParentHomeStatCards({
   feeSummary,
+  feeCurrency,
   academicPerformance,
   attendanceSummary,
   unreadCount,
@@ -36,7 +47,7 @@ export function ParentHomeStatCards({
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-            {formatCurrency(feeSummary?.balance || 0)}
+            {formatFeeAggregate(feeSummary?.balance ?? 0, feeCurrency)}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
             {feeSummary && feeSummary.balance === 0 ? "Fully paid" : "Outstanding balance"}

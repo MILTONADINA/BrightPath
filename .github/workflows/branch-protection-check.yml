@@ -6,10 +6,14 @@ on:
     - cron: '0 9 * * 1'
   workflow_dispatch: # Allow manual trigger
 
-# The token must be able to READ the protection rule, not just the branch.
+# NOTE: there is deliberately no `administration: read` here. It is NOT a
+# grantable workflow permission — the scopes a `permissions:` block accepts are
+# fixed, `administration` is not among them, and an unrecognised key makes the
+# workflow file invalid so the job never runs at all. GITHUB_TOKEN therefore
+# cannot read the CLASSIC branch-protection API, which requires
+# Administration:read. See the two-source strategy in the step below.
 permissions:
   contents: read
-  administration: read
   issues: write
 
 jobs:
@@ -18,15 +22,26 @@ jobs:
 
     steps:
       # WHAT THIS USED TO CHECK. `getBranch(...).protected` — a single boolean
-      # that is true the moment ANY rule exists. A rule that requires no status
-      # checks, requires no review, and permits force pushes satisfied it, so
-      # this job reported "✅ Main branch is protected" over a rule that
-      # protected nothing. It also never asked which checks were required, so
-      # the eight gates this repo runs on every PR could all be dropped from
-      # the rule without a word.
+      # that is true the moment ANY rule exists. A rule requiring no status
+      # checks, no review, and permitting force pushes satisfied it, so this job
+      # reported "✅ Main branch is protected" over a rule that protected
+      # nothing, and never asked which checks were required.
+      #
+      # TWO SOURCES, because one of them needs a token this workflow cannot have:
+      #   - REPOSITORY RULESETS (`GET /repos/{o}/{r}/rules/branches/{branch}`)
+      #     are readable with plain `contents: read`, so GITHUB_TOKEN can always
+      #     use them. Classic branch-protection rules do NOT appear here.
+      #   - CLASSIC branch protection needs Administration:read, i.e. a
+      #     fine-grained PAT or App token in BRANCH_PROTECTION_TOKEN.
+      # When the secret is absent we check what we can and say plainly what we
+      # could not — a scheduled job whose only outcomes are "red forever" or a
+      # false "NO protection at all" alarm is worse than no job.
       - name: Verify main branch protection is real
         uses: actions/github-script@v9
+        env:
+          HAS_ADMIN_TOKEN: ${{ secrets.BRANCH_PROTECTION_TOKEN != '' }}
         with:
+          github-token: ${{ secrets.BRANCH_PROTECTION_TOKEN || secrets.GITHUB_TOKEN }}
           script: |
             // Every check this repository actually runs on a PR. A required
             // check missing from the rule is a check that cannot block a merge.
@@ -40,64 +55,131 @@ jobs:
               'Secret & Credential Scanning',
             ];
 
+            const hasAdminToken = process.env.HAS_ADMIN_TOKEN === 'true';
             const problems = [];
-            let protection = null;
+            const unverified = [];
+            let sawAnyRule = false;
 
+            // ---- Source 1: repository rulesets (always readable) ------------
+            let rules = [];
             try {
-              const { data } = await github.rest.repos.getBranchProtection({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                branch: 'main',
-              });
-              protection = data;
+              const { data } = await github.request(
+                'GET /repos/{owner}/{repo}/rules/branches/{branch}',
+                { owner: context.repo.owner, repo: context.repo.repo, branch: 'main' },
+              );
+              rules = Array.isArray(data) ? data : [];
             } catch (error) {
-              // A 404 means NO protection rule. A 403 means this token cannot
-              // read it — which is not the same as "fine", and must never be
-              // treated as a pass.
-              if (error.status === 404) {
-                problems.push('main has NO branch protection rule at all.');
-              } else {
-                core.setFailed(
-                  `Could not read main's protection rule (HTTP ${error.status}: ${error.message}). ` +
-                    'A permission error is not a pass — grant the workflow ' +
-                    '`administration: read` or run it with a token that can read it.',
-                );
-                return;
-              }
+              core.setFailed(
+                `Could not read main's rulesets (HTTP ${error.status}: ${error.message}). ` +
+                  'A read failure is not a pass.',
+              );
+              return;
             }
 
-            if (protection) {
+            const ruleTypes = new Set(rules.map((r) => r.type));
+            if (rules.length > 0) {
+              sawAnyRule = true;
+              const checkRule = rules.find((r) => r.type === 'required_status_checks');
               const required = new Set(
-                protection.required_status_checks?.contexts ?? [],
+                (checkRule?.parameters?.required_status_checks ?? []).map(
+                  (c) => c.context,
+                ),
               );
               const missing = EXPECTED_CHECKS.filter((c) => !required.has(c));
-              if (missing.length > 0) {
+              if (checkRule && missing.length > 0) {
                 problems.push(
-                  `Required status checks missing from the rule: ${missing.join(', ')}.`,
+                  `Ruleset required status checks missing: ${missing.join(', ')}.`,
                 );
               }
-
-              const reviews =
-                protection.required_pull_request_reviews
-                  ?.required_approving_review_count ?? 0;
-              if (reviews < 1) {
-                problems.push(
-                  `Required approving reviews is ${reviews} — a PR can be merged unreviewed.`,
-                );
+              if (!ruleTypes.has('pull_request')) {
+                problems.push('No ruleset requires a pull request to merge to main.');
+              } else {
+                const pr = rules.find((r) => r.type === 'pull_request');
+                const reviews =
+                  pr?.parameters?.required_approving_review_count ?? 0;
+                if (reviews < 1) {
+                  problems.push(
+                    `Ruleset requires ${reviews} approving reviews — a PR can be merged unreviewed.`,
+                  );
+                }
               }
-
-              if (protection.allow_force_pushes?.enabled) {
-                problems.push('Force pushes are ALLOWED on main.');
+              if (!ruleTypes.has('non_fast_forward')) {
+                problems.push('No ruleset blocks force pushes to main.');
               }
-              if (protection.allow_deletions?.enabled) {
-                problems.push('Branch deletion is ALLOWED on main.');
+              if (!ruleTypes.has('deletion')) {
+                problems.push('No ruleset blocks deletion of main.');
               }
             }
 
+            // ---- Source 2: classic protection (needs Administration:read) ---
+            if (hasAdminToken) {
+              try {
+                const { data: protection } = await github.rest.repos.getBranchProtection({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  branch: 'main',
+                });
+                sawAnyRule = true;
+                const required = new Set(
+                  protection.required_status_checks?.contexts ?? [],
+                );
+                const missing = EXPECTED_CHECKS.filter((c) => !required.has(c));
+                if (missing.length > 0) {
+                  problems.push(
+                    `Classic protection is missing required status checks: ${missing.join(', ')}.`,
+                  );
+                }
+                const reviews =
+                  protection.required_pull_request_reviews
+                    ?.required_approving_review_count ?? 0;
+                if (reviews < 1) {
+                  problems.push(
+                    `Classic protection requires ${reviews} approving reviews — a PR can be merged unreviewed.`,
+                  );
+                }
+                if (protection.allow_force_pushes?.enabled) {
+                  problems.push('Classic protection ALLOWS force pushes on main.');
+                }
+                if (protection.allow_deletions?.enabled) {
+                  problems.push('Classic protection ALLOWS deletion of main.');
+                }
+              } catch (error) {
+                if (error.status !== 404) {
+                  // 403 with a token that is supposed to hold the permission is
+                  // a misconfiguration, not an absence of protection.
+                  core.setFailed(
+                    `BRANCH_PROTECTION_TOKEN could not read classic protection ` +
+                      `(HTTP ${error.status}: ${error.message}). Grant it Administration:read.`,
+                  );
+                  return;
+                }
+              }
+            } else {
+              unverified.push(
+                'Classic branch-protection rules were NOT checked: that API needs ' +
+                  'Administration:read, which GITHUB_TOKEN cannot hold. Set the ' +
+                  'BRANCH_PROTECTION_TOKEN secret (fine-grained PAT or App token) ' +
+                  'to cover it.',
+              );
+            }
+
+            if (!sawAnyRule) {
+              problems.push(
+                hasAdminToken
+                  ? 'main has NO ruleset and NO classic protection rule at all.'
+                  : 'main has NO repository ruleset. It may still have a CLASSIC ' +
+                    'protection rule, which this job cannot see without ' +
+                    'BRANCH_PROTECTION_TOKEN — configure it before treating this ' +
+                    'as unprotected.',
+              );
+            }
+
+            for (const note of unverified) core.warning(note);
+
             if (problems.length === 0) {
-              console.log(
-                `✅ main is protected: ${EXPECTED_CHECKS.length} required checks, ` +
-                  'review required, force-push and deletion blocked.',
+              core.info(
+                `✅ main protection verified against ${EXPECTED_CHECKS.length} required checks` +
+                  (unverified.length ? ' (see warnings for what was not covered)' : ''),
               );
               return;
             }
@@ -108,6 +190,9 @@ jobs:
               'The weekly verification found the following gaps:',
               '',
               ...problems.map((p) => `- ${p}`),
+              ...(unverified.length
+                ? ['', '### Not verified', ...unverified.map((u) => `- ${u}`)]
+                : []),
               '',
               '### Why this matters',
               'A protection rule that requires no status checks and no review is',
@@ -115,10 +200,10 @@ jobs:
               'gate this repository runs on a PR can be bypassed.',
               '',
               '### Action required',
-              '1. Settings → Branches → the `main` rule',
+              '1. Settings → Rules (or Branches) → the rule covering `main`',
               '2. Add every check listed above to *Require status checks to pass*',
               '3. Set *Require approvals* to at least 1',
-              '4. Ensure *Allow force pushes* and *Allow deletions* are off',
+              '4. Block force pushes and deletions',
               '',
               'See `GITHUB-BRANCH-PROTECTION-SETUP.md`.',
               '',

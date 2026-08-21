@@ -3,6 +3,7 @@
  */
 
 import { DetailedGrade } from "@/lib/api/student-portal";
+import type { GradeScaleItem } from "@/lib/api/grades";
 
 export interface SubjectPerformance {
   subjectId: string;
@@ -10,32 +11,55 @@ export interface SubjectPerformance {
   subjectCode: string;
   grades: DetailedGrade[];
   average: number;
-  letterGrade: string;
+  /** The school's band label, or null when the tenant configured no scale. */
+  letterGrade: string | null;
 }
 
 export interface OverallStats {
   average: number;
-  grade: string;
+  grade: string | null;
   totalGrades: number;
 }
 
-/** Calculate letter grade from percentage */
-export function calculateGrade(percentage: number): string {
-  if (percentage >= 90) return "A";
-  if (percentage >= 80) return "A-";
-  if (percentage >= 75) return "B+";
-  if (percentage >= 70) return "B";
-  if (percentage >= 65) return "B-";
-  if (percentage >= 60) return "C+";
-  if (percentage >= 55) return "C";
-  if (percentage >= 50) return "C-";
-  if (percentage >= 45) return "D+";
-  if (percentage >= 40) return "D";
-  return "E";
+/**
+ * Letter for a percentage, using the SCHOOL'S bands — or null.
+ *
+ * This file used to carry a private 12-band ladder ("A", "A-", "B+", "B", "B-",
+ * "C+", "C", "C-", "D+", "D", "E") that no school configured and that no other
+ * surface uses. The page then showed the backend-stamped letter on each
+ * assessment badge and this invented letter on the subject average and the
+ * overall card — two grading systems on one screen, from the same marks. A
+ * tenant whose scale is Distinction/Merit/Pass saw "B+" for a subject average
+ * and "MERIT" on the rows underneath it.
+ *
+ * Mirrors backend/src/grades/grades-scale.helper.ts calculateLetterGrade:
+ * highest lower-bound first, the lowest band as the floor. Inactive bands are
+ * excluded (a band a school retired must not be awarded). With NO scale it
+ * returns null and the caller shows the percentage alone — inventing a ladder
+ * is what caused the contradiction.
+ */
+export function letterFromScale(
+  percentage: number,
+  bands: GradeScaleItem[] | undefined | null
+): string | null {
+  const active = (bands ?? []).filter(
+    (b) => b.is_active !== false && (b.grade ?? "").trim() !== ""
+  );
+  if (active.length === 0) return null;
+  const sorted = [...active].sort(
+    (a, b) => Number(b.min_score ?? 0) - Number(a.min_score ?? 0)
+  );
+  for (const band of sorted) {
+    if (percentage >= Number(band.min_score ?? 0)) return band.grade;
+  }
+  return sorted[sorted.length - 1].grade;
 }
 
 /** Group grades by subject and calculate per-subject performance */
-export function computeSubjectPerformance(grades: DetailedGrade[]): SubjectPerformance[] {
+export function computeSubjectPerformance(
+  grades: DetailedGrade[],
+  bands?: GradeScaleItem[] | null
+): SubjectPerformance[] {
   const subjectMap = new Map<string, SubjectPerformance>();
 
   grades.forEach((grade) => {
@@ -53,7 +77,7 @@ export function computeSubjectPerformance(grades: DetailedGrade[]): SubjectPerfo
         subjectCode: course.code,
         grades: [grade],
         average: 0,
-        letterGrade: "",
+        letterGrade: null,
       });
     }
   });
@@ -71,7 +95,7 @@ export function computeSubjectPerformance(grades: DetailedGrade[]): SubjectPerfo
       );
       const percentage = totalPossible > 0 ? (totalScore / totalPossible) * 100 : 0;
       subject.average = Math.round(percentage * 10) / 10;
-      subject.letterGrade = calculateGrade(percentage);
+      subject.letterGrade = letterFromScale(percentage, bands);
     }
   });
 
@@ -83,7 +107,8 @@ export function computeSubjectPerformance(grades: DetailedGrade[]): SubjectPerfo
 /** Compute overall stats from subject performance */
 export function computeOverallStats(
   subjectPerformance: SubjectPerformance[],
-  totalGradeCount: number
+  totalGradeCount: number,
+  bands?: GradeScaleItem[] | null
 ): OverallStats {
   if (subjectPerformance.length === 0) {
     return { average: 0, grade: "N/A", totalGrades: 0 };
@@ -95,7 +120,7 @@ export function computeOverallStats(
 
   return {
     average: Math.round(totalAverage * 10) / 10,
-    grade: calculateGrade(totalAverage),
+    grade: letterFromScale(totalAverage, bands),
     totalGrades: totalGradeCount,
   };
 }

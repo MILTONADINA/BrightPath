@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { isUndefinedTableError } from '../common/pg-error.util';
 import { listSecurityAuditPage } from './platform-security-audit-pagination.helper';
 
 @Injectable()
@@ -28,8 +29,12 @@ export class PlatformAuditJobsService {
 
   async getScheduledJobs() {
     try {
+      // scheduled_jobs has no is_active column — the state lives in `status`
+      // TEXT DEFAULT 'active' (baseline migration.sql:5364-5378). Project the
+      // boolean the UpdateScheduledJobDto/platform-admin UI speak in so the
+      // read and the write agree on one contract.
       return await this.prisma
-        .$queryRaw`SELECT * FROM scheduled_jobs ORDER BY name`;
+        .$queryRaw`SELECT *, (status = 'active') AS is_active FROM scheduled_jobs ORDER BY name`;
     } catch (error) {
       this.logger.error(
         'getScheduledJobs failed',
@@ -41,14 +46,23 @@ export class PlatformAuditJobsService {
 
   async updateScheduledJob(id: string, data: Record<string, unknown>) {
     try {
-      const isActive = data.is_active as boolean;
+      // R113-05: this wrote `is_active`, a column scheduled_jobs does not have
+      // (no ADD COLUMN for it exists in the baseline, applied-ddl.sql or
+      // supabase/migrations). Every enable/disable AND every schedule edit in
+      // the same statement therefore raised 42703 and was discarded, while the
+      // catch below returned a 200 envelope and platform.service.ts wrote an
+      // audit row asserting the change had landed. Map the DTO's boolean onto
+      // the real `status` column instead; undefined leaves status untouched.
+      const isActive = data.is_active as boolean | undefined;
+      const status =
+        typeof isActive === 'boolean' ? (isActive ? 'active' : 'paused') : null;
       const schedule = (data.schedule as string) || null;
       await this.prisma.$executeRaw`
         UPDATE scheduled_jobs SET
-          is_active = COALESCE(${isActive}, is_active),
+          status = COALESCE(${status}, status),
           schedule = COALESCE(${schedule}, schedule),
           updated_at = NOW()
-        WHERE id = ${id}
+        WHERE id = ${id}::uuid
       `;
       return { success: true };
     } catch (error) {
@@ -56,9 +70,13 @@ export class PlatformAuditJobsService {
         'updateScheduledJob failed',
         (error as Error)?.message || error,
       );
-      // envelope: intentional 200 — graceful degradation when the optional
-      // scheduled_jobs table is absent in a deployment; the platform-admin
-      // UI treats this as a soft-fail (SG-29/BDB-12 reviewed).
+      // envelope: intentional 200 ONLY for a genuinely absent relation —
+      // graceful degradation when the optional scheduled_jobs table is not
+      // provisioned in a deployment (SG-29/BDB-12 reviewed). The catch used to
+      // be unconditional, which is exactly how a phantom column masqueraded as
+      // "table not available" for the life of this endpoint; any other fault
+      // now surfaces as a 500 rather than a silent soft-fail.
+      if (!isUndefinedTableError(error)) throw error;
       return { success: false, message: 'Scheduled jobs table not available' };
     }
   }

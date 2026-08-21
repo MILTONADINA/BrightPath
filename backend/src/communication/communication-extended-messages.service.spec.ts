@@ -144,7 +144,7 @@ describe('CommunicationExtendedMessagesService', () => {
         expect.objectContaining({
           tenant_id: 't-1',
           recipient_type: 'role',
-          filter_ids: ['teacher', 'hod', 'principal'],
+          filter_ids: expect.arrayContaining(['teacher', 'hod', 'principal']),
         }),
       );
     });
@@ -199,7 +199,7 @@ describe('CommunicationExtendedMessagesService', () => {
       expect(dispatch.dispatch).toHaveBeenCalledWith(
         expect.objectContaining({
           recipient_type: 'role',
-          filter_ids: ['teacher', 'hod', 'principal'],
+          filter_ids: expect.arrayContaining(['teacher', 'hod', 'principal']),
         }),
       );
     });
@@ -216,6 +216,118 @@ describe('CommunicationExtendedMessagesService', () => {
       // admin-only guard fires BEFORE the policy gate and before any dispatch
       expect(policy.assertCanBroadcast).not.toHaveBeenCalled();
       expect(dispatch.dispatch).not.toHaveBeenCalled();
+    });
+
+    // --- Audience role map (#28) ---------------------------------------
+    // filter_ids is resolved by an EXACT `IN` against user_roles.role, with no
+    // alias/implication normalization anywhere downstream
+    // (communication-broadcast-recipient.helper.ts:44-51). A role missing from
+    // the map is therefore not "defaulted" — it is UNREACHABLE, while
+    // recipient_count still reports a successful send. The map used to be five
+    // literals (teacher/hod/principal/admin/finance).
+    const filterIdsFor = async (recipientType: string): Promise<string[]> => {
+      await service.broadcast('t-1', 'u-1', { body: 'hi', recipientType }, [
+        'principal',
+      ]);
+      const calls = dispatch.dispatch.mock.calls;
+      return calls[calls.length - 1][0].filter_ids as string[];
+    };
+
+    it('all_staff reaches every staff role, incl. bursar/deputy_principal/nurse', async () => {
+      const ids = await filterIdsFor('all_staff');
+      expect(ids).toEqual(
+        expect.arrayContaining([
+          'bursar',
+          'deputy_principal',
+          'nurse',
+          'exam_officer',
+          'class_teacher',
+          'hod_tvet',
+          'lecturer',
+          'instructor',
+          'librarian',
+          'school_admin',
+          'admin',
+          'finance',
+          'teacher',
+          'hod',
+          'principal',
+        ]),
+      );
+      // A staff notice must never fan out to families or to the platform.
+      expect(ids).not.toContain('parent');
+      expect(ids).not.toContain('student');
+      expect(ids).not.toContain('platform_admin');
+      expect(ids).not.toContain('vendor');
+    });
+
+    it('all_teachers reaches class_teacher and hod_tvet, not admin/finance', async () => {
+      const ids = await filterIdsFor('all_teachers');
+      expect(ids).toEqual(
+        expect.arrayContaining([
+          'teacher',
+          'class_teacher',
+          'hod',
+          'hod_tvet',
+          'lecturer',
+          'instructor',
+        ]),
+      );
+      expect(ids).not.toContain('admin');
+      expect(ids).not.toContain('finance');
+      expect(ids).not.toContain('nurse');
+      expect(ids).not.toContain('parent');
+    });
+
+    it('matches legacy ALIAS rows too (head_of_department, headmaster)', async () => {
+      // Nothing normalizes user_roles.role before the `IN`, so the alias string
+      // itself must appear in the filter or those rows are silently missed.
+      const staff = await filterIdsFor('all_staff');
+      expect(staff).toEqual(
+        expect.arrayContaining([
+          'head_of_department',
+          'headmaster',
+          'accountant',
+        ]),
+      );
+      const teaching = await filterIdsFor('all_teachers');
+      expect(teaching).toEqual(
+        expect.arrayContaining(['head_of_department', 'headmaster']),
+      );
+      // ...but a finance alias is staff-only, never a "teacher".
+      expect(teaching).not.toContain('accountant');
+    });
+
+    it('a tenant staffed only by a bursar + class_teacher still has recipients', async () => {
+      // Emulates the downstream resolution verbatim: user_roles.findMany({
+      // where: { tenant_id, role: { in: filter_ids } } }) — a literal match.
+      const roster = [
+        { user_id: 'u-bursar', role: 'bursar' },
+        { user_id: 'u-form', role: 'class_teacher' },
+      ];
+      dispatch.dispatch.mockImplementation((input: { filter_ids?: string[] }) =>
+        Promise.resolve({
+          id: 'b-2',
+          status: 'queued',
+          recipientCount: roster.filter((r) =>
+            (input.filter_ids ?? []).includes(r.role),
+          ).length,
+        }),
+      );
+      const staff = await service.broadcast(
+        't-1',
+        'u-1',
+        { body: 'Payday moved', recipientType: 'all_staff' },
+        ['principal'],
+      );
+      expect(staff.recipientCount).toBe(2);
+      const teachers = await service.broadcast(
+        't-1',
+        'u-1',
+        { body: 'Staff briefing', recipientType: 'all_teachers' },
+        ['principal'],
+      );
+      expect(teachers.recipientCount).toBe(1);
     });
   });
 

@@ -191,6 +191,16 @@ describe('PlatformAuditJobsService', () => {
       prisma.$queryRaw.mockRejectedValue(new Error('no such table'));
       await expect(service.getScheduledJobs()).resolves.toEqual([]);
     });
+
+    // R113-05: the write speaks `is_active`; the table only has `status`. The
+    // read must project the same boolean so both halves of the platform-admin
+    // toggle agree on one contract.
+    it('projects status back to the is_active boolean the DTO speaks', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+      await service.getScheduledJobs();
+      const sql = (prisma.$queryRaw.mock.calls[0][0] as string[]).join(' ');
+      expect(sql).toContain("(status = 'active') AS is_active");
+    });
   });
 
   describe('updateScheduledJob', () => {
@@ -212,13 +222,56 @@ describe('PlatformAuditJobsService', () => {
       expect(res).toEqual({ success: true });
     });
 
-    it('soft-fails when the update throws', async () => {
-      prisma.$executeRaw.mockRejectedValue(new Error('relation missing'));
+    // ---- R113-05 regression ------------------------------------------------
+    // The UPDATE named `is_active`, a column scheduled_jobs has never had
+    // (baseline migration.sql:5364-5378 defines `status` TEXT DEFAULT 'active';
+    // no ADD COLUMN is_active exists anywhere). Every toggle AND the schedule
+    // edit riding in the same statement raised 42703 and were discarded behind
+    // a 200 envelope.
+    it('writes the status column, never the phantom is_active', async () => {
+      prisma.$executeRaw.mockResolvedValue(1);
+      await service.updateScheduledJob('job-1', { is_active: true });
+      const sql = (prisma.$executeRaw.mock.calls[0][0] as string[]).join(' ');
+      expect(sql).toContain('status = COALESCE(');
+      expect(sql).not.toContain('is_active');
+    });
+
+    it('maps is_active true→active, false→paused, absent→no status change', async () => {
+      prisma.$executeRaw.mockResolvedValue(1);
+      await service.updateScheduledJob('job-1', { is_active: true });
+      expect(prisma.$executeRaw.mock.calls[0][1]).toBe('active');
+
+      await service.updateScheduledJob('job-2', { is_active: false });
+      expect(prisma.$executeRaw.mock.calls[1][1]).toBe('paused');
+
+      // No is_active in the patch → null → COALESCE keeps the stored status.
+      await service.updateScheduledJob('job-3', { schedule: '0 3 * * *' });
+      expect(prisma.$executeRaw.mock.calls[2][1]).toBeNull();
+    });
+
+    it('soft-fails only when the relation itself is absent', async () => {
+      prisma.$executeRaw.mockRejectedValue(
+        new Error('db error: ERROR: relation "scheduled_jobs" does not exist'),
+      );
       const res = await service.updateScheduledJob('job-3', {});
       expect(res).toEqual({
         success: false,
         message: 'Scheduled jobs table not available',
       });
+    });
+
+    // The blanket catch is what let the phantom column hide: 42703 was
+    // laundered into "table not available" on every single call.
+    it('rethrows a phantom-column (42703) failure instead of soft-failing', async () => {
+      prisma.$executeRaw.mockRejectedValue(
+        Object.assign(new Error('db error'), {
+          code: 'P2010',
+          meta: { code: '42703' },
+        }),
+      );
+      await expect(
+        service.updateScheduledJob('job-4', { is_active: true }),
+      ).rejects.toThrow('db error');
     });
   });
 

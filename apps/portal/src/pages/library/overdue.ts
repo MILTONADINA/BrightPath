@@ -8,33 +8,25 @@
  * for essentially the whole due day the dashboard showed a red "Overdue: 1"
  * while the server-filtered /library/overdue list was empty. The two surfaces
  * contradicted each other on the same loan.
+ *
+ * The day arithmetic itself is NOT library-specific — invoices.due_date has the
+ * identical `@db.Date` shape and the identical bug — so it now lives in
+ * `@/lib/date/tenant-day`. This module keeps only the loan-shaped rule on top
+ * of it (a RETURNED loan is never overdue, whatever its due date says) and
+ * re-exports `tenantToday` so existing library callers keep one import.
  */
 
-/** `YYYY-MM-DD` in the tenant's own zone. */
-export function tenantToday(timezone?: string): string {
-  try {
-    // en-CA formats as YYYY-MM-DD, which sorts and compares lexically.
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: timezone || undefined,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-  } catch {
-    // An unknown zone must not take the page down; fall back to UTC.
-    return new Date().toISOString().slice(0, 10);
-  }
-}
+import { isPastDueDay, tenantToday } from '@/lib/date/tenant-day';
+
+export { tenantToday };
 
 export function isOverdue(
   borrowing: { due_date?: string | null; returned_date?: string | null },
   today: string,
 ): boolean {
   if (borrowing.returned_date) return false;
-  const due = borrowing.due_date;
-  if (typeof due !== 'string' || due.length < 10) return false;
   // Strictly BEFORE today: a loan due today is not yet overdue.
-  return due.slice(0, 10) < today;
+  return isPastDueDay(borrowing.due_date, today);
 }
 
 export function overdueLoans<

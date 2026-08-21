@@ -1,8 +1,14 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Mutable query state so a single suite can exercise success / failure /
+// disabled-query (undefined data, no error) without re-mocking the module.
+const state = vi.hoisted(() => ({
+  records: { data: [] as unknown[] | undefined, isLoading: false, error: null as unknown, refetch: vi.fn() },
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -16,7 +22,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/hooks/useMedicalRecords', () => ({
-  useMedicalRecords: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useMedicalRecords: () => state.records,
   useCreateMedicalRecord: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useUpdateMedicalRecord: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDeleteMedicalRecord: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
@@ -62,6 +68,16 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, message, retry }: any) => (
+    <div data-testid="errorstate">
+      <span>{title}</span>
+      <span>{message}</span>
+      {retry && <button type="button" onClick={retry}>Retry</button>}
+    </div>
+  )
+}));
+
 vi.mock('@/pages/nurse/MedicalRecordFormDialog', () => ({
   MedicalRecordFormDialog: (props: any) => <div data-testid="MedicalRecordFormDialog">{props.children || 'MedicalRecordFormDialog'}</div>,
   MedicalFormData: (props: any) => <div data-testid="MedicalFormData">{props.children || 'MedicalFormData'}</div>
@@ -74,9 +90,45 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  state.records = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+});
+
 describe('MedicalRecords', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<MedicalRecords />);
     expect(container).toBeTruthy();
+  });
+
+  // Regression (#23): a failed medical-records fetch used to render the
+  // "Records Database" card as bare column headers over an empty table body —
+  // indistinguishable from "no student has any allergies or conditions on
+  // file". The page must surface the failure, not an implicit empty cohort.
+  it('shows an error state with a retry when the records query fails', () => {
+    const refetch = vi.fn();
+    state.records = { data: undefined, isLoading: false, error: new Error('boom'), refetch };
+
+    wrap(<MedicalRecords />);
+
+    expect(screen.getByTestId('errorstate')).toBeTruthy();
+    expect(screen.getByText('Failed to load medical records')).toBeTruthy();
+    // The dangerous reading — a silent, headers-only table — must be gone.
+    expect(screen.queryByTestId('tablebody')).toBeNull();
+
+    fireEvent.click(screen.getByText('Retry'));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  // Regression (#23): the query is `enabled: !!profile?.tenant_id`, so a
+  // missing tenant context leaves data undefined with error === null and
+  // isLoading === false. `undefined?.length === 0` is false, so the old
+  // ternary fell to `undefined?.map()` and rendered NOTHING at all.
+  it('shows the empty-state row when the records list is undefined without an error', () => {
+    state.records = { data: undefined, isLoading: false, error: null, refetch: vi.fn() };
+
+    wrap(<MedicalRecords />);
+
+    expect(screen.queryByTestId('errorstate')).toBeNull();
+    expect(screen.getByText('No records found')).toBeTruthy();
   });
 });

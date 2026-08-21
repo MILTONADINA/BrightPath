@@ -122,11 +122,16 @@ export interface HODDepartment {
 }
 
 export async function fetchUserHODDepartment(_userId?: string): Promise<HODDepartment | null> {
-  try {
-    // Backend resolves the current HOD's department from the JWT (staff id + tenant).
-    const { data } = await backendApi.get<HODDepartment>('/hod/department');
-    return data ?? null;
-  } catch { return null; }
+  // Backend resolves the current HOD's department from the JWT (staff id + tenant).
+  // NO try/catch: a `catch { return null }` here made an outage (5xx/403/expired
+  // session) byte-identical to the honest-empty case, so the HOD dashboard told a
+  // real HOD "you have not been assigned to a department yet". It also RESOLVED the
+  // promise, which disarmed react-query's `retry: 2` and let `staleTime: 10min`
+  // cache the false null for ten minutes of SPA navigation. The backend already
+  // returns 200 + null body for a genuinely unassigned user, so `data ?? null`
+  // alone covers empty; anything else is a real failure and must reach the caller.
+  const { data } = await backendApi.get<HODDepartment>('/hod/department');
+  return data ?? null;
 }
 
 // ============================================================================

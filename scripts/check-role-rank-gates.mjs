@@ -63,11 +63,112 @@ const ALLOWED = new Map([
     'backend/src/users/users-roles.service.ts',
     'role assignment ceiling — a ranking question',
   ],
+
+  // ── The END-USER-TIER test ────────────────────────────────────────────────
+  // `every(role => ROLE_HIERARCHY[role] >= 80)` asks "is this caller ONLY a
+  // parent (80) or student (100)?" — the two levels at or above 80. That is a
+  // different question from "is this caller senior enough", and its fail
+  // direction is the safe one: getting it wrong RESTRICTS a learner rather than
+  // admitting a stranger. An unrecognised role is deliberately NOT learner-only
+  // in every one of these, so a new role defaults to the staff path.
+  [
+    'backend/src/common/guards/parent-child.guard.ts',
+    'end-user-tier test (>=80): narrows a parent/student session to its own children',
+  ],
+  [
+    'backend/src/exams/exams-learner-visibility.helper.ts',
+    'end-user-tier test (>=80): hides draft exam results from learners',
+  ],
+  [
+    'backend/src/grades/grades-learner-visibility.helper.ts',
+    'end-user-tier test (>=80): hides unreleased grades from learners',
+  ],
+  [
+    'backend/src/files/files.service.ts',
+    'end-user-tier test (>=80): restricts a learner to files on their own records',
+  ],
+  [
+    'backend/src/finance/payments-scope.util.ts',
+    'end-user-tier test (>=80): restricts a learner to their own payments',
+  ],
+  [
+    'backend/src/institution/institution-pre-primary-logs.controller.ts',
+    'end-user-tier test (>=80): restricts a learner to their own daily logs',
+  ],
+  [
+    'backend/src/institution/require-student-id.util.ts',
+    'end-user-tier test (>=80): forces a learner request to name a student id',
+  ],
+  [
+    'backend/src/institution/services/secondary-university-idor-guard.ts',
+    'end-user-tier test (>=80): restricts a learner to their own record',
+  ],
+  [
+    'backend/src/tvet/tvet-attachments.helpers.ts',
+    'end-user-tier test (>=80): restricts a learner to their own attachment',
+  ],
+
+  // ── Role ASSIGNMENT ceilings (portal mirror of the backend rule) ──────────
+  [
+    'apps/portal/src/components/admin/edit-user-role-policy.ts',
+    'an editor may not grant a role above their own — a ranking question',
+  ],
+  [
+    'apps/portal/src/lib/constants/roles.ts',
+    'defines the hierarchy and the assignment ceiling built on it',
+  ],
 ]);
 
-/** A CALL, not a mention: excludes comments and import lines. */
+/**
+ * The DANGEROUS direction, which no allowlist entry excuses.
+ *
+ * `rank <= N` reads "senior enough, therefore allow" — the comparison that
+ * admitted bursar/finance/exam_officer/professor (35), vendor (1) and
+ * platform_admin (5) to a child's academic record in four separate edge
+ * functions. `rank >= 80` reads "this is an end user, therefore restrict",
+ * whose fail direction is safe. Only the declared invitation/impersonation
+ * ceilings may ask the senior-enough question, because granting a role above
+ * your own is genuinely what a ranking is for.
+ */
+const SENIORITY_TEST =
+  /(?:getRoleLevel\s*\([^)]*\)|ROLE_HIERARCHY\s*\[[^\]]*\][^<>=\n]*)\s*<=?[^=]/;
+
+const MAY_ASK_SENIORITY = new Set([
+  'supabase/functions/_shared/invitation-roles.ts',
+  'supabase/functions/generate-pdf-report/report-projection.ts',
+  'supabase/functions/generate-pdf-report/index.ts',
+  'backend/src/onboarding/invitation-role-ceiling.ts',
+  'backend/src/auth/impersonation.service.ts',
+  'backend/src/auth/app-roles.ts',
+  'backend/src/users/users-roles.service.ts',
+  'apps/portal/src/components/admin/edit-user-role-policy.ts',
+  'apps/portal/src/lib/constants/roles.ts',
+]);
+
+export function seniorityTestsIn(source) {
+  const hits = [];
+  source.split('\n').forEach((line, i) => {
+    if (isComment(line) || isImport(line)) return;
+    if (SENIORITY_TEST.test(line)) hits.push({ line: i + 1, text: line.trim() });
+  });
+  return hits;
+}
+
+/**
+ * A CALL or a direct TABLE LOOKUP, not a mention: comments and imports are
+ * filtered below.
+ *
+ * The first version matched only the three helper NAMES. But the rank table
+ * itself is exported — `_shared/invitation-roles.ts` ships `ROLE_HIERARCHY`
+ * alongside MAX_INVITER_LEVEL, and the portal exports the same shape — so a new
+ * gate written `ROLE_HIERARCHY[role] <= MAX_INVITER_LEVEL` was the SAME defect
+ * this file commemorates, in a spelling it could not see. That is the exact
+ * comparison fixed four separate times (get-attendance-report,
+ * get-class-performance, generate-student-report, generate-pdf-report). A gate
+ * blind to its own subject's most direct spelling is a green light.
+ */
 const RANK_CALL =
-  /\b(isReportPrivileged|anyRolePrivileged|getRoleLevel)\s*\(/;
+  /\b(isReportPrivileged|anyRolePrivileged|getRoleLevel)\s*\(|\bROLE_HIERARCHY\s*\[/;
 
 function isComment(line) {
   const t = line.trim();
@@ -114,6 +215,11 @@ const SELFTEST_CASES = [
   { want: 0, name: 'a jsdoc line mentioning it', src: ' * `getRoleLevel(role) <= MAX_INVITER_LEVEL` is a ranking' },
   { want: 0, name: 'an import of the symbol', src: 'import { isReportPrivileged } from "./report-projection.ts";' },
   { want: 0, name: 'unrelated code', src: 'const x = hasReportCardStaffAccess(roles, org);' },
+  // The table spelling — the evasion this gate was blind to.
+  { want: 1, name: 'a direct rank-table lookup', src: 'const level = ROLE_HIERARCHY[role];' },
+  { want: 1, name: 'a rank-table comparison inline', src: 'roles.every((r) => (ROLE_HIERARCHY[r] ?? 0) >= 80)' },
+  { want: 0, name: 'a comment mentioning the table', src: '// ROLE_HIERARCHY[role] >= 80 used to gate this' },
+  { want: 0, name: 'importing the table', src: "import { ROLE_HIERARCHY } from '@/lib/rbac-constants';" },
 ];
 
 export function selftest() {
@@ -146,11 +252,33 @@ function main() {
   }
 
   const undeclared = [];
+  const seniority = [];
   for (const file of files) {
-    const hits = callSitesIn(readFileSync(file, 'utf8'));
+    const source = readFileSync(file, 'utf8');
+    // The dangerous DIRECTION is checked in every file, allowlisted or not:
+    // being declared as "may reference the rank table" is not permission to ask
+    // "is this rank senior enough to read this record".
+    if (!MAY_ASK_SENIORITY.has(file)) {
+      seniorityTestsIn(source).forEach((h) =>
+        seniority.push(`${file}:${h.line}: ${h.text.slice(0, 100)}`),
+      );
+    }
+    const hits = callSitesIn(source);
     if (hits.length === 0) continue;
     if (ALLOWED.has(file)) continue;
     hits.forEach((h) => undeclared.push(`${file}:${h.line}: ${h.text.slice(0, 100)}`));
+  }
+
+  if (seniority.length > 0) {
+    console.error(
+      'FAIL: a role rank is being asked the SENIOR-ENOUGH question outside the\n' +
+        '      invitation/impersonation ceilings. `rank <= N` reads "senior\n' +
+        '      enough, therefore allow" — the comparison that admitted vendor(1),\n' +
+        '      platform_admin(5) and bursar/finance/professor(35) to a child\'s\n' +
+        '      academic record in four edge functions:',
+    );
+    seniority.forEach((u) => console.error(`  ${u}`));
+    process.exit(1);
   }
 
   if (undeclared.length > 0) {

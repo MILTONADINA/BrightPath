@@ -10,6 +10,10 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 // copy of this mock tree.
 const money = vi.hoisted(() => ({ currency: 'KES' as string | null }));
 
+// Same trick for the outstanding row's due date, so the overdue-label tests can
+// move the invoice around the tenant's calendar day without a second mock tree.
+const outstanding = vi.hoisted(() => ({ due_date: '2025-12-31' as string | null }));
+
 vi.mock('@/hooks/useBursar', () => ({
   useBursarStats: () => ({
     data: {
@@ -47,7 +51,7 @@ vi.mock('@/hooks/useBursar', () => ({
         currency: money.currency,
         total_amount: 30000,
         paid_amount: 10000,
-        due_date: '2025-12-31',
+        due_date: outstanding.due_date,
         students: { first_name: 'Bob', last_name: 'Osei', admission_number: 'ADM002' },
       },
     ],
@@ -174,6 +178,44 @@ describe('BursarDashboard', () => {
       money.currency = null;
       const { getAllByText } = wrap(<BursarDashboard />);
       expect(getAllByText(/1,000,000/).length).toBeGreaterThan(0);
+    });
+  });
+
+  /**
+   * REGRESSION (R113-24): the row predicate was
+   * `new Date(account.due_date) < new Date()`. `invoices.due_date` is `@db.Date`,
+   * so Prisma serialises it as UTC midnight and that comparison turned true the
+   * moment UTC rolled over — 03:00 in Nairobi, 01:00 in Lagos. Every tenant east
+   * of UTC saw an invoice due TODAY labelled "(Overdue)" and painted red for its
+   * entire working day, while the server's own rule
+   * (`due_date: { lt: startOfTenantLocalDay(...) }`) still counted it current.
+   */
+  describe('REGRESSION: an invoice due TODAY is not overdue in the tenant zone', () => {
+    // Tenant default zone is Africa/Nairobi (UTC+3): 00:30 UTC on the 21st is
+    // 03:30 ON the 21st there — hours INTO the due date, not past it.
+    const AT_0030_UTC = new Date('2026-08-21T00:30:00.000Z');
+
+    afterEach(() => {
+      vi.useRealTimers();
+      outstanding.due_date = '2025-12-31';
+    });
+
+    it('does not label an invoice due today "(Overdue)"', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(AT_0030_UTC);
+      outstanding.due_date = '2026-08-21T00:00:00.000Z';
+
+      const { queryByText } = wrap(<BursarDashboard />);
+      expect(queryByText(/\(Overdue\)/)).toBeNull();
+    });
+
+    it('still labels an invoice whose due DAY has passed "(Overdue)"', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(AT_0030_UTC);
+      outstanding.due_date = '2026-08-20T00:00:00.000Z';
+
+      const { getByText } = wrap(<BursarDashboard />);
+      expect(getByText(/\(Overdue\)/)).toBeTruthy();
     });
   });
 });

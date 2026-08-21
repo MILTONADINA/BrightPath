@@ -23,6 +23,10 @@ import { useStudentUpcomingEvents } from "@/hooks/useCalendarEvents";
 import { useStudentFeeSummaryDashboard } from "@/hooks/useStudents";
 import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
 import Box from "@mui/material/Box";
+import {
+  normalizeCurrencyCode,
+  type FeeCurrencyResolution,
+} from "@/lib/fee-currency";
 import { ParentHomeStatCards } from "./ParentHomeStatCards";
 import { ParentHomeDetailSections } from "./ParentHomeDetailSections";
 
@@ -86,6 +90,24 @@ export default function ParentHome() {
   // (GET /finance/students/:id/summary) nests the totals under `summary`
   // as { totalInvoiced, totalPaid, balance } — reading them flat/undefined
   // is what made the parent dashboard always show KES 0 owed.
+  //
+  // The three totals sum across every owing invoice, and invoices.currency is
+  // VARCHAR(3) per ROW, so no single denomination describes them. The cards
+  // used to hand them to formatCurrency(), whose default parameter is "KES" —
+  // a school billing KES 300,000 + USD 10,000 was shown "KSh 310,000". The
+  // resolution travels with the numbers so the cards can print "Mixed
+  // currencies" instead, exactly as ChildFees already does.
+  const feeCurrency: FeeCurrencyResolution = (() => {
+    if (!feeSummaryData) return { kind: "unavailable" };
+    const codes = feeSummaryData.summary?.currencies;
+    // An older backend omits the field entirely — that is unknown, not KES.
+    if (!Array.isArray(codes)) return { kind: "unavailable" };
+    if (codes.length === 0) return { kind: "empty" };
+    if (codes.length > 1) return { kind: "mixed" };
+    const single = normalizeCurrencyCode(codes[0]);
+    return single ? { kind: "single", currency: single } : { kind: "unavailable" };
+  })();
+
   const feeSummary = feeSummaryData ? {
     totalOwed: feeSummaryData.summary?.totalInvoiced ?? 0,
     totalPaid: feeSummaryData.summary?.totalPaid ?? 0,
@@ -189,6 +211,7 @@ export default function ParentHome() {
 
               <ParentHomeStatCards
                 feeSummary={feeSummary}
+                feeCurrency={feeCurrency}
                 academicPerformance={academicPerformance}
                 attendanceSummary={attendanceSummary}
                 unreadCount={recentCommunications?.filter((c: { status?: string }) => c.status !== "read").length || 0}
@@ -197,6 +220,7 @@ export default function ParentHome() {
 
               <ParentHomeDetailSections
                 feeSummary={feeSummary}
+                feeCurrency={feeCurrency}
                 academicPerformance={academicPerformance}
                 attendanceSummary={attendanceSummary}
                 recentCommunications={recentCommunications}

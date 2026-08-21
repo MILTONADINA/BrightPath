@@ -129,6 +129,12 @@ describe('bulk attendance commit atomicity', () => {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
       },
+      // R113-37: markBulkAttendance resolves the tenant's IANA zone to reject a
+      // day that is future on the TENANT's calendar (DATE above is in the past,
+      // so the guard passes and the atomicity assertions are unaffected).
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       class_sections: {
         findMany: jest
           .fn()

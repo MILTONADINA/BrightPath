@@ -25,12 +25,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import Box from "@mui/material/Box";
+import { formatCurrency } from "@/lib/formatters";
 import type { TransportRoute } from "./hooks/useTransportManagement";
 
 interface TransportRoutesListProps {
   routes: TransportRoute[] | undefined;
   isLoading: boolean;
-  stats: { totalRoutes?: number; totalStops?: number; totalStudents?: number; monthlyRevenue?: number } | undefined;
+  // `currency` is the tenant's own ISO code (tenants.currency is VARCHAR(3)
+  // DEFAULT 'KES' per ROW) returned by GET /transport/stats. It is optional only
+  // so an in-flight/failed stats query can still render the table.
+  stats: { totalRoutes?: number; totalStops?: number; totalStudents?: number; monthlyRevenue?: number; currency?: string } | undefined;
   onViewStops: (routeId: string) => void;
   onAssignStudents: (routeId: string) => void;
   onEditRoute: (route: TransportRoute) => void;
@@ -94,8 +98,17 @@ export function TransportRoutesList({
             <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
+            {/* Was `KES {((stats?.monthlyRevenue || 0) / 1000).toFixed(0)}K`.
+                Two defects in one line: /transport/stats never returned
+                `monthlyRevenue`, so `undefined || 0` printed a constant "KES 0K"
+                beside a populated routes table; and the currency was hardcoded,
+                mislabelling every non-Kenyan tenant. The backend now measures the
+                figure and reports the tenant's own currency. An absent value is
+                an em dash — "not measured" must never render as "zero". */}
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              KES {((stats?.monthlyRevenue || 0) / 1000).toFixed(0)}K
+              {stats?.monthlyRevenue == null
+                ? '—'
+                : formatCurrency(stats.monthlyRevenue, stats.currency)}
             </Box>
           </CardContent>
         </Card>
@@ -154,7 +167,12 @@ export function TransportRoutesList({
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      KES {route.monthly_fee?.toLocaleString()}
+                      {/* Was a hardcoded "KES " prefix on every row. monthly_fee
+                          is @db.Decimal(10,2) — Number() it before formatting so
+                          a JSON string never renders as a raw quoted value. */}
+                      {route.monthly_fee == null
+                        ? '—'
+                        : formatCurrency(Number(route.monthly_fee), stats?.currency)}
                     </TableCell>
                     <TableCell>
                       <Switch

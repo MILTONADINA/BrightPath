@@ -20,6 +20,7 @@ import { format } from "date-fns";
 import { useBursarStats, useRecentPayments, useOutstandingAccounts, useSendPaymentReminder, Invoice, Payment } from "@/hooks/useBursar";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { isPastDueDay, tenantToday } from "@/lib/date/tenant-day";
 import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
 import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 
@@ -34,7 +35,17 @@ export default function BursarDashboard() {
   const { data: outstandingAccounts, } = useOutstandingAccounts();
   const sendReminderMutation = useSendPaymentReminder();
 
-  const { formatCurrency: formatTenantMoney } = useTenantConfig();
+  const { formatCurrency: formatTenantMoney, locale } = useTenantConfig();
+
+  // invoices.due_date is @db.Date — a calendar DAY that Prisma serialises as
+  // UTC midnight. The row predicate below used to be
+  // `new Date(account.due_date) < new Date()`, which flipped to "(Overdue)" the
+  // instant UTC rolled over: 03:00 in Nairobi, 01:00 in Lagos. Every tenant east
+  // of UTC therefore saw an invoice due TODAY painted red for its entire working
+  // day, while the server's own rule (finance-dashboard.service.ts:43-46,
+  // `due_date: { lt: startOfTenantLocalDay(...) }`) still counted it as current.
+  // Compare calendar days in the TENANT's zone, so due-today is never overdue.
+  const today = tenantToday(locale?.timezone);
 
   // The KPI totals come from /financial/stats, which narrows its aggregate to
   // ONE currency and now returns which. Hard-coding en-KE/KES labelled a
@@ -102,7 +113,7 @@ export default function BursarDashboard() {
 
         <TabsContent value="outstanding">
           <Card><CardHeader><CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><ErrorIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />Outstanding Balances</CardTitle><CardDescription>Accounts with pending fee payments</CardDescription></CardHeader>
-            <CardContent>{outstandingAccounts && outstandingAccounts.length > 0 ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{outstandingAccounts.map((account: Invoice) => { const isOverdue = account.due_date && new Date(account.due_date) < new Date(); return (<Box key={account.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderRadius: '8px', borderColor: isOverdue ? 'error.light' : 'divider', bgcolor: isOverdue ? (t) => alpha(t.palette.error.main, 0.08) : 'transparent' }}><div><Box component="p" sx={{ fontWeight: 500 }}>{account.students?.first_name} {account.students?.last_name}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{account.students?.admission_number}</Box>{account.due_date && (<Box component="p" sx={{ fontSize: '0.75rem', color: isOverdue ? 'error.main' : 'text.secondary', fontWeight: isOverdue ? 500 : 400 }}>Due: {format(new Date(account.due_date), "PP")}{isOverdue && " (Overdue)"}</Box>)}</div><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ textAlign: 'right', mr: 1 }}><Box component="p" sx={{ fontWeight: 700, color: 'warning.main' }}>{formatStoredFeeBalance(account.total_amount, account.paid_amount, account.currency)}</Box><Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Paid: {formatStoredFeeMoney(account.paid_amount, account.currency)}</Box></Box><Button size="sm" variant="outline" onClick={() => sendReminderMutation.mutate(account.id)} disabled={sendReminderMutation.isPending}>Send Reminder</Button></Box></Box>); })}</Box>) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} /><Box component="p" sx={{ fontWeight: 500 }}>All fees collected</Box><Box component="p" sx={{ fontSize: '0.875rem' }}>No outstanding balances</Box></Box>)}</CardContent>
+            <CardContent>{outstandingAccounts && outstandingAccounts.length > 0 ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{outstandingAccounts.map((account: Invoice) => { const isOverdue = isPastDueDay(account.due_date, today); return (<Box key={account.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderRadius: '8px', borderColor: isOverdue ? 'error.light' : 'divider', bgcolor: isOverdue ? (t) => alpha(t.palette.error.main, 0.08) : 'transparent' }}><div><Box component="p" sx={{ fontWeight: 500 }}>{account.students?.first_name} {account.students?.last_name}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{account.students?.admission_number}</Box>{account.due_date && (<Box component="p" sx={{ fontSize: '0.75rem', color: isOverdue ? 'error.main' : 'text.secondary', fontWeight: isOverdue ? 500 : 400 }}>Due: {format(new Date(account.due_date), "PP")}{isOverdue && " (Overdue)"}</Box>)}</div><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ textAlign: 'right', mr: 1 }}><Box component="p" sx={{ fontWeight: 700, color: 'warning.main' }}>{formatStoredFeeBalance(account.total_amount, account.paid_amount, account.currency)}</Box><Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Paid: {formatStoredFeeMoney(account.paid_amount, account.currency)}</Box></Box><Button size="sm" variant="outline" onClick={() => sendReminderMutation.mutate(account.id)} disabled={sendReminderMutation.isPending}>Send Reminder</Button></Box></Box>); })}</Box>) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} /><Box component="p" sx={{ fontWeight: 500 }}>All fees collected</Box><Box component="p" sx={{ fontSize: '0.875rem' }}>No outstanding balances</Box></Box>)}</CardContent>
           </Card>
         </TabsContent>
 

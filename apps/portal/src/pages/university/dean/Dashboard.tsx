@@ -40,7 +40,10 @@ export default function DeanDashboard() {
 
   const statCards = [
     { label: "Departments", value: facultyStats?.departments || 0, icon: MenuBookIcon, color: "#2563eb" },
-    { label: "Programs", value: 0, icon: DescriptionIcon, color: "#16a34a" },
+    // Was a literal `0`: the card claimed a measurement no query produced, next to
+    // four figures that ARE measured. /university/dean/stats now counts
+    // academic_programs under the same resolved leader scope — see deanStats().
+    { label: "Programs", value: facultyStats?.programs ?? 0, icon: DescriptionIcon, color: "#16a34a" },
     { label: "Active Courses", value: facultyStats?.courses || 0, icon: SchoolIcon, color: "#9333ea" },
     { label: "Students", value: facultyStats?.students || 0, icon: PeopleIcon, color: "#ea580c" },
     { label: "Academic Staff", value: facultyStats?.lecturers || 0, icon: PeopleIcon, color: "#0891b2" },
@@ -53,7 +56,14 @@ export default function DeanDashboard() {
         <div>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Dean Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
-            Faculty of Science &amp; Technology overview
+            {/* Was the hard-coded literal "Faculty of Science & Technology overview".
+                The five figures below are scoped to whatever faculty/departments the
+                signed-in leader actually owns, so a fixed name mislabelled every dean
+                but one — and a mislabelled figure is a wrong figure. `scopeLabel` is
+                null only for tenant-wide readers (admin / VC / registrar). */}
+            {facultyStats?.scopeLabel
+              ? `${facultyStats.scopeLabel} overview`
+              : "Institution-wide faculty overview"}
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>

@@ -67,10 +67,10 @@ const wrap = (ui: React.ReactElement) => {
 };
 
 describe('ChildGrades', () => {
-  it('renders without crashing', () => {
+  it('prompts for a child when the parent has none selected', () => {
     h.childrenData = [];
-    const { container } = wrap(<ChildGrades />);
-    expect(container).toBeTruthy();
+    const { getByText } = wrap(<ChildGrades />);
+    expect(getByText(/No children/i)).toBeTruthy();
   });
 
   it('fetches grades for the selected child across all terms (no termId)', async () => {
@@ -81,5 +81,54 @@ describe('ChildGrades', () => {
     ];
     wrap(<ChildGrades />);
     await waitFor(() => expect(h.fetchStudentGrades).toHaveBeenCalledWith('stu-1'));
+  });
+
+  // Regression: the page read `grade.grade` — a field on no version of the
+  // grades table — so the `||` never short-circuited and EVERY mark got a
+  // letter from a local 12-band ladder no school configured. 85% stored as 'B'
+  // was shown to the parent as 'A-', contradicting the child's own page.
+  it("shows the school's stored letter_grade, never a locally invented one", async () => {
+    h.childrenData = [
+      { id: 'stu-1', admission_number: 'A1', profiles: { id: 'p1', full_name: 'Kid One' }, enrollments: [] },
+    ];
+    h.fetchStudentGrades.mockResolvedValue([
+      {
+        id: 'g1',
+        subject_id: 'sub1',
+        marks_obtained: 85,
+        max_marks: 100,
+        letter_grade: 'B',
+        subjects: { id: 'sub1', name: 'Mathematics' },
+        assessments: { name: 'Midterm', type: 'exam', max_marks: 100, is_published: true, terms: { name: 'Term 1' } },
+      },
+    ]);
+    const { findByText, queryByText } = wrap(<ChildGrades />);
+    expect(await findByText('B (85%)')).toBeTruthy();
+    expect(queryByText('A- (85%)')).toBeNull();
+  });
+
+  // A parent cannot read the tenant grading scale, so with no stored letter the
+  // page must show the percentage alone rather than fabricate a band.
+  it('renders the percentage alone when the backend stamped no letter', async () => {
+    h.childrenData = [
+      { id: 'stu-1', admission_number: 'A1', profiles: { id: 'p1', full_name: 'Kid One' }, enrollments: [] },
+    ];
+    h.fetchStudentGrades.mockResolvedValue([
+      {
+        id: 'g1',
+        subject_id: 'sub1',
+        marks_obtained: 85,
+        max_marks: 100,
+        letter_grade: null,
+        subjects: { id: 'sub1', name: 'Mathematics' },
+        assessments: { name: 'Midterm', type: 'exam', max_marks: 100, is_published: true, terms: { name: 'Term 1' } },
+      },
+    ]);
+    const { findAllByText, queryByText } = wrap(<ChildGrades />);
+    // The badge shows the bare percentage; the average card shows it too, so
+    // assert on the set rather than a unique node.
+    expect((await findAllByText('85%')).length).toBeGreaterThan(0);
+    expect(queryByText(/A-/)).toBeNull();
+    expect(queryByText(/^B \(85%\)$/)).toBeNull();
   });
 });

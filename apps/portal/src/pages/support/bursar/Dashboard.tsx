@@ -19,6 +19,9 @@ import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import { useBursarStats, useRecentPayments, useOutstandingAccounts, useSendPaymentReminder, Invoice, Payment } from "@/hooks/useBursar";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
+import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 
 import { Box } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -31,7 +34,15 @@ export default function BursarDashboard() {
   const { data: outstandingAccounts, } = useOutstandingAccounts();
   const sendReminderMutation = useSendPaymentReminder();
 
-  const formatCurrency = (amount: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);
+  const { formatCurrency: formatTenantMoney } = useTenantConfig();
+
+  // The KPI totals come from /financial/stats, which narrows its aggregate to
+  // ONE currency and now returns which. Hard-coding en-KE/KES labelled a
+  // Nigerian school's naira totals "KSh" — a ~300x misstatement of what is owed.
+  // Per-row amounts are formatted from each row's OWN currency column instead,
+  // because the payment and invoice lists are not narrowed by that aggregate.
+  const formatStatsMoney = (amount: number) =>
+    stats?.currency ? formatMoneyByCode(amount, stats.currency) : formatTenantMoney(amount);
 
   const handleExport = () => {
     const rows = (recentPayments || []).map((p: Payment) => [
@@ -40,9 +51,12 @@ export default function BursarDashboard() {
       p.payment_method ?? "",
       p.reference_number ?? "",
       String(p.amount ?? 0),
+      p.currency ?? "KES",
       p.created_at ?? "",
     ]);
-    const header = ["Student", "Admission", "Method", "Reference", "Amount", "Date"];
+    // Currency is a column, not an assumption: an amount without its unit is not a
+    // sum of money, and this file is opened in a spreadsheet away from the UI.
+    const header = ["Student", "Admission", "Method", "Reference", "Amount", "Currency", "Date"];
     const csv = [header, ...rows]
       .map((r) => r.map((c) => `"${String(neutralizeSpreadsheetValue(c)).replace(/"/g, '""')}"`).join(","))
       .join("\n");
@@ -58,10 +72,10 @@ export default function BursarDashboard() {
   };
 
   const statCards = [
-    { label: "Total Expected", value: formatCurrency(stats?.totalExpected || 0), icon: AttachMoneyIcon, color: "info.main", trend: null },
-    { label: "Collected", value: formatCurrency(stats?.totalCollected || 0), icon: TrendingUpIcon, color: "success.main", trend: { direction: "up", percent: stats?.collectionRate || 0 } },
-    { label: "Outstanding", value: formatCurrency(stats?.outstanding || 0), icon: ErrorIcon, color: "warning.main", trend: null },
-    { label: "Today's Collections", value: formatCurrency(stats?.todayCollections || 0), icon: ReceiptIcon, color: "secondary.main", trend: null },
+    { label: "Total Expected", value: formatStatsMoney(stats?.totalExpected || 0), icon: AttachMoneyIcon, color: "info.main", trend: null },
+    { label: "Collected", value: formatStatsMoney(stats?.totalCollected || 0), icon: TrendingUpIcon, color: "success.main", trend: { direction: "up", percent: stats?.collectionRate || 0 } },
+    { label: "Outstanding", value: formatStatsMoney(stats?.outstanding || 0), icon: ErrorIcon, color: "warning.main", trend: null },
+    { label: "Today's Collections", value: formatStatsMoney(stats?.todayCollections || 0), icon: ReceiptIcon, color: "secondary.main", trend: null },
   ];
 
   return (
@@ -74,7 +88,7 @@ export default function BursarDashboard() {
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>{statCards.map((stat) => (<Card key={stat.label}><CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle><stat.icon sx={{ fontSize: 16, color: stat.color }} /></CardHeader><CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{isLoading ? "..." : stat.value}</Box>{stat.trend && (<Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', alignItems: 'center' }}><CallMadeIcon sx={{ height: 12, width: 12, color: 'success.main', mr: 0.5 }} />{stat.trend.percent}% collection rate</Box>)}</CardContent></Card>))}</Box>
 
       <Card><CardHeader><CardTitle>Collection Progress</CardTitle><CardDescription>Overall fee collection for current term</CardDescription></CardHeader>
-        <CardContent><Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}><span>Collected: {formatCurrency(stats?.totalCollected || 0)}</span><span>{stats?.collectionRate || 0}%</span></Box><Progress value={stats?.collectionRate || 0} sx={{ height: 12 }} /><Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}><span>{stats?.paidInvoices || 0} invoices paid</span><span>{stats?.pendingInvoices || 0} pending</span></Box></Box></CardContent>
+        <CardContent><Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}><span>Collected: {formatStatsMoney(stats?.totalCollected || 0)}</span><span>{stats?.collectionRate || 0}%</span></Box><Progress value={stats?.collectionRate || 0} sx={{ height: 12 }} /><Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}><span>{stats?.paidInvoices || 0} invoices paid</span><span>{stats?.pendingInvoices || 0} pending</span></Box></Box></CardContent>
       </Card>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -82,13 +96,13 @@ export default function BursarDashboard() {
 
         <TabsContent value="overview">
           <Card><CardHeader><CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><ReceiptIcon sx={{ height: 20, width: 20 }} />Recent Payments</CardTitle><CardDescription>Latest fee payments received</CardDescription></CardHeader>
-            <CardContent>{recentPayments && recentPayments.length > 0 ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{recentPayments.map((payment: Payment) => (<Box key={payment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="p" sx={{ fontWeight: 500 }}>{payment.students?.first_name} {payment.students?.last_name}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{payment.students?.admission_number} • {payment.payment_method?.replace("_", " ")}</Box><Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Ref: {payment.reference_number || "N/A"} • {format(new Date(payment.created_at), "PP p")}</Box></div><Box sx={{ textAlign: 'right' }}><Box component="p" sx={{ fontWeight: 700, color: 'success.main' }}>{formatCurrency(payment.amount)}</Box><Badge variant="secondary"><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Received</Badge></Box></Box>))}</Box>) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><ReceiptIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No recent payments</p></Box>)}</CardContent>
+            <CardContent>{recentPayments && recentPayments.length > 0 ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{recentPayments.map((payment: Payment) => (<Box key={payment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="p" sx={{ fontWeight: 500 }}>{payment.students?.first_name} {payment.students?.last_name}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{payment.students?.admission_number} • {payment.payment_method?.replace("_", " ")}</Box><Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Ref: {payment.reference_number || "N/A"} • {format(new Date(payment.created_at), "PP p")}</Box></div><Box sx={{ textAlign: 'right' }}><Box component="p" sx={{ fontWeight: 700, color: 'success.main' }}>{formatStoredFeeMoney(payment.amount, payment.currency)}</Box><Badge variant="secondary"><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Received</Badge></Box></Box>))}</Box>) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><ReceiptIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No recent payments</p></Box>)}</CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="outstanding">
           <Card><CardHeader><CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><ErrorIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />Outstanding Balances</CardTitle><CardDescription>Accounts with pending fee payments</CardDescription></CardHeader>
-            <CardContent>{outstandingAccounts && outstandingAccounts.length > 0 ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{outstandingAccounts.map((account: Invoice) => { const balance = (account.total_amount || 0) - (account.paid_amount || 0); const isOverdue = account.due_date && new Date(account.due_date) < new Date(); return (<Box key={account.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderRadius: '8px', borderColor: isOverdue ? 'error.light' : 'divider', bgcolor: isOverdue ? (t) => alpha(t.palette.error.main, 0.08) : 'transparent' }}><div><Box component="p" sx={{ fontWeight: 500 }}>{account.students?.first_name} {account.students?.last_name}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{account.students?.admission_number}</Box>{account.due_date && (<Box component="p" sx={{ fontSize: '0.75rem', color: isOverdue ? 'error.main' : 'text.secondary', fontWeight: isOverdue ? 500 : 400 }}>Due: {format(new Date(account.due_date), "PP")}{isOverdue && " (Overdue)"}</Box>)}</div><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ textAlign: 'right', mr: 1 }}><Box component="p" sx={{ fontWeight: 700, color: 'warning.main' }}>{formatCurrency(balance)}</Box><Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Paid: {formatCurrency(account.paid_amount || 0)}</Box></Box><Button size="sm" variant="outline" onClick={() => sendReminderMutation.mutate(account.id)} disabled={sendReminderMutation.isPending}>Send Reminder</Button></Box></Box>); })}</Box>) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} /><Box component="p" sx={{ fontWeight: 500 }}>All fees collected</Box><Box component="p" sx={{ fontSize: '0.875rem' }}>No outstanding balances</Box></Box>)}</CardContent>
+            <CardContent>{outstandingAccounts && outstandingAccounts.length > 0 ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{outstandingAccounts.map((account: Invoice) => { const isOverdue = account.due_date && new Date(account.due_date) < new Date(); return (<Box key={account.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderRadius: '8px', borderColor: isOverdue ? 'error.light' : 'divider', bgcolor: isOverdue ? (t) => alpha(t.palette.error.main, 0.08) : 'transparent' }}><div><Box component="p" sx={{ fontWeight: 500 }}>{account.students?.first_name} {account.students?.last_name}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{account.students?.admission_number}</Box>{account.due_date && (<Box component="p" sx={{ fontSize: '0.75rem', color: isOverdue ? 'error.main' : 'text.secondary', fontWeight: isOverdue ? 500 : 400 }}>Due: {format(new Date(account.due_date), "PP")}{isOverdue && " (Overdue)"}</Box>)}</div><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box sx={{ textAlign: 'right', mr: 1 }}><Box component="p" sx={{ fontWeight: 700, color: 'warning.main' }}>{formatStoredFeeBalance(account.total_amount, account.paid_amount, account.currency)}</Box><Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Paid: {formatStoredFeeMoney(account.paid_amount, account.currency)}</Box></Box><Button size="sm" variant="outline" onClick={() => sendReminderMutation.mutate(account.id)} disabled={sendReminderMutation.isPending}>Send Reminder</Button></Box></Box>); })}</Box>) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} /><Box component="p" sx={{ fontWeight: 500 }}>All fees collected</Box><Box component="p" sx={{ fontSize: '0.875rem' }}>No outstanding balances</Box></Box>)}</CardContent>
           </Card>
         </TabsContent>
 

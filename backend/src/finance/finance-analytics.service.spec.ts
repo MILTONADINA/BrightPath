@@ -10,14 +10,19 @@ describe('FinanceAnalyticsService', () => {
   let service: FinanceAnalyticsService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
+    tenants: { findUnique: jest.Mock };
     invoices: { aggregate: jest.Mock };
     payments: { aggregate: jest.Mock; groupBy: jest.Mock };
     $queryRaw: jest.Mock;
   };
 
+  /** KES is the schema default, so legacy NULL rows belong to it. */
+  const KES_WHERE = { OR: [{ currency: 'KES' }, { currency: null }] };
+
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
       invoices: { aggregate: jest.fn() },
       payments: { aggregate: jest.fn(), groupBy: jest.fn() },
       $queryRaw: jest.fn(),
@@ -41,12 +46,14 @@ describe('FinanceAnalyticsService', () => {
     const res = await service.monthlyRevenue(U);
     expect(res[0]).toEqual({
       month: '2026-04',
+      currency: 'KES',
       revenue: 1109.41,
       invoice_count: 2,
       paid_count: 3,
     });
     expect(res[1]).toEqual({
       month: '2026-05',
+      currency: 'KES',
       revenue: 2713.27,
       invoice_count: 4,
       paid_count: 6,
@@ -78,6 +85,7 @@ describe('FinanceAnalyticsService', () => {
       .mockResolvedValueOnce([{ amount: 1000 }]);
     const res = await service.mrr(U);
     expect(res).toEqual({
+      currency: 'KES',
       current_mrr: 1500,
       previous_mrr: 1000,
       growth_percentage: 50,
@@ -97,6 +105,7 @@ describe('FinanceAnalyticsService', () => {
     ]);
     const res = await service.avgInvoice(U);
     expect(res).toEqual({
+      currency: 'KES',
       average_amount: 5000.56,
       median_amount: 4000,
       total_invoices: 10,
@@ -108,6 +117,7 @@ describe('FinanceAnalyticsService', () => {
       _sum: { total_amount: 10000, amount_paid: 7500 },
     });
     expect(await service.collectionRate(U)).toEqual({
+      currency: 'KES',
       collection_rate: 75,
       total_invoiced: 10000,
       total_collected: 7500,
@@ -128,6 +138,7 @@ describe('FinanceAnalyticsService', () => {
           tenant_id: T,
           deleted_at: null,
           status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
+          ...KES_WHERE,
         },
       }),
     );
@@ -147,6 +158,7 @@ describe('FinanceAnalyticsService', () => {
     const res = await service.paymentMethods(U);
     expect(res[0]).toEqual({
       method: 'cash',
+      currency: 'KES',
       count: 3,
       total_amount: 3000,
       percentage: 75,
@@ -189,6 +201,114 @@ describe('FinanceAnalyticsService', () => {
     expect(prisma.$queryRaw.mock.calls[0][0].strings.join('?')).toContain(
       "p.status = 'completed'",
     );
+  });
+
+  describe('REGRESSION: every aggregate is narrowed to ONE currency', () => {
+    // invoices.currency / payments.currency are `String? @default("KES")` and
+    // tenants.currency is `String @default("KES")`, so a tenant that switched
+    // units holds legacy KES/NULL rows alongside new ones. Summing both
+    // produced a scalar in no currency, which the portal then labelled with the
+    // tenant's own symbol. These pin the predicate on every path.
+    const rawSql = (call: number) => {
+      const q = prisma.$queryRaw.mock.calls[call][0];
+      return { text: q.strings.join('?'), values: q.values as unknown[] };
+    };
+
+    it('monthlyRevenue narrows the raw payment sum', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({ currency: 'NGN' });
+      prisma.$queryRaw.mockResolvedValueOnce([]);
+      await service.monthlyRevenue(U);
+      const { text, values } = rawSql(0);
+      expect(text).toContain('p.currency');
+      expect(values).toContain('NGN');
+    });
+
+    it('monthlyRevenue keeps legacy NULL rows for a KES tenant', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([]);
+      await service.monthlyRevenue(U);
+      // A KES scope must include rows written before the currency column was
+      // populated; excluding them would erase a Kenyan school's history.
+      expect(rawSql(0).text).toContain('p.currency IS NULL');
+    });
+
+    it('avgInvoice narrows the invoice aggregate', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({ currency: 'GHS' });
+      prisma.$queryRaw.mockResolvedValueOnce([{}]);
+      await service.avgInvoice(U);
+      const { text, values } = rawSql(0);
+      expect(text).toContain('i.currency');
+      expect(values).toContain('GHS');
+      expect(text).not.toContain('i.currency IS NULL');
+    });
+
+    it('mrr passes the unit to both month sums', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({ currency: 'ZAR' });
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ amount: 1 }])
+        .mockResolvedValueOnce([{ amount: 1 }]);
+      const res = await service.mrr(U);
+      expect(res.currency).toBe('ZAR');
+      expect(rawSql(0).values).toContain('ZAR');
+      expect(rawSql(1).values).toContain('ZAR');
+    });
+
+    it('collectionRate narrows its aggregate', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({ currency: 'NGN' });
+      prisma.invoices.aggregate.mockResolvedValueOnce({
+        _sum: { total_amount: 100, amount_paid: 50 },
+      });
+      const res = await service.collectionRate(U);
+      expect(res.currency).toBe('NGN');
+      expect(prisma.invoices.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ currency: 'NGN' }),
+        }),
+      );
+    });
+
+    it('paymentMethods narrows the method rollup', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({ currency: 'NGN' });
+      prisma.$queryRaw.mockResolvedValueOnce([]);
+      await service.paymentMethods(U);
+      expect(rawSql(0).values).toContain('NGN');
+    });
+
+    it('paymentAnalytics narrows all three invoice sums and the timing average', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({ currency: 'NGN' });
+      prisma.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 0, amount_paid: 0 },
+      });
+      prisma.$queryRaw
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ days: 0 }]);
+      const res = await service.paymentAnalytics(U);
+      expect(res.currency).toBe('NGN');
+      expect(prisma.invoices.aggregate).toHaveBeenCalledTimes(3);
+      for (const call of prisma.invoices.aggregate.mock.calls) {
+        expect(call[0].where).toEqual(
+          expect.objectContaining({ currency: 'NGN' }),
+        );
+      }
+      // The settlement-timing average joins payments; it must be narrowed too,
+      // or a NGN school's "days to pay" is averaged over KES settlements.
+      expect(rawSql(1).text).toContain('p.currency');
+      expect(rawSql(1).values).toContain('NGN');
+    });
+
+    it('falls back to the KES default when the tenant row has no currency', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({ currency: null });
+      prisma.$queryRaw.mockResolvedValueOnce([]);
+      await service.paymentMethods(U);
+      expect(rawSql(0).text).toContain('p.currency IS NULL');
+    });
+  });
+
+  it('the empty payload carries no currency, since "no school" is not "0 KES"', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    expect((await service.paymentAnalytics(U)).currency).toBeNull();
+    expect((await service.mrr(U)).currency).toBeNull();
+    expect((await service.avgInvoice(U)).currency).toBeNull();
+    expect((await service.collectionRate(U)).currency).toBeNull();
   });
 
   it('every method degrades safely without a tenant', async () => {

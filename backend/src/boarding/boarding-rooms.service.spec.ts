@@ -317,6 +317,49 @@ describe('BoardingRoomsService', () => {
       });
       expect(mockPrismaService.dormitories.deleteMany).not.toHaveBeenCalled();
     });
+
+    // dormitory_assignments cascades from dormitories(id) in the live DDL but
+    // has NO model in schema.prisma, so no tx.<table>.count() delegate can see
+    // it — the guard was structurally blind, and the delete answered 200 while
+    // erasing student boarding assignments that have no deleted_at.
+    it('REGRESSION: 409s on model-less dormitory_assignments rows', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([{ id: 'locked-row' }]) // FOR UPDATE lock
+        .mockResolvedValueOnce([{ n: BigInt(4) }]); // dormitory_assignments
+      await expect(
+        service.deleteDormitory('d1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockPrismaService.dormitories.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('counts dormitory_assignments tenant-scoped, inside the lock', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([{ id: 'locked-row' }])
+        .mockResolvedValueOnce([{ n: BigInt(0) }]);
+      mockPrismaService.dormitories.deleteMany.mockResolvedValue({ count: 1 });
+      await service.deleteDormitory('d1', 'tenant-1');
+      // Tagged template: [strings, ...values]
+      const call = mockPrismaService.$queryRaw.mock.calls[1];
+      const sql = JSON.stringify(call[0]);
+      expect(sql).toMatch(/dormitory_assignments/);
+      expect(sql).toMatch(/tenant_id/);
+      expect(call.slice(1)).toEqual(['d1', 'tenant-1']);
+    });
+
+    it('names BOTH child counts in the 409 so the admin knows what blocks it', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(2);
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([{ id: 'locked-row' }])
+        .mockResolvedValueOnce([{ n: BigInt(3) }]);
+      await expect(service.deleteDormitory('d1', 'tenant-1')).rejects.toThrow(
+        /2 student bed allocation\(s\) and 3 dormitory assignment\(s\)/,
+      );
+    });
   });
 
   describe('updateRoom', () => {

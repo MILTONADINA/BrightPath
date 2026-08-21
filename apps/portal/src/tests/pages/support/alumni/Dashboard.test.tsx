@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -6,10 +6,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mutable so the mixed-currency case can be exercised without a second copy
+// of this mock tree.
+const alumniMoney = vi.hoisted(() => ({
+  totalContributionAmount: 50000 as number | null,
+  contributionCurrency: 'KES' as string | null,
+  mixedCurrency: false,
+  contributionAmountsByCurrency: [] as Array<{ currency: string | null; amount: number; count: number }>,
+  donationCurrency: 'KES' as string | null,
+}));
+
 vi.mock('@/hooks/useAlumni', () => ({
   // Real /alumni/stats/overview shape (totalContributionAmount + graduationYearBreakdown),
   // not the fabricated graduationClasses/totalDonations the dashboard used to misread as 0.
-  useAlumniStats: () => ({ data: { totalAlumni: 120, activeAlumni: 90, totalContributions: 8, totalContributionAmount: 50000, upcomingEvents: 3, graduationYearBreakdown: [{ graduation_year: 2020 }, { graduation_year: 2021 }] }, isLoading: false }),
+  useAlumniStats: () => ({ data: { totalAlumni: 120, activeAlumni: 90, totalContributions: 8, totalContributionAmount: alumniMoney.totalContributionAmount, contributionCurrency: alumniMoney.contributionCurrency, mixedCurrency: alumniMoney.mixedCurrency, contributionAmountsByCurrency: alumniMoney.contributionAmountsByCurrency, upcomingEvents: 3, graduationYearBreakdown: [{ graduation_year: 2020 }, { graduation_year: 2021 }] }, isLoading: false }),
   useAlumniDirectory: () => ({
     data: [
       { id: 'a1', graduation_year: 2010, current_occupation: 'Engineer', current_company: 'TechCorp' },
@@ -24,7 +34,7 @@ vi.mock('@/hooks/useAlumni', () => ({
   }),
   useAlumniDonations: () => ({
     data: [
-      { id: 'd1', amount: 5000, purpose: 'Library Fund' }
+      { id: 'd1', amount: 5000, currency: alumniMoney.donationCurrency, purpose: 'Library Fund' }
     ]
   }),
   useCreateAlumniEvent: () => ({
@@ -163,5 +173,56 @@ describe('AlumniDashboard', () => {
     expect(dateInput.required).toBe(true);
     fireEvent.change(dateInput, { target: { value: '2026-08-01' } });
     expect(createBtn.disabled).toBe(false);
+  });
+
+  // The page hard-coded en-KE/KES and coerced the total with `|| 0`. The
+  // backend sets totalContributionAmount to null ON PURPOSE when donations span
+  // more than one currency (alumni-events-stats.helper.ts), so a school with
+  // real naira and shilling donations saw a confident "KSh 0.00".
+  describe('REGRESSION: donation totals', () => {
+    afterEach(() => {
+      alumniMoney.totalContributionAmount = 50000;
+      alumniMoney.contributionCurrency = 'KES';
+      alumniMoney.mixedCurrency = false;
+      alumniMoney.contributionAmountsByCurrency = [];
+      alumniMoney.donationCurrency = 'KES';
+    });
+
+    it('never renders a deliberate null total as zero money', () => {
+      alumniMoney.totalContributionAmount = null;
+      alumniMoney.contributionCurrency = null;
+      alumniMoney.mixedCurrency = true;
+      alumniMoney.contributionAmountsByCurrency = [
+        { currency: 'KES', amount: 50000, count: 4 },
+        { currency: 'NGN', amount: 90000, count: 2 },
+      ];
+      const { queryByText, getByText } = wrap(<AlumniDashboard />);
+      expect(queryByText('KSh 0.00')).toBeNull();
+      expect(queryByText('KSh 0')).toBeNull();
+      // Both denominations are shown, because neither one alone is the answer.
+      expect(getByText('KSh 50,000 + ₦ 90,000')).toBeTruthy();
+    });
+
+    it('says so when the backend could not produce a total at all', () => {
+      alumniMoney.totalContributionAmount = null;
+      alumniMoney.contributionCurrency = null;
+      alumniMoney.mixedCurrency = false;
+      alumniMoney.contributionAmountsByCurrency = [];
+      const { getByText } = wrap(<AlumniDashboard />);
+      expect(getByText('Amount unavailable')).toBeTruthy();
+    });
+
+    it('labels a single-currency total in that currency, not KES', () => {
+      alumniMoney.totalContributionAmount = 90000;
+      alumniMoney.contributionCurrency = 'NGN';
+      const { getByText } = wrap(<AlumniDashboard />);
+      expect(getByText('₦ 90,000')).toBeTruthy();
+    });
+
+    it('formats each donation row in its OWN currency', () => {
+      alumniMoney.donationCurrency = 'GHS';
+      const { getByText } = wrap(<AlumniDashboard />);
+      expect(getByText('GH₵ 5,000')).toBeTruthy();
+    });
   });
 });

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { netCompletedPaymentsByMethod } from '../finance/net-payment-analytics.helper';
+import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 
 // Tenant-scoped analytics extracted from StatsMetricsService for Q-10.
 // These three methods all take a tenant id and run raw-SQL aggregates
@@ -58,8 +59,12 @@ export class StatsTenantAnalyticsService {
 
   async getRevenueByPaymentMethod(tenantId: string) {
     try {
+      // Narrowed to the tenant's own unit: payments.currency defaults to KES,
+      // so a tenant that switched denominations holds both, and adding them
+      // together produces a per-method total in no currency at all.
       const results = await netCompletedPaymentsByMethod(this.prisma, {
         tenantId,
+        currency: await resolveTenantCurrency(this.prisma, tenantId),
       });
       const methods: Record<string, number> = {};
       [...results]

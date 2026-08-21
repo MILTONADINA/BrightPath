@@ -61,6 +61,19 @@ export interface ProcurementStats {
   approvedRequisitions: number;
   activePOs: number;
   suppliers: number;
+  /**
+   * ISO-4217 unit for the money below. purchase_orders/purchase_requisitions
+   * carry no currency column, so this is the tenant's configured unit — the
+   * only correct label, and not KES for most of the continent.
+   */
+  currency: string;
+  /** Σ non-cancelled purchase orders raised this calendar month. */
+  monthlySpend: number;
+  /** Mean days from requisition to approval; null when nothing was approved. */
+  avgApprovalDays: number | null;
+  /** Most-requested category with its real share; null when there are none. */
+  topCategory: { category: string; count: number; percentage: number } | null;
+  totalRequisitions: number;
 }
 
 export interface CreateRequisitionInput {

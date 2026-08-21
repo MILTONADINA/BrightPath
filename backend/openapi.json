@@ -9541,7 +9541,28 @@
     "/api/v1/finance/analytics/payments": {
       "get": {
         "operationId": "FinanceAnalyticsController_paymentAnalytics",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Start of the reporting window (inclusive), YYYY-MM-DD",
+            "schema": {
+              "example": "2026-03-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "End of the reporting window (inclusive), YYYY-MM-DD",
+            "schema": {
+              "example": "2026-03-31",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -9552,7 +9573,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Payment analytics summary",
+        "summary": "Payment analytics summary, optionally windowed by from/to",
         "tags": [
           "Finance"
         ]

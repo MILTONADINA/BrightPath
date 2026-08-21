@@ -380,18 +380,13 @@ hr; echo "[16] No credentials or unguarded auth seeding in supabase/migrations."
 # returns nothing and reads as "no credentials", certifying a tree it never saw.
 MIG_SCANNED=$(find supabase/migrations -name "*.sql" 2>/dev/null | wc -l | tr -d ' ')
 require_files "migration credential scan" "$MIG_SCANNED" 100 || true
-CRED_HITS=$(grep -rniE \
-  "crypt\([\"'][^\"']+[\"']|password[[:space:]]*=[[:space:]]*[\"'][^\"']+[\"']|encrypted_password[[:space:]]*,?[[:space:]]*[\"'][^\"']{6,}[\"']" \
-  supabase/migrations/ 2>/dev/null | grep -v "^\s*--" | grep -viE "justified:|gen_random_uuid|:'[a-z_]+'" || true)
-AUTH_SEED=$(grep -rlniE "INSERT[[:space:]]+INTO[[:space:]]+auth\.users" supabase/migrations/ 2>/dev/null || true)
-if [ -n "$CRED_HITS" ]; then
-  echo "FAIL: credential literal in a migration — migrations RUN IN PRODUCTION:"
-  echo "$CRED_HITS" | head -10 | sed 's/^/  /'
-  echo "  Move seeds to scripts/dev-seed/ and pass secrets as psql variables."
-  fail=1
-elif [ -n "$AUTH_SEED" ]; then
-  echo "FAIL: migration writes auth.users directly — this creates real logins in prod:"
-  echo "$AUTH_SEED" | sed 's/^/  /'
+# 2026-08-20: the three chained greps that used to live here were all blind —
+# line-based (so a wrapped INSERT INTO / auth.users never matched), a blanket
+# `grep -viE gen_random_uuid` that discarded every seed VALUES row wholesale,
+# and a `grep -v "^\s*--"` that could never fire because `grep -rn` prefixes
+# each line with `file:line:`. The scanner below parses comments and strings
+# instead, matches across newlines, and selftests itself before it certifies.
+if ! node scripts/migration-credential-scan.mjs supabase/migrations; then
   fail=1
 else echo "PASS"; fi
 
@@ -683,6 +678,16 @@ else
     echo "($VACUOUS_CASES detector selftest cases green)"
   fi
 fi
+
+hr; echo "[36] Portal tests must reference the product they claim to test."
+# 31 suites imported nothing but vitest and asserted on literals they had just
+# written — including one that re-implemented sanitizeHTML inside the test while
+# the real @/lib/input-sanitization (SecureForm, useFileUpload, bulk import) went
+# untouched. Gate [33] needs a vi.mock to see a file and gate [34] needs a
+# missing or tautological assertion; these had neither, so 411 green tests
+# covered nothing. The checker selftests its classifier before it certifies.
+node scripts/check-portal-orphan-tests.mjs apps/portal/src
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."
 # Enforced mechanically because fixing it by sweep failed three times: gates

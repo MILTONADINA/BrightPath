@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -6,9 +6,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mutable so a test can change the tenant's denomination without a second
+// copy of this mock tree.
+const money = vi.hoisted(() => ({ currency: 'KES' as string | null }));
+
 vi.mock('@/hooks/useBursar', () => ({
   useBursarStats: () => ({
     data: {
+      currency: money.currency,
       totalExpected: 1000000,
       totalCollected: 720000,
       outstanding: 280000,
@@ -24,6 +29,7 @@ vi.mock('@/hooks/useBursar', () => ({
       {
         id: 'p1',
         amount: 15000,
+        currency: money.currency,
         payment_method: 'mpesa',
         reference_number: 'MP123',
         created_at: '2026-04-01T10:00:00Z',
@@ -38,6 +44,7 @@ vi.mock('@/hooks/useBursar', () => ({
     data: [
       {
         id: 'inv1',
+        currency: money.currency,
         total_amount: 30000,
         paid_amount: 10000,
         due_date: '2025-12-31',
@@ -124,9 +131,10 @@ describe('BursarDashboard', () => {
   // figure must reflect paid_amount (10000) rather than rendering 0.
   it('renders a non-zero outstanding balance from total_amount/paid_amount', () => {
     const { getByText } = wrap(<BursarDashboard />);
-    // formatCurrency uses Intl en-KE / KES, which renders the "Ksh" symbol.
-    expect(getByText('Ksh 20,000.00')).toBeTruthy();
-    expect(getByText('Paid: Ksh 10,000.00')).toBeTruthy();
+    // Formatted from the ROW's own currency column (KES here), not from a
+    // hard-coded en-KE formatter.
+    expect(getByText('KSh 20,000')).toBeTruthy();
+    expect(getByText('Paid: KSh 10,000')).toBeTruthy();
   });
 
   it('renders Export button', () => {
@@ -142,5 +150,30 @@ describe('BursarDashboard', () => {
   it('renders collection progress', () => {
     const { getByText } = wrap(<BursarDashboard />);
     expect(getByText('Collection Progress')).toBeTruthy();
+  });
+
+  // The page hard-coded `new Intl.NumberFormat("en-KE", { currency: "KES" })`
+  // for every figure, while /financial/stats narrows its aggregate to the
+  // TENANT's configured currency. A Nigerian school's naira totals were
+  // rendered "KSh" — the wrong unit on every fee number on the page.
+  describe('REGRESSION: labels the unit the backend actually summed', () => {
+    afterEach(() => {
+      money.currency = 'KES';
+    });
+
+    it('renders a naira tenant in naira, not shillings', () => {
+      money.currency = 'NGN';
+      const { getAllByText, queryAllByText } = wrap(<BursarDashboard />);
+      expect(getAllByText('₦ 1,000,000').length).toBeGreaterThan(0);
+      expect(queryAllByText(/KSh/)).toHaveLength(0);
+    });
+
+    it('falls back to the tenant config when the backend sent no currency', () => {
+      // `null` means "the backend did not say" — the page must not invent KES
+      // out of thin air; it uses the tenant's configured formatter instead.
+      money.currency = null;
+      const { getAllByText } = wrap(<BursarDashboard />);
+      expect(getAllByText(/1,000,000/).length).toBeGreaterThan(0);
+    });
   });
 });

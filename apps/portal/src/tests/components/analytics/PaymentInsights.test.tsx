@@ -86,4 +86,48 @@ describe('PaymentInsights', () => {
     const { container } = wrap(<PaymentInsights startDate={undefined as any} endDate={undefined as any} />);
     expect(container.textContent).toContain('No payment transactions yet');
   });
+
+  // This panel hard-coded en-US/USD: a Kenyan school's collections rendered
+  // "$12,500" for a KES figure — roughly a 130x misstatement. The endpoint
+  // narrows its aggregate to ONE currency and returns which one.
+  describe('REGRESSION: currency label', () => {
+    const payload = (currency: string | null) => ({
+      isLoading: false,
+      error: null,
+      data: {
+        currency,
+        total_collected: 12500,
+        total_pending: 0,
+        total_overdue: 0,
+        collection_rate: 50,
+        avg_payment_time_days: 1,
+        payment_method_breakdown: [{ method: 'mpesa', amount: 12500, count: 5 }],
+      },
+    });
+
+    it('labels a KES tenant in shillings, never dollars', () => {
+      mockState.current = payload('KES');
+      const { container } = wrap(
+        <PaymentInsights startDate={undefined as any} endDate={undefined as any} />,
+      );
+      expect(container.textContent).toContain('KSh 12,500');
+      expect(container.textContent).not.toContain('$12,500');
+    });
+
+    it('labels a naira tenant in naira', () => {
+      mockState.current = payload('NGN');
+      const { container } = wrap(
+        <PaymentInsights startDate={undefined as any} endDate={undefined as any} />,
+      );
+      expect(container.textContent).toContain('₦ 12,500');
+    });
+
+    it('falls back to the platform default rather than USD when unstated', () => {
+      mockState.current = payload(null);
+      const { container } = wrap(
+        <PaymentInsights startDate={undefined as any} endDate={undefined as any} />,
+      );
+      expect(container.textContent).toContain('KSh 12,500');
+    });
+  });
 });

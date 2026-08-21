@@ -1,10 +1,11 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { FinanceAnalyticsService } from './finance-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PaymentAnalyticsQueryDto } from './dto/payment-analytics-query.dto';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN];
 
@@ -57,8 +58,13 @@ export class FinanceAnalyticsController {
 
   @Get('payments')
   @Roles(...FIN_ROLES)
-  @ApiOperation({ summary: 'Payment analytics summary' })
-  paymentAnalytics(@Req() req: Request) {
-    return this.analytics.paymentAnalytics(this.sub(req));
+  @ApiOperation({
+    summary: 'Payment analytics summary, optionally windowed by from/to',
+  })
+  paymentAnalytics(
+    @Req() req: Request,
+    @Query() query: PaymentAnalyticsQueryDto,
+  ) {
+    return this.analytics.paymentAnalytics(this.sub(req), query);
   }
 }

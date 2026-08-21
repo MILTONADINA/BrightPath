@@ -28,7 +28,10 @@ describe('FinanceProcurementService', () => {
       purchase_orders: {
         count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn().mockResolvedValue([]),
+        aggregate: jest.fn().mockResolvedValue({ _sum: { total_amount: 0 } }),
       },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
+      $queryRaw: jest.fn().mockResolvedValue([{ days: null }]),
       suppliers: {
         count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn().mockResolvedValue([]),
@@ -48,14 +51,21 @@ describe('FinanceProcurementService', () => {
   it('stats aggregates the four counters', async () => {
     prisma.purchase_requisitions.count
       .mockResolvedValueOnce(3)
-      .mockResolvedValueOnce(2);
+      .mockResolvedValueOnce(2)
+      .mockResolvedValueOnce(0);
     prisma.purchase_orders.count.mockResolvedValueOnce(5);
     prisma.suppliers.count.mockResolvedValueOnce(7);
+    prisma.purchase_requisitions.groupBy = jest.fn().mockResolvedValue([]);
     expect(await service.stats(U)).toEqual({
       pendingRequisitions: 3,
       approvedRequisitions: 2,
       activePOs: 5,
       suppliers: 7,
+      currency: 'KES',
+      monthlySpend: 0,
+      avgApprovalDays: null,
+      topCategory: null,
+      totalRequisitions: 0,
     });
   });
 

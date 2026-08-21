@@ -14,7 +14,23 @@ export interface AlumniOverview {
   totalAlumni: number;
   activeAlumni: number;
   totalContributions: number;
-  totalContributionAmount: number;
+  /**
+   * Compatibility scalar. The backend sets it to `null` ON PURPOSE when
+   * contributions exist in MORE THAN ONE currency, because there is no single
+   * number that means anything then (alumni-events-stats.helper.ts). Coercing
+   * that null with `|| 0` renders a confident "0" over real money.
+   */
+  totalContributionAmount: number | null;
+  /** Unit of `totalContributionAmount`; null when mixed or empty. */
+  contributionCurrency: string | null;
+  /** True when contributions span more than one denomination. */
+  mixedCurrency: boolean;
+  /** The per-denomination breakdown — the only complete answer when mixed. */
+  contributionAmountsByCurrency: Array<{
+    currency: string | null;
+    amount: number;
+    count: number;
+  }>;
   upcomingEvents: number;
   graduationYearBreakdown: Array<{ graduation_year: number | null }>;
 }

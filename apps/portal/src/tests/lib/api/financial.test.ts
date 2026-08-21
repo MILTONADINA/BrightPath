@@ -923,8 +923,35 @@ describe('Financial API Service', () => {
       };
       mockGet.mockResolvedValue({ data: analytics });
       const result = await fetchPaymentAnalytics();
-      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments');
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments', {
+        params: {},
+      });
       expect(result.total_collected).toBe(50000);
+    });
+
+    it('REGRESSION: sends the reporting window the caller asked for', async () => {
+      // The Analytics dashboard's range picker fed two arguments to a
+      // zero-argument fetcher: the panel showed all-time figures under whatever
+      // dates the operator had chosen. A filter that does not filter is worse
+      // than none.
+      mockGet.mockResolvedValue({ data: { payment_method_breakdown: [] } });
+      await fetchPaymentAnalytics(
+        new Date('2026-03-01T09:00:00'),
+        new Date('2026-03-31T21:00:00'),
+      );
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments', {
+        params: { from: '2026-03-01', to: '2026-03-31' },
+      });
+    });
+
+    it('sends LOCAL calendar days — issue_date/payment_date are @db.Date', async () => {
+      // toISOString() on a UTC+3 school's local midnight yields the PREVIOUS
+      // day, moving a month of revenue into the previous report.
+      mockGet.mockResolvedValue({ data: { payment_method_breakdown: [] } });
+      await fetchPaymentAnalytics(new Date(2026, 2, 1, 0, 30));
+      const [, config] = mockGet.mock.calls[mockGet.mock.calls.length - 1];
+      expect(config.params.from).toBe('2026-03-01');
+      expect(config.params.to).toBeUndefined();
     });
   });
 

@@ -86,13 +86,85 @@ describe('SubjectsEnrollmentsController', () => {
         mockPrisma.student_course_enrollments.findFirst,
       ).toHaveBeenCalledWith({
         where: { id: 'e-1', tenant_id: 't-1' },
-        select: { id: true },
+        // grade/credits_earned are selected too: the delete is refused when
+        // either is recorded (see enrollment-delete-guard).
+        select: { id: true, grade: true, credits_earned: true },
       });
       expect(mockPrisma.student_course_enrollments.delete).toHaveBeenCalledWith(
         {
           where: { id: 'e-1' },
         },
       );
+    });
+
+    it('REGRESSION: refuses to erase an enrollment carrying a grade', async () => {
+      // student_course_enrollments has NO deleted_at, and grade/credits_earned
+      // feed cumulative GPA + the transcript. Deleting a graded row rewrites a
+      // student's academic standing with no recovery path.
+      mockPrisma.student_course_enrollments.findFirst.mockResolvedValue({
+        id: 'e-1',
+        grade: 'B+',
+        credits_earned: null,
+      });
+
+      await expect(controller.withdrawStudent(req, 'e-1')).rejects.toThrow(
+        /recorded grade B\+/,
+      );
+      expect(
+        mockPrisma.student_course_enrollments.delete,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('REGRESSION: refuses when only credits were awarded', async () => {
+      mockPrisma.student_course_enrollments.findFirst.mockResolvedValue({
+        id: 'e-1',
+        grade: null,
+        credits_earned: 3.5,
+      });
+
+      await expect(controller.withdrawStudent(req, 'e-1')).rejects.toThrow(
+        /3\.5 credit/,
+      );
+      expect(
+        mockPrisma.student_course_enrollments.delete,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('points the caller at the withdraw route that keeps history', async () => {
+      mockPrisma.student_course_enrollments.findFirst.mockResolvedValue({
+        id: 'e-1',
+        grade: 'A',
+        credits_earned: 4,
+      });
+      await expect(controller.withdrawStudent(req, 'e-1')).rejects.toThrow(
+        /withdraw/,
+      );
+    });
+
+    it('still deletes an ungraded enrollment — the data-entry mistake path', async () => {
+      mockPrisma.student_course_enrollments.findFirst.mockResolvedValue({
+        id: 'e-1',
+        grade: null,
+        credits_earned: null,
+      });
+      mockPrisma.student_course_enrollments.delete.mockResolvedValue({
+        id: 'e-1',
+      });
+      await controller.withdrawStudent(req, 'e-1');
+      expect(mockPrisma.student_course_enrollments.delete).toHaveBeenCalled();
+    });
+
+    it('treats an empty-string grade as ungraded, not as a recorded mark', async () => {
+      mockPrisma.student_course_enrollments.findFirst.mockResolvedValue({
+        id: 'e-1',
+        grade: '',
+        credits_earned: null,
+      });
+      mockPrisma.student_course_enrollments.delete.mockResolvedValue({
+        id: 'e-1',
+      });
+      await controller.withdrawStudent(req, 'e-1');
+      expect(mockPrisma.student_course_enrollments.delete).toHaveBeenCalled();
     });
 
     it('404s and does NOT delete a foreign-tenant enrollment', async () => {

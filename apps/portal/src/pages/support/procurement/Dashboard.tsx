@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
@@ -26,6 +25,7 @@ import {
 } from "@/hooks/useProcurement";
 
 import Box from "@mui/material/Box";
+import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
 
 export default function ProcurementDashboard() {
 
@@ -45,7 +45,10 @@ export default function ProcurementDashboard() {
 
   const getStatusBadge = (status: string) => { switch (status) { case "approved": return <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Approved</Badge>; case "pending": return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Pending</Badge>; case "processing": return <Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>Processing</Badge>; case "rejected": return <Badge sx={{ bgcolor: 'error.light', color: 'error.main' }}>Rejected</Badge>; case "completed": return <Badge sx={{ bgcolor: 'grey.100', color: 'text.primary' }}>Completed</Badge>; default: return <Badge variant="secondary">{status}</Badge>; } };
   const getPriorityBadge = (priority: string) => { switch (priority) { case "urgent": return <Badge variant="destructive">Urgent</Badge>; case "high": return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>High</Badge>; case "normal": return <Badge variant="outline">Normal</Badge>; case "low": return <Badge variant="secondary">Low</Badge>; default: return <Badge variant="outline">{priority}</Badge>; } };
-  const formatCurrency = (amount: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);
+  // purchase_orders/purchase_requisitions carry no currency column, so the
+  // tenant's configured unit — returned by /finance/procurement/stats — is the
+  // only correct label. It used to be hard-coded en-KE/KES for all 54 markets.
+  const formatCurrency = (amount: number) => formatMoneyByCode(amount, stats?.currency ?? "KES");
 
   const statCards = [
     { label: "Pending Requisitions", value: stats?.pendingRequisitions || 0, icon: AccessTimeIcon, color: "warning.main" },
@@ -86,7 +89,7 @@ export default function ProcurementDashboard() {
 
         <TabsContent value="analytics">
           <Card><CardHeader><CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><TrendingUpIcon sx={{ height: 20, width: 20 }} />Procurement Analytics</CardTitle><CardDescription>Spending trends and insights</CardDescription></CardHeader>
-            <CardContent><Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}><Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}><Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Monthly Spending</Box><Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'blue.600', mb: 1 }}>{formatCurrency(2450000)}</Box><Progress value={72} sx={{ height: 8 }} /><Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>72% of quarterly budget</Box></Box><Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}><Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Average Processing Time</Box><Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'green.600', mb: 1 }}>3.2 days</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>From requisition to PO</Box></Box><Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}><Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Top Category</Box><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Office Supplies</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>32% of total purchases</Box></Box><Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}><Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Savings Achieved</Box><Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'green.600' }}>{formatCurrency(156000)}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Through bulk ordering</Box></Box></Box></CardContent>
+            <CardContent><Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}><Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}><Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Monthly Spending</Box><Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main', mb: 1 }} data-testid="monthly-spend">{isLoading ? "…" : formatCurrency(stats?.monthlySpend ?? 0)}</Box><Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Purchase orders raised this month</Box></Box><Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}><Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Average Approval Time</Box><Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'success.main', mb: 1 }} data-testid="avg-approval">{isLoading ? "…" : stats?.avgApprovalDays == null ? "—" : `${stats.avgApprovalDays} days`}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{stats?.avgApprovalDays == null ? "No requisition approved yet" : "From requisition to approval"}</Box></Box><Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}><Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Top Category</Box><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }} data-testid="top-category">{isLoading ? "…" : stats?.topCategory?.category ?? "—"}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{stats?.topCategory ? `${stats.topCategory.percentage}% of ${stats.totalRequisitions} requisitions` : "No requisitions yet"}</Box></Box><Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}><Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Requisitions Raised</Box><Box sx={{ fontSize: '1.875rem', fontWeight: 700 }} data-testid="total-requisitions">{isLoading ? "…" : stats?.totalRequisitions ?? 0}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>All time</Box></Box></Box></CardContent>
           </Card>
         </TabsContent>
       </Tabs>

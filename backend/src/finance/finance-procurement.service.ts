@@ -14,6 +14,10 @@ import {
   findRecentDuplicateRequisition,
   toReqDto,
 } from './finance-procurement.helpers';
+import {
+  procurementStats,
+  EMPTY_PROCUREMENT_STATS,
+} from './finance-procurement-analytics.helper';
 
 const n = (v: unknown) => Number(v ?? 0);
 /** Procurement: requisitions (CRUD-lite), purchase orders, suppliers, stats. */
@@ -29,31 +33,8 @@ export class FinanceProcurementService {
   }
   async stats(userId: string) {
     const t = await this.tenant(userId);
-    const empty = {
-      pendingRequisitions: 0,
-      approvedRequisitions: 0,
-      activePOs: 0,
-      suppliers: 0,
-    };
-    if (!t) return empty;
-    const [pending, approved, activePOs, suppliers] = await Promise.all([
-      this.prisma.purchase_requisitions.count({
-        where: { tenant_id: t, status: 'pending' },
-      }),
-      this.prisma.purchase_requisitions.count({
-        where: { tenant_id: t, status: 'approved' },
-      }),
-      this.prisma.purchase_orders.count({
-        where: { tenant_id: t, status: { in: ['pending', 'processing'] } },
-      }),
-      this.prisma.suppliers.count({ where: { tenant_id: t, is_active: true } }),
-    ]);
-    return {
-      pendingRequisitions: pending,
-      approvedRequisitions: approved,
-      activePOs,
-      suppliers,
-    };
+    if (!t) return EMPTY_PROCUREMENT_STATS;
+    return procurementStats(this.prisma, t);
   }
   async listRequisitions(userId: string, limit = 20) {
     const t = await this.tenant(userId);

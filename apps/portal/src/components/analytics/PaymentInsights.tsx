@@ -7,6 +7,7 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { usePaymentAnalytics } from '@/hooks/usePaymentAnalytics';
 import { PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { formatNumber } from '@/lib/utils/time';
+import { formatCurrency as formatMoneyByCode } from '@/lib/utils';
 
 interface PaymentInsightsProps {
     startDate?: Date;
@@ -34,6 +35,7 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
     }
 
     const {
+        currency,
         total_collected,
         total_pending,
         total_overdue,
@@ -45,15 +47,12 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
     const methods = payment_method_breakdown ?? [];
     const totalTransactions = methods.reduce((sum, m) => sum + m.count, 0);
 
-    // Format currency
-    const formatCurrency = (amount: number) => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0,
-        }).format(amount);
-    };
+    // Label what the backend summed. This panel used to hard-code en-US/USD, so
+    // a Kenyan school's collections were rendered "$1,250,000" — roughly a 130x
+    // misstatement of a KES figure. The endpoint narrows its aggregate to one
+    // currency and returns which; there is no reason to guess.
+    const formatCurrency = (amount: number) =>
+        formatMoneyByCode(amount, currency ?? 'KES');
 
     // Prepare pie chart data (revenue distribution by payment method)
     const pieData = methods.map(m => ({

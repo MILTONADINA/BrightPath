@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { assertDormitoryWardensInTenant } from './boarding-dormitory-warden.helper';
+import { countDormitoryAssignments } from './boarding-model-less-children.helper';
 import { BoardingPageQuery } from './boarding-list-pagination.helper';
 import {
   DormitoryListQuery,
@@ -78,6 +79,16 @@ export class BoardingRoomsService {
     // bed allocations reference the dormitory. (dormitory_rooms are pure
     // lifecycle children of the dorm and are NOT a blocker on their own.)
     //
+    // dormitory_assignments is a THIRD cascade child
+    //   dormitory_assignments_dormitory_id_fkey ... ON DELETE CASCADE
+    //   (0_baseline/migration.sql:12021; applied-ddl.sql only ever adds RLS to
+    //   it, never a DROP TABLE) — and it has NO model in schema.prisma, so no
+    //   `tx.<table>.count()` delegate can ever see it. The guard was
+    //   structurally blind to it, not merely incomplete. It holds student-level
+    //   boarding state (student_id, room_number, bed_number, academic_year_id,
+    //   term_id, assigned_date, vacated_date, status) with no deleted_at, so
+    //   the delete answered 200 and erased it.
+    //
     // A `justified: child FK is RESTRICT` comment used to sit here, directly
     // contradicting the paragraph above it. The live DDL is unambiguous —
     // bed_allocations_dormitory_id_fkey ... ON DELETE CASCADE — so the count
@@ -90,12 +101,16 @@ export class BoardingRoomsService {
       tenantId,
       () => new NotFoundException('Dormitory not found'),
       async (tx) => {
-        const allocations = await tx.bed_allocations.count({
-          where: { dormitory_id: id, tenant_id: tenantId },
-        });
-        if (allocations > 0) {
+        const [allocations, assignments] = await Promise.all([
+          tx.bed_allocations.count({
+            where: { dormitory_id: id, tenant_id: tenantId },
+          }),
+          countDormitoryAssignments(tx, id, tenantId),
+        ]);
+        if (allocations + assignments > 0) {
           throw new ConflictException(
-            `Cannot delete dormitory: ${allocations} student bed allocation(s) reference it. Deallocate those first.`,
+            `Cannot delete dormitory: ${allocations} student bed allocation(s) and ` +
+              `${assignments} dormitory assignment(s) reference it. Deallocate those first.`,
           );
         }
         return tx.dormitories.deleteMany({

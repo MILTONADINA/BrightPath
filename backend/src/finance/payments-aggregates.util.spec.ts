@@ -21,6 +21,9 @@ describe('payments-aggregates.util', () => {
   beforeEach(() => {
     prisma = {
       profiles: { findUnique: jest.fn() },
+      // The method rollup is narrowed to the tenant's own currency, so the
+      // tenant row is read for its unit.
+      tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
       payments: { findFirst: jest.fn() },
       $queryRaw: jest.fn(),
     };

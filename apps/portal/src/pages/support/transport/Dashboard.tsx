@@ -22,6 +22,7 @@ import {
 import { TRANSPORT_TRIPS_AVAILABLE, TRANSPORT_FUEL_AVAILABLE } from "@/lib/api/transport";
 import Box from "@mui/material/Box";
 import { TransportTabContent } from "./TransportTabContent";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { ScheduleTripDialog } from "./ScheduleTripDialog";
 
 export default function TransportOfficerDashboard() {
@@ -68,9 +69,10 @@ export default function TransportOfficerDashboard() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);
-  };
+  // fuel_logs.cost has no currency column, so the tenant's configured unit is
+  // the correct label. Hard-coding en-KE/KES printed "KSh" over a Nigerian
+  // school's naira fuel spend.
+  const { formatCurrency } = useTenantConfig();
 
   const statCards = [
     { label: "Total Vehicles", value: stats?.totalVehicles || 0, icon: DirectionsBusIcon, color: "text-blue-600" },

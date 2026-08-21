@@ -8,7 +8,6 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
-  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -21,6 +20,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { assertEnrollmentIsUngraded } from './enrollment-delete-guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnrollStudentCourseDto } from './dto/enroll-student-course.dto';
 import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
@@ -130,13 +130,10 @@ export class SubjectsEnrollmentsController {
     // service-role connection bypasses RLS, so this tenant-scoped lookup is the
     // only isolation barrier. Mirrors SubjectsWithdrawController's soft path.
     const tenantId = req.user?.tenant_id ?? '';
-    const existing = await this.prisma.student_course_enrollments.findFirst({
-      where: { id: enrollmentId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!existing) {
-      throw new NotFoundException('Course enrollment not found');
-    }
+    // The guard does the tenant-scoped lookup AND refuses the delete when the
+    // row carries a grade or credits: the table has no deleted_at, and those
+    // two columns feed cumulative GPA and the transcript.
+    await assertEnrollmentIsUngraded(this.prisma, enrollmentId, tenantId);
     return this.prisma.student_course_enrollments.delete({
       where: { id: enrollmentId },
     });

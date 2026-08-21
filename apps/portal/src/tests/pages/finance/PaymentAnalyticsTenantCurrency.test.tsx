@@ -30,9 +30,12 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));
 
+const analytics = vi.hoisted(() => ({ currency: null as string | null }));
+
 vi.mock('@/hooks/usePaymentAnalytics', () => ({
   usePaymentAnalytics: () => ({
     data: {
+      currency: analytics.currency,
       total_collected: 1250,
       total_pending: 400,
       total_overdue: 75,
@@ -58,6 +61,7 @@ const renderPage = () =>
 beforeEach(() => {
   tenantApi.getTenantIdFromAuth.mockReset().mockResolvedValue('t1');
   tenantApi.fetchTenantConfigTable.mockReset();
+  analytics.currency = null;
 });
 
 describe('PaymentAnalytics tenant currency', () => {
@@ -75,5 +79,24 @@ describe('PaymentAnalytics tenant currency', () => {
     expect(container.textContent).not.toContain('KSh');
     expect(container.textContent).toContain('₦ 400');
     expect(container.textContent).toContain('₦ 75');
+  });
+
+  it('prefers the unit the BACKEND summed over the tenant’s configured one', async () => {
+    // /finance/analytics/payments narrows its aggregate to one currency and
+    // says which. A tenant that switched units still holds rows in the old one,
+    // so the configured symbol can disagree with the rows actually summed —
+    // and the label must follow the rows.
+    analytics.currency = 'GHS';
+    tenantApi.fetchTenantConfigTable.mockResolvedValue({
+      id: 't1',
+      tenant_id: 't1',
+      currency: 'NGN',
+      timezone: 'Africa/Lagos',
+    });
+
+    const { container } = renderPage();
+
+    await waitFor(() => expect(container.textContent).toContain('GH₵ 1,250'));
+    expect(container.textContent).not.toContain('₦ 1,250');
   });
 });

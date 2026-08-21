@@ -38,15 +38,6 @@
       "source_sha256": "d946f4037a9740186d79fba0d48a86a563fa8c47ea3a19316d0fc5a80aa24a51"
     },
     {
-      "col": 37,
-      "count": 1,
-      "fingerprint": "11c7397cddf5360555bae6db26e55a759462b21e15326e0ba31c83425c8b8542",
-      "line": 16,
-      "path": "backend/src/finance/payments-aggregates.util.ts",
-      "rule": "brightpath-no-float-money",
-      "source_sha256": "bb5b6551cd57d0e3ef2a88fdc3b04660857022151470d72c93adaf8e702bb4e6"
-    },
-    {
       "col": 3,
       "count": 1,
       "fingerprint": "12a83ae14acbafc32fd3085dd133764bade639b3658e00b834d1a5c81ae8c666",
@@ -344,6 +335,6 @@
       "source_sha256": "cc9a455c6a8672ca03077bbfedd02c1b5a23728048c0a5046e8c55badd5848da"
     }
   ],
-  "total": 38,
+  "total": 37,
   "version": 1
 }

@@ -222,7 +222,10 @@ describe('Financial API — Payment Analytics & Dashboard', () => {
     const analytics = { total_collected: 5000, collection_rate: 85 };
     mockGet.mockResolvedValue({ data: analytics });
     const result = await fetchPaymentAnalytics();
-    expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments');
+    // No window asked for -> no params; the reporting window is opt-in.
+    expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments', {
+      params: {},
+    });
     expect(result.total_collected).toBe(5000);
   });
 

@@ -24,6 +24,8 @@ import { useAlumniStats, useAlumniDirectory, useAlumniEvents, useAlumniDonations
 import type { Alumni, AlumniEvent, AlumniDonation } from "@/lib/api/alumni";
 
 import { Box } from "@mui/material";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
 
 export default function AlumniDashboard() {
   const [activeTab, setActiveTab] = useState("directory");
@@ -38,13 +40,31 @@ export default function AlumniDashboard() {
   const createEventMutation = useCreateAlumniEvent();
 
   const handleCreate = () => { createEventMutation.mutate(newEvent, { onSuccess: () => { setIsEventDialogOpen(false); setNewEvent({ title: "", date: "", location: "", description: "", type: "reunion" }); } }); };
-  const formatCurrency = (amount: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);
+  // Donations are recorded per row in their own currency. The backend returns
+  // `totalContributionAmount: null` on purpose when more than one denomination
+  // exists — there is no single number that means anything then — so the total
+  // is rendered from the per-currency breakdown rather than coerced to 0 and
+  // stamped "KSh".
+  const donationTotal = (): string => {
+    if (!stats) return "…";
+    const groups = stats.contributionAmountsByCurrency ?? [];
+    if (stats.mixedCurrency && groups.length > 0) {
+      return groups
+        .map((g) => formatStoredFeeMoney(g.amount, g.currency))
+        .join(" + ");
+    }
+    if (stats.totalContributionAmount == null) return "Amount unavailable";
+    return formatMoneyByCode(
+      stats.totalContributionAmount,
+      stats.contributionCurrency ?? "KES",
+    );
+  };
 
   const statCards = [
     { label: "Registered Alumni", value: stats?.totalAlumni || 0, icon: SchoolIcon, color: "info.main" },
     { label: "Graduation Classes", value: stats?.graduationYearBreakdown?.length || 0, icon: CalendarTodayIcon, color: "success.main" },
     { label: "Upcoming Events", value: stats?.upcomingEvents || 0, icon: PeopleIcon, color: "secondary.main" },
-    { label: "Total Donations", value: formatCurrency(stats?.totalContributionAmount || 0), icon: FavoriteIcon, color: "error.main" },
+    { label: "Total Donations", value: donationTotal(), icon: FavoriteIcon, color: "error.main" },
   ];
 
   return (
@@ -76,7 +96,7 @@ export default function AlumniDashboard() {
 
         <TabsContent value="donations">
           <Card><CardHeader><CardTitle><FavoriteIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1, color: 'error.main' }} />Recent Donations</CardTitle></CardHeader>
-            <CardContent>{donations?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{donations.map((d: AlumniDonation) => (<Box key={d.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="p" sx={{ fontWeight: 500 }}>{d.purpose || "General Fund"}</Box></div><Box component="p" sx={{ fontWeight: 700, color: 'success.main' }}>{formatCurrency(d.amount)}</Box></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4 }}><FavoriteIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No donations yet</p></Box>}</CardContent>
+            <CardContent>{donations?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{donations.map((d: AlumniDonation) => (<Box key={d.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="p" sx={{ fontWeight: 500 }}>{d.purpose || "General Fund"}</Box></div><Box component="p" sx={{ fontWeight: 700, color: 'success.main' }}>{formatStoredFeeMoney(d.amount, d.currency)}</Box></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4 }}><FavoriteIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No donations yet</p></Box>}</CardContent>
           </Card>
         </TabsContent>
 

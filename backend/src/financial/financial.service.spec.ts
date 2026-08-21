@@ -1062,6 +1062,9 @@ describe('FinancialService', () => {
       const result = await service.getFeeStats('t1');
 
       expect(result).toEqual({
+        // The unit these sums are IN: the bursar dashboard used to guess KES
+        // for every school on the continent.
+        currency: 'KES',
         totalInvoiced: 100000,
         totalCollected: 60000,
         totalPending: 40000,
@@ -1084,6 +1087,7 @@ describe('FinancialService', () => {
       const result = await service.getFeeStats('t1');
 
       expect(result).toEqual({
+        currency: 'KES',
         totalInvoiced: 0,
         totalCollected: 0,
         totalPending: 0,

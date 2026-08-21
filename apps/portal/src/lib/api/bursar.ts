@@ -28,6 +28,8 @@ export interface Invoice {
   /** Amount paid to date. Backend column is `amount_paid`; exposed here as
    *  `paid_amount` to match the portal-wide invoice convention. */
   paid_amount: number;
+  /** Row's own ISO-4217 unit (`invoices.currency`, `String? @default("KES")`). */
+  currency?: string | null;
   status: InvoiceStatus;
   due_date?: string | null;
   created_at: string;
@@ -44,6 +46,7 @@ interface RawInvoiceRow {
   id: string;
   tenant_id: string;
   student_id: string;
+  currency?: string | null;
   total_amount?: number | string | null;
   amount_paid?: number | string | null;
   status: InvoiceStatus;
@@ -68,6 +71,9 @@ export interface Payment {
   invoice_id?: string | null;
   student_id: string;
   amount: number;
+  /** Row's own ISO-4217 unit (`payments.currency`, `String? @default("KES")`).
+   *  A NULL is a legacy KES row; it is NOT the tenant's current unit. */
+  currency?: string | null;
   payment_method?: string | null;
   reference_number?: string | null;
   status?: string;
@@ -76,6 +82,13 @@ export interface Payment {
 }
 
 export interface BursarStats {
+  /**
+   * ISO-4217 unit the money fields below are denominated in, straight from
+   * /financial/stats — which narrows its aggregate to ONE currency. `null` when
+   * the backend did not say, in which case the caller must fall back to the
+   * tenant's configured unit rather than assume KES.
+   */
+  currency: string | null;
   totalExpected: number;
   totalCollected: number;
   outstanding: number;
@@ -102,6 +115,7 @@ export async function fetchBursarStats(_tenantId?: string): Promise<BursarStats>
   // collectionRate/paidInvoices/…) undefined → the dashboard showed $0 / 0%
   // regardless of real fees. Map the fields (mirrors the getFeeStats sibling).
   const { data } = await backendApi.get<{
+    currency?: string | null;
     totalInvoiced?: number;
     totalCollected?: number;
     totalPending?: number;
@@ -111,6 +125,7 @@ export async function fetchBursarStats(_tenantId?: string): Promise<BursarStats>
   const totalExpected = data.totalInvoiced ?? 0;
   const totalCollected = data.totalCollected ?? 0;
   return {
+    currency: data.currency ?? null,
     totalExpected,
     totalCollected,
     outstanding: data.totalPending ?? 0,

@@ -70,6 +70,10 @@ export async function feeStatsForTenant(
   // dashboard even though both database aggregates are exact @db.Decimal sums.
   const pendingAmount = invoicedAmount.minus(collectedAmount);
   return {
+    // The unit these sums are IN. Without it the bursar dashboard had to guess,
+    // and it guessed KES for every school on the continent — labelling a
+    // Nigerian tenant's naira totals "KSh".
+    currency,
     totalInvoiced: invoicedAmount.toNumber(),
     totalCollected: collectedAmount.toNumber(),
     totalPending: pendingAmount.isPositive() ? pendingAmount.toNumber() : 0,

@@ -283,7 +283,9 @@ describe('SubjectsController', () => {
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'e1', tenant_id: 't1' },
-          select: { id: true },
+          // grade/credits_earned come back too: the delete is refused when
+          // either is recorded (enrollment-delete-guard).
+          select: { id: true, grade: true, credits_earned: true },
         }),
       );
       expect(mockPrisma.student_course_enrollments.delete).toHaveBeenCalledWith(

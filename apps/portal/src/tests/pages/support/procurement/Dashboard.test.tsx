@@ -8,7 +8,17 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useProcurement', () => ({
   useProcurementStats: () => ({
-    data: { pendingRequisitions: 5, approvedRequisitions: 12, activePOs: 3, suppliers: 24 },
+    data: {
+      pendingRequisitions: 5,
+      approvedRequisitions: 12,
+      activePOs: 3,
+      suppliers: 24,
+      currency: 'NGN',
+      monthlySpend: 812500,
+      avgApprovalDays: 4.3,
+      topCategory: { category: 'ICT', count: 7, percentage: 70 },
+      totalRequisitions: 10,
+    },
     isLoading: false,
   }),
   useRequisitions: () => ({
@@ -175,5 +185,38 @@ describe('ProcurementDashboard', () => {
   it('renders analytics content', () => {
     const { getByText } = wrap(<ProcurementDashboard />);
     expect(getByText('Monthly Spending')).toBeTruthy();
+  });
+
+  // This tab used to render four literals typed into the JSX — KSh 2,450,000
+  // monthly spend, a 72%-of-quarterly-budget bar, "3.2 days", "Office Supplies
+  // — 32% of total purchases" and KSh 156,000 "Savings Achieved". No request
+  // was made and no row was read, so every school saw the same invented spend.
+  describe('REGRESSION: analytics come from the tenant, not from the JSX', () => {
+    it('renders the real monthly spend in the tenant currency', () => {
+      const { getByTestId } = wrap(<ProcurementDashboard />);
+      expect(getByTestId('monthly-spend').textContent).toBe('₦ 812,500');
+    });
+
+    it('renders the measured approval lead time', () => {
+      const { getByTestId } = wrap(<ProcurementDashboard />);
+      expect(getByTestId('avg-approval').textContent).toBe('4.3 days');
+    });
+
+    it('renders the real top category and its real share', () => {
+      const { getByTestId, getByText } = wrap(<ProcurementDashboard />);
+      expect(getByTestId('top-category').textContent).toBe('ICT');
+      expect(getByText('70% of 10 requisitions')).toBeTruthy();
+    });
+
+    it('contains none of the fabricated figures', () => {
+      const { container } = wrap(<ProcurementDashboard />);
+      const text = container.textContent ?? '';
+      expect(text).not.toContain('2,450,000');
+      expect(text).not.toContain('156,000');
+      expect(text).not.toContain('3.2 days');
+      expect(text).not.toContain('quarterly budget');
+      expect(text).not.toContain('Savings Achieved');
+      expect(text).not.toContain('32% of total purchases');
+    });
   });
 });

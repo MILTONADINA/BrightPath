@@ -115,14 +115,50 @@ export async function assertRouteHasNoAssignments(
   routeId: string,
   tenantId: string,
 ): Promise<void> {
-  const assignments = await prisma.transport_assignments.count({
-    where: { route_id: routeId, tenant_id: tenantId },
-  });
-  if (assignments > 0) {
+  const [assignments, legacyRiders] = await Promise.all([
+    prisma.transport_assignments.count({
+      where: { route_id: routeId, tenant_id: tenantId },
+    }),
+    // student_transport is a SECOND rider table:
+    //   student_transport_route_id_fkey … ON DELETE CASCADE
+    //   (0_baseline/migration.sql:13764; applied-ddl.sql only adds RLS to it,
+    //   never a DROP TABLE)
+    // with NO model in schema.prisma, so the typed client cannot see it and the
+    // count above could never include it. Its columns are student-level state
+    // that outlives a route — student_id, pickup_stop_id, dropoff_stop_id,
+    // uses_morning, uses_afternoon, start_date, end_date, is_active — and there
+    // is no deleted_at, so the route delete returned 200 and erased it.
+    // Raw, tenant-scoped count until the model is introspected (same pattern as
+    // library-delete-guard.ts's book_loans count).
+    countLegacyStudentTransport(prisma, routeId, tenantId),
+  ]);
+  const total = assignments + legacyRiders;
+  if (total > 0) {
     throw new ConflictException(
-      `Cannot delete route: ${assignments} student transport assignment(s) reference it. Reassign or remove those first.`,
+      `Cannot delete route: ${assignments} student transport assignment(s) and ` +
+        `${legacyRiders} legacy student_transport record(s) reference it. ` +
+        'Reassign or remove those first.',
     );
   }
+}
+
+/**
+ * route_stops and transport_stops are deliberately NOT counted here: like
+ * dormitory_rooms in boarding-rooms.service.ts, they are the route's own
+ * definition — pure lifecycle children that exist only to describe it — and
+ * blocking on them would make every route undeletable.
+ */
+async function countLegacyStudentTransport(
+  prisma: PrismaService,
+  routeId: string,
+  tenantId: string,
+): Promise<number> {
+  const rows = await prisma.$queryRaw<Array<{ n: bigint }>>`
+    SELECT COUNT(*)::bigint AS n
+    FROM public.student_transport
+    WHERE route_id = ${routeId}::uuid AND tenant_id = ${tenantId}::uuid
+  `;
+  return Number(rows[0]?.n ?? 0);
 }
 
 /**

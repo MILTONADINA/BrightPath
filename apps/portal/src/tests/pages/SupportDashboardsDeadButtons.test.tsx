@@ -150,6 +150,18 @@ vi.mock('@/hooks/useTvet', () => ({
   useLogEquipmentMaintenance: () => m(),
 }));
 
+// This suite is about button wiring, not money formatting. The bursar page
+// reads the tenant's configured currency as its fallback unit, which needs a
+// QueryClient; stub the hook rather than dragging a provider through every
+// render() here.
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    config: null,
+    isLoading: false,
+    formatCurrency: (amount: number) => `KSh ${amount.toLocaleString()}`,
+  }),
+}));
+
 import LibrarianDashboard from '@/pages/support/librarian/Dashboard';
 import BursarDashboard from '@/pages/support/bursar/Dashboard';
 import LabDashboard from '@/pages/support/lab/Dashboard';

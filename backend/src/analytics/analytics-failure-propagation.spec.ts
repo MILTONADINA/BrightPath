@@ -16,6 +16,9 @@ describe('analytics dependency failure HTTP contract', () => {
   let app: INestApplication;
   const prisma = {
     $queryRaw: jest.fn(),
+    // getRevenueByPaymentMethod narrows to the tenant's own currency, so the
+    // tenant row is read for its unit before the rollup.
+    tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
     audit_logs: { count: jest.fn() },
     assignment_submissions: { count: jest.fn() },
     students: { count: jest.fn() },

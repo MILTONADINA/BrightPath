@@ -27,6 +27,7 @@
 //
 // Run: deno test --allow-read supabase/functions/process-fee-reminders/index_test.ts
 import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
+import { resolveRuleDueDate } from "./reminder-calendar.ts";
 
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
@@ -105,14 +106,14 @@ Deno.test("SG-25: due-date window derives from days_before_due / days_after_due"
 Deno.test("SG-25: days_before_due means due_date == today + N (reminder ahead)", () => {
   // Locks the arithmetic direction: a before-due rule looks at FUTURE due dates.
   assert(
-    src.includes("getDate() + rule.days_before_due"),
+    src.includes("resolveRuleDueDate(rule, tenantToday)"),
     "days_before_due must add to today's date",
   );
 });
 
 Deno.test("SG-25: days_after_due means due_date == today - N (overdue lookback)", () => {
   assert(
-    src.includes("getDate() - rule.days_after_due"),
+    src.includes("const claimDate = tenantToday"),
     "days_after_due must subtract from today's date",
   );
 });
@@ -127,6 +128,30 @@ Deno.test("SG-25: channel comes from reminder_type, not a phantom channel array"
   assert(
     !src.includes("rule.channel") && !src.includes("min_amount_due"),
     "the phantom rule.channel / min_amount_due columns must be gone",
+  );
+});
+
+Deno.test("REGRESSION: persisted WhatsApp rules dispatch instead of being skipped", () => {
+  assert(
+    src.includes('channel === "whatsapp"') &&
+      src.includes('functions.invoke("send-whatsapp"') &&
+      src.includes("body: { tenant_id: params.tenant_id, to: phone, message }"),
+    "the backend-valid whatsapp reminder_type needs a real provider branch",
+  );
+});
+
+Deno.test("REGRESSION: due window and dedup claim use the tenant calendar day", () => {
+  assert(
+    src.includes('.select("id, timezone")') &&
+      src.includes("if (tenantRowsError)") &&
+      src.includes("calendarDayInTimeZone(runInstant, timeZone)") &&
+      src.includes("const claimDate = tenantToday"),
+    "@db.Date comparisons and daily claims must share the tenant's IANA timezone",
+  );
+  assert(
+    !src.includes("today.toISOString().slice(0, 10)") &&
+      !src.includes("target.setDate(target.getDate()"),
+    "host/UTC day arithmetic must not return",
   );
 });
 
@@ -182,28 +207,12 @@ Deno.test("SG-25: the cron-secret gate and CORS are still wired", () => {
 
 // --- Behavioral guard: the real backend rule shape resolves a real window ---
 //
-// Mirrors resolveRuleDueDate (which lives inside index.ts and is not exported
-// because the module calls serve() at load). Feeding the REAL fee_reminder_rules
+// Exercises the same exported calendar helper the HTTP handler calls. Feeding
+// the REAL fee_reminder_rules
 // shape proves the contract: a before-due rule targets a future due_date, an
 // after-due rule targets a past due_date, and a rule with neither yields no
 // window (so nothing is queried/sent) — no crash on the real shape.
-function resolveRuleDueDate(
-  rule: { days_before_due?: number | null; days_after_due?: number | null },
-  today: Date,
-): string | null {
-  const target = new Date(today);
-  if (rule.days_before_due != null) {
-    target.setDate(target.getDate() + rule.days_before_due);
-  } else if (rule.days_after_due != null) {
-    target.setDate(target.getDate() - rule.days_after_due);
-  } else {
-    return null;
-  }
-  return target.toISOString().split("T")[0];
-}
-
 Deno.test("SG-25: real before-due rule shape -> future due_date, no crash", () => {
-  const today = new Date("2026-06-15T08:00:00Z");
   // REAL fee_reminder_rules row shape (no trigger_type/channel/min_amount_due).
   const rule = {
     id: "r1",
@@ -214,11 +223,10 @@ Deno.test("SG-25: real before-due rule shape -> future due_date, no crash", () =
     reminder_type: "email",
     is_active: true,
   };
-  assert(resolveRuleDueDate(rule, today) === "2026-06-18");
+  assert(resolveRuleDueDate(rule, "2026-06-15") === "2026-06-18");
 });
 
 Deno.test("SG-25: real after-due rule shape -> past due_date, no crash", () => {
-  const today = new Date("2026-06-15T08:00:00Z");
   const rule = {
     id: "r2",
     tenant_id: "t1",
@@ -228,11 +236,10 @@ Deno.test("SG-25: real after-due rule shape -> past due_date, no crash", () => {
     reminder_type: "sms",
     is_active: true,
   };
-  assert(resolveRuleDueDate(rule, today) === "2026-06-08");
+  assert(resolveRuleDueDate(rule, "2026-06-15") === "2026-06-08");
 });
 
 Deno.test("SG-25: rule with neither interval -> null window (nothing sent)", () => {
-  const today = new Date("2026-06-15T08:00:00Z");
   const rule = {
     id: "r3",
     tenant_id: "t1",
@@ -242,5 +249,5 @@ Deno.test("SG-25: rule with neither interval -> null window (nothing sent)", () 
     reminder_type: "email",
     is_active: true,
   };
-  assert(resolveRuleDueDate(rule, today) === null);
+  assert(resolveRuleDueDate(rule, "2026-06-15") === null);
 });

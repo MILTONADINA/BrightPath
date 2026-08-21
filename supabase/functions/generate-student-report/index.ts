@@ -60,11 +60,14 @@ serve(async (req: Request) => {
     // along because user_roles rows are SCHOOL-scoped and a tenant holds many
     // schools — the staff gate below has to prove the caller's scope covers
     // this student's school.
-    const { data: callerRoles } = await supabase
+    const { data: callerRoles, error: callerRolesError } = await supabase
       .from("user_roles")
       .select("role, organization_id")
       .eq("user_id", callerUserId)
       .eq("tenant_id", tenantId);
+    if (callerRolesError) {
+      return reportReadUnavailable(req);
+    }
 
     const body: ReportRequest = await req.json().catch(
       () => ({} as ReportRequest),
@@ -99,7 +102,10 @@ serve(async (req: Request) => {
       .is("deleted_at", null)
       .maybeSingle();
 
-    if (studentError || !student) {
+    if (studentError) {
+      return reportReadUnavailable(req);
+    }
+    if (!student) {
       return new Response(JSON.stringify({ error: "Student not found" }), {
         status: 404,
         headers: {
@@ -131,13 +137,16 @@ serve(async (req: Request) => {
       let allowed =
         (student as { profile_id?: string }).profile_id === callerUserId;
       if (!allowed) {
-        const { data: link } = await supabase
+        const { data: link, error: linkError } = await supabase
           .from("parent_student_links")
           .select("id")
           .eq("parent_id", callerUserId)
           .eq("student_id", studentId)
           .eq("tenant_id", tenantId)
           .maybeSingle();
+        if (linkError) {
+          return reportReadUnavailable(req);
+        }
         allowed = !!link;
       }
       if (!allowed) {
@@ -314,3 +323,16 @@ serve(async (req: Request) => {
     );
   }
 });
+
+function reportReadUnavailable(req: Request): Response {
+  // A resolved PostgREST SELECT error is not proof that an authorization row
+  // or report record is absent. Preserve the outage distinction so callers do
+  // not receive a fabricated 403/404 or an incomplete academic report.
+  return new Response(JSON.stringify({ error: "Unable to load report data" }), {
+    status: 503,
+    headers: {
+      ...corsHeaders(req.headers.get("origin")),
+      "Content-Type": "application/json",
+    },
+  });
+}

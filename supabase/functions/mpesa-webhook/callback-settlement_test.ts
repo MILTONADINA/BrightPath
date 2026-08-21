@@ -381,6 +381,16 @@ for (
   });
 }
 
+Deno.test("an unpersisted fee success anomaly is retryable, never acknowledged", async () => {
+  const fake = fakeSupabase({ webhookInsertError: { message: "write down" } });
+  await assertRejects(
+    () => processCallback(fake.client, callback("absent"), "196.201.214.200"),
+    RetryableMpesaSettlementError,
+    "Unable to persist uncreditable success callback",
+  );
+  assertEquals(fake.payment.status, "pending");
+});
+
 Deno.test("subscription ResultCode 0 with valid matching metadata settles atomically", async () => {
   const fake = fakeSupabase({
     includePayment: false,
@@ -479,6 +489,20 @@ for (
     assertEquals(fake.webhookLogs[0].status, "error");
   });
 }
+
+Deno.test("an unpersisted subscription success anomaly is retryable, never acknowledged", async () => {
+  const fake = fakeSupabase({
+    includePayment: false,
+    includeSubscription: true,
+    webhookInsertError: { message: "write down" },
+  });
+  await assertRejects(
+    () => processCallback(fake.client, callback("empty"), "196.201.214.200"),
+    RetryableMpesaSettlementError,
+    "Unable to persist uncreditable success callback",
+  );
+  assertEquals(fake.subscriptionPayment.status, "pending");
+});
 
 Deno.test("concurrent ResultCode 0 replays still produce exactly one invoice credit", async () => {
   const fake = fakeSupabase();

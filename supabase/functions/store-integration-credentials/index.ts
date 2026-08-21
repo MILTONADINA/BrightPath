@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeCredentialCaller } from "./caller-auth.ts";
+import { encryptForBackend } from "./backend-encryption.ts";
 import { assertWhatsAppPhoneNumberClaim } from "./whatsapp-claim.ts";
 
 // ---------------------------------------------------------------------------
@@ -19,26 +20,6 @@ function getEncryptionKey(): string {
   return key;
 }
 
-async function encrypt(plaintext: string, key: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const keyMaterial = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(key).slice(0, 32),
-    "AES-GCM",
-    false,
-    ["encrypt"]
-  );
-  const ciphertext = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    keyMaterial,
-    encoder.encode(plaintext)
-  );
-  // Return as iv:ciphertext in base64
-  const combined = new Uint8Array([...iv, ...new Uint8Array(ciphertext)]);
-  return btoa(String.fromCharCode(...combined));
-}
-
 interface RequestBody {
   // Accept both the legacy `type` field and the caller's `integration_type`
   // (edgeFunctionService.storeIntegrationCredentials sends `integration_type`).
@@ -50,7 +31,9 @@ interface RequestBody {
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -116,8 +99,11 @@ serve(async (req: Request) => {
             tenant_id: profile.tenant_id,
             shortcode,
             consumer_key: consumerKey,
-            consumer_secret: await encrypt(consumerSecret, encryptionKey),
-            passkey: await encrypt(passkey, encryptionKey),
+            consumer_secret: await encryptForBackend(
+              consumerSecret,
+              encryptionKey,
+            ),
+            passkey: await encryptForBackend(passkey, encryptionKey),
             environment: isSandbox ? "sandbox" : "production",
             updated_at: new Date().toISOString(),
           },
@@ -137,7 +123,7 @@ serve(async (req: Request) => {
           {
             tenant_id: profile.tenant_id,
             provider,
-            api_key_encrypted: await encrypt(apiKey, encryptionKey),
+            api_key_encrypted: await encryptForBackend(apiKey, encryptionKey),
             sender_id: senderId,
             is_active: isActive,
             updated_at: new Date().toISOString(),
@@ -186,7 +172,10 @@ serve(async (req: Request) => {
             tenant_id: profile.tenant_id,
             provider: "meta",
             business_account_id: businessId,
-            api_key_encrypted: await encrypt(accessToken, encryptionKey),
+            api_key_encrypted: await encryptForBackend(
+              accessToken,
+              encryptionKey,
+            ),
             phone_number_id: phoneNumberId,
             is_active: isActive,
             updated_at: new Date().toISOString(),
@@ -221,7 +210,7 @@ serve(async (req: Request) => {
             smtp_host: smtpHost,
             smtp_port: smtpPort,
             smtp_username: smtpUsername,
-            smtp_password: await encrypt(smtpPassword, encryptionKey),
+            smtp_password: await encryptForBackend(smtpPassword, encryptionKey),
             from_email: fromEmail,
             from_name: fromName,
             use_tls: useTls ?? true,
@@ -248,8 +237,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Store credentials error:", error);
@@ -260,8 +252,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

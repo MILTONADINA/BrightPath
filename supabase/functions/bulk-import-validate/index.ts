@@ -18,7 +18,9 @@ interface ValidationError {
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -28,8 +30,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Missing authorization header" }),
         {
           status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -45,7 +50,10 @@ serve(async (req: Request) => {
     if (!user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -62,8 +70,11 @@ serve(async (req: Request) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -76,8 +87,11 @@ serve(async (req: Request) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -129,7 +143,10 @@ serve(async (req: Request) => {
         });
       }
 
-      if (row.date_of_birth && !isValidDate(row.date_of_birth as string)) {
+      if (
+        !isMissingImportValue(row.date_of_birth) &&
+        !isStrictIsoDate(row.date_of_birth)
+      ) {
         errors.push({
           row: i + 1,
           field: "date_of_birth",
@@ -178,9 +195,11 @@ serve(async (req: Request) => {
         errors.push({
           row: 0,
           field: "email",
-          message: `Duplicate emails found: ${[
-            ...new Set(duplicateEmails),
-          ].join(", ")}`,
+          message: `Duplicate emails found: ${
+            [
+              ...new Set(duplicateEmails),
+            ].join(", ")
+          }`,
         });
       }
     }
@@ -199,8 +218,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Validation error:", error);
@@ -208,8 +230,11 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "Validation failed" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });
@@ -292,8 +317,4 @@ function isValidEmail(email: string): boolean {
 
 function isValidPhone(phone: string): boolean {
   return /^[\d\s+()-]{7,20}$/.test(phone);
-}
-
-function isValidDate(date: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && !isNaN(new Date(date).getTime());
 }

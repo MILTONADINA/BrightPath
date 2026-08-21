@@ -172,7 +172,9 @@ export const handleGenerateSubscriptionInvoice = async (
 ): Promise<Response> => {
   let releaseReservation: (() => Promise<void>) | null = null;
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -186,7 +188,10 @@ export const handleGenerateSubscriptionInvoice = async (
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Missing authorization" }), {
         status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -195,11 +200,16 @@ export const handleGenerateSubscriptionInvoice = async (
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const token = authHeader.replace("Bearer ", "");
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    const { data: { user }, error: authError } = await supabase.auth.getUser(
+      token,
+    );
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -212,7 +222,11 @@ export const handleGenerateSubscriptionInvoice = async (
     const { data: callerRoles } = await supabase
       .from("user_roles")
       .select("role, tenant_id")
-      .eq("user_id", user.id);
+      .eq("user_id", user.id)
+      // SECURITY: user_roles rows with an organization_id are school-scoped.
+      // This creates a tenant-wide SaaS invoice, so a role for school A must
+      // never authorize billing changes that affect every school in the tenant.
+      .is("organization_id", null);
 
     const FINANCE_ADMIN_ROLES = [
       "admin",
@@ -230,10 +244,15 @@ export const handleGenerateSubscriptionInvoice = async (
     if (!normalizedRoles.some((r) => FINANCE_ADMIN_ROLES.includes(r.role))) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
-    const isPlatformAdmin = normalizedRoles.some((r) => r.role === "platform_admin");
+    const isPlatformAdmin = normalizedRoles.some((r) =>
+      r.role === "platform_admin"
+    );
 
     const body: SubscriptionInvoiceRequest = await req.json().catch(() => ({}));
     const { planInstanceId, billingPeriodStart, billingPeriodEnd } = body;
@@ -243,8 +262,11 @@ export const handleGenerateSubscriptionInvoice = async (
         JSON.stringify({ error: "Missing required fields" }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -258,10 +280,16 @@ export const handleGenerateSubscriptionInvoice = async (
       .maybeSingle();
 
     if (!planInstance?.tenant_id) {
-      return new Response(JSON.stringify({ error: "Plan instance not found" }), {
-        status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ error: "Plan instance not found" }),
+        {
+          status: 404,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
     }
 
     // CROSS-TENANT WRITE GUARD: a finance/admin user of tenant A must not mint a
@@ -277,7 +305,10 @@ export const handleGenerateSubscriptionInvoice = async (
       if (!authorizedForTenant) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         });
       }
     }
@@ -347,7 +378,10 @@ export const handleGenerateSubscriptionInvoice = async (
     if (reservation.status === "cached") {
       return new Response(JSON.stringify(reservation.response), {
         status: reservation.statusCode,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     if (reservation.status === "in_flight") {
@@ -355,7 +389,10 @@ export const handleGenerateSubscriptionInvoice = async (
         JSON.stringify({ error: "Invoice generation already in progress" }),
         {
           status: 409,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         },
       );
     }
@@ -385,7 +422,10 @@ export const handleGenerateSubscriptionInvoice = async (
       releaseReservation = null;
       return new Response(JSON.stringify(payload), {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -424,7 +464,10 @@ export const handleGenerateSubscriptionInvoice = async (
     releaseReservation = null;
     return new Response(JSON.stringify(payload), {
       status: 200,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
     });
   } catch (error) {
     if (releaseReservation) {
@@ -441,8 +484,11 @@ export const handleGenerateSubscriptionInvoice = async (
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 };

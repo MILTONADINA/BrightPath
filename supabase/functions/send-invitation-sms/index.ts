@@ -6,7 +6,9 @@ import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -23,8 +25,11 @@ serve(async (req) => {
         JSON.stringify({ success: false, error: auth.error }),
         {
           status: auth.status,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
     const authHeader = req.headers.get("Authorization")!;
@@ -37,7 +42,10 @@ serve(async (req) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         },
       );
     }
@@ -53,8 +61,11 @@ serve(async (req) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -63,21 +74,42 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Call the real send-sms function
-    const { data: smsResult, error: smsError } = await supabase.functions.invoke(
-      "send-sms",
-      {
-        body: {
-          phone_number: phone,
-          message: message,
-          tenant_id: tenant_id,
-        },
-        headers: {
-          Authorization: authHeader,
-          "x-idempotency-key": deliveryIdempotencyKey,
-        },
+    // Resolve the tracking row BEFORE the billable effect. supabase-js returns
+    // read failures as { error }; treating null data as an empty metadata bag
+    // would either overwrite existing metadata or send an invitation that can
+    // never be tracked. The downstream send is idempotent, so a later write
+    // failure remains safely retryable.
+    let invitationMetadata: Record<string, unknown> | null = null;
+    if (invitation_id) {
+      const { data: inviteRow, error: readError } = await supabase
+        .from("user_invitations")
+        .select("metadata")
+        .eq("id", invitation_id)
+        .eq("tenant_id", tenant_id)
+        .maybeSingle();
+      if (readError || !inviteRow) {
+        throw new Error("Invitation tracking row could not be resolved");
       }
-    );
+      invitationMetadata =
+        (inviteRow.metadata as Record<string, unknown> | null) ?? {};
+    }
+
+    // Call the real send-sms function
+    const { data: smsResult, error: smsError } = await supabase.functions
+      .invoke(
+        "send-sms",
+        {
+          body: {
+            phone_number: phone,
+            message: message,
+            tenant_id: tenant_id,
+          },
+          headers: {
+            Authorization: authHeader,
+            "x-idempotency-key": deliveryIdempotencyKey,
+          },
+        },
+      );
 
     if (smsError) {
       throw smsError;
@@ -94,35 +126,22 @@ serve(async (req) => {
     // cross-tenant invitation_id returns no row and the write is skipped (IDOR
     // safe); trusted service-role / cron callers may update any tenant's row.
     if (invitation_id && smsResult?.success) {
-      let readQuery = supabase
+      const metadata = {
+        ...(invitationMetadata ?? {}),
+        sms_sent: true,
+        sms_sent_at: new Date().toISOString(),
+        sms_message_id: smsResult.message_id,
+      };
+
+      const { data: updatedInvite, error: updateError } = await supabase
         .from("user_invitations")
-        .select("metadata")
+        .update({ metadata })
         .eq("id", invitation_id)
-        .eq("tenant_id", tenant_id);
-
-      const { data: inviteRow, error: readError } = await readQuery.maybeSingle();
-      if (readError) {
-        console.error("Failed to read invitation record:", readError);
-      } else if (inviteRow) {
-        const metadata = {
-          ...((inviteRow.metadata as Record<string, unknown> | null) ?? {}),
-          sms_sent: true,
-          sms_sent_at: new Date().toISOString(),
-          sms_message_id: smsResult.message_id,
-        };
-
-        let updateQuery = supabase
-          .from("user_invitations")
-          .update({ metadata })
-          .eq("id", invitation_id)
-          .eq("tenant_id", tenant_id);
-
-        // The Supabase builder is a PromiseLike with no `.catch` (it resolves to
-        // { error }, never rejects). Await it and inspect the returned { error }.
-        const { error: updateError } = await updateQuery;
-        if (updateError) {
-          console.error("Failed to update invitation record:", updateError);
-        }
+        .eq("tenant_id", tenant_id)
+        .select("id")
+        .maybeSingle();
+      if (updateError || !updatedInvite) {
+        throw new Error("Invitation SMS delivery tracking was not persisted");
       }
     }
 
@@ -141,8 +160,11 @@ serve(async (req) => {
       }),
       {
         status: smsResult?.success ? 200 : 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Send invitation SMS error:", error);
@@ -153,8 +175,11 @@ serve(async (req) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

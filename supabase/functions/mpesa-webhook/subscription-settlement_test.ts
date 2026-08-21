@@ -211,8 +211,8 @@ Deno.test("handler requests provider retry before its generic accepted ACK", asy
   const retryBranch = src.indexOf(
     "if (error instanceof RetryableMpesaSettlementError)",
   );
-  const acceptedAck = src.indexOf(
-    "JSON.stringify({ ResultCode: 0, ResultDesc: 'Accepted' })",
+  const acceptedAck = src.search(
+    /JSON\.stringify\(\{\s*ResultCode:\s*0,\s*ResultDesc:\s*["']Accepted["']\s*\}\)/,
   );
   assertEquals(retryBranch >= 0 && retryBranch < acceptedAck, true);
   assertEquals(

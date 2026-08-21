@@ -54,6 +54,18 @@ export type CredentialCaller =
   | { ok: true; userId: string; tenantId: string }
   | { ok: false; error: string; status: number };
 
+export function hasTenantWideCredentialRole(
+  rows:
+    | ReadonlyArray<{ role?: unknown; organization_id?: unknown }>
+    | null
+    | undefined,
+): boolean {
+  return (rows ?? []).some((row) =>
+    CREDENTIAL_ADMIN_ROLES.includes(String(row.role ?? "").toLowerCase()) &&
+    row.organization_id == null
+  );
+}
+
 interface SessionRow {
   session_token: string;
   is_active: boolean | null;
@@ -171,7 +183,9 @@ export async function checkSessionRevoked(
   if (exactIsTerminal) return "revoked";
 
   const cutoffHit = rows.some((row) => {
-    if (!cutoffTokens.includes(row.session_token) || !row.ended_at) return false;
+    if (!cutoffTokens.includes(row.session_token) || !row.ended_at) {
+      return false;
+    }
     // A token without `iat` cannot prove it was minted after logout-all.
     return issuedAtMs === null ||
       issuedAtMs <= new Date(row.ended_at).getTime();
@@ -223,7 +237,8 @@ export async function authorizeCredentialCaller(
     ? profile.tenant_id
     : null;
 
-  if (typeof profile?.status === "string" &&
+  if (
+    typeof profile?.status === "string" &&
     profile.status.trim().toLowerCase() === "locked"
   ) {
     const autoUnlockMinutes = tenantId
@@ -262,7 +277,7 @@ export async function authorizeCredentialCaller(
 
   const { data: callerRoles, error: rolesError } = await supabase
     .from("user_roles")
-    .select("role")
+    .select("role, organization_id")
     .eq("user_id", user.id)
     .eq("tenant_id", tenantId);
   // A roles-lookup outage is NOT "no roles": reporting 403 would mislabel an
@@ -271,9 +286,10 @@ export async function authorizeCredentialCaller(
   if (rolesError) {
     return { ok: false, error: "Unable to verify permissions", status: 503 };
   }
-  const isAdmin = ((callerRoles ?? []) as { role: unknown }[]).some((r) =>
-    CREDENTIAL_ADMIN_ROLES.includes(String(r.role).toLowerCase())
-  );
+  // Settings rows are tenant-wide (unique on tenant_id). A school-scoped admin
+  // role cannot overwrite the payment/messaging credentials used by sibling
+  // schools; capability and tenant-wide scope must come from the same role row.
+  const isAdmin = hasTenantWideCredentialRole(callerRoles);
   if (!isAdmin) {
     return { ok: false, error: "Forbidden", status: 403 };
   }

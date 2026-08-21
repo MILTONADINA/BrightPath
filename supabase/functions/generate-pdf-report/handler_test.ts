@@ -13,9 +13,11 @@ function query(result: QueryResult) {
     const method of [
       "select",
       "eq",
+      "in",
       "is",
       "order",
       "limit",
+      "range",
       "single",
     ]
   ) {

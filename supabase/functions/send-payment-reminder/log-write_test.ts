@@ -108,6 +108,19 @@ Deno.test("R58: an insert error is surfaced, not swallowed and not thrown", asyn
   assertEquals(err?.message, "duplicate key");
 });
 
+Deno.test("REGRESSION: handler never acknowledges a lost reminder audit row", async () => {
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  assert(
+    /if \(logErr\)[\s\S]{0,600}Reminder delivery could not be recorded[\s\S]{0,300}status: 503/
+      .test(
+        source,
+      ),
+    "a resolved fee_reminder_logs insert error must remain retryable",
+  );
+});
+
 // The real fee_reminder_logs columns (backend/prisma/schema.prisma). A `message`
 // key is NOT among them — including it made PostgREST reject the row (42703) and
 // silently produced no audit record on every manual reminder.

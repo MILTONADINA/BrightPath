@@ -80,6 +80,15 @@ Deno.test("R38-03: no ordinary-user or per-isolate authorization fallback remain
   );
 });
 
+Deno.test("REGRESSION: consent lookup failure is 503, never a skipped opt-out", () => {
+  assert(
+    src.includes("if (!consent.ok)") &&
+      src.includes('error: "Unable to verify recipient consent"') &&
+      /if \(!consent\.ok\)[\s\S]{0,500}status: 503/.test(src),
+    "a database outage must remain retryable and must not inflate skipped opt-outs",
+  );
+});
+
 Deno.test("surfaces a `simulation` flag in the response so consumers can report sim mode", () => {
   // send-invitation-whatsapp reads `whatsappResult?.simulation`; before the fix
   // send-whatsapp never emitted it, so the sim-mode branch was dead. The flag is
@@ -200,5 +209,29 @@ Deno.test("R97-34: confirmed tracking writes gate provider dispatch and success"
     src.includes("if (!deliveryLogWriteConfirmed(mappingWrite))") &&
       src.includes("delivery tracking failed"),
     "a missing or failed real-WAMID mapping must make the response unsuccessful",
+  );
+});
+
+Deno.test("REGRESSION: accepted sends with failed metering remain durably in doubt", () => {
+  const usageGate = src.indexOf("if (usageError)");
+  const completion = src.indexOf("await completeDeliveryReplay(", usageGate);
+  assert(
+    usageGate >= 0 &&
+      src.slice(usageGate, completion).includes("acceptedSends > 0") &&
+      src.slice(usageGate, completion).includes("status: 503") &&
+      src.slice(usageGate, completion).includes("in_doubt: true") &&
+      src.slice(usageGate, completion).includes("return new Response"),
+    "a failed money-state write must fail before the replay marker is completed",
+  );
+});
+
+Deno.test("REGRESSION: WhatsApp responses do not echo recipient phone PII", () => {
+  assert(
+    !/errors\.push\(`[^`]*\$\{(?:recipient|r|formattedPhone)\}/.test(src),
+    "recipient phone variables must not be interpolated into returned errors",
+  );
+  assert(
+    !/errors\.push\(`[^`]*\$\{(?:apiErrorMessage|result\.error)/.test(src),
+    "raw provider errors must not be reflected to the caller",
   );
 });

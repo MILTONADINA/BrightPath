@@ -45,7 +45,9 @@ function makeSupabase(tables: Record<string, Table>) {
         eq: () => chain,
         in: () =>
           Promise.resolve(
-            t.error ? { data: null, error: t.error } : { data: t.rows, error: null },
+            t.error
+              ? { data: null, error: t.error }
+              : { data: t.rows, error: null },
           ),
       };
       return chain;
@@ -66,6 +68,7 @@ Deno.test("filterOptedOutPhones — opted-out profile's phone is blocked", async
     ["+254700000001", "+254700000002"],
     "sms",
   );
+  assert(res.ok);
   assertEquals(res.blocked, ["+254700000001"]);
   // The unmatched phone stays allowed — cannot attribute an opt-out to it.
   assertEquals(res.allowed, ["+254700000002"]);
@@ -76,7 +79,13 @@ Deno.test("filterOptedOutPhones — no consent rows = everything allowed", async
     profiles: { rows: [{ id: "u-1", phone: "+254700000001" }] },
     data_processing_consents: { rows: [] },
   });
-  const res = await filterOptedOutPhones(supabase, "t-1", ["+254700000001"], "sms");
+  const res = await filterOptedOutPhones(
+    supabase,
+    "t-1",
+    ["+254700000001"],
+    "sms",
+  );
+  assert(res.ok);
   assertEquals(res.blocked, []);
   assertEquals(res.allowed, ["+254700000001"]);
 });
@@ -95,32 +104,36 @@ Deno.test("filterOptedOutPhones — message_opt_ins refusal blocks the channel",
     ["+254700000001"],
     "sms",
   );
+  assert(res.ok);
   assertEquals(res.allowed, []);
   assertEquals(res.blocked, ["+254700000001"]);
 });
 
-Deno.test("filterOptedOutPhones — missing tenant fails closed", async () => {
+Deno.test("filterOptedOutPhones — missing tenant is unavailable, not an opt-out", async () => {
   const res = await filterOptedOutPhones(
     makeSupabase({}),
     undefined,
     ["+254700000001"],
     "sms",
   );
-  assertEquals(res.allowed, []);
-  assertEquals(res.blocked, ["+254700000001"]);
+  assertEquals(res, { ok: false, reason: "missing_tenant" });
 });
 
-Deno.test("filterOptedOutPhones — consent lookup ERROR fails closed", async () => {
+Deno.test("filterOptedOutPhones — consent SELECT error is unavailable, not an opt-out", async () => {
   const supabase = makeSupabase({
     profiles: { rows: [{ id: "u-1", phone: "+254700000001" }] },
     data_processing_consents: { rows: [], error: { message: "boom" } },
   });
-  const res = await filterOptedOutPhones(supabase, "t-1", ["+254700000001"], "sms");
-  assertEquals(res.blocked, ["+254700000001"]);
-  assertEquals(res.allowed, []);
+  const res = await filterOptedOutPhones(
+    supabase,
+    "t-1",
+    ["+254700000001"],
+    "sms",
+  );
+  assertEquals(res, { ok: false, reason: "lookup_failed" });
 });
 
-Deno.test("filterOptedOutPhones — message preference lookup ERROR fails closed", async () => {
+Deno.test("filterOptedOutPhones — preference SELECT error is unavailable, not an opt-out", async () => {
   const supabase = makeSupabase({
     profiles: { rows: [{ id: "u-1", phone: "+254700000001" }] },
     data_processing_consents: { rows: [] },
@@ -132,6 +145,5 @@ Deno.test("filterOptedOutPhones — message preference lookup ERROR fails closed
     ["+254700000001"],
     "whatsapp",
   );
-  assertEquals(res.blocked, ["+254700000001"]);
-  assertEquals(res.allowed, []);
+  assertEquals(res, { ok: false, reason: "lookup_failed" });
 });

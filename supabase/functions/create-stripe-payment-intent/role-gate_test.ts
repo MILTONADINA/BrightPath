@@ -25,6 +25,20 @@ Deno.test("create-stripe-payment-intent enforces the fail-closed finance-role ga
   );
 });
 
+Deno.test("Stripe tenant subscription collection excludes organization-scoped roles", () => {
+  const roleQueryAt = src.indexOf('.from("user_roles")');
+  const scopeAt = src.indexOf(
+    '.is("organization_id", null)',
+    roleQueryAt,
+  );
+  const roleGateAt = src.indexOf("const financeRoles", roleQueryAt);
+
+  assert(
+    scopeAt > roleQueryAt && scopeAt < roleGateAt,
+    "a school-scoped finance role must not authorize a tenant-wide collection",
+  );
+});
+
 Deno.test("the role gate runs BEFORE the Stripe PaymentIntent is created", () => {
   // The gate must reject before any billable side effect (PaymentIntent create /
   // subscription_payments insert).

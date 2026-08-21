@@ -82,3 +82,34 @@ export function isReceiptPrivileged(
     return canonical !== null && RECEIPT_FINANCE_ROLES.has(canonical);
   });
 }
+
+export type ReceiptRoleRow = {
+  role: string | null | undefined;
+  /** NULL/absent is the repository convention for a tenant-wide role. */
+  organization_id?: string | null;
+};
+
+/**
+ * Receipt privilege is both a capability and a school scope. The two facts
+ * must come from the same user_roles row; otherwise a school-A bursar can use
+ * the service-role client to read school-B payment and student PII.
+ */
+export function isReceiptPrivilegedForOrganization(
+  roles: ReadonlyArray<ReceiptRoleRow> | null | undefined,
+  organizationId: string | null | undefined,
+): boolean {
+  const target = typeof organizationId === "string" && organizationId.trim()
+    ? organizationId.trim()
+    : null;
+  return !!roles?.some((row) => {
+    const canonical = normalizeRole(row.role);
+    if (canonical === null || !RECEIPT_FINANCE_ROLES.has(canonical)) {
+      return false;
+    }
+    if (row.organization_id == null) return true;
+    const roleOrganization = typeof row.organization_id === "string"
+      ? row.organization_id.trim()
+      : "";
+    return target !== null && roleOrganization === target;
+  });
+}

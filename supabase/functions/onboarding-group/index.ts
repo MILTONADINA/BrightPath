@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import { authorizeGroupOnboarding } from "./authz.ts";
 import { dispatchPrincipalInvitation } from "./invitation-delivery.ts";
 import { provisionGroupOrganization } from "./organization-provisioning.ts";
@@ -71,38 +72,38 @@ serve(async (req) => {
 
     const { data: profile, error: profileError } = await serviceClient
       .from("profiles")
-      .select("tenant_id")
+      .select("tenant_id, status")
       .eq("id", user.id)
       .maybeSingle();
     if (profileError || !profile?.tenant_id) {
       throw new Error("Profile not found");
     }
+    if (isDisabledProfileStatus(profile.status)) {
+      return new Response(JSON.stringify({ error: "Account is not active" }), {
+        status: 401,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
 
     const { data: roleRows, error: roleError } = await serviceClient
       .from("user_roles")
-      .select("role")
+      .select("role, organization_id")
       .eq("user_id", user.id)
       .eq("tenant_id", profile.tenant_id);
     if (roleError) {
       throw new Error("Unable to authorize group onboarding");
-    }
-    if (!authorizeGroupOnboarding(roleRows)) {
-      return new Response(
-        JSON.stringify({ error: "Forbidden" }),
-        {
-          status: 403,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
     }
     const context = { userId: user.id, tenantId: profile.tenant_id };
 
     const body: GroupOrgRequest = await req.json();
 
     if (body.action === "create-org") {
+      if (!authorizeGroupOnboarding(roleRows, null)) {
+        return forbidden(req);
+      }
       const org = await provisionGroupOrganization(
         serviceClient,
         context,
@@ -147,6 +148,9 @@ serve(async (req) => {
         parentOrg.type !== "group"
       ) {
         throw new Error("Invalid organization_id");
+      }
+      if (!authorizeGroupOnboarding(roleRows, parentOrg.id)) {
+        return forbidden(req);
       }
 
       // Create schools and invitations. The stable school UUID plus exact-row
@@ -354,3 +358,13 @@ serve(async (req) => {
     );
   }
 });
+
+function forbidden(req: Request): Response {
+  return new Response(JSON.stringify({ error: "Forbidden" }), {
+    status: 403,
+    headers: {
+      ...corsHeaders(req.headers.get("origin")),
+      "Content-Type": "application/json",
+    },
+  });
+}

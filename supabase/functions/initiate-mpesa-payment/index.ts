@@ -3,6 +3,7 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
+import { paymentPrecheckUnavailable } from "../_shared/payment-precheck.ts";
 import {
   appendMpesaReservationHint,
   MPESA_HANDOFF_ALIAS_PROVIDER,
@@ -15,6 +16,7 @@ import {
 import { resolveMpesaCallbackUrl } from "./callback-url.ts";
 import { isTerminalInvoiceStatus } from "./payable-status.ts";
 import { isMpesaSupportedCurrency } from "./currency-guard.ts";
+import { isWholeKesAmount } from "./whole-kes.ts";
 import {
   reservationRevalidationFailure,
   revalidateReservedOutstanding,
@@ -85,24 +87,43 @@ serve(async (req: Request) => {
       );
     }
 
-    // Get user's tenant_id from profile
-    const { data: userProfile } = await supabaseClient
+    // Get user's tenant_id from profile. Supabase SELECTs resolve with
+    // `{ error }`; an outage is not evidence that the caller has no tenant.
+    const { data: userProfile, error: profileError } = await supabaseClient
       .from("profiles")
       .select("tenant_id")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
-    const userTenantId = userProfile?.tenant_id;
+    if (profileError) {
+      return paymentPrecheckUnavailable(cors);
+    }
+    if (!userProfile?.tenant_id) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
+
+    const userTenantId = userProfile.tenant_id;
 
     // Fail-closed role gate (mirrors send-payment-reminder / generate-subscription-
     // invoice). The service_role key bypasses RLS and there is no NestJS guard, so
     // without this ANY authenticated user could trigger an STK Push against an
     // invoice. This fn services owner-subscription billing → finance tiers only.
-    const { data: callerRoles } = await supabaseClient
+    const { data: callerRoles, error: rolesError } = await supabaseClient
       .from("user_roles")
       .select("role")
       .eq("user_id", user.id)
-      .eq("tenant_id", userTenantId ?? "");
+      .eq("tenant_id", userTenantId ?? "")
+      // SECURITY: this collects a tenant-wide subscription invoice. A finance
+      // role scoped to one organization must not control the tenant's SaaS bill.
+      .is("organization_id", null);
+    // A failed role read is an outage, never the same answer as no qualifying
+    // role. Treating null data as an empty set fabricated a 403.
+    if (rolesError) {
+      return paymentPrecheckUnavailable(cors);
+    }
     const FIN_ROLES = ["owner", "admin", "finance", "bursar", "platform_admin"];
     const hasFinanceRole = (callerRoles ?? []).some((r) =>
       FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
@@ -138,12 +159,18 @@ serve(async (req: Request) => {
     // from it. Trusting the client-supplied amount would let a tenant mark a
     // subscription invoice 'paid' by paying any smaller amount; scoping by
     // tenant also rejects cross-tenant invoice ids (404).
-    const { data: invoice } = await supabaseClient
+    const { data: invoice, error: invoiceError } = await supabaseClient
       .from("subscription_invoices")
       .select("total_amount, currency, status")
       .eq("id", invoice_id)
       .eq("tenant_id", userTenantId ?? "")
       .maybeSingle();
+
+    // A failed invoice SELECT must be retried; it must not masquerade as a
+    // successful empty result and fabricate an "Invoice not found" response.
+    if (invoiceError) {
+      return paymentPrecheckUnavailable(cors);
+    }
 
     if (!invoice) {
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
@@ -229,6 +256,24 @@ serve(async (req: Request) => {
       );
     }
 
+    // Daraja accepts whole KES. The old Math.round changed the invoice debt
+    // (480.50 became 481; 350.25 became 350) in both the reservation and STK
+    // request. Reject fractional ledger balances until an explicit rounding
+    // adjustment exists; never settle a different amount than the row stores.
+    if (!isWholeKesAmount(amount)) {
+      return new Response(
+        JSON.stringify({
+          error:
+            "M-Pesa requires a whole-KES outstanding balance; use card/Stripe for this invoice.",
+          code: "WHOLE_KES_REQUIRED",
+        }),
+        {
+          status: 400,
+          headers: { ...cors, "Content-Type": "application/json" },
+        },
+      );
+    }
+
     // Get M-Pesa credentials before reserving a payment attempt. Missing config
     // is a definite pre-provider failure and must not consume a durable slot.
     const consumerKey = Deno.env.get("MPESA_CONSUMER_KEY");
@@ -270,7 +315,7 @@ serve(async (req: Request) => {
       lockStore: createSupabaseIdentifierLockStore(supabase),
       tenantId: userTenantId,
       invoiceId: invoice_id,
-      amount: Math.round(amount),
+      amount: amount,
       currency: "KES",
       paymentMethod: "mpesa",
       paymentReference: localReference,
@@ -432,7 +477,7 @@ serve(async (req: Request) => {
       Password: password,
       Timestamp: timestamp,
       TransactionType: "CustomerPayBillOnline",
-      Amount: Math.round(amount),
+      Amount: amount,
       PartyA: formattedPhone,
       PartyB: shortcode,
       PhoneNumber: formattedPhone,

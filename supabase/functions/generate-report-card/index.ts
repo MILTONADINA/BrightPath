@@ -67,7 +67,9 @@ interface ReportCardData {
 serve(async (req: Request) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -81,7 +83,10 @@ serve(async (req: Request) => {
     if ("error" in caller) {
       return new Response(JSON.stringify({ error: caller.error }), {
         status: caller.status,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     const tenantId = caller.tenantId;
@@ -111,11 +116,14 @@ serve(async (req: Request) => {
     // the gate organization-blind, letting a school-A principal read school-B
     // students' grades inside the same tenant. A NULL organization_id is
     // explicitly tenant-wide (owner / school_admin from organization-init.steps).
-    const { data: callerRoles } = await supabase
+    const { data: callerRoles, error: callerRolesError } = await supabase
       .from("user_roles")
       .select("role, organization_id")
       .eq("user_id", callerUserId)
       .eq("tenant_id", tenantId);
+    if (callerRolesError) {
+      return reportCardReadUnavailable(req);
+    }
 
     // Parse request body
     const { studentId, termId } = await req.json().catch(() => ({}));
@@ -125,8 +133,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Missing studentId or termId" }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -143,17 +154,23 @@ serve(async (req: Request) => {
         tenant_id,
         organization_id,
         profile_id
-      `
+      `,
       )
       .eq("id", studentId)
       .eq("tenant_id", tenantId)
       .is("deleted_at", null)
       .maybeSingle();
 
-    if (studentError || !student) {
+    if (studentError) {
+      return reportCardReadUnavailable(req);
+    }
+    if (!student) {
       return new Response(JSON.stringify({ error: "Student not found" }), {
         status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -179,22 +196,30 @@ serve(async (req: Request) => {
     if (!hasReportCardStaffAccess(callerRoles, studentOrganizationId)) {
       let allowed = student.profile_id === callerUserId;
       if (!allowed) {
-        const { data: link } = await supabase
+        const { data: link, error: linkError } = await supabase
           .from("parent_student_links")
           .select("id")
           .eq("parent_id", callerUserId)
           .eq("student_id", studentId)
           .eq("tenant_id", tenantId)
           .maybeSingle();
+        if (linkError) {
+          return reportCardReadUnavailable(req);
+        }
         allowed = !!link;
       }
       if (!allowed) {
         return new Response(
-          JSON.stringify({ error: "Insufficient privilege to view this report card" }),
+          JSON.stringify({
+            error: "Insufficient privilege to view this report card",
+          }),
           {
             status: 403,
-            headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-          }
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
         );
       }
     }
@@ -239,26 +264,35 @@ serve(async (req: Request) => {
       .eq("tenant_id", tenantId)
       .maybeSingle();
 
-    if (termError || !term) {
+    if (termError) {
+      return reportCardReadUnavailable(req);
+    }
+    if (!term) {
       return new Response(JSON.stringify({ error: "Term not found" }), {
         status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
     // Fetch student's enrollment and class - FIXED: use 'student_enrollments' not 'enrollments'
-    const { data: enrollment } = await supabase
+    const { data: enrollment, error: enrollmentError } = await supabase
       .from("student_enrollments")
       .select(
         `
         class_sections(name)
-      `
+      `,
       )
       .eq("student_id", studentId)
       .eq("tenant_id", tenantId)
       .eq("status", "enrolled")
       .is("deleted_at", null)
       .maybeSingle();
+    if (enrollmentError) {
+      return reportCardReadUnavailable(req);
+    }
 
     // Fetch grades for this term - FIXED: use 'subjects' not 'courses', use assessment.term_id
     const { data: grades, error: gradesError } = await supabase
@@ -273,7 +307,7 @@ serve(async (req: Request) => {
         verified_at,
         subjects(name),
         assessments!inner(term_id, status)
-      `
+      `,
       )
       .eq("student_id", studentId)
       .eq("tenant_id", tenantId)
@@ -302,7 +336,8 @@ serve(async (req: Request) => {
         name: escapeHtml(`${student.first_name} ${student.last_name}`),
         admission_number: escapeHtml(student.admission_number || "N/A"),
         class_name: escapeHtml(
-          (enrollment?.class_sections as ClassSectionData | null)?.name || "N/A",
+          (enrollment?.class_sections as ClassSectionData | null)?.name ||
+            "N/A",
         ),
         term: escapeHtml(term.name),
       },
@@ -310,7 +345,9 @@ serve(async (req: Request) => {
         name: escapeHtml(organization?.name || "School"),
       },
       grades: gradesList.map((g) => ({
-        subject: escapeHtml((g.subjects as SubjectData | null)?.name || "Unknown"),
+        subject: escapeHtml(
+          (g.subjects as SubjectData | null)?.name || "Unknown",
+        ),
         score: Number(g.marks_obtained) || 0,
         grade: g.letter_grade || "N/A",
         teacher: "",
@@ -337,7 +374,10 @@ serve(async (req: Request) => {
 
     return new Response(html, {
       status: 200,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "text/html" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "text/html",
+      },
     });
   } catch (error) {
     // R76 #8 (sensitive-data exposure): log the raw error server-side only;
@@ -347,11 +387,29 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "Failed to generate report card" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });
+
+function reportCardReadUnavailable(req: Request): Response {
+  // supabase-js resolves SELECT failures. Rendering those null results as
+  // "not found", "forbidden", or class "N/A" produces a false report card.
+  return new Response(
+    JSON.stringify({ error: "Unable to load report card data" }),
+    {
+      status: 503,
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
+    },
+  );
+}
 
 function generateReportCardHTML(data: ReportCardData): string {
   const gradeColor = (grade: string) => {
@@ -366,24 +424,24 @@ function generateReportCardHTML(data: ReportCardData): string {
     .map(
       (g, i) => `
       <tr style="background-color: ${i % 2 === 0 ? "#f9fafb" : "#ffffff"}">
-        <td style="padding: 12px; border-bottom: 1px solid #e5e7eb">${
-          g.subject
-        }</td>
-        <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center; font-weight: 600">${
-          g.score
-        }</td>
+        <td style="padding: 12px; border-bottom: 1px solid #e5e7eb">${g.subject}</td>
+        <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center; font-weight: 600">${g.score}</td>
         <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center">
-          <span style="background-color: ${gradeColor(
-            g.grade
-          )}; color: white; padding: 2px 8px; border-radius: 4px; font-weight: 600">${escapeHtml(
-        g.grade
-      )}</span>
+          <span style="background-color: ${
+        gradeColor(
+          g.grade,
+        )
+      }; color: white; padding: 2px 8px; border-radius: 4px; font-weight: 600">${
+        escapeHtml(
+          g.grade,
+        )
+      }</span>
         </td>
         <td style="padding: 12px; border-bottom: 1px solid #e5e7eb">${
-          g.remarks || "-"
-        }</td>
+        g.remarks || "-"
+      }</td>
       </tr>
-    `
+    `,
     )
     .join("");
 
@@ -424,29 +482,19 @@ function generateReportCardHTML(data: ReportCardData): string {
   <div style="border: 2px solid #1e40af; padding: 30px; border-radius: 8px;">
     <!-- Header -->
     <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #1e40af; padding-bottom: 20px">
-      <h1 style="margin: 0; color: #1e40af; font-size: 24px">${
-        data.school.name
-      }</h1>
+      <h1 style="margin: 0; color: #1e40af; font-size: 24px">${data.school.name}</h1>
       <h2 style="margin: 15px 0 0; color: #374151; font-size: 18px">STUDENT REPORT CARD</h2>
-      <p style="margin: 5px 0; color: #6b7280">${data.term_info.name} - ${
-    data.term_info.year
-  }</p>
+      <p style="margin: 5px 0; color: #6b7280">${data.term_info.name} - ${data.term_info.year}</p>
     </div>
     
     <!-- Student Info -->
     <div style="display: flex; justify-content: space-between; margin-bottom: 25px; background: #f3f4f6; padding: 15px; border-radius: 8px">
       <div>
-        <p style="margin: 5px 0"><strong>Student Name:</strong> ${
-          data.student.name
-        }</p>
-        <p style="margin: 5px 0"><strong>Admission No:</strong> ${
-          data.student.admission_number
-        }</p>
+        <p style="margin: 5px 0"><strong>Student Name:</strong> ${data.student.name}</p>
+        <p style="margin: 5px 0"><strong>Admission No:</strong> ${data.student.admission_number}</p>
       </div>
       <div style="text-align: right">
-        <p style="margin: 5px 0"><strong>Class:</strong> ${
-          data.student.class_name
-        }</p>
+        <p style="margin: 5px 0"><strong>Class:</strong> ${data.student.class_name}</p>
         <p style="margin: 5px 0"><strong>Term:</strong> ${data.student.term}</p>
       </div>
     </div>
@@ -463,9 +511,9 @@ function generateReportCardHTML(data: ReportCardData): string {
       </thead>
       <tbody>
         ${
-          gradesHTML ||
-          '<tr><td colspan="4" style="padding: 20px; text-align: center; color: #6b7280">No grades recorded</td></tr>'
-        }
+    gradesHTML ||
+    '<tr><td colspan="4" style="padding: 20px; text-align: center; color: #6b7280">No grades recorded</td></tr>'
+  }
       </tbody>
     </table>
     
@@ -473,15 +521,11 @@ function generateReportCardHTML(data: ReportCardData): string {
     <div style="display: flex; gap: 20px; margin-bottom: 25px">
       <div style="flex: 1; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; padding: 20px; border-radius: 8px; text-align: center">
         <p style="margin: 0; font-size: 14px; opacity: 0.9">Total Score</p>
-        <p style="margin: 5px 0; font-size: 28px; font-weight: 700">${
-          data.summary.total_score
-        }</p>
+        <p style="margin: 5px 0; font-size: 28px; font-weight: 700">${data.summary.total_score}</p>
       </div>
       <div style="flex: 1; background: linear-gradient(135deg, #22c55e, #16a34a); color: white; padding: 20px; border-radius: 8px; text-align: center">
         <p style="margin: 0; font-size: 14px; opacity: 0.9">Average</p>
-        <p style="margin: 5px 0; font-size: 28px; font-weight: 700">${
-          data.summary.average
-        }%</p>
+        <p style="margin: 5px 0; font-size: 28px; font-weight: 700">${data.summary.average}%</p>
       </div>
     </div>
     
@@ -490,8 +534,8 @@ function generateReportCardHTML(data: ReportCardData): string {
       <h3 style="margin: 0 0 15px; color: #374151">Teacher's Comments</h3>
       <div style="background: #f9fafb; padding: 15px; border-radius: 8px; min-height: 60px; border: 1px dashed #d1d5db">
         <p style="margin: 0; color: #6b7280">${
-          data.comments.class_teacher || "No comments provided."
-        }</p>
+    data.comments.class_teacher || "No comments provided."
+  }</p>
       </div>
     </div>
     
@@ -510,11 +554,13 @@ function generateReportCardHTML(data: ReportCardData): string {
     <!-- Footer -->
     <div style="text-align: center; margin-top: 30px; padding-top: 15px; border-top: 1px solid #e5e7eb">
       <p style="margin: 0; font-size: 12px; color: #9ca3af">
-        Generated on ${new Date().toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-        })}
+        Generated on ${
+    new Date().toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    })
+  }
       </p>
     </div>
   </div>

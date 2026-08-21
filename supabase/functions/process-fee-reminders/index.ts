@@ -23,6 +23,10 @@ import {
   releaseReminderClaim,
 } from "./reminder-claim.ts";
 import { feeReminderRunOutcome } from "./run-result.ts";
+import {
+  calendarDayInTimeZone,
+  resolveRuleDueDate,
+} from "./reminder-calendar.ts";
 
 interface ProcessRequest {
   tenant_id?: string;
@@ -79,6 +83,28 @@ const handleProcessFeeReminders = async (req: Request) => {
       throw new Error(`Failed to fetch rules: ${rulesError.message}`);
     }
 
+    // A due_date is a calendar day, not an instant. Resolve each rule tenant's
+    // authoritative IANA timezone once; a failed SELECT or missing tenant is an
+    // outage, never permission to silently use the function host's UTC day.
+    const tenantIds = [...new Set((rules ?? []).map((rule) => rule.tenant_id))];
+    const tenantTimeZones = new Map<string, string>();
+    if (tenantIds.length > 0) {
+      const { data: tenantRows, error: tenantRowsError } = await supabase
+        .from("tenants")
+        .select("id, timezone")
+        .in("id", tenantIds);
+      if (tenantRowsError) {
+        throw new Error(
+          `Failed to fetch tenant timezones: ${tenantRowsError.message}`,
+        );
+      }
+      for (const row of tenantRows ?? []) {
+        if (typeof row.id === "string" && typeof row.timezone === "string") {
+          tenantTimeZones.set(row.id, row.timezone);
+        }
+      }
+    }
+
     const results = {
       processed: 0,
       reminders_sent: 0,
@@ -87,7 +113,7 @@ const handleProcessFeeReminders = async (req: Request) => {
       errors: [] as string[],
     };
 
-    const today = new Date();
+    const runInstant = new Date();
 
     for (const rule of rules || []) {
       try {
@@ -95,7 +121,12 @@ const handleProcessFeeReminders = async (req: Request) => {
         // (fee_reminder_rules has days_before_due / days_after_due — there are
         // no trigger interval columns). A rule with neither set has no window
         // and is skipped.
-        const targetDueDate = resolveRuleDueDate(rule, today);
+        const timeZone = tenantTimeZones.get(rule.tenant_id);
+        if (!timeZone) {
+          throw new Error("Tenant timezone could not be resolved");
+        }
+        const tenantToday = calendarDayInTimeZone(runInstant, timeZone);
+        const targetDueDate = resolveRuleDueDate(rule, tenantToday);
         if (!targetDueDate) {
           results.processed++;
           continue;
@@ -145,7 +176,7 @@ const handleProcessFeeReminders = async (req: Request) => {
         );
         const invoices = invoicesWithOutstandingAmount(invoiceRows || []);
 
-        const claimDate = today.toISOString().slice(0, 10);
+        const claimDate = tenantToday;
 
         for (const invoice of invoices || []) {
           if (dry_run) {
@@ -327,24 +358,6 @@ interface ReminderRule {
   reminder_type?: string | null;
 }
 
-// Resolve the due_date (YYYY-MM-DD) a rule targets. A rule fires either N days
-// BEFORE the due date (days_before_due) or N days AFTER it (days_after_due).
-// days_before_due takes precedence if both are set. Returns null when neither
-// is configured (no window — nothing to send).
-function resolveRuleDueDate(rule: ReminderRule, today: Date): string | null {
-  const target = new Date(today);
-  if (rule.days_before_due != null) {
-    // Reminder due in N days: due_date === today + days_before_due.
-    target.setDate(target.getDate() + rule.days_before_due);
-  } else if (rule.days_after_due != null) {
-    // Overdue by N days: due_date === today - days_after_due.
-    target.setDate(target.getDate() - rule.days_after_due);
-  } else {
-    return null;
-  }
-  return target.toISOString().split("T")[0];
-}
-
 // Checked insert retained for direct/manual callers. Scheduled dispatch now
 // reserves a deterministic primary key before delivery via reminder-claim.ts;
 // this helper must still never mistake a resolved Supabase error for success.
@@ -433,6 +446,15 @@ async function sendReminder(
     if (!phone) return "skipped";
     const result = await supabase.functions.invoke("send-sms", {
       body: { phone_number: phone, message, tenant_id: params.tenant_id },
+      headers: { "x-idempotency-key": params.idempotency_key },
+    });
+    return await deliveryOutcomeWithUncertainty(result);
+  } else if (channel === "whatsapp") {
+    const phone = invoice.student?.guardian_phone ??
+      invoice.student?.profile?.phone;
+    if (!phone) return "skipped";
+    const result = await supabase.functions.invoke("send-whatsapp", {
+      body: { tenant_id: params.tenant_id, to: phone, message },
       headers: { "x-idempotency-key": params.idempotency_key },
     });
     return await deliveryOutcomeWithUncertainty(result);

@@ -57,6 +57,15 @@ Deno.test("R9-23: no ordinary-user or per-isolate authorization fallback remains
   );
 });
 
+Deno.test("REGRESSION: consent lookup failure is 503, never a fabricated opt-out", () => {
+  assert(
+    src.includes("if (!consent.ok)") &&
+      src.includes('error: "Unable to verify recipient consent"') &&
+      /if \(!consent\.ok\)[\s\S]{0,500}status: 503/.test(src),
+    "a database outage must remain retryable and must not be labelled recipient_opted_out",
+  );
+});
+
 Deno.test("national SMS numbers use the caller tenant's country instead of Kenya", () => {
   assertEquals(
     formatPhoneNumber("08031234567", callingCodeFor("NG")),
@@ -72,4 +81,27 @@ Deno.test("national SMS numbers use the caller tenant's country instead of Kenya
     !src.includes('cleaned = "+254"'),
     "send-sms must not rewrite every national number into Kenya",
   );
+});
+
+Deno.test("REGRESSION: SMS tracking is confirmed before provider dispatch", () => {
+  assert(src.includes("smsTrackingWriteConfirmed"));
+  assert(
+    src.includes('const trackingId = await createSmsLog("pending", provider)'),
+  );
+  const reservation = src.indexOf("const trackingId = await createSmsLog");
+  const providerFetch = src.indexOf(
+    "const response = await fetch",
+    reservation,
+  );
+  assert(reservation >= 0 && providerFetch > reservation);
+  assert(src.slice(reservation, providerFetch).includes("if (!trackingId)"));
+  assert(!src.includes("Ignore logging errors"));
+});
+
+Deno.test("REGRESSION: ambiguous provider success and tracking failures stay in doubt", () => {
+  assert(src.includes("if (response.ok) return trackingInDoubtResponse(req)"));
+  assert(src.includes("if (response.ok && !outcome.messageId)"));
+  assert(src.includes("return trackingInDoubtResponse(req)"));
+  assert(src.includes("in_doubt: true"));
+  assert(src.includes("status: 503"));
 });

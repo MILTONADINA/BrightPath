@@ -3,6 +3,7 @@ export interface ReceiptStudent {
   last_name?: string | null;
   admission_number?: string | null;
   profile_id?: string | null;
+  organization_id?: string | null;
 }
 
 export function directPaymentStudent(

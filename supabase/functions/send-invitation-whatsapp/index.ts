@@ -87,6 +87,25 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    // Resolve the tenant-scoped tracking row before dispatch. A failed SELECT
+    // resolves as { data: null, error } and is not an empty metadata object; if
+    // we sent first and spread `inviteRow?.metadata ?? {}`, a database outage
+    // could both lose delivery state and overwrite the invitation's metadata.
+    let invitationMetadata: Record<string, unknown> | null = null;
+    if (invitation_id) {
+      const { data: inviteRow, error: readError } = await supabase
+        .from("user_invitations")
+        .select("metadata")
+        .eq("id", invitation_id)
+        .eq("tenant_id", resolvedTenantId)
+        .maybeSingle();
+      if (readError || !inviteRow) {
+        throw new Error("Invitation tracking row could not be resolved");
+      }
+      invitationMetadata =
+        (inviteRow.metadata as Record<string, unknown> | null) ?? {};
+    }
+
     // Call the real send-whatsapp function. Forward the caller's own
     // Authorization so send-whatsapp re-derives/validates the tenant from the
     // same identity (it ignores the body tenant_id for user callers).
@@ -114,25 +133,23 @@ serve(async (req) => {
     // updated nothing. Read-merge-write, scoped by BOTH id AND the resolved
     // tenant so the service-role write can never touch another tenant's row.
     if (invitation_id && whatsappResult?.success) {
-      const { data: inviteRow } = await supabase
-        .from("user_invitations")
-        .select("metadata")
-        .eq("id", invitation_id)
-        .eq("tenant_id", resolvedTenantId)
-        .maybeSingle();
       const mergedMetadata = {
-        ...(inviteRow?.metadata ?? {}),
+        ...(invitationMetadata ?? {}),
         whatsapp_sent: true,
         whatsapp_sent_at: new Date().toISOString(),
         whatsapp_message_id: whatsappResult.message_ids?.[0],
       };
-      const { error: updateError } = await supabase
+      const { data: updatedInvite, error: updateError } = await supabase
         .from("user_invitations")
         .update({ metadata: mergedMetadata })
         .eq("id", invitation_id)
-        .eq("tenant_id", resolvedTenantId);
-      if (updateError) {
-        console.error("Failed to update invitation record:", updateError);
+        .eq("tenant_id", resolvedTenantId)
+        .select("id")
+        .maybeSingle();
+      if (updateError || !updatedInvite) {
+        throw new Error(
+          "Invitation WhatsApp delivery tracking was not persisted",
+        );
       }
     }
 

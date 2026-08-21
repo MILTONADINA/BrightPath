@@ -19,6 +19,7 @@ import {
   type SubscriptionCollectionInsert,
 } from "../_shared/subscription-collection-reservation.ts";
 import { isMpesaSupportedCurrency } from "./currency-guard.ts";
+import { isWholeKesAmount } from "./whole-kes.ts";
 import { isTerminalInvoiceStatus } from "./payable-status.ts";
 import {
   computeOutstandingBalance,
@@ -305,7 +306,7 @@ class MemoryLockStore implements IdentifierLockStore {
 class MemoryBilling {
   invoice = {
     status: "sent" as string,
-    total_amount: "480.50" as string,
+    total_amount: "481.00" as string,
     currency: "KES" as string | null,
   };
   payments: PaymentRow[] = [];
@@ -444,6 +445,9 @@ async function runInitiator(
   if (!isMpesaSupportedCurrency(invoiceRead.data.currency)) {
     return { status: 400, code: "CURRENCY_NOT_SUPPORTED", dispatched };
   }
+  if (!isWholeKesAmount(amount)) {
+    return { status: 400, code: "WHOLE_KES_REQUIRED", dispatched };
+  }
 
   options.settleDuringWindow?.();
 
@@ -452,7 +456,7 @@ async function runInitiator(
     lockStore: options.lockStore ?? new MemoryLockStore(),
     tenantId: TENANT,
     invoiceId: INVOICE,
-    amount: Math.round(amount),
+    amount,
     currency: "KES",
     paymentMethod: "mpesa",
     paymentReference: reference,
@@ -478,7 +482,7 @@ async function runInitiator(
     return { status: failure.status, code: failure.body.code, dispatched };
   }
 
-  dispatched.push({ amount: Math.round(amount), currency: "KES" });
+  dispatched.push({ amount, currency: "KES" });
   return { status: 200, dispatched };
 }
 
@@ -514,7 +518,7 @@ Deno.test("REGRESSION: a settlement committing in the reserve window blocks the 
 Deno.test("REGRESSION: an out-of-band settlement in the window also blocks dispatch", async () => {
   const db = new MemoryBilling();
   const outcome = await runInitiator(db, {
-    settleDuringWindow: () => db.recordOutOfBandSettlement("480.50"),
+    settleDuringWindow: () => db.recordOutOfBandSettlement("481.00"),
   });
   assertEquals(outcome.dispatched.length, 0);
   assertEquals(outcome.status, 409);
@@ -554,13 +558,23 @@ Deno.test("PRESERVATION: an undisturbed invoice still charges the outstanding ba
   assertEquals(pending[0].amount, 481);
 });
 
+Deno.test("REGRESSION: a fractional KES balance is rejected without rounding or reserving", async () => {
+  const db = new MemoryBilling();
+  db.invoice.total_amount = "480.50";
+  const outcome = await runInitiator(db);
+  assertEquals(outcome.status, 400);
+  assertEquals(outcome.code, "WHOLE_KES_REQUIRED");
+  assertEquals(outcome.dispatched, []);
+  assertEquals(db.payments, []);
+});
+
 Deno.test("PRESERVATION: a partial invoice still charges only the remainder", async () => {
   const db = new MemoryBilling();
   db.payments.push({
     id: "earlier-completed",
     tenant_id: TENANT,
     invoice_id: INVOICE,
-    amount: "130.25",
+    amount: "131.00",
     currency: "KES",
     payment_method: "mpesa",
     payment_reference: "earlier-receipt",
@@ -571,7 +585,7 @@ Deno.test("PRESERVATION: a partial invoice still charges only the remainder", as
   const outcome = await runInitiator(db);
   assertEquals(outcome.status, 200);
   assert(outcome.dispatched.length === 1, "a top-up must still be dispatched");
-  // 480.50 - 130.25 = 350.25 -> whole KES 350. Never the 481 face value.
+  // 481.00 - 131.00 = 350 whole KES, preserved exactly.
   assertEquals(outcome.dispatched[0], { amount: 350, currency: "KES" });
 });
 

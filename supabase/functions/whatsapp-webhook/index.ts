@@ -200,9 +200,7 @@ serve(async (req) => {
           if (value.messages) {
             for (const message of value.messages) {
               console.warn(
-                `Incoming message from ${message.from}: ${
-                  message.text?.body || message.type
-                }`,
+                `Incoming WhatsApp message ${message.id} (${message.type})`,
               );
 
               // Store the inbound message in `communication_logs` (the table
@@ -235,10 +233,9 @@ serve(async (req) => {
                 // for a 5xx so Meta redelivers instead of the message being
                 // silently dropped, and log loudly for reconciliation. R32-07.
                 console.warn(
-                  `[WhatsApp Webhook] Inbound message ${message.id} from ` +
-                    `${message.from} has no matching tenant for phone_number_id ` +
-                    `${value.metadata.phone_number_id} (display ` +
-                    `${value.metadata.display_phone_number}); NOT persisting ` +
+                  `[WhatsApp Webhook] Inbound message ${message.id} has no ` +
+                    `matching tenant for phone_number_id ` +
+                    `${value.metadata.phone_number_id}; NOT persisting ` +
                     `(tenant_id is NOT NULL) — signaling retry`,
                 );
                 webhookPersistFailed = true;

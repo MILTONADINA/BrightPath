@@ -11,6 +11,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import {
   ChallengeConsumptionError,
   consumeChallengeBeforeCommit,
@@ -76,9 +77,21 @@ serve(async (req: Request) => {
 
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
-    if (!user) {
+    if (authError || !user) {
       return json(req, { error: "Unauthorized" }, 401);
+    }
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("status")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (profileError) {
+      return json(req, { error: "Profile lookup unavailable" }, 503);
+    }
+    if (!profile || isDisabledProfileStatus(profile.status)) {
+      return json(req, { error: "Account is not active" }, 403);
     }
 
     const body: VerifyRequest = await req.json();

@@ -15,7 +15,11 @@ import {
   assert,
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { anyRolePrivileged, isReportPrivileged, toSafeReportData } from "./report-projection.ts";
+import {
+  anyRolePrivileged,
+  isReportPrivileged,
+  toSafeReportData,
+} from "./report-projection.ts";
 
 const BANNED_PII = [
   "national_id",
@@ -29,13 +33,36 @@ const BANNED_PII = [
 ];
 
 Deno.test("role gate: management-tier+ roles may run reports", () => {
-  for (const role of ["admin", "school_admin", "principal", "finance", "bursar", "exam_officer", "owner"]) {
+  for (
+    const role of [
+      "admin",
+      "school_admin",
+      "principal",
+      "finance",
+      "bursar",
+      "exam_officer",
+      "owner",
+    ]
+  ) {
     assert(isReportPrivileged(role), `${role} should be report-privileged`);
   }
 });
 
 Deno.test("role gate: end users / weak support / unknown roles are DENIED", () => {
-  for (const role of ["student", "parent", "nurse", "librarian", "teacher", "security", "not_a_role", "", null, undefined]) {
+  for (
+    const role of [
+      "student",
+      "parent",
+      "nurse",
+      "librarian",
+      "teacher",
+      "security",
+      "not_a_role",
+      "",
+      null,
+      undefined,
+    ]
+  ) {
     assertEquals(isReportPrivileged(role), false, `${role} must be denied`);
   }
 });
@@ -49,12 +76,18 @@ Deno.test("anyRolePrivileged: passes when any user_roles row is privileged", () 
 });
 
 Deno.test("anyRolePrivileged: fail-closed for non-privileged / empty / null roles", () => {
-  assertEquals(anyRolePrivileged([{ role: "student" }, { role: "parent" }]), false);
+  assertEquals(
+    anyRolePrivileged([{ role: "student" }, { role: "parent" }]),
+    false,
+  );
   assertEquals(anyRolePrivileged([{ role: "nurse" }]), false);
   assertEquals(anyRolePrivileged([]), false);
   assertEquals(anyRolePrivileged(null), false);
   assertEquals(anyRolePrivileged(undefined), false);
-  assertEquals(anyRolePrivileged([{ role: null }, { role: "not_a_role" }]), false);
+  assertEquals(
+    anyRolePrivileged([{ role: null }, { role: "not_a_role" }]),
+    false,
+  );
 });
 
 Deno.test("student_list: only admission_number + name leave the function (no PII)", () => {
@@ -82,7 +115,10 @@ Deno.test("student_list: only admission_number + name leave the function (no PII
     assert(!serialized.includes(col), `PII column ${col} leaked into payload`);
   }
   assert(!serialized.includes("12345678"), "national_id value leaked");
-  assert(!serialized.includes("obi@example.com"), "guardian_email value leaked");
+  assert(
+    !serialized.includes("obi@example.com"),
+    "guardian_email value leaked",
+  );
 });
 
 Deno.test("fee_collection: keeps narrow student name + amount + date only", () => {
@@ -92,12 +128,18 @@ Deno.test("fee_collection: keeps narrow student name + amount + date only", () =
       status: "completed",
       deleted_at: null,
       amount: 500,
+      currency: "KES",
       created_at: "2026-01-01",
       tenant_id: "t1",
       invoice: { student: { first_name: "Ada", last_name: "Obi" } },
     },
   ]);
-  assertEquals(safe, [{ student: "Ada Obi", amount: 500, date: "2026-01-01" }]);
+  assertEquals(safe, [{
+    student: "Ada Obi",
+    amount: 500,
+    currency: "KES",
+    date: "2026-01-01",
+  }]);
 });
 
 /**
@@ -115,13 +157,19 @@ Deno.test("fee_collection: REGRESSION prints the payment day, not the recording 
       status: "completed",
       deleted_at: null,
       amount: 500,
+      currency: "KES",
       payment_date: "2026-08-01",
       created_at: "2026-08-20T09:12:33.123456+00:00",
       tenant_id: "t1",
       invoice: { student: { first_name: "Ada", last_name: "Obi" } },
     },
   ]);
-  assertEquals(safe, [{ student: "Ada Obi", amount: 500, date: "2026-08-01" }]);
+  assertEquals(safe, [{
+    student: "Ada Obi",
+    amount: 500,
+    currency: "KES",
+    date: "2026-08-01",
+  }]);
 });
 
 Deno.test("fee_collection: renders a calendar day, never a raw instant", () => {
@@ -131,6 +179,7 @@ Deno.test("fee_collection: renders a calendar day, never a raw instant", () => {
       status: "completed",
       deleted_at: null,
       amount: 500,
+      currency: "KES",
       payment_date: "2026-08-01T00:00:00.000Z",
       tenant_id: "t1",
       invoice: { student: { first_name: "Ada", last_name: "Obi" } },
@@ -146,6 +195,7 @@ Deno.test("fee_collection: falls back to created_at only when there is no paymen
       status: "completed",
       deleted_at: null,
       amount: 500,
+      currency: "KES",
       created_at: "2026-08-20T09:12:33.123456+00:00",
       tenant_id: "t1",
       invoice: { student: { first_name: "Ada", last_name: "Obi" } },
@@ -157,13 +207,21 @@ Deno.test("fee_collection: falls back to created_at only when there is no paymen
 Deno.test("attendance / grades projectors expose no extra columns", () => {
   assertEquals(
     toSafeReportData("attendance", [
-      { status: "present", date: "2026-01-01", student: { first_name: "Ada", last_name: "Obi" } },
+      {
+        status: "present",
+        date: "2026-01-01",
+        student: { first_name: "Ada", last_name: "Obi" },
+      },
     ]),
     [{ student: "Ada Obi", status: "present", date: "2026-01-01" }],
   );
   assertEquals(
     toSafeReportData("grades", [
-      { letter_grade: "A", student: { first_name: "Ada", last_name: "Obi" }, subject: { name: "Math" } },
+      {
+        letter_grade: "A",
+        student: { first_name: "Ada", last_name: "Obi" },
+        subject: { name: "Math" },
+      },
     ]),
     [{ student: "Ada Obi", subject: "Math", grade: "A" }],
   );
@@ -183,15 +241,59 @@ Deno.test("canonical attendance entries project the parent record date", () => {
   );
 });
 
-Deno.test("financial summary is numeric-only and unknown types yield []", () => {
+Deno.test("financial summary is currency-labelled and unknown types yield []", () => {
   assertEquals(
     toSafeReportData("financial", {
       total_invoices: 3,
+      currency: "KES",
       total_amount: 1000,
       total_paid: 600,
       outstanding: 400,
     }),
-    { total_invoices: 3, total_amount: 1000, total_paid: 600, outstanding: 400 },
+    [{
+      currency: "KES",
+      total_invoices: 3,
+      total_amount: 1000,
+      total_paid: 600,
+      outstanding: 400,
+    }],
   );
   assertEquals(toSafeReportData("bogus", [{ secret: 1 }]), []);
+});
+
+Deno.test("REGRESSION: financial totals never add different currencies", () => {
+  assertEquals(
+    toSafeReportData("financial", [
+      {
+        status: "pending",
+        deleted_at: null,
+        currency: "kes",
+        total_amount: "1000.00",
+        amount_paid: "250.00",
+      },
+      {
+        status: "paid",
+        deleted_at: null,
+        currency: "USD",
+        total_amount: "10.00",
+        amount_paid: "10.00",
+      },
+    ]),
+    [
+      {
+        currency: "KES",
+        total_invoices: 1,
+        total_amount: 1000,
+        total_paid: 250,
+        outstanding: 750,
+      },
+      {
+        currency: "USD",
+        total_invoices: 1,
+        total_amount: 10,
+        total_paid: 10,
+        outstanding: 0,
+      },
+    ],
+  );
 });

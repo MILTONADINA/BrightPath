@@ -5,13 +5,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { deliverAccountSetupOrRollback } from "../_shared/account-setup-delivery.ts";
-import { canInviteRole, getRoleLevel } from "../_shared/invitation-roles.ts";
-import { canAnyRoleInvite } from "../_shared/invitation-authz.ts";
 import {
   batchTooLargeMessage,
   MAX_BULK_ACCOUNTS,
 } from "../_shared/batch-limits.ts";
+import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import { type ProvisionedUserResources } from "../_shared/provisioning-rollback.ts";
+import { canProvisionRoleInOrganization } from "../_shared/scoped-provisioning-authz.ts";
+import { calendarDayInTimeZone } from "../_shared/tenant-calendar.ts";
 // F1142: every compensation goes through this wrapper, never
 // rollbackProvisionedUser directly. The shared helper deletes the Auth identity
 // first, and `students.profile_id -> profiles.id ON DELETE NO ACTION` makes
@@ -80,11 +81,27 @@ serve(async (req: Request) => {
     // from the profile, then the caller's role(s) from user_roles below.
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("tenant_id, school_id, organization_id")
+      .select("tenant_id, school_id, organization_id, status")
       .eq("id", userData.user.id)
-      .single();
+      .maybeSingle();
 
-    if (profileError || !profile || !profile.tenant_id) {
+    // A failed SELECT is not "profile missing": supabase-js resolves database
+    // failures through { error }. Surface the outage and never authorize from
+    // null data returned by a failed query.
+    if (profileError) {
+      return new Response(
+        JSON.stringify({ error: "Unable to verify user profile" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    if (!profile || !profile.tenant_id) {
       return new Response(
         JSON.stringify({ error: "User profile not found" }),
         {
@@ -97,17 +114,72 @@ serve(async (req: Request) => {
       );
     }
 
+    // Direct Edge Function calls bypass the NestJS SupabaseStrategy. Merely
+    // validating an unexpired Supabase JWT therefore did not enforce the
+    // public profile status, and suspended/archived admins retained this
+    // service-role account-creation path.
+    if (isDisabledProfileStatus(profile.status)) {
+      return new Response(
+        JSON.stringify({ error: "Account is not active" }),
+        {
+          status: 401,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    const { data: tenant, error: tenantError } = await supabase
+      .from("tenants")
+      .select("timezone")
+      .eq("id", profile.tenant_id)
+      .maybeSingle();
+    if (tenantError || !tenant) {
+      return new Response(
+        JSON.stringify({ error: "Unable to resolve tenant calendar" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const tenantCalendarDay = calendarDayInTimeZone(
+      new Date(),
+      tenant.timezone || "UTC",
+    );
+
+    const targetOrganizationId = profile.organization_id ??
+      profile.school_id ?? null;
+
     // Resolve the caller's role(s) from the canonical user_roles table, scoped to
     // their tenant. This function runs under the service-role key (RLS bypassed),
     // so this in-code check is the only authZ backstop. Without it any tenant
     // member (student/parent) could mass-create users and grant arbitrary roles
     // — a same-tenant vertical privilege escalation (R7-11). Fail closed when the
     // caller holds no recognised role in this tenant.
-    const { data: callerRoles } = await supabase
+    const { data: callerRoles, error: callerRolesError } = await supabase
       .from("user_roles")
-      .select("role")
+      .select("role, organization_id")
       .eq("user_id", userData.user.id)
       .eq("tenant_id", profile.tenant_id);
+
+    if (callerRolesError) {
+      return new Response(
+        JSON.stringify({ error: "Unable to verify user permissions" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     if (!callerRoles || callerRoles.length === 0) {
       return new Response(
@@ -128,14 +200,19 @@ serve(async (req: Request) => {
     // a tenant admin who also holds games_master/senior_master/discipline_master
     // (routine in a school) would be judged as the sports role and denied, and a
     // tie at the same level made the outcome depend on PostgREST row order.
-    // canAnyRoleInvite evaluates EVERY held role and lets the permitting one win.
+    // The organization-aware gate evaluates EVERY held role and lets a row win
+    // only when that same row carries both capability and target scope.
 
     // Gate the caller's authority before any privileged work. Only
     // management-tier-or-above accounts may bulk-create users at all; end users
     // (parent/student) and weaker support staff are denied outright. We probe
     // the lowest-authority creatable role (student) against the caller — if they
     // cannot even grant that, they cannot use this endpoint.
-    const baselineGate = canAnyRoleInvite(callerRoles, "student", false);
+    const baselineGate = canProvisionRoleInOrganization(
+      callerRoles,
+      "student",
+      targetOrganizationId,
+    );
     if (!baselineGate.ok) {
       return new Response(
         JSON.stringify({ error: "Insufficient privilege to create users" }),
@@ -210,7 +287,11 @@ serve(async (req: Request) => {
         // authority is <= their own. This blocks a same-tenant vertical
         // escalation where an admin tries to create an owner, or an unknown
         // target role slips through. Fails closed per canInviteRole.
-        const roleGate = canAnyRoleInvite(callerRoles, userRecord.role, false);
+        const roleGate = canProvisionRoleInOrganization(
+          callerRoles,
+          userRecord.role,
+          targetOrganizationId,
+        );
         if (!roleGate.ok) {
           results.errors.push({
             email: userRecord.email,
@@ -275,7 +356,7 @@ serve(async (req: Request) => {
             phone: userRecord.phone || null,
             tenant_id: profile.tenant_id,
             school_id: profile.school_id,
-            organization_id: profile.organization_id ?? profile.school_id,
+            organization_id: targetOrganizationId,
           });
 
         if (profileInsertError) {
@@ -305,6 +386,10 @@ serve(async (req: Request) => {
             user_id: authData.user.id,
             role: userRecord.role,
             tenant_id: profile.tenant_id,
+            // A nullable user_roles.organization_id is tenant-wide authority.
+            // Omitting this field promoted every school-scoped account created
+            // here into a tenant-wide role across sibling schools.
+            organization_id: targetOrganizationId,
           });
 
         if (roleError) {
@@ -339,7 +424,7 @@ serve(async (req: Request) => {
           // fallback (same organizations.id). Fail the record with a clear
           // message instead of coercing to null and hitting an opaque DB
           // constraint violation.
-          const organizationId = profile.organization_id ?? profile.school_id;
+          const organizationId = targetOrganizationId;
           const { firstName, lastName } = splitFullName(userRecord.full_name);
           const dateOfBirth = userRecord.date_of_birth ?? "";
           const gender = userRecord.gender ?? "";
@@ -379,7 +464,9 @@ serve(async (req: Request) => {
               last_name: lastName,
               date_of_birth: dateOfBirth,
               gender,
-              enrollment_date: new Date().toISOString().slice(0, 10),
+              // enrollment_date is @db.Date: it is the tenant's calendar day,
+              // not UTC's date at the instant this edge isolate runs.
+              enrollment_date: tenantCalendarDay,
               current_status: "active",
               tenant_id: profile.tenant_id,
               organization_id: organizationId,

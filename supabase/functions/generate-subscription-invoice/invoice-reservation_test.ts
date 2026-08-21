@@ -1,4 +1,5 @@
 import {
+  assert,
   assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
@@ -93,4 +94,22 @@ Deno.test("handler claims the logical invoice before its existing-row read", asy
   const readAt = source.indexOf("findExistingOpenInvoice(", reserveAt);
   assertEquals(reserveAt >= 0 && readAt > reserveAt, true);
   assertEquals(source.includes("completeInvoiceGeneration("), true);
+});
+
+Deno.test("tenant-wide invoice generation excludes organization-scoped roles", async () => {
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  const roleQueryAt = source.indexOf('.from("user_roles")');
+  const scopeAt = source.indexOf(
+    '.is("organization_id", null)',
+    roleQueryAt,
+  );
+  const roleGateAt = source.indexOf("const FINANCE_ADMIN_ROLES", roleQueryAt);
+
+  assert(roleQueryAt >= 0, "the handler must read canonical user_roles");
+  assert(
+    scopeAt > roleQueryAt && scopeAt < roleGateAt,
+    "a school-scoped role must be filtered out before tenant-wide billing auth",
+  );
 });

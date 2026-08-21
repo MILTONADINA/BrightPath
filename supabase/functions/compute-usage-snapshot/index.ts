@@ -31,6 +31,15 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    const { data: tenant, error: tenantError } = await supabase
+      .from("tenants")
+      .select("timezone")
+      .eq("id", tenantId)
+      .single();
+    if (tenantError || !tenant?.timezone) {
+      throw tenantError ?? new Error("Tenant timezone not found");
+    }
+
     // Writing a tenant_usage_snapshots row is an admin/finance/platform billing
     // operation (this uses the RLS-bypassing service-role key). Without a role
     // gate, any authenticated tenant member could loop this endpoint and insert
@@ -64,41 +73,46 @@ serve(async (req: Request) => {
       });
     }
 
-    const snapshot = await computeAndPersistUsageSnapshot(tenantId, {
-      countStudents: async () => {
-        const { count, error } = await supabase
-          .from("students")
-          .select("*", { count: "exact", head: true })
-          .eq("tenant_id", tenantId)
-          .in("current_status", ["active", "enrolled"])
-          .is("deleted_at", null);
-        return { count, error };
+    const snapshot = await computeAndPersistUsageSnapshot(
+      tenantId,
+      {
+        countStudents: async () => {
+          const { count, error } = await supabase
+            .from("students")
+            .select("*", { count: "exact", head: true })
+            .eq("tenant_id", tenantId)
+            .in("current_status", ["active", "enrolled"])
+            .is("deleted_at", null);
+          return { count, error };
+        },
+        countStaff: async () => {
+          const { count, error } = await supabase
+            .from("staff")
+            .select("*", { count: "exact", head: true })
+            .eq("tenant_id", tenantId)
+            .neq("employment_status", "terminated")
+            .is("deleted_at", null);
+          return { count, error };
+        },
+        countUsers: async () => {
+          const { count, error } = await supabase
+            .from("profiles")
+            .select("*", { count: "exact", head: true })
+            .eq("tenant_id", tenantId);
+          return { count, error };
+        },
+        persist: async (row) => {
+          const { data, error } = await supabase
+            .from("tenant_usage_snapshots")
+            .upsert(row, { onConflict: "tenant_id,snapshot_date" })
+            .select("id")
+            .maybeSingle();
+          return { id: data?.id ?? null, error };
+        },
       },
-      countStaff: async () => {
-        const { count, error } = await supabase
-          .from("staff")
-          .select("*", { count: "exact", head: true })
-          .eq("tenant_id", tenantId)
-          .neq("employment_status", "terminated")
-          .is("deleted_at", null);
-        return { count, error };
-      },
-      countUsers: async () => {
-        const { count, error } = await supabase
-          .from("profiles")
-          .select("*", { count: "exact", head: true })
-          .eq("tenant_id", tenantId);
-        return { count, error };
-      },
-      persist: async (row) => {
-        const { data, error } = await supabase
-          .from("tenant_usage_snapshots")
-          .upsert(row, { onConflict: "tenant_id,snapshot_date" })
-          .select("id")
-          .maybeSingle();
-        return { id: data?.id ?? null, error };
-      },
-    });
+      new Date(),
+      tenant.timezone,
+    );
 
     return new Response(JSON.stringify({ success: true, snapshot }), {
       status: 200,

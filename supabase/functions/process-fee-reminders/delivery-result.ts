@@ -34,13 +34,12 @@ export type DeliveryOutcome =
  *
  * A delivery counts as `delivered` ONLY when:
  *   - there was no transport-level `error`, AND
- *   - the provider body did not explicitly report `success: false`.
+ *   - the provider body explicitly reported `success: true`.
  *
  * Any transport error, or an explicit `success: false` from the provider,
  * is treated as `failed`. We do NOT optimistically assume success on a
- * missing/garbled body — but a 2xx body that simply omits `success`
- * (older provider shape) is treated as delivered to avoid false negatives.
- * An explicit simulation marker is always nondelivery.
+ * missing/garbled body: a transport-level 2xx is not proof that a provider
+ * accepted the message. An explicit simulation marker is always nondelivery.
  */
 export function deliveryOutcomeFromInvoke(
   result: InvokeResult,
@@ -51,10 +50,7 @@ export function deliveryOutcomeFromInvoke(
   if (result.data?.simulation === true) {
     return "failed";
   }
-  if (result.data && result.data.success === false) {
-    return "failed";
-  }
-  return "delivered";
+  return result.data?.success === true ? "delivered" : "failed";
 }
 
 async function errorReportsInDoubt(error: unknown): Promise<boolean> {

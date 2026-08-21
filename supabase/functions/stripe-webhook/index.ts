@@ -14,6 +14,7 @@ import {
   resolveStripeFinancialTarget,
   type StripeLifecycleGateway,
 } from "./stripe-financial-lifecycle.ts";
+import { resolveStripeWebhookLogTenant } from "./dedup-tenant.ts";
 import {
   StripeWebhookVerificationError,
   verifyStripeWebhookEvent,
@@ -598,23 +599,13 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       : undefined) ??
       (typeof eventObject.id === "string" ? eventObject.id : undefined);
 
-    let logTenantId: string | null = null;
-    if (settleRef) {
-      const { data: feePay } = await supabase
-        .from("payments")
-        .select("tenant_id")
-        .eq("payment_reference", settleRef)
-        .maybeSingle();
-      logTenantId = feePay?.tenant_id ?? null;
-      if (!logTenantId) {
-        const { data: subPay } = await supabase
-          .from("subscription_payments")
-          .select("tenant_id")
-          .eq("payment_reference", settleRef)
-          .maybeSingle();
-        logTenantId = subPay?.tenant_id ?? null;
-      }
-    }
+    // This resolution is part of the durable dedup/audit write, not a
+    // best-effort decoration. A failed SELECT must abort before any financial
+    // effect; otherwise the effect can commit without its marker and the
+    // handler still acknowledges Stripe with 200.
+    const logTenantId = settleRef
+      ? await resolveStripeWebhookLogTenant(supabase, settleRef)
+      : null;
 
     if (!logTenantId) {
       console.warn(

@@ -1,3 +1,5 @@
+import { calendarDayInTimeZone } from "../_shared/tenant-calendar.ts";
+
 export interface UsageCountResult {
   count: number | null;
   error: unknown;
@@ -64,6 +66,7 @@ export async function computeAndPersistUsageSnapshot(
   tenantId: string,
   dependencies: UsageSnapshotDependencies,
   now = new Date(),
+  timeZone = "UTC",
 ): Promise<UsageSnapshot> {
   const [studentResult, staffResult, userResult] = await Promise.all([
     dependencies.countStudents(),
@@ -90,7 +93,9 @@ export async function computeAndPersistUsageSnapshot(
 
   const persisted = await dependencies.persist({
     tenant_id: tenantId,
-    snapshot_date: computedAt.slice(0, 10),
+    // snapshot_date is a SQL DATE. The old UTC slice assigned activity near
+    // midnight to the wrong billing day for tenants east/west of UTC.
+    snapshot_date: calendarDayInTimeZone(now, timeZone),
     active_students: students,
     active_staff: staff,
     updated_at: computedAt,

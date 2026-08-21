@@ -22,7 +22,11 @@ import {
   assert,
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { FINANCE_ALLOWLIST, isReceiptPrivileged } from "./receipt-authz.ts";
+import {
+  FINANCE_ALLOWLIST,
+  isReceiptPrivileged,
+  isReceiptPrivilegedForOrganization,
+} from "./receipt-authz.ts";
 import { normalizeRole } from "../_shared/invitation-roles.ts";
 
 // ---------------------------------------------------------------- preservation
@@ -83,7 +87,10 @@ Deno.test("every backend finance ALIAS keeps receipt privilege (drift guard)", (
   const aliasPairs = [
     ...aliasBlock![1].matchAll(/^\s{2}([a-z_]+): APP_ROLES\.([A-Z_]+),/gm),
   ].map(([, alias, member]) => [alias, appRoles.get(member)!] as const);
-  assert(aliasPairs.length >= 8, `parsed too few aliases: ${aliasPairs.length}`);
+  assert(
+    aliasPairs.length >= 8,
+    `parsed too few aliases: ${aliasPairs.length}`,
+  );
 
   const financeCanonical = new Set(
     FINANCE_ALLOWLIST.map((r) => normalizeRole(r) ?? r),
@@ -136,7 +143,8 @@ Deno.test("receipt-authz declares NO private role-alias table (single source of 
   // silently survives a revocation. A second alias table is exactly how the
   // university_bursar drift arose, so the module must own none.
   const code = receiptAuthzCode();
-  const aliasEntry = /(^|[{,\s])([a-z][a-z0-9_]*)\s*:\s*["'][a-z][a-z0-9_]*["']/;
+  const aliasEntry =
+    /(^|[{,\s])([a-z][a-z0-9_]*)\s*:\s*["'][a-z][a-z0-9_]*["']/;
   const hit = code.match(aliasEntry);
   assert(
     hit === null,
@@ -193,6 +201,52 @@ Deno.test("passes when ANY held role is a finance role", () => {
   assert(isReceiptPrivileged([{ role: "hod" }, { role: "bursar" }]));
   // Casing/padding as stored by older invitation paths.
   assert(isReceiptPrivileged([{ role: " BURSAR " }]));
+});
+
+Deno.test("REGRESSION: finance privilege is limited to the role row's school", () => {
+  assertEquals(
+    isReceiptPrivilegedForOrganization(
+      [{ role: "bursar", organization_id: "school-a" }],
+      "school-b",
+    ),
+    false,
+  );
+  assert(
+    isReceiptPrivilegedForOrganization(
+      [{ role: "finance", organization_id: "school-b" }],
+      "school-b",
+    ),
+  );
+  assert(
+    isReceiptPrivilegedForOrganization(
+      [{ role: "owner", organization_id: null }],
+      "school-b",
+    ),
+  );
+  assertEquals(
+    isReceiptPrivilegedForOrganization(
+      [
+        { role: "bursar", organization_id: "school-a" },
+        // A tenant-wide non-finance role cannot lend its scope to the bursar.
+        { role: "dean", organization_id: null },
+      ],
+      "school-b",
+    ),
+    false,
+  );
+});
+
+Deno.test("REGRESSION: receipt handler wires organization scope and checked SELECTs", async () => {
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  assert(source.includes('.select("role, organization_id")'));
+  assert(source.includes("organization_id\n        )"));
+  assert(source.includes("isReceiptPrivilegedForOrganization("));
+  assert(source.includes("if (callerRolesError) throw callerRolesError"));
+  assert(source.includes("if (paymentError) throw paymentError"));
+  assert(source.includes("if (linkError) throw linkError"));
+  assert(source.includes("if (tenantError || !tenant)"));
 });
 
 // ------------------------------------------------------------------ regression

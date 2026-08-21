@@ -37,6 +37,7 @@ export function isValidReminderChannel(
 export interface ReminderInvoice {
   id: string;
   tenant_id: string;
+  organization_id?: string | null;
   student_id?: string | null;
   total_amount: number | string;
   amount_paid?: number | string | null;
@@ -44,6 +45,7 @@ export interface ReminderInvoice {
   currency?: string | null;
   due_date: string;
   student?: {
+    organization_id?: string | null;
     first_name?: string | null;
     last_name?: string | null;
     profile?: { email?: string | null; phone?: string | null } | null;
@@ -54,12 +56,14 @@ export interface ReminderInvoice {
 export const REMINDER_INVOICE_SELECT = `
         id,
         tenant_id,
+        organization_id,
         student_id,
         total_amount,
         amount_paid,
         currency,
         due_date,
-        student:students(
+        student:students!inner(
+          organization_id,
           first_name,
           last_name,
           profile:profiles(email, phone)

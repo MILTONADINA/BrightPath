@@ -10,13 +10,27 @@ Deno.test("group onboarding authenticates the JWT but performs authorized writes
   );
   assert(
     src.includes("authorizeGroupOnboarding") &&
-      /\.from\(["']user_roles["']\)/.test(src),
+      /\.from\(["']user_roles["']\)/.test(src) &&
+      src.includes('.select("role, organization_id")'),
     "service-role writes require a tenant-scoped owner/org-admin role gate",
   );
   assert(
     src.includes("serviceClient") &&
       src.includes('.eq("tenant_id", context.tenantId)'),
     "every ownership read/update must remain explicitly tenant scoped when RLS is bypassed",
+  );
+});
+
+Deno.test("group onboarding rejects disabled profiles and enforces role-row organization scope", () => {
+  assert(
+    src.includes('.select("tenant_id, status")') &&
+      src.includes("isDisabledProfileStatus(profile.status)"),
+    "a valid JWT must not restore provisioning access for a suspended profile",
+  );
+  assert(
+    src.includes("authorizeGroupOnboarding(roleRows, null)") &&
+      src.includes("authorizeGroupOnboarding(roleRows, parentOrg.id)"),
+    "new groups require tenant-wide authority and school additions require authority over the exact group",
   );
 });
 

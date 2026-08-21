@@ -25,8 +25,8 @@ import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
 import {
   buildDeliveryReplayIdentity,
   completeDeliveryReplay,
-  deliveryReplayResponse,
   DeliveryIdempotencyError,
+  deliveryReplayResponse,
   requireDeliveryIdempotencyKey,
   reserveDeliveryReplay,
 } from "../_shared/delivery-idempotency.ts";
@@ -186,7 +186,7 @@ serve(async (req) => {
     // EXPLICIT opt-out (revoked data_processing_consents row, no re-grant) —
     // absence of rows allows (legitimate-interest default for school comms).
     // Checks raw + formatted forms; the send continues for the remainder.
-    const { blocked } = await filterOptedOutPhones(
+    const consent = await filterOptedOutPhones(
       supabase,
       tenantId,
       [
@@ -197,6 +197,22 @@ serve(async (req) => {
       ],
       "whatsapp",
     );
+    if (!consent.ok) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "Unable to verify recipient consent",
+        }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const { blocked } = consent;
     const blockedSet = new Set(blocked);
     const consented = allRecipients.filter((r) => {
       const formatted = formatPhone(r);
@@ -221,7 +237,7 @@ serve(async (req) => {
         recipients.push({ raw: r, phone });
       } else {
         errors.push(
-          `Failed to send to ${r}: unable to resolve country code${
+          `Recipient skipped: unable to resolve country code${
             defaultCallingCode ? "" : " (tenant country not configured)"
           }`,
         );
@@ -296,7 +312,9 @@ serve(async (req) => {
         console.error("Failed to create delivery-tracking record:", logError);
       }
       if (!deliveryLogWriteConfirmed({ data: deliveryLog, error: logError })) {
-        errors.push(`Failed to create delivery tracking for ${recipient}`);
+        // Recipient phone numbers are PII. The caller already knows its input,
+        // so never echo a phone number into an HTTP error body.
+        errors.push("Failed to create delivery tracking for a recipient");
         continue;
       }
       messageIds.push(externalMessageId);
@@ -347,7 +365,7 @@ serve(async (req) => {
                 mappingWrite.error,
               );
               errors.push(
-                `WhatsApp accepted message for ${recipient}, but delivery tracking failed`,
+                "WhatsApp accepted a message, but delivery tracking failed",
               );
             }
           } else {
@@ -369,9 +387,7 @@ serve(async (req) => {
             }
 
             errors.push(
-              `Failed to send to ${recipient}: ${
-                result.error?.message || "Unknown error"
-              }`,
+              "WhatsApp rejected a message for a recipient",
             );
           }
         } catch (apiError) {
@@ -379,7 +395,7 @@ serve(async (req) => {
             ? apiError.message
             : String(apiError);
           console.error("WhatsApp API error:", apiError);
-          errors.push(`Failed to send to ${recipient}: ${apiErrorMessage}`);
+          errors.push("WhatsApp delivery failed for a recipient");
 
           const failedWrite = await supabase
             .from("communication_logs")
@@ -414,6 +430,27 @@ serve(async (req) => {
     );
     if (usageError) {
       console.error("Failed to increment WhatsApp usage counter:", usageError);
+      if (acceptedSends > 0) {
+        // The provider effect cannot be rolled back. Keep the already-reserved
+        // idempotency row unresolved as a durable reconciliation marker and
+        // return retryable failure instead of reporting an unmetered paid send
+        // as successful. A retry with the same key becomes IN_DOUBT and cannot
+        // send the message twice.
+        return new Response(
+          JSON.stringify({
+            success: false,
+            in_doubt: true,
+            error: "Messages were accepted but usage accounting failed",
+          }),
+          {
+            status: 503,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
     }
 
     const response: WhatsAppResponse = {

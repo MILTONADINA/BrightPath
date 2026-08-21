@@ -7,11 +7,7 @@ import {
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { deliverAccountSetupOrRollback } from "../_shared/account-setup-delivery.ts";
-import { canInviteRole, getRoleLevel } from "../_shared/invitation-roles.ts";
-import {
-  canAnyRoleInvite,
-  type CallerRoleRow,
-} from "../_shared/invitation-authz.ts";
+import { canAnyRoleInvite } from "../_shared/invitation-authz.ts";
 import {
   normalizeImportEnvelope,
   resolveDisplayName,
@@ -33,6 +29,12 @@ import {
   rollbackProvisionedUserWithStaff,
 } from "../_shared/provisioning-rollback.ts";
 import { resolveOptionalImportDate } from "../_shared/import-date.ts";
+import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
+import {
+  canProvisionRoleInOrganization,
+  type ScopedProvisioningRoleRow,
+} from "../_shared/scoped-provisioning-authz.ts";
+import { calendarDayInTimeZone } from "../_shared/tenant-calendar.ts";
 import {
   importedStaffDepartment,
   importedStudentGuardianFields,
@@ -103,12 +105,36 @@ serve(async (req: Request) => {
     // `role` column — the canonical role source is `user_roles` (mirrors the
     // sibling generate-subscription-invoice / bulk-create-users functions).
     // Selecting profiles.role errors in PostgREST and would 403 EVERY legitimate
-    // caller, leaving this import permanently dead, so we select tenant_id only.
-    const { data: profile } = await supabase
+    // caller, leaving this import permanently dead. Status is also required:
+    // direct Edge Function calls bypass the NestJS profile-status guard.
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("tenant_id")
+      .select("tenant_id, status")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
+    // supabase-js resolves SELECT failures as { error }; null data from an
+    // outage must never be interpreted as an account with no tenant context.
+    if (profileError) {
+      return new Response(
+        JSON.stringify({ error: "Unable to verify account context" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    if (isDisabledProfileStatus(profile?.status)) {
+      return new Response(JSON.stringify({ error: "Account is not active" }), {
+        status: 401,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
     if (!profile?.tenant_id) {
       return new Response(JSON.stringify({ error: "No tenant context" }), {
         status: 400,
@@ -120,17 +146,54 @@ serve(async (req: Request) => {
     }
     const tenantId = profile.tenant_id as string;
 
+    const { data: tenant, error: tenantError } = await supabase
+      .from("tenants")
+      .select("timezone")
+      .eq("id", tenantId)
+      .maybeSingle();
+    if (tenantError || !tenant) {
+      return new Response(
+        JSON.stringify({ error: "Unable to resolve tenant calendar" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const tenantCalendarDay = calendarDayInTimeZone(
+      new Date(),
+      tenant.timezone || "UTC",
+    );
+
     // Resolve the caller's highest-authority role from the canonical user_roles
     // table, scoped to their tenant. This function runs under the service-role
     // key (RLS bypassed), so this in-code check is the only authZ backstop.
     // `organization_id` is selected alongside the role because it is the caller's
     // organization scope: a row with organization_id IS NULL is a tenant-wide
     // role, any other value confines the caller to that organization (F1147).
-    const { data: callerRoles } = await supabase
+    const { data: callerRoles, error: callerRolesError } = await supabase
       .from("user_roles")
       .select("role, organization_id")
       .eq("user_id", user.id)
       .eq("tenant_id", tenantId);
+
+    // A roles-query outage is not an empty role set. Fail as unavailable before
+    // any idempotency marker or account write, rather than misreporting a 403.
+    if (callerRolesError) {
+      return new Response(
+        JSON.stringify({ error: "Unable to verify user permissions" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     // Do NOT collapse the caller's roles to one. The gate is a CAPABILITY set,
     // not a monotone function of hierarchy level, so the numerically strongest
@@ -185,6 +248,25 @@ serve(async (req: Request) => {
     if (!data || !Array.isArray(data) || data.length === 0 || !type) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    // A write import without a durable key is not retry-safe: generated
+    // admission numbers differ on every attempt, so a 3G retry creates a second
+    // student instead of colliding with a uniqueness constraint. Dry runs have
+    // no effects and deliberately do not consume a key.
+    if (!options.dry_run && !idempotencyKey) {
+      return new Response(
+        JSON.stringify({
+          error: "idempotencyKey is required for write imports",
+        }),
         {
           status: 400,
           headers: {
@@ -370,7 +452,13 @@ serve(async (req: Request) => {
 
         switch (type) {
           case "students":
-            await importStudent(supabase, row, tenantId, organizationId!);
+            await importStudent(
+              supabase,
+              row,
+              tenantId,
+              organizationId!,
+              tenantCalendarDay,
+            );
             results.created++;
             break;
           case "staff":
@@ -379,6 +467,7 @@ serve(async (req: Request) => {
               row,
               tenantId,
               organizationId!,
+              tenantCalendarDay,
               callerRoleRows,
               accountSetup,
             );
@@ -561,6 +650,7 @@ async function importStudent(
   row: Record<string, unknown>,
   tenantId: string,
   organizationId: string,
+  tenantCalendarDay: string,
 ) {
   // students carries NOT-NULL first_name/last_name/date_of_birth/gender/
   // admission_number/enrollment_date/organization_id and uses `current_status`
@@ -586,7 +676,7 @@ async function importStudent(
     admission_number: str(row.admission_number) ?? generateAdmissionNumber(),
     date_of_birth: dateOfBirth,
     gender,
-    enrollment_date: isoDate(row.enrollment_date) ?? todayDate(),
+    enrollment_date: isoDate(row.enrollment_date) ?? tenantCalendarDay,
     current_status: "active",
     ...importedStudentGuardianFields(row),
   };
@@ -600,7 +690,8 @@ async function importStaff(
   row: Record<string, unknown>,
   tenantId: string,
   organizationId: string,
-  callerRoleRows: ReadonlyArray<CallerRoleRow>,
+  tenantCalendarDay: string,
+  callerRoleRows: ReadonlyArray<ScopedProvisioningRoleRow>,
   accountSetup: { frontendUrl: string; serviceKey: string },
 ) {
   // Per-row role gate (R7-12): the caller may only mint a staff role whose
@@ -727,7 +818,7 @@ async function importStaff(
     phone,
     hire_date: resolveOptionalImportDate(
       row.hire_date,
-      todayDate(),
+      tenantCalendarDay,
       "hire_date",
     ),
   });
@@ -771,7 +862,7 @@ async function importParent(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
   tenantId: string,
-  callerRoleRows: ReadonlyArray<CallerRoleRow>,
+  callerRoleRows: ReadonlyArray<ScopedProvisioningRoleRow>,
   accountSetup: { frontendUrl: string; serviceKey: string },
 ) {
   // Per-row role gate (R7-12): parents sit at the lowest creatable tier, but we
@@ -794,7 +885,7 @@ async function importParent(
   // client bypasses RLS, so both tenant and soft-delete filters are mandatory.
   const { data: student, error: studentError } = await supabase
     .from("students")
-    .select("id")
+    .select("id, organization_id")
     .eq("tenant_id", tenantId)
     .eq("admission_number", linkInput.admissionNumber)
     .is("deleted_at", null)
@@ -803,6 +894,21 @@ async function importParent(
   if (!student) {
     throw new Error(
       `No active student found for admission number ${linkInput.admissionNumber}`,
+    );
+  }
+
+  // Capability and organization scope must come from the SAME user_roles row.
+  // The old tenant-only lookup let a school-A administrator name a school-B
+  // admission number, link a parent to that child, and mint a tenant-wide role.
+  const organizationGate = canProvisionRoleInOrganization(
+    callerRoleRows,
+    "parent",
+    student.organization_id,
+  );
+  if (!organizationGate.ok) {
+    throw new Error(
+      organizationGate.reason ||
+        "Not permitted to create parent accounts in this organization",
     );
   }
 
@@ -821,6 +927,7 @@ async function importParent(
   const { error: parentProfileError } = await supabase.from("profiles").insert({
     id: authUser.user.id,
     tenant_id: tenantId,
+    organization_id: student.organization_id,
     email,
     full_name: fullName,
     phone: str(row.phone),
@@ -842,6 +949,7 @@ async function importParent(
   const { error: roleError } = await supabase.from("user_roles").insert({
     user_id: authUser.user.id,
     tenant_id: tenantId,
+    organization_id: student.organization_id,
     role: "parent",
   });
   if (roleError) {
@@ -943,11 +1051,6 @@ function generateAdmissionNumber(): string {
 
 function generateStaffNumber(): string {
   return `STF${Date.now().toString(36).toUpperCase()}`;
-}
-
-/** Today's date as YYYY-MM-DD (students/staff date columns are @db.Date). */
-function todayDate(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 // Generate an initial account password with a CSPRNG (R7-13). The old

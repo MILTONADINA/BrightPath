@@ -18,9 +18,10 @@
 //     email_confirm:false — an attacker who observed one batch password could
 //     predict the rest and take over freshly-created accounts.
 //
-// The fix in both functions routes the caller's role through canInviteRole
-// (the same gate create-bulk-invitations uses for R6-10) and generates the temp
-// password with crypto.getRandomValues. These tests:
+// The fix routes every caller role through helpers backed by canInviteRole
+// (the same capability gate create-bulk-invitations uses for R6-10), binds that
+// capability to organization scope where accounts are created, and generates
+// the temp password with crypto.getRandomValues. These tests:
 //   (a) statically assert the real source wires the gate + CSPRNG (fails against
 //       the pre-fix code), and
 //   (b) unit-assert canInviteRole blocks the exact escalation vectors the
@@ -40,25 +41,33 @@ async function read(fn: string): Promise<string> {
 }
 
 // Functions that create auth accounts / assign roles under the service-role key
-// and must therefore gate the caller's role with canInviteRole.
+// and must therefore gate the caller's full role set from user_roles.
 const ROLE_GATED_FNS = ["bulk-create-users", "bulk-import-execute"];
 
 for (const fn of ROLE_GATED_FNS) {
-  Deno.test(`R7: ${fn} imports the canInviteRole authZ gate`, async () => {
+  Deno.test(`R7: ${fn} reads checked organization-scoped user_roles`, async () => {
     const src = await read(fn);
     assert(
-      src.includes('from "../_shared/invitation-roles.ts"') &&
-        src.includes("canInviteRole"),
-      `${fn} must import + use canInviteRole to gate the caller's role`,
+      src.includes('.from("user_roles")') &&
+        src.includes('.select("role, organization_id")'),
+      `${fn} must read role capability and organization scope from user_roles`,
+    );
+    assert(
+      /error:\s*callerRolesError/.test(src) &&
+        /if\s*\(callerRolesError\)/.test(src),
+      `${fn} must check the resolved user_roles SELECT error`,
     );
   });
 
-  Deno.test(`R7: ${fn} reads the caller's role from the profile`, async () => {
+  Deno.test(`R7: ${fn} never trusts a profile role`, async () => {
     const src = await read(fn);
-    // The profile select must include `role` so the gate has something to check.
+    const profileRead = src.slice(
+      src.indexOf('.from("profiles")'),
+      src.indexOf('.from("user_roles")'),
+    );
     assert(
-      /\.select\(\s*["'][^"']*\brole\b[^"']*["']\s*\)/.test(src),
-      `${fn} must select the caller's role from profiles`,
+      !/\.select\(\s*["'][^"']*\brole\b[^"']*["']\s*\)/.test(profileRead),
+      `${fn} must not read the canonical role from profiles`,
     );
   });
 
@@ -70,8 +79,10 @@ for (const fn of ROLE_GATED_FNS) {
     // sports role and hard-403'd, and a same-level tie made the verdict depend
     // on PostgREST row order.
     assert(
-      /canAnyRoleInvite\(\s*(?:callerRoles|callerRoleRows)\b/.test(src),
-      `${fn} must call canAnyRoleInvite(callerRoles|callerRoleRows, target) so a permitting role wins`,
+      /(?:canAnyRoleInvite|canProvisionRoleInOrganization)\(\s*(?:callerRoles|callerRoleRows)\b/.test(
+        src,
+      ),
+      `${fn} must evaluate the complete callerRoles set so a permitting role row wins`,
     );
     // And must NOT reduce the role rows back down to a single winner.
     assert(
@@ -80,6 +91,35 @@ for (const fn of ROLE_GATED_FNS) {
     );
   });
 }
+
+Deno.test("R7: bulk-create binds provisioning capability to target organization", async () => {
+  const src = await read("bulk-create-users");
+  assert(
+    src.includes('from "../_shared/scoped-provisioning-authz.ts"') &&
+      /canProvisionRoleInOrganization\(\s*callerRoles/.test(src),
+    "bulk-create must authorize capability and organization on the same role row",
+  );
+  assert(
+    /organization_id:\s*targetOrganizationId/.test(src),
+    "bulk-create must persist the authorized organization on created roles",
+  );
+});
+
+Deno.test("R7: parent import authorizes and persists the child's organization", async () => {
+  const src = await read("bulk-import-execute");
+  const parent = src.slice(src.indexOf("async function importParent("));
+  assert(
+    /canProvisionRoleInOrganization\(\s*callerRoleRows,\s*["']parent["'],\s*student\.organization_id/.test(
+      parent,
+    ),
+    "parent import must authorize the child's organization before provisioning",
+  );
+  assert(
+    (parent.match(/organization_id:\s*student\.organization_id/g)?.length ??
+        0) >= 2,
+    "parent profile and role must both retain the child's organization",
+  );
+});
 
 // R7-13: bulk-import-execute must use a CSPRNG, not Math.random(), for the
 // initial account password.

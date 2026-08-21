@@ -23,6 +23,7 @@ import {
   ALL_SESSIONS_REVOKED_TOKEN,
   authorizeCredentialCaller,
   decodeJwtClaims,
+  hasTenantWideCredentialRole,
 } from "./caller-auth.ts";
 
 // ---------------------------------------------------------------------------
@@ -39,7 +40,7 @@ type Scenario = {
   securitySettings?: Record<string, unknown> | null;
   sessions?: Record<string, unknown>[];
   sessionsHttpStatus?: number;
-  roles?: { role: string }[];
+  roles?: { role: string; organization_id?: string | null }[];
   rolesHttpStatus?: number;
 };
 
@@ -69,7 +70,10 @@ function installFetchStub(s: Scenario) {
       if (s.user === null) {
         return rows({ msg: "invalid token" }, 401);
       }
-      return rows({ id: (s.user ?? { id: CALLER_ID }).id, aud: "authenticated" });
+      return rows({
+        id: (s.user ?? { id: CALLER_ID }).id,
+        aud: "authenticated",
+      });
     }
     if (url.includes("/rest/v1/profiles")) {
       return rows(s.profile ? [s.profile] : [], s.profileHttpStatus ?? 200);
@@ -113,10 +117,31 @@ const ADMIN_TOKEN = tokenWith({
 });
 const ADMIN_ROLES = [{ role: "school_admin" }];
 
+Deno.test("REGRESSION: tenant credentials require a tenant-wide role row", () => {
+  assertFalse(
+    hasTenantWideCredentialRole([
+      { role: "school_admin", organization_id: "school-a" },
+    ]),
+  );
+  assert(
+    hasTenantWideCredentialRole([
+      { role: "owner", organization_id: null },
+    ]),
+  );
+  assertFalse(
+    hasTenantWideCredentialRole([
+      { role: "school_admin", organization_id: "school-a" },
+      { role: "teacher", organization_id: null },
+    ]),
+  );
+});
+
 async function authorize(s: Scenario, token = ADMIN_TOKEN, now?: Date) {
   installFetchStub(s);
   try {
-    return await authorizeCredentialCaller(client(), `Bearer ${token}`, { now });
+    return await authorizeCredentialCaller(client(), `Bearer ${token}`, {
+      now,
+    });
   } finally {
     restoreFetch();
   }
@@ -334,7 +359,10 @@ Deno.test("a roles-lookup outage is 503, not a Forbidden verdict", async () => {
   });
   assertFalse(res.ok);
   assertEquals((res as { status: number }).status, 503);
-  assertEquals((res as { error: string }).error, "Unable to verify permissions");
+  assertEquals(
+    (res as { error: string }).error,
+    "Unable to verify permissions",
+  );
 });
 
 Deno.test("a profile with no tenant is 403", async () => {

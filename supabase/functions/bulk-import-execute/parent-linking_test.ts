@@ -8,6 +8,9 @@ import {
   buildStudentGuardianRow,
   requireParentLinkInput,
 } from "./parent-linking.ts";
+import {
+  canProvisionRoleInOrganization,
+} from "../_shared/scoped-provisioning-authz.ts";
 
 const ROW = {
   full_name: "  Jane Doe ",
@@ -72,6 +75,29 @@ Deno.test("guardian and child-link rows use the verified tenant and new identiti
   );
 });
 
+Deno.test("parent provisioning denies a child outside the caller role's organization", () => {
+  const organizationA = "11111111-1111-4111-8111-111111111111";
+  const organizationB = "22222222-2222-4222-8222-222222222222";
+  const scopedAdmin = [{ role: "admin", organization_id: organizationA }];
+
+  assertEquals(
+    canProvisionRoleInOrganization(scopedAdmin, "parent", organizationA).ok,
+    true,
+  );
+  assertEquals(
+    canProvisionRoleInOrganization(scopedAdmin, "parent", organizationB).ok,
+    false,
+  );
+  assertEquals(
+    canProvisionRoleInOrganization(
+      [{ role: "admin", organization_id: null }],
+      "parent",
+      organizationB,
+    ).ok,
+    true,
+  );
+});
+
 Deno.test("parent provisioning resolves the tenant child before creating auth and links before delivery", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
@@ -91,6 +117,52 @@ Deno.test("parent provisioning resolves the tenant child before creating auth an
   assert(linkAt < deliveryAt);
   assert(parent.includes("guardian: true"));
   assert(parent.includes("publicUser: true"));
+  assert(
+    parent.includes('.select("id, organization_id")'),
+    "the child lookup must retrieve its organization scope",
+  );
+  const organizationGateAt = parent.indexOf(
+    "canProvisionRoleInOrganization(",
+  );
+  assert(
+    organizationGateAt > studentLookupAt && organizationGateAt < authAt,
+    "child organization authorization must happen before Auth user creation",
+  );
+
+  const profileInsertAt = parent.indexOf('.from("profiles").insert({');
+  const roleInsertAt = parent.indexOf('.from("user_roles").insert({');
+  assert(
+    parent.slice(profileInsertAt, profileInsertAt + 350).includes(
+      "organization_id: student.organization_id",
+    ),
+    "the parent profile must carry the child's authorized organization",
+  );
+  assert(
+    parent.slice(roleInsertAt, roleInsertAt + 300).includes(
+      "organization_id: student.organization_id",
+    ),
+    "the parent role must not become tenant-wide",
+  );
+});
+
+Deno.test("bulk import checks caller SELECT errors and disabled profile status", async () => {
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  assert(
+    source.includes('.select("tenant_id, status")') &&
+      source.includes("if (profileError)"),
+    "a profile SELECT outage must be checked separately from missing data",
+  );
+  assert(
+    source.includes("isDisabledProfileStatus(profile?.status)"),
+    "suspended/archived import callers must be rejected",
+  );
+  assert(
+    source.includes('.select("role, organization_id")') &&
+      source.includes("if (callerRolesError)"),
+    "the organization-aware role SELECT must check its resolved error",
+  );
 });
 
 Deno.test("validation requires linkable parent rows before execute", async () => {

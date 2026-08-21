@@ -12,7 +12,10 @@
 //      leaves the function (JSON + HTML). Nothing else is ever serialized.
 //   2. Fail-closed role gate: only management-tier-or-above callers may run
 //      reports at all (see isReportPrivileged).
-import { getRoleLevel, MAX_INVITER_LEVEL } from "../_shared/invitation-roles.ts";
+import {
+  getRoleLevel,
+  MAX_INVITER_LEVEL,
+} from "../_shared/invitation-roles.ts";
 
 /**
  * Fail-closed report-privilege gate. Only management-tier-or-above accounts
@@ -41,10 +44,20 @@ export function anyRolePrivileged(
 // JSON `data` payload and the rendered HTML). The raw DB rows (which carry PII
 // such as national_id, date_of_birth, guardian_* on students) are never echoed.
 export type SafeStudentRow = { admission_number: string; name: string };
-export type SafeFeeRow = { student: string; amount: number; date: string };
-export type SafeAttendanceRow = { student: string; status: string; date: string };
+export type SafeFeeRow = {
+  student: string;
+  amount: number;
+  currency: string;
+  date: string;
+};
+export type SafeAttendanceRow = {
+  student: string;
+  status: string;
+  date: string;
+};
 export type SafeGradeRow = { student: string; subject: string; grade: string };
 export type SafeFinancialSummary = {
+  currency: string;
   total_invoices: number;
   total_amount: number;
   total_paid: number;
@@ -55,7 +68,7 @@ export type SafeReportData =
   | SafeFeeRow[]
   | SafeAttendanceRow[]
   | SafeGradeRow[]
-  | SafeFinancialSummary;
+  | SafeFinancialSummary[];
 
 type StudentRef = { first_name?: string; last_name?: string } | null;
 export const FINANCIAL_REPORT_INVOICE_STATUSES = [
@@ -92,37 +105,57 @@ function netCompletedPaymentAmount(row: {
     metadata.refunded_amount,
     metadata.manual_refunded_amount,
   ].reduce(
-    (sum, value) => sum + (typeof value === "number" ? Math.max(moneyCents(value), 0) : 0),
+    (sum, value) =>
+      sum + (typeof value === "number" ? Math.max(moneyCents(value), 0) : 0),
     0,
   );
   return Math.max(captured - Math.min(captured, refundCents), 0) / 100;
 }
 
-function summarizeFinancialRows(rows: unknown[]): SafeFinancialSummary {
-  let totalCents = 0;
-  let paidCents = 0;
-  let count = 0;
+function currencyCode(value: unknown): string {
+  const normalized = typeof value === "string"
+    ? value.trim().toUpperCase()
+    : "";
+  return /^[A-Z]{3}$/.test(normalized) ? normalized : "UNSPECIFIED";
+}
+
+function summarizeFinancialRows(rows: unknown[]): SafeFinancialSummary[] {
+  const summaries = new Map<
+    string,
+    { totalCents: number; paidCents: number; count: number }
+  >();
   for (const raw of rows) {
     const row = raw as {
       status?: string;
       deleted_at?: unknown;
       total_amount?: unknown;
       amount_paid?: unknown;
+      currency?: unknown;
     };
     if (
       row.deleted_at != null ||
       !financialInvoiceStatuses.has(row.status ?? "")
     ) continue;
-    count += 1;
-    totalCents += moneyCents(row.total_amount);
-    paidCents += moneyCents(row.amount_paid);
+    const currency = currencyCode(row.currency);
+    const summary = summaries.get(currency) ?? {
+      totalCents: 0,
+      paidCents: 0,
+      count: 0,
+    };
+    summary.count += 1;
+    summary.totalCents += moneyCents(row.total_amount);
+    summary.paidCents += moneyCents(row.amount_paid);
+    summaries.set(currency, summary);
   }
-  return {
-    total_invoices: count,
-    total_amount: totalCents / 100,
-    total_paid: paidCents / 100,
-    outstanding: (totalCents - paidCents) / 100,
-  };
+  return [...summaries.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([currency, summary]) => ({
+      currency,
+      total_invoices: summary.count,
+      total_amount: summary.totalCents / 100,
+      total_paid: summary.paidCents / 100,
+      outstanding: (summary.totalCents - summary.paidCents) / 100,
+    }));
 }
 
 /**
@@ -155,14 +188,20 @@ export function toSafeReportData(type: string, raw: unknown): SafeReportData {
       }).map((r) => {
         const row = r as {
           amount?: unknown;
+          currency?: unknown;
           metadata?: unknown;
           payment_date?: string;
           created_at?: string;
+          student?: StudentRef;
           invoice?: { student?: StudentRef } | null;
         };
         return {
-          student: studentName(row.invoice?.student ?? null),
+          student: studentName(row.student ?? row.invoice?.student ?? null),
           amount: netCompletedPaymentAmount(row),
+          // Amounts are meaningful only with their row currency. The old
+          // projection dropped this column and made KES 500 indistinguishable
+          // from USD 500 in the returned official report.
+          currency: currencyCode(row.currency),
           // `payment_date` FIRST, and as a calendar day.
           //
           // This read `created_at ?? payment_date`, i.e. the RECORDING instant
@@ -213,17 +252,19 @@ export function toSafeReportData(type: string, raw: unknown): SafeReportData {
     case "financial": {
       if (Array.isArray(raw)) return summarizeFinancialRows(raw);
       const s = (raw as SafeFinancialSummary | null) ?? {
+        currency: "UNSPECIFIED",
         total_invoices: 0,
         total_amount: 0,
         total_paid: 0,
         outstanding: 0,
       };
-      return {
+      return [{
+        currency: currencyCode(s.currency),
         total_invoices: Number(s.total_invoices) || 0,
         total_amount: Number(s.total_amount) || 0,
         total_paid: Number(s.total_paid) || 0,
         outstanding: Number(s.outstanding) || 0,
-      };
+      }];
     }
     default:
       return [];

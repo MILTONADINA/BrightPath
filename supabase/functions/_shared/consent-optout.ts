@@ -21,6 +21,10 @@ export interface ConsentRow {
   revoked_at: string | null;
 }
 
+export type PhoneConsentResult =
+  | { ok: true; allowed: string[]; blocked: string[] }
+  | { ok: false; reason: "missing_tenant" | "lookup_failed" };
+
 interface MessageOptInRow {
   user_id: string;
   is_opted_in: boolean | null;
@@ -50,12 +54,12 @@ export async function filterOptedOutPhones(
   tenantId: string | undefined | null,
   phones: string[],
   consentType: "sms" | "whatsapp",
-): Promise<{ allowed: string[]; blocked: string[] }> {
+): Promise<PhoneConsentResult> {
   if (phones.length === 0) {
-    return { allowed: [], blocked: [] };
+    return { ok: true, allowed: [], blocked: [] };
   }
   if (!tenantId) {
-    return { allowed: [], blocked: phones };
+    return { ok: false, reason: "missing_tenant" };
   }
   try {
     const { data: profiles, error: pErr } = await supabase
@@ -65,10 +69,13 @@ export async function filterOptedOutPhones(
       .in("phone", phones);
     if (pErr) {
       console.error("[consent-optout] profile lookup failed:", pErr);
-      return { allowed: [], blocked: phones };
+      // A failed SELECT is not evidence that every recipient opted out. Return
+      // an unavailable decision so the HTTP entry can retry instead of
+      // recording a fabricated opt-out and permanently dropping the message.
+      return { ok: false, reason: "lookup_failed" };
     }
     if (!profiles?.length) {
-      return { allowed: phones, blocked: [] };
+      return { ok: true, allowed: phones, blocked: [] };
     }
 
     const userIds = [...new Set(profiles.map((p: { id: string }) => p.id))];
@@ -92,7 +99,7 @@ export async function filterOptedOutPhones(
         "[consent-optout] consent lookup failed:",
         consentResult.error ?? preferenceResult.error,
       );
-      return { allowed: [], blocked: phones };
+      return { ok: false, reason: "lookup_failed" };
     }
 
     const optedOut = computeOptedOutUserIds(
@@ -111,9 +118,9 @@ export async function filterOptedOutPhones(
     for (const ph of phones) {
       (blockedPhones.has(ph) ? blocked : allowed).push(ph);
     }
-    return { allowed, blocked };
+    return { ok: true, allowed, blocked };
   } catch (e) {
     console.error("[consent-optout] unexpected failure (failing closed):", e);
-    return { allowed: [], blocked: phones };
+    return { ok: false, reason: "lookup_failed" };
   }
 }

@@ -3,10 +3,10 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { anyRoleHasAttendanceReportPrivilege } from "../_shared/attendance-report-roles.ts";
 import {
-  hasAcademicReportAccess,
-  hasFinanceReportAccess,
+  academicReportScope,
+  attendanceReportScope,
+  financeReportScope,
 } from "./report-authz.ts";
 import {
   anyRolePrivileged,
@@ -194,8 +194,12 @@ export function createGeneratePdfReportHandler(
           // Money reports need the FINANCE mandate, not a rank: a dean or an
           // exam officer out-ranks MAX_INVITER_LEVEL and has no business
           // reading the school's collections.
-          if (!hasFinanceReportAccess(callerRoles)) {
-            return denyReport(req, "Insufficient privilege to read finance reports");
+          const scope = financeReportScope(callerRoles);
+          if (!scope) {
+            return denyReport(
+              req,
+              "Insufficient privilege to read finance reports",
+            );
           }
           reportTitle = "Fee Collection Report";
           const filters = financeFilters!;
@@ -204,13 +208,22 @@ export function createGeneratePdfReportHandler(
               .from("payments")
               .select(
                 `
-              id, amount, metadata, status, deleted_at, payment_date, created_at,
-              invoice:invoices(student:students(first_name, last_name))
+              id, amount, currency, metadata, status, deleted_at, payment_date, created_at,
+              student:students!inner(first_name, last_name)
             `,
               )
               .eq("tenant_id", profile.tenant_id)
               .eq("status", "completed")
               .is("deleted_at", null);
+            // user_roles are school-scoped. The service-role client bypasses
+            // RLS, so the SAME finance role row that grants this report must
+            // constrain the students whose payments can leave the function.
+            if (!scope.tenantWide) {
+              query = query.in(
+                "student.organization_id",
+                scope.organizationIds,
+              );
+            }
             if (filters.studentId) {
               query = query.eq("student_id", filters.studentId);
             }
@@ -233,8 +246,12 @@ export function createGeneratePdfReportHandler(
           // The roster is a student record: it needs the academic-records
           // capability AND the caller's school scope, exactly as the
           // report-card route requires. bursar/finance/vendor are refused.
-          if (!hasAcademicReportAccess(callerRoles, profile.school_id)) {
-            return denyReport(req, "Insufficient privilege to read student records");
+          const scope = academicReportScope(callerRoles);
+          if (!scope) {
+            return denyReport(
+              req,
+              "Insufficient privilege to read student records",
+            );
           }
           reportTitle = "Student List Report";
           // PII clamp (R-edge): identity-only projection + soft-delete filter.
@@ -242,13 +259,20 @@ export function createGeneratePdfReportHandler(
           // date_of_birth, nationality, special_needs, guardian_* etc. and this
           // report's payload is returned to the caller. Only id + admission_number
           // + first/last name leave the function.
-          const { data: students, error: studentsError } = await supabase
-            .from("students")
-            .select("id, admission_number, first_name, last_name")
-            .eq("tenant_id", profile.tenant_id)
-            .is("deleted_at", null)
-            .order("last_name");
-          if (studentsError) throw studentsError;
+          const students = await fetchAllReportRows((from, to) => {
+            let query = supabase
+              .from("students")
+              .select("id, admission_number, first_name, last_name")
+              .eq("tenant_id", profile.tenant_id)
+              .is("deleted_at", null);
+            if (!scope.tenantWide) {
+              query = query.in("organization_id", scope.organizationIds);
+            }
+            return query
+              .order("last_name", { ascending: true })
+              .order("id", { ascending: true })
+              .range(from, to);
+          });
           reportData = students;
           break;
         }
@@ -261,7 +285,8 @@ export function createGeneratePdfReportHandler(
           // leak that was closed in get-attendance-report while this sibling kept
           // it live behind a different URL. Attendance needs the attendance
           // mandate, not a rank.
-          if (!anyRoleHasAttendanceReportPrivilege(callerRoles)) {
+          const scope = attendanceReportScope(callerRoles);
+          if (!scope) {
             return new Response(
               JSON.stringify({
                 error: "Insufficient privilege to read attendance reports",
@@ -280,8 +305,8 @@ export function createGeneratePdfReportHandler(
           // per class/day and one attendance_entries row per student. Page the
           // canonical child rows instead of the unwritten legacy `attendance`
           // table, and scope every joined table because this client bypasses RLS.
-          const attendance = await fetchAllReportRows((from, to) =>
-            supabase
+          const attendance = await fetchAllReportRows((from, to) => {
+            let query = supabase
               .from("attendance_entries")
               .select(
                 `
@@ -293,43 +318,67 @@ export function createGeneratePdfReportHandler(
               )
               .eq("tenant_id", profile.tenant_id)
               .eq("student.tenant_id", profile.tenant_id)
-              .eq("attendance_record.tenant_id", profile.tenant_id)
+              .eq("attendance_record.tenant_id", profile.tenant_id);
+            if (!scope.tenantWide) {
+              query = query.in(
+                "student.organization_id",
+                scope.organizationIds,
+              );
+            }
+            return query
               .order("id", { ascending: true })
-              .range(from, to)
-          );
+              .range(from, to);
+          });
           reportData = attendance;
           break;
         }
 
         case "grades": {
-          if (!hasAcademicReportAccess(callerRoles, profile.school_id)) {
-            return denyReport(req, "Insufficient privilege to read student records");
+          const scope = academicReportScope(callerRoles);
+          if (!scope) {
+            return denyReport(
+              req,
+              "Insufficient privilege to read student records",
+            );
           }
           reportTitle = "Grades Report";
-          const { data: grades, error: gradesError } = await supabase
-            .from("grades")
-            .select(
-              `
+          const grades = await fetchAllReportRows((from, to) => {
+            let query = supabase
+              .from("grades")
+              .select(
+                `
             *,
-            student:students(first_name, last_name),
+            student:students!inner(first_name, last_name),
             subject:subjects(name)
           `,
-            )
-            .eq("tenant_id", profile.tenant_id)
-            // Exclude soft-deleted (tombstoned) grades — a corrected/removed grade
-            // must not appear on the official Grades Report (mirrors the
-            // student_list case + generate-student-report).
-            .is("deleted_at", null)
-            .order("created_at", { ascending: false })
-            .limit(500);
-          if (gradesError) throw gradesError;
+              )
+              .eq("tenant_id", profile.tenant_id)
+              // Exclude soft-deleted (tombstoned) grades — a corrected/removed grade
+              // must not appear on the official Grades Report (mirrors the
+              // student_list case + generate-student-report).
+              .is("deleted_at", null);
+            if (!scope.tenantWide) {
+              query = query.in(
+                "student.organization_id",
+                scope.organizationIds,
+              );
+            }
+            return query
+              .order("created_at", { ascending: false })
+              .order("id", { ascending: false })
+              .range(from, to);
+          });
           reportData = grades;
           break;
         }
 
         case "financial": {
-          if (!hasFinanceReportAccess(callerRoles)) {
-            return denyReport(req, "Insufficient privilege to read finance reports");
+          const scope = financeReportScope(callerRoles);
+          if (!scope) {
+            return denyReport(
+              req,
+              "Insufficient privilege to read finance reports",
+            );
           }
           reportTitle = "Financial Summary";
           const filters = financeFilters!;
@@ -339,11 +388,17 @@ export function createGeneratePdfReportHandler(
             let query = supabase
               .from("invoices")
               .select(
-                "id, student_id, issue_date, status, deleted_at, total_amount, amount_paid",
+                "id, student_id, issue_date, status, deleted_at, total_amount, amount_paid, currency, student:students!inner(id)",
               )
               .eq("tenant_id", profile.tenant_id)
               .in("status", [...FINANCIAL_REPORT_INVOICE_STATUSES])
               .is("deleted_at", null);
+            if (!scope.tenantWide) {
+              query = query.in(
+                "student.organization_id",
+                scope.organizationIds,
+              );
+            }
             if (filters.studentId) {
               query = query.eq("student_id", filters.studentId);
             }
@@ -457,15 +512,17 @@ function renderReportBody(type: string, data: SafeReportData): string {
   if (type === "fee_collection") {
     const rows = data as SafeFeeRow[];
     return table(
-      "<th>Student</th><th>Amount</th><th>Date</th>",
+      "<th>Student</th><th>Amount</th><th>Currency</th><th>Date</th>",
       rows
         .map(
           (r) =>
             `<tr><td>${escapeHtml(r.student)}</td><td>${
               escapeHtml(r.amount)
-            }</td><td>${escapeHtml(r.date)}</td></tr>`,
+            }</td><td>${escapeHtml(r.currency)}</td><td>${
+              escapeHtml(r.date)
+            }</td></tr>`,
         )
-        .join("") || `<tr><td colspan="3">No records</td></tr>`,
+        .join("") || `<tr><td colspan="4">No records</td></tr>`,
     );
   }
   if (type === "attendance") {
@@ -497,19 +554,16 @@ function renderReportBody(type: string, data: SafeReportData): string {
     );
   }
   // financial
-  const s = data as SafeFinancialSummary;
+  const rows = data as SafeFinancialSummary[];
   return table(
-    "<th>Metric</th><th>Value</th>",
-    [
-      ["Total Invoices", s.total_invoices],
-      ["Total Amount", s.total_amount],
-      ["Total Paid", s.total_paid],
-      ["Outstanding", s.outstanding],
-    ]
-      .map(([k, v]) =>
-        `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`
-      )
-      .join(""),
+    "<th>Currency</th><th>Total Invoices</th><th>Total Amount</th><th>Total Paid</th><th>Outstanding</th>",
+    rows.map((s) =>
+      `<tr><td>${escapeHtml(s.currency)}</td><td>${
+        escapeHtml(s.total_invoices)
+      }</td><td>${escapeHtml(s.total_amount)}</td><td>${
+        escapeHtml(s.total_paid)
+      }</td><td>${escapeHtml(s.outstanding)}</td></tr>`
+    ).join("") || `<tr><td colspan="5">No records</td></tr>`,
   );
 }
 

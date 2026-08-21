@@ -72,13 +72,13 @@ export interface ReminderAuthDeps {
     error: SupabaseErrorLike | null;
   }>;
   fetchRoles(userId: string, tenantId: string): Promise<{
-    data: Array<{ role?: unknown }> | null;
+    data: ReminderRoleRow[] | null;
     error: SupabaseErrorLike | null;
   }>;
 }
 
 export type ReminderAuthResult =
-  | { ok: true; userId: string; tenantId: string }
+  | { ok: true; userId: string; tenantId: string; roles: ReminderRoleRow[] }
   | { ok: false; error: string; status: number };
 
 function decodeBase64UrlSegment(segment: string): string {
@@ -179,6 +179,30 @@ export function hasFinanceRole(
   );
 }
 
+export interface ReminderRoleRow {
+  role?: unknown;
+  /** NULL/absent is an explicitly tenant-wide user_roles row. */
+  organization_id?: unknown;
+}
+
+/** Require finance capability and target-school scope on the SAME role row. */
+export function hasFinanceRoleForOrganization(
+  callerRoles: ReminderRoleRow[] | null | undefined,
+  organizationId: string | null | undefined,
+): boolean {
+  const target = typeof organizationId === "string" && organizationId.trim()
+    ? organizationId.trim()
+    : null;
+  return (callerRoles ?? []).some((row) => {
+    if (!FIN_ROLES.includes(String(row?.role ?? "").toLowerCase())) {
+      return false;
+    }
+    if (row.organization_id == null) return true;
+    return target !== null && typeof row.organization_id === "string" &&
+      row.organization_id.trim() === target;
+  });
+}
+
 export async function authorizeReminderCaller(
   deps: ReminderAuthDeps,
 ): Promise<ReminderAuthResult> {
@@ -236,5 +260,5 @@ export async function authorizeReminderCaller(
     return { ok: false, error: "Forbidden", status: 403 };
   }
 
-  return { ok: true, userId, tenantId };
+  return { ok: true, userId, tenantId, roles: roles.data };
 }

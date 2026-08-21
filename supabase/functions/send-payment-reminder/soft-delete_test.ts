@@ -144,7 +144,10 @@ Deno.test("soft-delete: a live sibling is still reachable when a voided row exis
   ]);
 
   assertEquals((await fetchReminderInvoice(asClient, "inv-1")).data, null);
-  assertEquals((await fetchReminderInvoice(asClient, "inv-2")).data?.id, "inv-2");
+  assertEquals(
+    (await fetchReminderInvoice(asClient, "inv-2")).data?.id,
+    "inv-2",
+  );
 });
 
 Deno.test("soft-delete: an unknown invoice_id resolves to no row (-> 404)", async () => {
@@ -157,7 +160,15 @@ Deno.test("soft-delete: the projection keeps the invoice's own ISO-4217 currency
   // 54-country platform: the reminder message must quote the invoice's stored
   // currency, so the lookup has to select it (a dropped column silently
   // collapses every tenant to the KES fallback).
-  for (const column of ["currency", "total_amount", "amount_paid", "tenant_id"]) {
+  for (
+    const column of [
+      "currency",
+      "total_amount",
+      "amount_paid",
+      "tenant_id",
+      "organization_id",
+    ]
+  ) {
     assert(
       REMINDER_INVOICE_SELECT.includes(column),
       `the reminder invoice projection must select ${column}`,

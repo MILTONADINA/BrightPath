@@ -35,7 +35,9 @@ interface InvoiceRequest {
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -61,14 +63,20 @@ serve(async (req: Request) => {
           .from("user_roles")
           .select("role")
           .eq("user_id", userId)
-          .eq("tenant_id", callerTenantId);
+          .eq("tenant_id", callerTenantId)
+          // SECURITY: this reads and may email a tenant-wide SaaS invoice. A
+          // role scoped to one organization must not expose the tenant's bill.
+          .is("organization_id", null);
         return { data, error };
       },
     });
     if (!authz.ok) {
       return new Response(JSON.stringify({ error: authz.error }), {
         status: authz.status,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     const tenantId = authz.tenantId;
@@ -79,7 +87,10 @@ serve(async (req: Request) => {
     if (!invoiceId) {
       return new Response(JSON.stringify({ error: "Missing invoiceId" }), {
         status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -92,7 +103,7 @@ serve(async (req: Request) => {
         `
         *,
         tenant:tenants(name, settings)
-      `
+      `,
       )
       .eq("id", invoiceId)
       .eq("tenant_id", tenantId)
@@ -101,7 +112,10 @@ serve(async (req: Request) => {
     if (invoiceError || !invoice) {
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
         status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -132,8 +146,11 @@ serve(async (req: Request) => {
         JSON.stringify(delivery.body),
         {
           status: delivery.status,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -145,8 +162,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Invoice generation error:", error);
@@ -154,8 +174,11 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "Generation failed" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });
@@ -208,16 +231,18 @@ function generateInvoiceHtml(invoice: SubscriptionInvoice): string {
     </div>
     <div style="text-align: right;">
       <strong>Invoice #:</strong> ${
-        invoice.invoice_number || invoice.id.substring(0, 8)
-      }<br>
-      <strong>Date:</strong> ${new Date(
-        invoice.created_at
-      ).toLocaleDateString()}<br>
+    invoice.invoice_number || invoice.id.substring(0, 8)
+  }<br>
+      <strong>Date:</strong> ${
+    new Date(
+      invoice.created_at,
+    ).toLocaleDateString()
+  }<br>
       <strong>Due Date:</strong> ${
-        invoice.due_date
-          ? new Date(invoice.due_date).toLocaleDateString()
-          : "Upon Receipt"
-      }
+    invoice.due_date
+      ? new Date(invoice.due_date).toLocaleDateString()
+      : "Upon Receipt"
+  }
     </div>
   </div>
   
@@ -231,9 +256,13 @@ function generateInvoiceHtml(invoice: SubscriptionInvoice): string {
     </thead>
     <tbody>
       <tr>
-        <td>Subscription - ${escapeHtml(invoice.description || "Monthly Plan")}</td>
+        <td>Subscription - ${
+    escapeHtml(invoice.description || "Monthly Plan")
+  }</td>
         <td>${escapeHtml(invoice.billing_period || "Monthly")}</td>
-        <td style="text-align: right;">${formatInvoiceMoney(invoice.amount, invoice.currency)}</td>
+        <td style="text-align: right;">${
+    formatInvoiceMoney(invoice.amount, invoice.currency)
+  }</td>
       </tr>
     </tbody>
   </table>
@@ -241,11 +270,15 @@ function generateInvoiceHtml(invoice: SubscriptionInvoice): string {
   <div class="total">
     <p>Subtotal: ${formatInvoiceMoney(invoice.amount, invoice.currency)}</p>
     ${
-      toInvoiceAmount(invoice.tax_amount) > 0
-        ? `<p>Tax: ${formatInvoiceMoney(invoice.tax_amount, invoice.currency)}</p>`
-        : ""
-    }
-    <p>Total: ${formatInvoiceTotal(invoice.total_amount, invoice.amount, invoice.currency)}</p>
+    toInvoiceAmount(invoice.tax_amount) > 0
+      ? `<p>Tax: ${
+        formatInvoiceMoney(invoice.tax_amount, invoice.currency)
+      }</p>`
+      : ""
+  }
+    <p>Total: ${
+    formatInvoiceTotal(invoice.total_amount, invoice.amount, invoice.currency)
+  }</p>
     <p style="color: ${invoice.status === "paid" ? "green" : "red"}">
       Status: ${(invoice.status || "pending").toUpperCase()}
     </p>

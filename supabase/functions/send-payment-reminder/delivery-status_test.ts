@@ -16,9 +16,13 @@ import { deliveryOutcomeFromInvoke } from "../process-fee-reminders/delivery-res
 // Mirror the runtime's `delivered` computation in send-payment-reminder/index.ts:
 //   const delivered = deliveryOutcomeFromInvoke({ data, error }) === "delivered";
 //   status: delivered ? "sent" : "failed"  (and success: delivered)
-function reminderStatus(result: { data?: { success?: boolean } | null; error?: unknown }) {
-  const delivered =
-    deliveryOutcomeFromInvoke({ data: result?.data ?? null, error: result?.error ?? null }) ===
+function reminderStatus(
+  result: { data?: { success?: boolean } | null; error?: unknown },
+) {
+  const delivered = deliveryOutcomeFromInvoke({
+    data: result?.data ?? null,
+    error: result?.error ?? null,
+  }) ===
     "delivered";
   return { logStatus: delivered ? "sent" : "failed", success: delivered };
 }
@@ -39,15 +43,18 @@ Deno.test("R8-33: a genuine provider success is still logged sent", () => {
 });
 
 Deno.test("R8-33: a transport/invoke error is logged failed", () => {
-  assertEquals(reminderStatus({ data: { success: true }, error: new Error("503") }), {
-    logStatus: "failed",
-    success: false,
-  });
+  assertEquals(
+    reminderStatus({ data: { success: true }, error: new Error("503") }),
+    {
+      logStatus: "failed",
+      success: false,
+    },
+  );
 });
 
-Deno.test("R8-33: a 2xx body that omits success (older shape) stays delivered", () => {
+Deno.test("REGRESSION: a 2xx body without provider acknowledgement is failed", () => {
   assertEquals(reminderStatus({ data: {}, error: null }), {
-    logStatus: "sent",
-    success: true,
+    logStatus: "failed",
+    success: false,
   });
 });

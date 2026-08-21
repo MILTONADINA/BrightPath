@@ -128,7 +128,10 @@ serve(async (req: Request) => {
       .from("user_roles")
       .select("role")
       .eq("user_id", user.id)
-      .eq("tenant_id", tenantId);
+      .eq("tenant_id", tenantId)
+      // SECURITY: this collects a tenant-wide subscription invoice. A finance
+      // role scoped to one organization must not control the tenant's SaaS bill.
+      .is("organization_id", null);
     if (roleError) {
       return jsonResponse(req, 503, {
         error: "Could not verify payment authorization; please retry",

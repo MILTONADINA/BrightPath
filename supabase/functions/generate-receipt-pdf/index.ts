@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
-import { isReceiptPrivileged } from "./receipt-authz.ts";
+import { isReceiptPrivilegedForOrganization } from "./receipt-authz.ts";
 import {
   canonicalPaymentDate,
   directPaymentStudent,
@@ -16,7 +16,9 @@ interface ReceiptRequest {
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -29,7 +31,10 @@ serve(async (req: Request) => {
     if ("error" in caller) {
       return new Response(JSON.stringify({ error: caller.error }), {
         status: caller.status,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     const tenantId = caller.tenantId;
@@ -46,20 +51,25 @@ serve(async (req: Request) => {
     // reading another student's payment + identity. The canonical role source is
     // the user_roles table (profiles has NO `role` column); a caller may hold
     // several roles, scoped to their tenant. Mirrors generate-pdf-report.
-    const { data: callerRoles } = await supabase
+    const { data: callerRoles, error: callerRolesError } = await supabase
       .from("user_roles")
-      .select("role")
+      .select("role, organization_id")
       .eq("user_id", callerUserId)
       .eq("tenant_id", tenantId);
-    const callerPrivileged = isReceiptPrivileged(callerRoles);
+    if (callerRolesError) throw callerRolesError;
 
-    const body: ReceiptRequest = await req.json().catch(() => ({} as ReceiptRequest));
+    const body: ReceiptRequest = await req.json().catch(
+      () => ({} as ReceiptRequest),
+    );
     const { payment_id } = body;
 
     if (!payment_id) {
       return new Response(JSON.stringify({ error: "Missing payment_id" }), {
         status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -87,9 +97,10 @@ serve(async (req: Request) => {
           first_name,
           last_name,
           admission_number,
-          profile_id
+          profile_id,
+          organization_id
         )
-      `
+      `,
       )
       .eq("id", payment_id)
       .eq("tenant_id", tenantId)
@@ -97,13 +108,21 @@ serve(async (req: Request) => {
       .is("deleted_at", null)
       .maybeSingle();
 
-    if (paymentError || !payment) {
+    if (paymentError) throw paymentError;
+    if (!payment) {
       return new Response(JSON.stringify({ error: "Payment not found" }), {
         status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     const receiptStudent = directPaymentStudent(payment.student);
+    const callerPrivileged = isReceiptPrivilegedForOrganization(
+      callerRoles,
+      receiptStudent?.organization_id,
+    );
 
     // Fail-closed ownership gate for non-privileged callers (student/parent).
     // A student may pull only the receipt for THEIR OWN payment
@@ -113,29 +132,36 @@ serve(async (req: Request) => {
     if (!callerPrivileged) {
       let allowed = receiptStudent?.profile_id === callerUserId;
       if (!allowed && payment.student_id) {
-        const { data: link } = await supabase
+        const { data: link, error: linkError } = await supabase
           .from("parent_student_links")
           .select("id")
           .eq("parent_id", callerUserId)
           .eq("student_id", payment.student_id)
           .eq("tenant_id", tenantId)
           .maybeSingle();
+        if (linkError) throw linkError;
         allowed = !!link;
       }
       if (!allowed) {
         return new Response(JSON.stringify({ error: "Payment not found" }), {
           status: 404,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         });
       }
     }
 
     // Get tenant info for branding
-    const { data: tenant } = await supabase
+    const { data: tenant, error: tenantError } = await supabase
       .from("tenants")
       .select("name, settings")
       .eq("id", payment.tenant_id)
       .single();
+    if (tenantError || !tenant) {
+      throw tenantError ?? new Error("Tenant not found");
+    }
 
     // Generate receipt HTML (will be converted to PDF by client or separate service)
     const receiptHtml = generateReceiptHtml({
@@ -164,8 +190,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Generate receipt error:", error);
@@ -175,8 +204,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });
@@ -229,28 +261,44 @@ function generateReceiptHtml(data: {
   </div>
 
   <div class="receipt-info">
-    <div class="row"><span>Receipt Number:</span><strong>${escapeHtml(
-      data.receipt_number
-    )}</strong></div>
-    <div class="row"><span>Date:</span><span>${escapeHtml(data.date)}</span></div>
-    <div class="row"><span>Student:</span><span>${escapeHtml(
-      data.student_name
-    )}</span></div>
-    <div class="row"><span>Admission No:</span><span>${escapeHtml(
-      data.admission_number
-    )}</span></div>
-    <div class="row"><span>Payment Method:</span><span>${escapeHtml(
-      data.payment_method
-    )}</span></div>
-    <div class="row"><span>Transaction Ref:</span><span>${escapeHtml(
-      data.transaction_ref
-    )}</span></div>
-    <div class="row"><span>Status:</span><span class="status">${escapeHtml(
-      data.status
-    )}</span></div>
+    <div class="row"><span>Receipt Number:</span><strong>${
+    escapeHtml(
+      data.receipt_number,
+    )
+  }</strong></div>
+    <div class="row"><span>Date:</span><span>${
+    escapeHtml(data.date)
+  }</span></div>
+    <div class="row"><span>Student:</span><span>${
+    escapeHtml(
+      data.student_name,
+    )
+  }</span></div>
+    <div class="row"><span>Admission No:</span><span>${
+    escapeHtml(
+      data.admission_number,
+    )
+  }</span></div>
+    <div class="row"><span>Payment Method:</span><span>${
+    escapeHtml(
+      data.payment_method,
+    )
+  }</span></div>
+    <div class="row"><span>Transaction Ref:</span><span>${
+    escapeHtml(
+      data.transaction_ref,
+    )
+  }</span></div>
+    <div class="row"><span>Status:</span><span class="status">${
+    escapeHtml(
+      data.status,
+    )
+  }</span></div>
   </div>
   
-  <div class="amount">${escapeHtml(data.currency)} ${data.amount.toLocaleString()}</div>
+  <div class="amount">${
+    escapeHtml(data.currency)
+  } ${data.amount.toLocaleString()}</div>
   
   <div class="footer">
     <p>Thank you for your payment!</p>

@@ -5,7 +5,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { buildManualPaymentReminderMessage } from "../_shared/fee-reminder-content.ts";
 import { deliveryOutcomeFromInvoke } from "../process-fee-reminders/delivery-result.ts";
-import { authorizeReminderCaller } from "./caller-authorization.ts";
+import {
+  authorizeReminderCaller,
+  hasFinanceRoleForOrganization,
+} from "./caller-authorization.ts";
 import {
   buildChannelInvocation,
   buildReminderLogPayload,
@@ -24,7 +27,9 @@ interface ReminderRequest {
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -34,8 +39,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Missing authorization header" }),
         {
           status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
     const deliveryIdempotencyKey = req.headers.get("x-idempotency-key")?.trim();
@@ -44,7 +52,10 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "X-Idempotency-Key is required" }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         },
       );
     }
@@ -64,7 +75,7 @@ serve(async (req: Request) => {
     // performs the whole decision — identity, profile status, tenant, session
     // revocation, then the FIN_ROLES gate — before ANY invoice read or provider
     // invocation, and fails closed (503) when a check cannot be evaluated. ---
-    const token = authHeader.replace('Bearer ', '');
+    const token = authHeader.replace("Bearer ", "");
     const authz = await authorizeReminderCaller({
       token,
       getUser: async (bearer: string) => {
@@ -80,26 +91,26 @@ serve(async (req: Request) => {
       // legitimate caller, leaving this function permanently dead.
       fetchProfile: async (userId: string) => {
         const { data, error } = await supabase
-          .from('profiles')
-          .select('tenant_id, status')
-          .eq('id', userId)
+          .from("profiles")
+          .select("tenant_id, status")
+          .eq("id", userId)
           .maybeSingle();
         return { data, error };
       },
       fetchSessions: async (userId: string, sessionTokens: string[]) => {
         const { data, error } = await supabase
-          .from('user_sessions')
-          .select('session_token, is_active, ended_at')
-          .eq('user_id', userId)
-          .in('session_token', sessionTokens);
+          .from("user_sessions")
+          .select("session_token, is_active, ended_at")
+          .eq("user_id", userId)
+          .in("session_token", sessionTokens);
         return { data, error };
       },
       fetchRoles: async (userId: string, tenantId: string) => {
         const { data, error } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', userId)
-          .eq('tenant_id', tenantId);
+          .from("user_roles")
+          .select("role, organization_id")
+          .eq("user_id", userId)
+          .eq("tenant_id", tenantId);
         return { data, error };
       },
     });
@@ -108,8 +119,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: authz.error }),
         {
           status: authz.status,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
     const userTenantId = authz.tenantId;
@@ -120,7 +134,10 @@ serve(async (req: Request) => {
     if (!invoice_id) {
       return new Response(JSON.stringify({ error: "Missing invoice_id" }), {
         status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -130,7 +147,10 @@ serve(async (req: Request) => {
     if (!isValidReminderChannel(channel)) {
       return new Response(JSON.stringify({ error: "Invalid channel" }), {
         status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -142,26 +162,51 @@ serve(async (req: Request) => {
       invoice_id,
     );
 
-    if (invoiceError || !invoice) {
+    if (invoiceError) throw invoiceError;
+    if (!invoice) {
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
         status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
     // --- Tenant verification: ensure user's tenant matches the invoice's tenant ---
     if (invoice.tenant_id !== userTenantId) {
       console.warn(
-        '[Send Reminder] Tenant mismatch — user tenant:',
+        "[Send Reminder] Tenant mismatch — user tenant:",
         userTenantId,
-        'invoice tenant:',
+        "invoice tenant:",
         invoice.tenant_id,
-        'user:',
-        authz.userId
+        "user:",
+        authz.userId,
       );
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
         status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
+    // Tenant equality is not school equality: a tenant may contain many
+    // organizations. Because this service-role client bypasses RLS, a finance
+    // role for school A must never dispatch a billable reminder for school B.
+    if (
+      !hasFinanceRoleForOrganization(
+        authz.roles,
+        invoice.student?.organization_id,
+      )
+    ) {
+      return new Response(JSON.stringify({ error: "Invoice not found" }), {
+        status: 404,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -171,8 +216,7 @@ serve(async (req: Request) => {
     // 54-country platform: use the invoice's OWN stored currency, not a
     // hardcoded 'KES'. Fall back to 'KES' only when the column is null.
     const invoiceCurrency = invoice.currency || "KES";
-    const message =
-      custom_message ||
+    const message = custom_message ||
       buildManualPaymentReminderMessage({
         studentName,
         currency: invoiceCurrency,
@@ -196,7 +240,10 @@ serve(async (req: Request) => {
     if (!invocation.ok) {
       return new Response(JSON.stringify({ error: invocation.error }), {
         status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -219,7 +266,10 @@ serve(async (req: Request) => {
       error: result?.error ?? null,
     }) === "delivered";
 
-    // Log the reminder (best-effort — the audit write must never fail the send).
+    // Log the reminder before acknowledging success. Downstream delivery is
+    // protected by the caller's idempotency key, so a retry after this write
+    // failure replays the provider result without duplicating a billable send
+    // and gets another chance to persist the authoritative audit row.
     // Payload shape and the awaited-builder write both live in
     // reminder-dispatch.ts: the fee_reminder_logs table has no `message` column
     // (a phantom key makes PostgREST reject the whole row, 42703), and the
@@ -236,7 +286,17 @@ serve(async (req: Request) => {
       }),
     );
     if (logErr) {
-      console.warn("fee_reminder_logs insert failed:", logErr.message);
+      console.error("fee_reminder_logs insert failed:", logErr.message);
+      return new Response(
+        JSON.stringify({ error: "Reminder delivery could not be recorded" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
     }
 
     return new Response(
@@ -249,8 +309,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Send reminder error:", error);
@@ -260,8 +323,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

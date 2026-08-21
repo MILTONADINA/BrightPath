@@ -90,10 +90,14 @@ Deno.test("ordinary transport failures remain retryable definite failures", asyn
   );
 });
 
-Deno.test("R5-21: 2xx body that omits success (older shape) is treated as delivered", () => {
+Deno.test("REGRESSION: malformed 2xx body cannot fabricate provider acceptance", () => {
   assertEquals(
     deliveryOutcomeFromInvoke({ data: {}, error: null }),
-    "delivered",
+    "failed",
+  );
+  assertEquals(
+    deliveryOutcomeFromInvoke({ data: null, error: null }),
+    "failed",
   );
 });
 

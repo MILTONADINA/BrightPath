@@ -453,9 +453,27 @@ Deno.test("M-Pesa initiator and webhook wire exact alias and reservation filters
       webhook.indexOf("// --- Idempotency check"),
     true,
   );
-  assertEquals(webhook.includes(".eq('id', identity.reservationId)"), true);
-  assertEquals(webhook.includes(".eq('tenant_id', identity.tenantId)"), true);
-  assertEquals(webhook.includes(".eq('invoice_id', identity.invoiceId)"), true);
-  assertEquals(webhook.includes(".eq('payment_method', 'mpesa')"), true);
-  assertEquals(webhook.includes(".eq('status', 'pending')"), true);
+  const repairAt = webhook.indexOf("repairMpesaReferenceForCallback({");
+  const idempotencyAt = webhook.indexOf("// --- Idempotency check", repairAt);
+  const repairBlock = webhook.slice(repairAt, idempotencyAt);
+  assertEquals(
+    /\.eq\(["']id["'],\s*identity\.reservationId\)/.test(repairBlock),
+    true,
+  );
+  assertEquals(
+    /\.eq\(["']tenant_id["'],\s*identity\.tenantId\)/.test(repairBlock),
+    true,
+  );
+  assertEquals(
+    /\.eq\(["']invoice_id["'],\s*identity\.invoiceId\)/.test(repairBlock),
+    true,
+  );
+  assertEquals(
+    /\.eq\(["']payment_method["'],\s*["']mpesa["']\)/.test(repairBlock),
+    true,
+  );
+  assertEquals(
+    /\.eq\(["']status["'],\s*["']pending["']\)/.test(repairBlock),
+    true,
+  );
 });

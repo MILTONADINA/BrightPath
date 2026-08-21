@@ -41,7 +41,7 @@ serve(async (req: Request) => {
 
     const { data: callerRoles, error: rolesError } = await supabase
       .from("user_roles")
-      .select("role")
+      .select("role, organization_id")
       .eq("user_id", caller.userId)
       .eq("tenant_id", tenantId);
     if (rolesError) {

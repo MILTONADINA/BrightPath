@@ -10,6 +10,7 @@ Deno.test("fee collection contains only live completed cash net of partial refun
       status: "completed",
       deleted_at: null,
       amount: "500.00",
+      currency: "KES",
       metadata: { refunded_amount: 75, manual_refunded_amount: 25 },
       created_at: "2026-08-01T10:00:00Z",
     },
@@ -22,6 +23,7 @@ Deno.test("fee collection contains only live completed cash net of partial refun
   assertEquals(report, [{
     student: "Unknown",
     amount: 400,
+    currency: "KES",
     // A calendar DAY: the Date column used to print the raw recording instant,
     // which is neither the column the report is filtered by nor a date.
     date: "2026-08-01",
@@ -35,12 +37,14 @@ Deno.test("financial summary excludes draft, cancelled, refunded, and deleted in
       deleted_at: null,
       total_amount: "1000",
       amount_paid: "250",
+      currency: "KES",
     },
     {
       status: "paid",
       deleted_at: null,
       total_amount: "400",
       amount_paid: "400",
+      currency: "KES",
     },
     {
       status: "draft",
@@ -68,12 +72,13 @@ Deno.test("financial summary excludes draft, cancelled, refunded, and deleted in
     },
   ]);
 
-  assertEquals(report, {
+  assertEquals(report, [{
+    currency: "KES",
     total_invoices: 2,
     total_amount: 1400,
     total_paid: 650,
     outstanding: 750,
-  });
+  }]);
 });
 
 Deno.test("finance report source has no 100-row truncation", async () => {

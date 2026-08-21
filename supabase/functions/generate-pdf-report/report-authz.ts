@@ -26,8 +26,11 @@
 // tenant's revenue. Neither is expressible as a rank.
 
 import { normalizeRole } from "../_shared/invitation-roles.ts";
+import { hasAttendanceReportRole } from "../_shared/attendance-report-roles.ts";
 import {
   hasReportCardStaffAccess,
+  organizationScope,
+  REPORT_CARD_STAFF_ROLES,
   type ReportCardRoleRow,
 } from "../generate-report-card/report-card-authz.ts";
 
@@ -68,4 +71,62 @@ export function hasAcademicReportAccess(
   organizationId: string | null | undefined,
 ): boolean {
   return hasReportCardStaffAccess(roles, organizationId);
+}
+
+export type ReportOrganizationScope = {
+  tenantWide: boolean;
+  organizationIds: string[];
+};
+
+type ScopedRoleRow = ReportCardRoleRow;
+
+/**
+ * Derive data scope from the SAME role row that grants the capability. A tenant
+ * can own several schools, while service-role queries bypass RLS; checking that
+ * a caller has (say) one principal role is therefore not enough. A NULL
+ * organization_id is the repository's explicit tenant-wide role convention.
+ */
+function capabilityScope(
+  roles: ReadonlyArray<ScopedRoleRow> | null | undefined,
+  hasCapability: (role: string | null | undefined) => boolean,
+): ReportOrganizationScope | null {
+  const organizationIds = new Set<string>();
+  let foundCapability = false;
+
+  for (const row of roles ?? []) {
+    if (!hasCapability(row?.role)) continue;
+    foundCapability = true;
+    if (row.organization_id == null) {
+      return { tenantWide: true, organizationIds: [] };
+    }
+    const organizationId = organizationScope(row.organization_id);
+    if (organizationId) organizationIds.add(organizationId);
+  }
+
+  if (!foundCapability || organizationIds.size === 0) return null;
+  return { tenantWide: false, organizationIds: [...organizationIds].sort() };
+}
+
+export function financeReportScope(
+  roles: ReadonlyArray<ScopedRoleRow> | null | undefined,
+): ReportOrganizationScope | null {
+  return capabilityScope(roles, (role) => {
+    const normalized = normalizeRole(role);
+    return !!normalized && FINANCE_REPORT_ROLES.has(normalized);
+  });
+}
+
+export function academicReportScope(
+  roles: ReadonlyArray<ScopedRoleRow> | null | undefined,
+): ReportOrganizationScope | null {
+  return capabilityScope(roles, (role) => {
+    const normalized = normalizeRole(role);
+    return !!normalized && REPORT_CARD_STAFF_ROLES.has(normalized);
+  });
+}
+
+export function attendanceReportScope(
+  roles: ReadonlyArray<ScopedRoleRow> | null | undefined,
+): ReportOrganizationScope | null {
+  return capabilityScope(roles, hasAttendanceReportRole);
 }

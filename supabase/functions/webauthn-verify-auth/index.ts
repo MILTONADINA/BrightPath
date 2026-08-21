@@ -11,6 +11,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import {
   ChallengeConsumptionError,
   consumeChallengeBeforeCommit,
@@ -89,12 +90,18 @@ serve(async (req: Request) => {
     // Find credential (and its registered public key + signCount).
     const { data: storedCred, error: credError } = await supabase
       .from("webauthn_credentials")
-      .select("*, user:profiles(id, email)")
+      .select("*, user:profiles(id, email, status)")
       .eq("credential_id", credentialId)
       .single();
 
-    if (credError || !storedCred) {
+    if (credError) {
+      return json(req, { error: "Credential lookup unavailable" }, 503);
+    }
+    if (!storedCred) {
       return json(req, { error: "Credential not found" }, 404);
+    }
+    if (isDisabledProfileStatus(storedCred.user?.status)) {
+      return json(req, { error: "Account is not active" }, 403);
     }
     if (!storedCred.public_key) {
       return json(

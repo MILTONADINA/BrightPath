@@ -83,3 +83,18 @@ Deno.test("persists delivery tracking into metadata jsonb, not phantom columns",
     "the merged metadata carries the WhatsApp delivery flags",
   );
 });
+
+Deno.test("REGRESSION: tracking SELECT/write failures prevent a false 200", () => {
+  assert(
+    src.includes("data: inviteRow, error: readError") &&
+      src.includes("if (readError || !inviteRow)") &&
+      src.includes("data: updatedInvite, error: updateError") &&
+      src.includes("if (updateError || !updatedInvite)"),
+    "supabase-js resolved errors and zero-row writes must fail invitation tracking",
+  );
+  assert(
+    src.indexOf("data: inviteRow, error: readError") <
+      src.indexOf('functions.invoke("send-whatsapp"'),
+    "the tracking row must be proven before provider dispatch",
+  );
+});

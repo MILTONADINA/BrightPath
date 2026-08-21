@@ -11,6 +11,10 @@ import {
   SubmissionArchiveDownloadError,
 } from "./archive-download.ts";
 import {
+  assignmentOrganizationId,
+  hasOrganizationScopedArchiveAccess,
+} from "./archive-authz.ts";
+import {
   collectSubmissionArchiveInput,
   type SubmissionArchiveInput,
   submissionStudentLabel,
@@ -58,21 +62,40 @@ serve(async (req: Request) => {
       });
     }
 
-    // Get assignment details
+    // Get assignment details and its owning school. `lms_assignments` has no
+    // organization_id; class_id points at `classes`, which owns that scope.
+    // Courses/subjects are only tenant-scoped in the applied schema, so a
+    // missing class leaves the organization unprovable and fails closed for an
+    // organization-bound role below.
     // assignment_submissions.assignment_id FK-references lms_assignments
     // (see migration assignment_submissions_assignment_id_fkey), which is the
     // table that owns `created_by`, `title`, and `tenant_id`.
     const { data: assignment, error: assignmentError } = await supabase
       .from("lms_assignments")
-      .select("id, title, created_by, tenant_id")
+      .select(
+        "id, title, created_by, tenant_id, class_id, classes(organization_id, tenant_id)",
+      )
       .eq("id", assignment_id)
       .eq("tenant_id", caller.tenantId)
       .maybeSingle();
 
-    if (
-      assignmentError || !assignment ||
-      assignment.tenant_id !== caller.tenantId
-    ) {
+    // supabase-js resolves SELECT failures as `{ error }`; treating that as a
+    // missing assignment would conflate a database outage with an honest 404.
+    if (assignmentError) {
+      console.error("download-submissions: assignment lookup failed");
+      return new Response(
+        JSON.stringify({ error: "Unable to verify assignment access" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    if (!assignment || assignment.tenant_id !== caller.tenantId) {
       return new Response(JSON.stringify({ error: "Assignment not found" }), {
         status: 404,
         headers: {
@@ -82,19 +105,46 @@ serve(async (req: Request) => {
       });
     }
 
-    // Check permission - must be creator or have admin role
-    const { data: userRoles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", caller.userId)
-      .eq("tenant_id", caller.tenantId);
-
+    // The creator owns this exact assignment. Every other caller needs a
+    // privileged role whose SAME user_roles row covers the assignment's school;
+    // a school-A principal must never download school-B students' work merely
+    // because both schools share a tenant.
     const isCreator = assignment.created_by === caller.userId;
-    const isAdmin = userRoles?.some((r) =>
-      ["admin", "school_admin", "hod", "principal"].includes(r.role)
-    );
+    let hasPrivilegedScope = false;
+    if (!isCreator) {
+      const { data: userRoles, error: rolesError } = await supabase
+        .from("user_roles")
+        .select("role, organization_id")
+        .eq("user_id", caller.userId)
+        .eq("tenant_id", caller.tenantId);
 
-    if (!isCreator && !isAdmin) {
+      // A failed role SELECT is not "no roles". Return a retryable failure
+      // instead of fabricating a definitive authorization answer.
+      if (rolesError) {
+        console.error("download-submissions: role lookup failed");
+        return new Response(
+          JSON.stringify({ error: "Unable to verify assignment access" }),
+          {
+            status: 503,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+
+      const organizationId = assignmentOrganizationId(
+        assignment,
+        caller.tenantId,
+      );
+      hasPrivilegedScope = hasOrganizationScopedArchiveAccess(
+        userRoles,
+        organizationId,
+      );
+    }
+
+    if (!isCreator && !hasPrivilegedScope) {
       return new Response(
         JSON.stringify({ error: "Not authorized to download submissions" }),
         {

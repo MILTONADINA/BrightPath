@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 
 interface AuthRequest {
   email?: string;
@@ -12,7 +13,9 @@ interface AuthRequest {
 
 const handleWebauthnAuthenticate = async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -22,13 +25,26 @@ const handleWebauthnAuthenticate = async (req: Request) => {
 
     const body: AuthRequest = await req.json().catch(() => ({}));
     const { email, userId: requestedUserId } = body;
+    if (!email && !requestedUserId) {
+      return new Response(
+        JSON.stringify({
+          error: "Email or userId is required for passkey login",
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     // Generate authentication challenge
     const challenge = crypto.getRandomValues(new Uint8Array(32));
     const challengeB64 = btoa(String.fromCharCode(...challenge));
 
-    const rpId =
-      Deno.env.get("WEBAUTHN_RP_ID") ||
+    const rpId = Deno.env.get("WEBAUTHN_RP_ID") ||
       new URL(Deno.env.get("FRONTEND_URL") || "https://app.brightpath.edu")
         .hostname;
 
@@ -40,32 +56,58 @@ const handleWebauthnAuthenticate = async (req: Request) => {
     let userId: string | null = null;
 
     if (email) {
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("id")
+        .select("id, status")
         .eq("email", email.toLowerCase())
-        .single();
+        .maybeSingle();
+      if (profileError) throw profileError;
+      if (profile && isDisabledProfileStatus(profile.status)) {
+        return new Response(
+          JSON.stringify({ error: "Account is not active" }),
+          {
+            status: 403,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
       if (profile) userId = profile.id;
     } else if (requestedUserId) {
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("id")
+        .select("id, status")
         .eq("id", requestedUserId)
-        .single();
+        .maybeSingle();
+      if (profileError) throw profileError;
+      if (profile && isDisabledProfileStatus(profile.status)) {
+        return new Response(
+          JSON.stringify({ error: "Account is not active" }),
+          {
+            status: 403,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
       if (profile) userId = profile.id;
     }
 
     if (userId) {
-      const { data: creds } = await supabase
+      const { data: creds, error: credentialsError } = await supabase
         .from("webauthn_credentials")
         .select("credential_id")
         .eq("user_id", userId);
+      if (credentialsError) throw credentialsError;
 
-      allowCredentials =
-        creds?.map((c) => ({
-          id: c.credential_id,
-          type: "public-key",
-        })) || [];
+      allowCredentials = creds?.map((c) => ({
+        id: c.credential_id,
+        type: "public-key",
+      })) || [];
     }
 
     // Store challenge. MUST be confirmed-persisted before we return options:
@@ -87,15 +129,19 @@ const handleWebauthnAuthenticate = async (req: Request) => {
       timeout: 60000,
       rpId,
       userVerification: "preferred",
-      allowCredentials:
-        allowCredentials.length > 0 ? allowCredentials : undefined,
+      allowCredentials: allowCredentials.length > 0
+        ? allowCredentials
+        : undefined,
     };
 
     // Wrap under `publicKey` so the emitted shape matches the client contract
     // (navigator.credentials.get expects CredentialRequestOptions.publicKey).
     return new Response(JSON.stringify({ options: { publicKey: options } }), {
       status: 200,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
     });
   } catch (error) {
     console.error("WebAuthn authenticate error:", error);
@@ -103,8 +149,11 @@ const handleWebauthnAuthenticate = async (req: Request) => {
       JSON.stringify({ error: "Failed to generate authentication options" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 };
@@ -136,27 +185,22 @@ export async function persistAuthChallenge(
   },
   userId: string | null,
 ): Promise<void> {
-  if (userId) {
-    const { error } = await supabase.from("webauthn_challenges").upsert({
-      ...challengeRecord,
-      user_id: userId,
-    });
-    if (error) {
-      throw new Error(
-        `webauthn_challenges upsert failed for user ${userId}: ${error.message ?? String(error)}`,
-      );
-    }
-  } else {
-    // Store with temporary ID for discoverable credentials
-    const { error } = await supabase.from("webauthn_challenges").insert({
-      ...challengeRecord,
-      user_id: crypto.randomUUID(),
-      temp_challenge: true,
-    });
-    if (error) {
-      throw new Error(
-        `webauthn_challenges temp-challenge insert failed: ${error.message ?? String(error)}`,
-      );
-    }
+  if (!userId) {
+    // verify-auth resolves challenges only by the credential owner's user_id.
+    // A random temporary id can never match that lookup, so returning options
+    // here creates a ceremony guaranteed to fail. Require an identifier until a
+    // signed discoverable-challenge lookup protocol exists.
+    throw new Error("WebAuthn authentication requires a resolved user");
+  }
+  const { error } = await supabase.from("webauthn_challenges").upsert({
+    ...challengeRecord,
+    user_id: userId,
+  });
+  if (error) {
+    throw new Error(
+      `webauthn_challenges upsert failed for user ${userId}: ${
+        error.message ?? String(error)
+      }`,
+    );
   }
 }

@@ -3,6 +3,9 @@ import {
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
+  academicReportScope,
+  attendanceReportScope,
+  financeReportScope,
   hasAcademicReportAccess,
   hasFinanceReportAccess,
 } from "./report-authz.ts";
@@ -30,6 +33,54 @@ Deno.test("the rank gate admits roles no report should reach", () => {
       `${role} passes the rank gate — which is the point`,
     );
   }
+});
+
+Deno.test("REGRESSION: report capabilities carry the same-row organization scope", () => {
+  assertEquals(
+    financeReportScope([
+      { role: "bursar", organization_id: "org-b" },
+      // A tenant-wide academic role must not lend its scope to the bursar.
+      { role: "dean", organization_id: null },
+    ]),
+    { tenantWide: false, organizationIds: ["org-b"] },
+  );
+  assertEquals(
+    academicReportScope([
+      { role: "principal", organization_id: "org-b" },
+      // A tenant-wide finance role must not lend its scope to the principal.
+      { role: "finance", organization_id: null },
+    ]),
+    { tenantWide: false, organizationIds: ["org-b"] },
+  );
+  assertEquals(
+    attendanceReportScope([
+      { role: "principal", organization_id: "org-b" },
+      { role: "principal", organization_id: "org-a" },
+    ]),
+    { tenantWide: false, organizationIds: ["org-a", "org-b"] },
+  );
+  assertEquals(
+    financeReportScope([{ role: "owner", organization_id: null }]),
+    { tenantWide: true, organizationIds: [] },
+  );
+});
+
+Deno.test("REGRESSION: generic report queries apply school scope and paginate", async () => {
+  const source = await Deno.readTextFile(
+    new URL("./index.ts", import.meta.url),
+  );
+  assert(
+    source.includes('query.in("organization_id", scope.organizationIds)') &&
+      source.match(
+          /query\.in\(\s*"student\.organization_id",\s*scope\.organizationIds,?\s*\)/g,
+        )?.length === 4,
+    "every student-derived report must constrain organization-scoped roles",
+  );
+  assert(
+    !source.includes(".limit(500)") &&
+      source.match(/fetchAllReportRows\(/g)?.length === 5,
+    "all five official report branches must use deterministic pagination",
+  );
 });
 
 Deno.test("finance reports: the finance mandate, not a rank", () => {
@@ -72,7 +123,9 @@ Deno.test("academic reports: the academic-records capability, scoped by school",
     hasAcademicReportAccess([{ role: "principal", organization_id: ORG }], ORG),
   );
   // A NULL organization_id role row is explicitly tenant-wide.
-  assert(hasAcademicReportAccess([{ role: "admin", organization_id: null }], ORG));
+  assert(
+    hasAcademicReportAccess([{ role: "admin", organization_id: null }], ORG),
+  );
 
   // REGRESSION: money/ops roles are refused the roster and the grades.
   for (
@@ -118,6 +171,8 @@ Deno.test("the two capabilities do not overlap where they must not", () => {
     false,
   );
 
-  assert(hasAcademicReportAccess([{ role: "dean", organization_id: null }], ORG));
+  assert(
+    hasAcademicReportAccess([{ role: "dean", organization_id: null }], ORG),
+  );
   assertEquals(hasFinanceReportAccess([{ role: "dean" }]), false);
 });

@@ -93,12 +93,19 @@ export async function isPlatformAdmin(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<boolean> {
-  const { count } = await supabase
+  const { count, error } = await supabase
     .from("user_roles")
     .select("*", { count: "exact", head: true })
     .eq("user_id", userId)
     .eq("role", "platform_admin");
-  return (count ?? 0) > 0;
+  // A resolved query error/null count is an authorization outage, not proof
+  // that the caller lacks the role. Throw so each handler's error path returns
+  // service failure instead of fabricating a 403 or silently skipping the
+  // privileged credential path.
+  if (error || count === null) {
+    throw new Error("Platform role lookup unavailable");
+  }
+  return count > 0;
 }
 
 /** Constant-time string comparison to avoid leaking the anon key via timing. */

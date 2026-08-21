@@ -28,9 +28,9 @@ import {
 
 import {
   authorizeBillingCaller,
+  BILLING_ROLES,
   type BillingAuthDeps,
   type BillingRoleRow,
-  BILLING_ROLES,
   hasBillingRole,
 } from "./billing-authorization.ts";
 
@@ -103,7 +103,10 @@ Deno.test("role-gate: case-insensitive normalization", () => {
 });
 
 Deno.test("role-gate: any billing role among several grants access", () => {
-  assertEquals(hasBillingRole([{ role: "teacher" }, { role: "finance" }]), true);
+  assertEquals(
+    hasBillingRole([{ role: "teacher" }, { role: "finance" }]),
+    true,
+  );
 });
 
 Deno.test("role-gate: non-billing tenant members are forbidden", () => {
@@ -111,7 +114,10 @@ Deno.test("role-gate: non-billing tenant members are forbidden", () => {
   assertEquals(hasBillingRole([{ role: "parent" }]), false);
   assertEquals(hasBillingRole([{ role: "teacher" }]), false);
   assertEquals(hasBillingRole([{ role: "nurse" }]), false);
-  assertEquals(hasBillingRole([{ role: "student" }, { role: "parent" }]), false);
+  assertEquals(
+    hasBillingRole([{ role: "student" }, { role: "parent" }]),
+    false,
+  );
 });
 
 Deno.test("role-gate: missing/empty roles fail closed", () => {
@@ -258,5 +264,19 @@ Deno.test("wiring: the gate reads the canonical user_roles table for the caller'
     handlerSource.includes("const hasBillingRole = (callerRoles ?? [])"),
     false,
     "the inline role gate was replaced by the shared decision",
+  );
+});
+
+Deno.test("wiring: tenant-wide invoice reads exclude organization-scoped roles", () => {
+  const roleQueryAt = handlerSource.indexOf('.from("user_roles")');
+  const scopeAt = handlerSource.indexOf(
+    '.is("organization_id", null)',
+    roleQueryAt,
+  );
+  const gateAt = handlerSource.indexOf("return { data, error }", roleQueryAt);
+
+  assert(
+    scopeAt > roleQueryAt && scopeAt < gateAt,
+    "a school-scoped billing role must be filtered before invoice access",
   );
 });

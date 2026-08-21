@@ -38,6 +38,22 @@ assert(
 );
 const importStaffSrc = src.slice(staffFnStart, staffFnEnd);
 
+Deno.test("REGRESSION: write imports require a durable idempotency key", () => {
+  const guardAt = src.indexOf("if (!options.dry_run && !idempotencyKey)");
+  const firstProvisioningWrite = src.indexOf(
+    "for (let i = 0; i < data.length; i++)",
+  );
+  assert(guardAt >= 0, "non-dry-run imports must reject a missing key");
+  assert(
+    src.includes("idempotencyKey is required for write imports"),
+    "the caller needs an actionable 400 response",
+  );
+  assert(
+    firstProvisioningWrite > guardAt,
+    "the key gate must precede every per-row provisioning write",
+  );
+});
+
 Deno.test("importStaff mirrors the account into public.users", () => {
   // The pre-fix source never wrote to public.users, so the staff FK was always
   // violated. The fix must insert into `users`.

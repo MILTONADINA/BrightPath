@@ -134,19 +134,30 @@ Deno.test("the allowlist contains no money, platform or teaching role", () => {
  */
 const read = (p: string) => Deno.readTextFileSync(new URL(p, import.meta.url));
 
-Deno.test("generate-pdf-report gates its attendance projection on the shared capability", () => {
+Deno.test("generate-pdf-report derives organization scope from the shared attendance capability", () => {
   const src = read("../generate-pdf-report/index.ts");
+  const authz = read("../generate-pdf-report/report-authz.ts");
   assert(
-    /anyRoleHasAttendanceReportPrivilege\(/.test(src),
-    "generate-pdf-report must gate attendance on anyRoleHasAttendanceReportPrivilege",
+    /attendanceReportScope\(/.test(src),
+    "generate-pdf-report must gate attendance through attendanceReportScope",
   );
-  // The gate must sit in the attendance branch, not merely be imported.
+  // The scoped gate must sit in the attendance branch, not merely be imported.
   const attendanceCase = src.slice(src.indexOf('case "attendance"'));
   assert(
-    /anyRoleHasAttendanceReportPrivilege\(/.test(
-      attendanceCase.slice(0, 1200),
+    /const scope = attendanceReportScope\(callerRoles\)/.test(
+      attendanceCase.slice(0, 1400),
     ),
-    "the attendance branch itself must apply the attendance gate",
+    "the attendance branch itself must derive the caller's authorized scope",
+  );
+  assert(
+    /return capabilityScope\(roles, hasAttendanceReportRole\)/.test(authz),
+    "attendanceReportScope must derive scope from the canonical attendance capability",
+  );
+  assert(
+    /student\.organization_id["']\s*,\s*scope\.organizationIds/.test(
+      attendanceCase.slice(0, 2600),
+    ),
+    "organization-scoped attendance roles must constrain the student query",
   );
 });
 

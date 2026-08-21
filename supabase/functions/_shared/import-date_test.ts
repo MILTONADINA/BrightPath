@@ -47,7 +47,7 @@ Deno.test("validation and execution use the same strict hire-date contract", asy
     new URL("../bulk-import-validate/index.ts", import.meta.url),
   );
   assertEquals(
-    /resolveOptionalImportDate\(\s*row\.hire_date,\s*todayDate\(\),\s*"hire_date",?\s*\)/
+    /resolveOptionalImportDate\(\s*row\.hire_date,\s*tenantCalendarDay,\s*"hire_date",?\s*\)/
       .test(
         execute,
       ),
@@ -60,4 +60,42 @@ Deno.test("validation and execution use the same strict hire-date contract", asy
       ),
     true,
   );
+});
+
+Deno.test("provisioning date defaults use the tenant calendar, never UTC today", async () => {
+  const create = await Deno.readTextFile(
+    new URL("../bulk-create-users/index.ts", import.meta.url),
+  );
+  const execute = await Deno.readTextFile(
+    new URL("../bulk-import-execute/index.ts", import.meta.url),
+  );
+  for (const source of [create, execute]) {
+    assertEquals(source.includes('.select("timezone")'), true);
+    assertEquals(source.includes("calendarDayInTimeZone("), true);
+    assertEquals(
+      source.includes("new Date().toISOString().slice(0, 10)"),
+      false,
+    );
+  }
+  assertEquals(create.includes("enrollment_date: tenantCalendarDay"), true);
+  assertEquals(
+    execute.includes(
+      "enrollment_date: isoDate(row.enrollment_date) ?? tenantCalendarDay",
+    ),
+    true,
+  );
+});
+
+Deno.test("REGRESSION: DOB validation rejects normalized impossible dates", async () => {
+  const validate = await Deno.readTextFile(
+    new URL("../bulk-import-validate/index.ts", import.meta.url),
+  );
+  assertEquals(
+    /row\.date_of_birth[\s\S]{0,120}!isStrictIsoDate\(row\.date_of_birth\)/
+      .test(
+        validate,
+      ),
+    true,
+  );
+  assertEquals(validate.includes("new Date(date).getTime()"), false);
 });

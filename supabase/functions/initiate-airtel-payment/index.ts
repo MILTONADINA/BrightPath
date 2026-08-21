@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
+import { paymentPrecheckUnavailable } from "../_shared/payment-precheck.ts";
 import {
   requireExactSubscriptionReservationWrite,
   reserveSubscriptionCollection,
@@ -65,24 +66,50 @@ serve(async (req: Request) => {
       );
     }
 
-    // Get user's tenant_id from profile
-    const { data: userProfile } = await supabaseClient
+    // Get user's tenant_id from profile. Supabase SELECTs resolve with
+    // `{ error }`; an outage is not evidence that the caller has no tenant.
+    const { data: userProfile, error: profileError } = await supabaseClient
       .from("profiles")
       .select("tenant_id")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
-    const userTenantId = userProfile?.tenant_id;
+    if (profileError) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
+    if (!userProfile?.tenant_id) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
+    const userTenantId = userProfile.tenant_id;
 
     // Fail-closed role gate (mirrors initiate-mpesa-payment). The service_role
     // key bypasses RLS and there is no NestJS guard, so without this ANY
     // authenticated user could trigger a billable Airtel collection push. This
     // fn services owner-subscription billing → finance tiers only.
-    const { data: callerRoles } = await supabaseClient
+    const { data: callerRoles, error: rolesError } = await supabaseClient
       .from("user_roles")
       .select("role")
       .eq("user_id", user.id)
-      .eq("tenant_id", userTenantId ?? "");
+      .eq("tenant_id", userTenantId ?? "")
+      // SECURITY: this collects a tenant-wide subscription invoice. A finance
+      // role scoped to one organization must not control the tenant's SaaS bill.
+      .is("organization_id", null);
+    // A failed role read is an outage, never the same answer as no qualifying
+    // role. Treating null data as an empty set fabricated a 403.
+    if (rolesError) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
     const FIN_ROLES = ["owner", "admin", "finance", "bursar", "platform_admin"];
     const hasFinanceRole = (callerRoles ?? []).some((r) =>
       FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
@@ -117,12 +144,19 @@ serve(async (req: Request) => {
     // Derive the amount from the tenant-scoped invoice — never trust the
     // client-supplied amount (a tenant could otherwise mark a subscription
     // invoice paid for any smaller amount), and reject cross-tenant ids (404).
-    const { data: invoice } = await supabaseClient
+    const { data: invoice, error: invoiceError } = await supabaseClient
       .from("subscription_invoices")
       .select("total_amount, currency, status")
       .eq("id", invoice_id)
       .eq("tenant_id", userTenantId ?? "")
       .maybeSingle();
+    // A failed invoice SELECT must be retried; it must not masquerade as a
+    // successful empty result and fabricate an "Invoice not found" response.
+    if (invoiceError) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
     if (!invoice) {
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
         status: 404,

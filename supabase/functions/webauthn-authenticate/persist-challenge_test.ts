@@ -41,11 +41,17 @@ function makeClient(
       return {
         upsert(row: Record<string, unknown>) {
           ops.push({ method: "upsert", row });
-          return Promise.resolve({ data: null, error: opts.upsertError ?? null });
+          return Promise.resolve({
+            data: null,
+            error: opts.upsertError ?? null,
+          });
         },
         insert(row: Record<string, unknown>) {
           ops.push({ method: "insert", row });
-          return Promise.resolve({ data: null, error: opts.insertError ?? null });
+          return Promise.resolve({
+            data: null,
+            error: opts.insertError ?? null,
+          });
         },
       };
     },
@@ -73,33 +79,30 @@ Deno.test("known user: a resolved { error } on the upsert THROWS (handler 500) i
   );
 });
 
-Deno.test("discoverable path: inserts a temp challenge under a fresh uuid", async () => {
+Deno.test("REGRESSION: identifier-less challenge is rejected instead of made unverifiable", async () => {
   const { client, ops } = makeClient();
-  await persistAuthChallenge(client, { ...RECORD, user_id: null }, null);
-  assertEquals(ops.length, 1);
-  assertEquals(ops[0].method, "insert");
-  assertEquals(ops[0].row.temp_challenge, true);
-  assert(
-    typeof ops[0].row.user_id === "string" && ops[0].row.user_id.length > 0,
-    "temp challenge must be keyed by a generated uuid",
-  );
-});
-
-Deno.test("discoverable path: a resolved { error } on the insert THROWS instead of passing silently", async () => {
-  const { client } = makeClient({
-    insertError: { message: "relation does not exist" },
-  });
   await assertRejects(
     () => persistAuthChallenge(client, { ...RECORD, user_id: null }, null),
     Error,
-    "webauthn_challenges temp-challenge insert failed",
+    "requires a resolved user",
   );
+  assertEquals(ops, []);
 });
 
 Deno.test("the handler awaits the checked persistence before returning options", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   assert(
-    src.includes("await persistAuthChallenge(supabase, challengeRecord, userId)"),
+    src.includes(
+      "await persistAuthChallenge(supabase, challengeRecord, userId)",
+    ),
     "handler must route challenge persistence through the checked helper",
   );
+});
+
+Deno.test("REGRESSION: handler rejects discoverable flow and checks SELECT errors", async () => {
+  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  assert(src.includes("if (!email && !requestedUserId)"));
+  assert(src.includes("if (profileError) throw profileError"));
+  assert(src.includes("if (credentialsError) throw credentialsError"));
+  assert(!src.includes("user_id: crypto.randomUUID()"));
 });

@@ -79,7 +79,7 @@ function makeDeps(overrides: {
   profileError?: { message?: string } | null;
   sessions?: SessionRow[] | null;
   sessionsError?: { message?: string } | null;
-  roles?: Array<{ role?: unknown }> | null;
+  roles?: Array<{ role?: unknown; organization_id?: unknown }> | null;
   rolesError?: { message?: string } | null;
 } = {}): { deps: ReminderAuthDeps; calls: Calls } {
   const calls: Calls = {
@@ -149,7 +149,11 @@ Deno.test("F1222 regression: an explicitly revoked device session is refused", a
     "This session has been signed out. Please sign in again.",
   );
   // The gate must precede every later privileged step.
-  assertEquals(calls.roles, 0, "roles must not be read after a revoked session");
+  assertEquals(
+    calls.roles,
+    0,
+    "roles must not be read after a revoked session",
+  );
 });
 
 Deno.test("F1222 regression: an ended session row revokes even while is_active is still true", async () => {
@@ -202,7 +206,11 @@ Deno.test("F1222 regression: a failed user_sessions read fails closed (503), nev
     result.ok === false && result.error,
     "Unable to verify session state",
   );
-  assertEquals(calls.roles, 0, "no send path may run on an unverifiable session");
+  assertEquals(
+    calls.roles,
+    0,
+    "no send path may run on an unverifiable session",
+  );
 });
 
 Deno.test("F1222 regression: the revocation read asks for the exact session AND both cutoffs", async () => {
@@ -451,9 +459,8 @@ const handlerSource = await Deno.readTextFile(
 
 Deno.test("wiring: index.ts gates on authorizeReminderCaller before reading the invoice or invoking a provider", () => {
   assert(
-    handlerSource.includes(
-      'import { authorizeReminderCaller } from "./caller-authorization.ts"',
-    ),
+    handlerSource.includes("authorizeReminderCaller,") &&
+      handlerSource.includes('from "./caller-authorization.ts"'),
     "index.ts must import the authorization gate",
   );
 
@@ -480,10 +487,14 @@ Deno.test("wiring: index.ts gates on authorizeReminderCaller before reading the 
 });
 
 Deno.test("wiring: index.ts reads the canonical user_sessions revocation state", () => {
-  const sessionReadAt = handlerSource.indexOf(`.from('user_sessions')`);
+  const sessionReadAt = handlerSource.search(
+    /\.from\(["']user_sessions["']\)/,
+  );
   assert(sessionReadAt >= 0, "the handler must query user_sessions");
   assert(
-    handlerSource.includes("select('session_token, is_active, ended_at')"),
+    /\.select\(["']session_token, is_active, ended_at["']\)/.test(
+      handlerSource,
+    ),
     "the revocation columns must be selected",
   );
   assert(

@@ -15,9 +15,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLeaveRequests } from "@/hooks/useLeave";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface LeaveRequest { id: string; leave_type: string; start_date: string; end_date: string; days_requested: number; status: string; reason?: string; }
 
@@ -55,8 +55,8 @@ export default function LeaveManagement() {
           {requests.map((req) => (
             <TableRow key={req.id}>
               <TableCell><Badge variant={typeColors[req.leave_type] || "outline"}>{req.leave_type}</Badge></TableCell>
-              <TableCell>{format(new Date(req.start_date), "MMM d, yyyy")}</TableCell>
-              <TableCell>{format(new Date(req.end_date), "MMM d, yyyy")}</TableCell>
+              <TableCell>{formatDbDate(req.start_date, "MMM d, yyyy")}</TableCell>
+              <TableCell>{formatDbDate(req.end_date, "MMM d, yyyy")}</TableCell>
               <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{req.days_requested}</TableCell>
               <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[req.status] || "outline"}>{req.status}</Badge></TableCell>
             </TableRow>

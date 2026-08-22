@@ -23,19 +23,19 @@ vi.mock('@/hooks/useBulkOperations', () => ({
   useBulkPromoteStudents: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+const academic = vi.hoisted(() => ({ years: [] as any[] }));
 vi.mock('@/hooks/useAcademicData', () => ({
-  useAcademicYears: () => ({
-    data: [
-      { id: 'yr1', name: '2024/2025', is_current: true, start_date: '2024-01-01' },
-      { id: 'yr2', name: '2025/2026', is_current: false, start_date: '2025-01-01' },
-    ],
-  }),
+  useAcademicYears: () => ({ data: academic.years }),
   useClassSections: () => ({
     data: [
       { id: 'sec1', name: 'Form 1A', grade_level_id: 'gl1' },
       { id: 'sec2', name: 'Form 2B', grade_level_id: 'gl2' },
     ],
   }),
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -96,8 +96,17 @@ const defaultProps = {
 };
 
 describe('PromoteStudentsDialog', () => {
-  beforeEach(() => vi.clearAllMocks());
-  afterEach(cleanup);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    academic.years = [
+      { id: 'yr1', name: '2024/2025', is_current: true, start_date: '2024-01-01' },
+      { id: 'yr2', name: '2025/2026', is_current: false, start_date: '2025-01-01' },
+    ];
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it('renders dialog when open=true', () => {
     wrap(<PromoteStudentsDialog {...defaultProps} />);
@@ -164,5 +173,19 @@ describe('PromoteStudentsDialog', () => {
     wrap(<PromoteStudentsDialog {...defaultProps} />);
     const badges = screen.getAllByText('2');
     expect(badges.length).toBeGreaterThan(0);
+  });
+
+  it('R121-35 / INV-TIME-001: labels the first day after the tenant day as next year', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T21:30:00.000Z')); // Aug 22 in Nairobi
+    academic.years = [
+      { id: 'yr1', name: 'Current', is_current: true, start_date: '2026-01-01' },
+      { id: 'yr2', name: 'Starts Today', is_current: false, start_date: '2026-08-22T00:00:00.000Z' },
+      { id: 'yr3', name: 'Starts Tomorrow', is_current: false, start_date: '2026-08-23T00:00:00.000Z' },
+    ];
+
+    const { container } = wrap(<PromoteStudentsDialog {...defaultProps} />);
+    expect(container.querySelector('[data-value="yr2"]')?.textContent).not.toContain('(Next Year)');
+    expect(container.querySelector('[data-value="yr3"]')?.textContent).toContain('(Next Year)');
   });
 });

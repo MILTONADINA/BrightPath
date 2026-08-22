@@ -19,6 +19,7 @@ import { formatCurrency } from "@/lib/formatters";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import Box from "@mui/material/Box";
 import MuiAlert from "@mui/material/Alert";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export default function StudentFees() {
   const { profile } = useAuth();
@@ -151,7 +152,7 @@ export default function StudentFees() {
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Box component="h3" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600 }}>{invoice.invoice_number}</Box>
                         <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mt: 0.5 }}>
-                          {invoice.terms?.name} • Due: {new Date(invoice.due_date).toLocaleDateString()}
+                          {invoice.terms?.name} • Due: {formatDbDate(invoice.due_date, "PP")}
                         </Box>
                       </Box>
                       <Badge variant={invoice.status === "paid" ? "default" : "secondary"} sx={{ flexShrink: 0 }}>

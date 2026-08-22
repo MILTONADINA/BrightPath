@@ -16,6 +16,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { formatFeeAggregate, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export function StudentFeesView() {
   const { profile } = useAuth();
@@ -127,7 +128,7 @@ export function StudentFeesView() {
                         <Badge variant={invoice.status === 'paid' ? 'default' : 'destructive'}>{invoice.status}</Badge>
                       </Box>
                       <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {invoice.terms?.name} - Due: {invoice.due_date ? new Date(invoice.due_date).toLocaleDateString() : 'No due date'}
+                        {invoice.terms?.name} - Due: {formatDbDate(invoice.due_date, "PP", "No due date")}
                       </Typography>
                       <Box sx={{ fontSize: '0.875rem', mt: 0.5 }}>Items: {invoice.invoice_items?.length || 0}</Box>
                     </Box>
@@ -163,7 +164,7 @@ export function StudentFeesView() {
                   <Box>
                     <Typography sx={{ fontWeight: 500 }}>{payment.payment_reference}</Typography>
                     <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {payment.payment_method} - {payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : 'No date'}
+                      {payment.payment_method} - {formatDbDate(payment.payment_date, "PP", "No date")}
                     </Typography>
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>

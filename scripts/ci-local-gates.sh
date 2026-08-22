@@ -248,7 +248,25 @@ if command -v deno >/dev/null 2>&1; then
   DENO_PASSES=${DENO_PASSES:-0}
   DENO_IGNORED=$(printf '%s\n' "$DENO_OUT" | grep -oE '[0-9]+ ignored' | tail -1 | awk '{print $1}')
   DENO_IGNORED=${DENO_IGNORED:-0}
-  DENO_FLOOR=$(cat .deno-test-baseline 2>/dev/null || echo 0)
+  # A missing baseline used to degrade to `echo 0`, which is a floor every run
+  # clears — so deleting the baseline file turned the shrink guard off without
+  # turning anything red. The absence of the evidence a check depends on must be
+  # fatal, not a default (INV-VERIFY-002/INV-VERIFY-010).
+  if [ ! -f .deno-test-baseline ]; then
+    echo "FAIL: .deno-test-baseline is missing — the edge shrink floor cannot be evaluated."
+    fail=1
+    DENO_FLOOR=""
+  else
+    DENO_FLOOR=$(tr -d '[:space:]' < .deno-test-baseline)
+    case "$DENO_FLOOR" in
+      ''|*[!0-9]*)
+        echo "FAIL: .deno-test-baseline is not a number: '$DENO_FLOOR'"
+        fail=1
+        DENO_FLOOR=""
+        ;;
+    esac
+  fi
+  if [ -z "$DENO_FLOOR" ]; then DENO_FLOOR=999999; fi
   if [ "$DENO_STATUS" -ne 0 ]; then
     echo "FAIL: deno test (exit $DENO_STATUS):"
     echo "$DENO_OUT" | grep -E "FAILED|error:|AssertionError" | head -20
@@ -269,7 +287,14 @@ if command -v deno >/dev/null 2>&1; then
     echo "PASS ($DENO_PASSES passed, floor $DENO_FLOOR)"
   fi
 else
-  echo "SKIP: deno not installed locally (CI's edge-function-tests job is the gate)"
+  # Same shape as the semgrep skip: acceptable on a laptop, never in CI, where a
+  # "not evaluated" line is indistinguishable from a passing suite.
+  if [ -n "${CI:-}" ]; then
+    echo "FAIL: deno is not installed, but CI is set — the edge suite cannot be skipped in CI."
+    fail=1
+  else
+    echo "SKIP: deno not installed locally (CI's edge-function-tests job is the gate)"
+  fi
 fi
 
 hr; echo "[13] Git hooks are EXECUTABLE. Git silently ignores a hook without the"
@@ -456,6 +481,31 @@ else
   printf '%s\n' "$MIGRATION_GATE_OUT"
 fi
 
+# A `node --test` invocation on an EMPTIED file reports "# pass 1" and exits 0,
+# so four gates below proved nothing about the file they name: deleting the
+# body of scripts/lighthouse-ci.test.mjs left them printing PASS. Gates that
+# already inline this shape (18, 19, 20, ...) carry their own floors; this
+# helper gives the remaining four the same no-silent-shrink guard
+# (INV-VERIFY-002): the run must succeed, every test must pass, and the count
+# may never fall below the floor measured when the floor was set.
+node_test_floor() {
+  _ntf_label="$1"; _ntf_file="$2"; _ntf_floor="$3"
+  _ntf_out=$(node --test --test-reporter=tap "$_ntf_file" 2>&1)
+  _ntf_status=$?
+  _ntf_tests=$(printf '%s\n' "$_ntf_out" | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+  _ntf_pass=$(printf '%s\n' "$_ntf_out" | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+  _ntf_tests=${_ntf_tests:-0}; _ntf_pass=${_ntf_pass:-0}
+  if [ "$_ntf_status" -ne 0 ] \
+      || [ "$_ntf_tests" -lt "$_ntf_floor" ] \
+      || [ "$_ntf_pass" -ne "$_ntf_tests" ]; then
+    echo "FAIL: $_ntf_label (exit $_ntf_status, $_ntf_pass/$_ntf_tests, floor $_ntf_floor):"
+    printf '%s\n' "$_ntf_out"
+    return 1
+  fi
+  echo "PASS ($_ntf_pass/$_ntf_tests, floor $_ntf_floor)"
+  return 0
+}
+
 hr; echo "[18] Dangerous-bash safety-rail regression suite."
 # This hook must inspect quoted/heredoc SQL without blocking harmless prose.
 # Gate both behavior and test count so the safety rail cannot silently go inert.
@@ -543,7 +593,7 @@ hr; echo "[23] Shared TypeScript package typechecks and is consumed by the porta
 # A green orphan-package typecheck does not prove either web surface consumes
 # the shared contract. Mutation tests keep this check fail-closed, then the live
 # check requires both the authenticated API factory and RBAC bridge.
-node --test --test-reporter=tap scripts/check-shared-portal-consumption.test.mjs
+node_test_floor 'shared/portal consumption proof' scripts/check-shared-portal-consumption.test.mjs 4
 [ $? -ne 0 ] && fail=1
 
 SHARED_CONSUMPTION_OUT=$(node scripts/check-shared-portal-consumption.mjs 2>&1)
@@ -570,13 +620,13 @@ hr; echo "[24] Lighthouse performance workflow is fail-closed."
 # The upstream action currently discards `lhci assert`'s exit status. These
 # regression tests require valid budget shape, an assertion-only follow-up
 # step, a pinned CLI, and failure propagation for both assertion passes.
-node --test --test-reporter=tap scripts/lighthouse-ci.test.mjs
+node_test_floor 'lighthouse workflow proof' scripts/lighthouse-ci.test.mjs 12
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[25] OpenAPI freshness guard behavior."
 # Prove that the gate compares against a real export, including the historical
 # false-green case where a stale spec received an unrelated incidental edit.
-node --test --test-reporter=tap scripts/check-openapi-freshness.test.mjs
+node_test_floor 'openapi freshness proof' scripts/check-openapi-freshness.test.mjs 3
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[26] OpenAPI document exactly matches a deterministic fresh export."
@@ -609,7 +659,7 @@ hr; echo "[28] Canonical backend verification receipt is fail-closed."
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
 # failed child all invalidate the receipt. It never runs the backend suite.
-node --test scripts/canonical-backend-verification.test.mjs
+node_test_floor 'canonical backend verification proof' scripts/canonical-backend-verification.test.mjs 18
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[29] Portal CSP is singular, Stripe-capable, and not broadly widened."
@@ -839,9 +889,9 @@ echo "     is the loop's source of truth. Forty-two gates had accumulated with"
 echo "     no written statement of WHICH guarantee each one protects, so a"
 echo "     weakened gate was indistinguishable from a deliberately narrowed"
 echo "     one, and the invariants in CLAUDE.md were violated dozens of times"
-echo "     because prose in a rules file is not a check. This closes both"
-echo "     directions and ratchets the UNENFORCED count so that marking a"
-echo "     clause unenforced cannot become the cheap way to pass."
+echo "     because prose in a rules file is not a check. Cited paths must be"
+echo "     runner-wired checks or suite-collected tests; human agent controls"
+echo "     are separately ratcheted as PROCESS rather than mechanical proof."
 node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs
 [ $? -ne 0 ] && fail=1
 
@@ -854,18 +904,18 @@ node scripts/check-dto-column-bounds.mjs --selftest && node scripts/check-dto-co
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[43] Shipped code may depend only on the applied database schema."
-echo "     INV-CONTRACT-008: five settlement RPCs behind the M-Pesa, Airtel,"
-echo "     MTN and Stripe handlers exist only in post-cutoff migrations; two"
-echo "     entitlement RPCs called from backend/src exist in no migration."
-echo "     The seven known deployment blockers are ratcheted and may only fall."
+echo "     INV-CONTRACT-008 / INV-VERIFY-011 / INV-VERIFY-023: RPC, Prisma"
+echo "     delegate, raw-SQL table, and Prisma-column references resolve against"
+echo "     APPLIED DDL with qualifier-independent parsers. Pending test doubles"
+echo "     are labelled as undeployed; every known blocker is ratcheted."
 node scripts/check-applied-schema-deps.mjs --selftest && node scripts/check-applied-schema-deps.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[44] An invokable subject needs a behavioural regression proof."
 echo "     INV-VERIFY-024: reading source proves only that a guard exists and"
-echo "     stays green when the guard is neutered. Exported-handler text-only"
-echo "     proofs are ratcheted; hard-wired and unexported handlers remain"
-echo "     visible debt, while legitimate class/topology sweeps remain allowed."
+echo "     stays green when the guard is neutered. Exported/injectable, hard-wired"
+echo "     and unexported text-only handler buckets are independently ratcheted;"
+echo "     legitimate class/topology sweeps remain allowed."
 node scripts/check-behavioural-proofs.mjs --selftest && node scripts/check-behavioural-proofs.mjs
 [ $? -ne 0 ] && fail=1
 

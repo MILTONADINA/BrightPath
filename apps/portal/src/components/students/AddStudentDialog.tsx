@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Box from "@mui/material/Box";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -32,7 +33,9 @@ import { useClassSections, useAcademicYears } from "@/hooks/useAcademicData";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 import { useCreateStudent } from "@/hooks/useStudents";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { toCreateStudentInput } from "@/lib/api/students/create-input";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 import { addStudentFormSchema, type AddStudentFormValues } from "./addStudentSchema";
 import { AddStudentGuardianFields, AddStudentMedicalAndEnrollmentFields } from "./AddStudentGuardianFields";
@@ -42,6 +45,13 @@ interface AddStudentDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const studentDefaults = (admissionDate = ""): AddStudentFormValues => ({
+  full_name: "", email: "", phone: "", date_of_birth: "", gender: "male",
+  admission_number: "", admission_date: admissionDate, guardian_name: "",
+  guardian_phone: "", guardian_email: "", guardian_relationship: "Father",
+  medical_info: "", class_section_id: "", academic_year_id: "",
+});
+
 export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) {
   const { toast } = useToast();
   const _queryClient = useQueryClient();
@@ -49,26 +59,22 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
   const { data: classSections } = useClassSections();
   const { data: academicYears } = useAcademicYears();
   const { checkQuota, isChecking } = useQuotaCheck();
+  const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
 
   const form = useForm<AddStudentFormValues>({
     resolver: zodResolver(addStudentFormSchema),
-    defaultValues: {
-      full_name: "",
-      email: "",
-      phone: "",
-      date_of_birth: "",
-      gender: "male",
-      admission_number: "",
-      admission_date: new Date().toISOString().split("T")[0],
-      guardian_name: "",
-      guardian_phone: "",
-      guardian_email: "",
-      guardian_relationship: "Father",
-      medical_info: "",
-      class_section_id: "",
-      academic_year_id: "",
-    },
+    defaultValues: studentDefaults(
+      isTenantConfigLoading ? "" : tenantToday(locale.timezone),
+    ),
   });
+
+  useEffect(() => {
+    // Admission is a tenant calendar day (@db.Date): wait for the canonical
+    // IANA zone instead of pinning the form to UTC or the device (INV-TIME-001).
+    if (!isTenantConfigLoading && !form.getValues("admission_date")) {
+      form.setValue("admission_date", tenantToday(locale.timezone));
+    }
+  }, [form, isTenantConfigLoading, locale.timezone]);
 
   const { mutate: createStudent, isPending: isCreating } = useCreateStudent();
 
@@ -93,7 +99,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     createStudent(toCreateStudentInput(values), {
       onSuccess: () => {
         toast({ title: "Success", description: "Student added successfully" });
-        form.reset();
+        form.reset(studentDefaults(
+          isTenantConfigLoading ? "" : tenantToday(locale.timezone),
+        ));
         onOpenChange(false);
       },
       onError: (_error) => {

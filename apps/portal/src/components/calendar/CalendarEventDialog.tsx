@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Box } from "@mui/material";
-import { format } from "date-fns";
 
 import {
   useCreateCalendarEvent,
@@ -34,6 +33,7 @@ import { EventDatePickers } from "./EventDatePickers";
 import { EventMeetingSection } from "./EventMeetingSection";
 import { EventReminderSection } from "./EventReminderSection";
 import { EventAttendeeSection } from "./EventAttendeeSection";
+import { dbDateToLocalDate, localDateLabel } from "@/lib/db-calendar-date";
 
 interface CalendarEventDialogProps {
   open: boolean;
@@ -61,12 +61,14 @@ export function CalendarEventDialog({
 
   useEffect(() => {
     if (event) {
+      const startDate = dbDateToLocalDate(event.start_date);
+      const endDate = dbDateToLocalDate(event.end_date);
       setFormData({
         title: event.title,
         description: event.description || "",
         event_type: event.event_type,
-        start_date: new Date(event.start_date),
-        end_date: new Date(event.end_date),
+        start_date: startDate ?? new Date(),
+        end_date: endDate ?? startDate ?? new Date(),
         color: event.color || "#64748B",
         class_section_id: event.class_id || "",
         meeting_url: event.meeting_url || "",
@@ -88,8 +90,8 @@ export function CalendarEventDialog({
       title: formData.title,
       description: formData.description || null,
       event_type: formData.event_type,
-      start_date: format(formData.start_date, "yyyy-MM-dd"),
-      end_date: format(formData.end_date, "yyyy-MM-dd"),
+      start_date: localDateLabel(formData.start_date) ?? "",
+      end_date: localDateLabel(formData.end_date) ?? "",
       color: formData.color,
       class_id: formData.class_section_id || null,
       is_recurring: false,

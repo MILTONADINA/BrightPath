@@ -27,12 +27,12 @@ import {
   autoMatchPayments,
 } from "@/lib/api/finance";
 import type { UnmatchedPayment } from "@/lib/api/finance";
-import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { isPastDueDay, tenantToday } from "@/lib/date/tenant-day";
 import { toast } from "sonner";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 const Reconciliation = () => {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
@@ -200,7 +200,7 @@ const Reconciliation = () => {
                             : "Unknown Student"}
                         </Box>
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                          {format(new Date(payment.payment_date), "MMM d, yyyy")}
+                          {formatDbDate(payment.payment_date, "MMM d, yyyy")}
                           {payment.payment_reference && ` • Ref: ${payment.payment_reference}`}
                         </Box>
                       </Box>
@@ -254,7 +254,7 @@ const Reconciliation = () => {
                             : "Unknown Student"}
                         </Box>
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                          Due: {format(new Date(invoice.due_date), "MMM d, yyyy")}
+                          Due: {formatDbDate(invoice.due_date, "MMM d, yyyy")}
                           {isPastDueDay(invoice.due_date, today) && (
                             <Box component="span" sx={{ color: 'error.main', ml: 1 }}>Overdue</Box>
                           )}
@@ -265,7 +265,8 @@ const Reconciliation = () => {
                           Paid: {formatStoredFeeMoney(invoice.amount_paid || 0, invoice.currency)} / {formatStoredFeeMoney(invoice.total_amount, invoice.currency)}
                         </Box>
                         <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem', color: 'error.main' }}>
-                          Balance: {formatStoredFeeMoney(invoice.balance || 0, invoice.currency)}
+                          {/* INV-TRUTH-002: the raw row's `balance` has no DEFAULT, so `|| 0` printed a settled "KES 0" for an invoice this list calls unpaid. */}
+                          Balance: {formatStoredFeeBalance(invoice.total_amount, invoice.amount_paid, invoice.currency)}
                         </Box>
                       </Box>
                     </Box>

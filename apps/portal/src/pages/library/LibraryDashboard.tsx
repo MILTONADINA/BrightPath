@@ -19,9 +19,9 @@ import { useLibraryBooks, useLibraryBorrowings, useLibraryStats } from "@/hooks/
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { EmptyState } from "@/components/common/EmptyState";
 import { useNavigate } from "react-router-dom";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Book { id: string; title: string; author: string; isbn?: string; category?: string; total_copies: number; available_copies: number; }
 interface Borrowing { id: string; borrowed_date: string; due_date: string; returned_date?: string | null; library_books?: { title: string } }
@@ -155,8 +155,8 @@ export default function LibraryDashboard() {
                       return (
                         <TableRow key={b.id}>
                           <TableCell sx={{ fontWeight: 500 }}>{b.library_books?.title || "-"}</TableCell>
-                          <TableCell>{b.borrowed_date ? format(new Date(b.borrowed_date), "MMM d, yyyy") : "-"}</TableCell>
-                          <TableCell>{format(new Date(b.due_date), "MMM d, yyyy")}</TableCell>
+                          <TableCell>{b.borrowed_date ? formatDbDate(b.borrowed_date, "MMM d, yyyy") : "-"}</TableCell>
+                          <TableCell>{formatDbDate(b.due_date, "MMM d, yyyy")}</TableCell>
                           <TableCell sx={{ textAlign: 'center' }}><Badge sx={isOverdue ? { bgcolor: 'error.light', color: 'error.dark' } : { bgcolor: 'success.light', color: 'success.dark' }}>{isOverdue ? "Overdue" : "Active"}</Badge></TableCell>
                         </TableRow>
                       );

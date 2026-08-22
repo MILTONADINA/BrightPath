@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { calendarDayDistance } from '@/lib/date/tenant-day';
 
 // ============================================
 // Types
@@ -219,10 +220,9 @@ export async function createLeaveRequest(input: {
   // resolves the caller's own staff PK server-side from the JWT (the client has
   // no valid staff UUID — the Supabase User has no staff_id, so any value sent
   // would be an empty string that @IsUUID rejected with a 400).
-  const start = new Date(input.start_date);
-  const end = new Date(input.end_date);
-  const total_days =
-    Math.ceil(Math.abs(end.getTime() - start.getTime()) / 86_400_000) + 1;
+  // R121-35 / INV-TIME-001: leave dates are @db.Date calendar labels. Instant
+  // subtraction can cross a device DST boundary and manufacture a day.
+  const total_days = Math.abs(calendarDayDistance(input.start_date, input.end_date)) + 1;
   const { data } = await backendApi.post<LeaveRequest>('/staff/leave/requests', {
     leave_type: input.leave_type,
     start_date: input.start_date,

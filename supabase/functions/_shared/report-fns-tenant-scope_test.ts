@@ -92,9 +92,10 @@ Deno.test("get-attendance-report reads per-student status from attendance_entrie
     "must read per-student status from attendance_entries (student_id lives there), not attendance_records",
   );
   assert(
-    !/\.from\(\s*["']attendance_records["']\s*\)\s*[\s\S]{0,120}student_id/.test(
-      src,
-    ),
+    !/\.from\(\s*["']attendance_records["']\s*\)\s*[\s\S]{0,120}student_id/
+      .test(
+        src,
+      ),
     "must not select student_id off attendance_records — that column does not exist on the roster header",
   );
   assert(
@@ -128,7 +129,8 @@ Deno.test("R7-03: generate-subscription-invoice-pdf 404s (tenant-scoped) before 
   assert(sendEmailIdx >= 0, "exercises the email exfiltration path");
 
   assert(
-    callerIdx < scopeIdx && scopeIdx < notFoundIdx && notFoundIdx < sendEmailIdx,
+    callerIdx < scopeIdx && scopeIdx < notFoundIdx &&
+      notFoundIdx < sendEmailIdx,
     "auth + tenant-scoped lookup + 404 guard must all precede the send-email call",
   );
 });
@@ -143,6 +145,9 @@ Deno.test("generate-student-report queries grades against the real schema (asses
   const src = await read("generate-student-report");
   const helpers = await Deno.readTextFile(
     new URL("generate-student-report/report-helpers.ts", functionsDir),
+  );
+  const currentEnrollment = await Deno.readTextFile(
+    new URL("generate-student-report/current-enrollment.ts", functionsDir),
   );
 
   // No reference to the non-existent `exams` relation or `grade.score`.
@@ -192,12 +197,23 @@ Deno.test("generate-student-report queries grades against the real schema (asses
     "grades query must filter out soft-deleted rows via .is('deleted_at', null)",
   );
 
-  // The student's current class comes from the real `student_enrollments`
-  // relation. The pre-fix embed target `enrollments` does not exist → PGRST200
-  // → the student SELECT 404'd for every valid student.
+  // The student's current class comes from a separate, tenant-scoped read of
+  // the real `student_enrollments` table. Keeping it separate lets the query
+  // require a live status and soft-delete predicate instead of selecting an
+  // arbitrary historical relation row from an embed.
   assert(
-    /class_sections:student_enrollments\(/.test(src),
-    "must embed the real `student_enrollments` relation for the current class",
+    /loadCurrentStudentEnrollment\(/.test(src),
+    "must load the current enrollment through the guarded helper",
+  );
+  assert(
+    /\.from\(\s*["']student_enrollments["']\s*\)/.test(currentEnrollment) &&
+      /\.eq\(\s*["']tenant_id["']\s*,\s*tenantId\s*\)/.test(
+        currentEnrollment,
+      ) &&
+      /\.in\(\s*["']status["']\s*,\s*\[\.\.\.CURRENT_ENROLLMENT_STATUSES\]\s*\)/
+        .test(currentEnrollment) &&
+      /\.is\(\s*["']deleted_at["']\s*,\s*null\s*\)/.test(currentEnrollment),
+    "current enrollment must be tenant-scoped, live-status-only, and not soft-deleted",
   );
   assert(
     !/:enrollments\(/.test(src),

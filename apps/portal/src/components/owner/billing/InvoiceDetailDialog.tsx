@@ -12,6 +12,7 @@ import { usePDFInvoiceGeneration } from "@/hooks/usePDFInvoiceGeneration";
 import { useAuth } from "@/contexts/AuthContext";
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface InvoiceDetailDialogProps {
   invoice: BillingInvoice;
@@ -83,14 +84,14 @@ export function InvoiceDetailDialog({
             <div>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Due Date</Box>
               <Box component="p" sx={{ fontWeight: 500 }}>
-                {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "N/A"}
+                {invoice.due_date ? formatDbDate(invoice.due_date, "MMM d, yyyy") : "N/A"}
               </Box>
             </div>
             <div>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Billing Period</Box>
               <Box component="p" sx={{ fontWeight: 500 }}>
-                {format(new Date(invoice.billing_period_start), "MMM d")} -{" "}
-                {format(new Date(invoice.billing_period_end), "MMM d, yyyy")}
+                {formatDbDate(invoice.billing_period_start, "MMM d")} -{" "}
+                {formatDbDate(invoice.billing_period_end, "MMM d, yyyy")}
               </Box>
             </div>
           </Box>

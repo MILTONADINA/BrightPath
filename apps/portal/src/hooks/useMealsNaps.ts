@@ -20,6 +20,8 @@ import {
 } from "@/lib/api/preprimary";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
 
 export type { ChildInfo, FeedingLog, NapLog, MealFormData, NapFormData };
 
@@ -100,12 +102,16 @@ export function useLogMeal(studentId: string, resetForm: () => void) {
   const { user, getCurrentTenantId } = useAuth();
   const tenantId = getCurrentTenantId() ?? undefined;
   const queryClient = useQueryClient();
-  const today = format(new Date(), "yyyy-MM-dd");
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  // INV-TIME-001: feeding_logs.log_date is @db.Date. Browser-local `format`
+  // selected a different row from the tenant day for remote/travelling staff.
+  const today = configLoading ? '' : tenantToday(locale.timezone);
   const mealTime = format(new Date(), "HH:mm:ss");
 
   return useMutation({
     mutationFn: async (data: MealFormData) => {
       if (!user?.id || !tenantId) throw new Error("Not authenticated");
+      if (configLoading) throw new Error("School timezone is still loading");
       await requirePermission(user.id, "create", "feeding_log");
       const result = await logMeal(tenantId, studentId, today, mealTime, data, user.id);
       await logAuditEvent({
@@ -140,11 +146,14 @@ export function useLogNap(studentId: string, resetForm: () => void) {
   const { user, getCurrentTenantId } = useAuth();
   const tenantId = getCurrentTenantId() ?? undefined;
   const queryClient = useQueryClient();
-  const today = format(new Date(), "yyyy-MM-dd");
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  // INV-TIME-001: nap_logs.log_date is the same tenant calendar-day contract.
+  const today = configLoading ? '' : tenantToday(locale.timezone);
 
   return useMutation({
     mutationFn: async (data: NapFormData) => {
       if (!user?.id || !tenantId) throw new Error("Not authenticated");
+      if (configLoading) throw new Error("School timezone is still loading");
       await requirePermission(user.id, "create", "nap_log");
       const result = await logNap(tenantId, studentId, today, data, user.id);
       await logAuditEvent({

@@ -27,6 +27,7 @@ import {
   fetchHolidays,
   createCalendarEvent,
   updateCalendarEvent,
+  duplicateEvent,
   deleteCalendarEvent,
   getEventStats,
   fetchCalendarSettings,
@@ -195,6 +196,23 @@ describe('api/calendar', () => {
   it('deleteCalendarEvent calls DELETE /calendar/events/:id', async () => {
     await deleteCalendarEvent('ev1');
     expect(mockDelete).toHaveBeenCalledWith('/calendar/events/ev1');
+  });
+
+  it('duplicates an @db.Date range without shifting its calendar labels', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        ...sampleEvent,
+        start_date: '2026-03-10T00:00:00.000Z',
+        end_date: '2026-03-12T00:00:00.000Z',
+      },
+    });
+
+    await duplicateEvent('ev1', '2026-03-20');
+
+    expect(mockPost).toHaveBeenCalledWith('/calendar/events', expect.objectContaining({
+      startDate: '2026-03-20',
+      endDate: '2026-03-22',
+    }));
   });
 
   // ---- Stats ----

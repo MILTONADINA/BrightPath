@@ -184,10 +184,20 @@ describe('MatronDashboard', () => {
     expect(getByText('Report Issue')).toBeTruthy();
   });
 
-  it('renders daily schedule items', () => {
-    const { getByText } = wrap(<MatronDashboard />);
-    expect(getByText('Wake Up Call')).toBeTruthy();
-    expect(getByText('Lights Out')).toBeTruthy();
+  // R121-06 sweep / INV-TRUTH-002: the Daily Schedule tab used to map a ten-row
+  // literal boarding routine ("06:00 Wake Up Call" … "22:00 Lights Out") that was
+  // identical for every tenant and read as this school's own timetable. There is no
+  // boarding-routine record anywhere in the platform, so the card must say nothing
+  // is configured rather than invent a day. This test previously asserted the
+  // fabricated rows were displayed; it now asserts they are gone and that the
+  // honest state is shown in their place.
+  it('states no boarding routine is configured instead of inventing one', () => {
+    const { getByText, queryByText, getByTestId } = wrap(<MatronDashboard />);
+    expect(getByTestId('daily-routine-unconfigured')).toBeTruthy();
+    expect(getByText('No boarding routine configured for this school.')).toBeTruthy();
+    expect(queryByText('Wake Up Call')).toBeNull();
+    expect(queryByText('Lights Out')).toBeNull();
+    expect(queryByText('Morning Prep & Hygiene')).toBeNull();
   });
 
   // form-field-mapping finding: the Report Issue dialog must NOT collect a

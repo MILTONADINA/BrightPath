@@ -230,7 +230,8 @@ export interface ImportStudentInput {
  * Returns the created student id so the caller can assign a class.
  */
 export async function createStudentWithProfileFromImport(
-  input: ImportStudentInput
+  input: ImportStudentInput,
+  tenantDay: string,
 ): Promise<{ id: string; profile_id?: string | null }> {
   if (
     resumeCandidate?.tenantId === currentTenantId &&
@@ -255,8 +256,10 @@ export async function createStudentWithProfileFromImport(
       p_date_of_birth: input.date_of_birth || null,
       p_gender: input.gender || 'male',
       p_admission_number: input.admission_number,
-      p_admission_date:
-        input.admission_date || new Date().toISOString().split('T')[0],
+      // This pure API mapper has no calendar authority. Its caller resolves
+      // the tenant day once; UTC/device fallback would misfile @db.Date rows
+      // around midnight (INV-TIME-001).
+      p_admission_date: input.admission_date || tenantDay,
       p_guardian_name: input.guardian_name || '',
       p_guardian_phone: input.guardian_phone || '',
       p_guardian_email: input.guardian_email || '',

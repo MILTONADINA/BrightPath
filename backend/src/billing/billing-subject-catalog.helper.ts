@@ -2,6 +2,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 const PAGE_SIZE = 200;
@@ -24,6 +25,11 @@ export async function loadAllCoreSubjectCodes(
         orderBy: { id: 'asc' },
         take: PAGE_SIZE,
       });
+    assertMaterializationWithinLimit(
+      subjects.length,
+      page.length,
+      'core-subject catalogue',
+    );
     subjects.push(...page);
     if (page.length < PAGE_SIZE) {
       return subjects.map(({ subject_code }) => ({ subject_code }));

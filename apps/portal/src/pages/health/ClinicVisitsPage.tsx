@@ -15,16 +15,20 @@ import { Badge } from "@/components/ui/badge";
 import { useClinicVisits } from "@/hooks/useClinicVisits";
 import { useQuery } from "@tanstack/react-query";
 import { fetchStudentsBasicList } from "@/lib/api/students";
-import { format } from "date-fns";
 import { useMemo } from "react";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 // clinic_visits has no Prisma student relation (deliberate — the nurse UI joins
 // student data client-side). The list endpoint returns `complaint`, not `reason`.
 interface ClinicVisit { id: string; student_id: string; visit_date: string; visit_time: string; complaint: string; treatment?: string; status: string; notes?: string; created_at: string; }
 
 export default function ClinicVisitsPage() {
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
   const { data: visits, isLoading, error, } = useClinicVisits();
   const { data: students = [] } = useQuery({ queryKey: ["students-basic-list"], queryFn: fetchStudentsBasicList });
   const studentNames = useMemo(() => {
@@ -85,7 +89,7 @@ export default function ClinicVisitsPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Today</CardTitle>
             <PersonIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedVisits.filter(v => new Date(v.visit_date).toDateString() === new Date().toDateString()).length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedVisits.filter((visit) => visit.visit_date.slice(0, 10) === today).length}</Box></CardContent>
         </Card>
       </Box>
 
@@ -98,7 +102,7 @@ export default function ClinicVisitsPage() {
               <TableBody>
                 {typedVisits.slice(0, 50).map((visit) => (
                   <TableRow key={visit.id}>
-                    <TableCell>{format(new Date(visit.visit_date), "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(visit.visit_date, "MMM d, yyyy")}</TableCell>
                     <TableCell>{visit.visit_time}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{studentNames.get(visit.student_id) || visit.student_id.slice(0, 8)}</TableCell>
                     <TableCell>{visit.complaint}</TableCell>

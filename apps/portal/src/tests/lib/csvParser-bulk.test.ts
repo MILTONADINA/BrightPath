@@ -40,20 +40,27 @@ import {
   bulkImportStaff,
   bulkImportCourses,
   bulkImportFeeStructures,
+  studentCSVSchema,
   type ImportContext,
 } from '@/lib/csvParser';
 
 import * as dataOps from '@/lib/api/data-ops';
 import { checkQuotaAvailable } from '@/lib/entitlements/quotaService';
 
-const context: ImportContext = {
+const context: ImportContext & { tenantDay: string } = {
   userId: 'user-1',
   tenantId: 'tenant-1',
   schoolId: 'school-1',
+  tenantDay: '2031-07-09',
 };
 
 describe('bulkImportStudents', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('leaves a missing admission day for the tenant-aware import boundary', () => {
+    const parsed = studentCSVSchema.parse({ full_name: 'Jane Doe', admission_number: 'ADM-100' });
+    expect(parsed.admission_date).toBeNull();
+  });
 
   it('imports the academic student record without creating an unlinked auth invitation', async () => {
     const data = [
@@ -71,6 +78,9 @@ describe('bulkImportStudents', () => {
     expect(result.success).toBe(1);
     expect(result.failed).toBe(0);
     expect(dataOps.createStudentWithProfile).toHaveBeenCalledTimes(1);
+    expect(dataOps.createStudentWithProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ p_admission_date: '2031-07-09' }),
+    );
   });
 
   it('imports a phone-only student without creating an unredeemable invitation', async () => {

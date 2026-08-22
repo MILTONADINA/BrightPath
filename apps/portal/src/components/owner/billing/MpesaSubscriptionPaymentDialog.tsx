@@ -7,11 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useState } from "react";
-import { format } from "date-fns";
 import { toast } from "sonner";
 import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface MpesaSubscriptionPaymentDialogProps {
   invoice: BillingInvoice;
@@ -92,7 +92,7 @@ export function MpesaSubscriptionPaymentDialog({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Invoice</Label>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-              {invoice.invoice_number} - Due {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "N/A"}
+              {invoice.invoice_number} - Due {invoice.due_date ? formatDbDate(invoice.due_date, "MMM d, yyyy") : "N/A"}
             </Box>
           </Box>
 

@@ -43,7 +43,9 @@ export function useCreateSession() {
   return useMutation({
     mutationFn: async (session: {
       student_id: string;
-      date: string;
+      date?: string;
+      session_date?: string;
+      session_time?: string;
       type: 'academic' | 'behavioral' | 'career' | 'personal' | 'other';
       notes?: string;
       counselor_id?: string | null;

@@ -67,6 +67,10 @@ class _FakeApiClient extends ApiClient {
   /// construction (see the conflict-refresh case), never at construction.
   dynamic attendanceRecords = const <dynamic>[];
 
+  /// When non-null, the attendance-records GET throws this instead of
+  /// answering — the offline/transport failure a conflict refresh can hit.
+  Object? attendanceRecordsError;
+
   /// Recorded POSTs (the bulk attendance writes).
   final List<({String path, dynamic data})> posts = [];
   final List<({String path, Map<String, dynamic>? query})> gets = [];
@@ -77,6 +81,9 @@ class _FakeApiClient extends ApiClient {
     Map<String, dynamic>? queryParameters,
   }) async {
     gets.add((path: path, query: queryParameters));
+    if (path == '/attendance/records' && attendanceRecordsError != null) {
+      throw attendanceRecordsError!;
+    }
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
@@ -113,6 +120,8 @@ class _FakeAuthNotifier extends AuthNotifier {
         ),
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
@@ -347,6 +356,70 @@ void main() {
         isTrue,
         reason: 'INV-TIME-003: conflict refresh stays on the loaded day',
       );
+    });
+
+    testWidgets(
+        'a conflict refresh whose snapshot fetch fails leaves a retryable '
+        'error state, not a permanent spinner', (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final clock = TenantClock(
+        'Africa/Nairobi',
+        instant: () => DateTime.utc(2026, 8, 21, 20, 59),
+      );
+      final api = _FakeApiClient(enrollments: _twoStudents());
+      final queue = await _makeQueue();
+      await tester.pumpWidget(
+        _buildBody(api: api, queue: queue, tenantClock: clock),
+      );
+      await _pumpUntilLoaded(tester);
+      expect(find.text('Amara Okafor'), findsOneWidget);
+
+      // The teacher taps "Use server version" while the link is still down.
+      api.attendanceRecordsError = DioException(
+        requestOptions: RequestOptions(path: '/attendance/records'),
+        type: DioExceptionType.connectionError,
+        error: 'no route to host',
+      );
+      final bodyContext = tester.element(find.byType(AttendanceMarkingBody));
+      final container = ProviderScope.containerOf(bodyContext);
+      final refresh = container.read(syncConflictRefreshRegistryProvider);
+      final operation = SyncOperation(
+        id: 'conflict-1',
+        type: SyncOperationType.create,
+        table: 'attendance_records',
+        entityId: 'attendance-1',
+        tenantId: 'tenant-1',
+        data: {'class_id': 'cls-1', 'date': '2026-08-21'},
+      );
+
+      // The failure must still reach the conflict sheet, so the queued write
+      // is not discarded while an editor may still replay the rejected value.
+      await expectLater(
+        refresh.refresh(operation),
+        throwsA(isA<DioException>()),
+      );
+      await tester.pump();
+
+      // ...and the screen that turned the spinner on must have turned it off.
+      expect(
+        find.byType(CircularProgressIndicator),
+        findsNothing,
+        reason: 'a failed conflict refresh must not strand the marking screen '
+            'on a spinner that hides the roster, search and Save bar',
+      );
+      expect(find.text('Failed to load students'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+
+      // The in-screen Retry is reachable and recovers once the link is back.
+      api.attendanceRecordsError = null;
+      await tester.tap(find.text('Retry'));
+      await _pumpUntilLoaded(tester);
+      expect(find.text('Amara Okafor'), findsOneWidget);
+      expect(find.text('Save Attendance'), findsOneWidget);
     });
 
     testWidgets('empty class shows no rows and zero counts', (tester) async {

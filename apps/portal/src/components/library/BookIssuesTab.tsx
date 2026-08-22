@@ -5,17 +5,24 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
-import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { fetchLibraryTransactions, type LibraryTransactionWithDetails } from "@/lib/api/library";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import { Box } from "@mui/material";
 
 export function BookIssuesTab() {
   const { profile } = useAuth();
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
 
   const { data: transactions, isLoading, isError, error } = useQuery({
-    queryKey: ["library-transactions", profile?.tenant_id],
-    queryFn: () => fetchLibraryTransactions(),
+    queryKey: ["library-transactions", profile?.tenant_id, today],
+    // Resolve the tenant day once and carry it through the mapper; otherwise a
+    // due-today row can change status at UTC/browser midnight (INV-TIME-001,
+    // INV-TIME-003).
+    queryFn: () => fetchLibraryTransactions(today),
     enabled: !!profile?.tenant_id
   });
 
@@ -93,17 +100,17 @@ export function BookIssuesTab() {
                     <TableCell>{transaction.students?.admission_number || 'N/A'}</TableCell>
                     <TableCell>
                       {transaction.issue_date
-                        ? format(new Date(transaction.issue_date), "MMM d, yyyy")
+                        ? formatDbDate(transaction.issue_date, "MMM d, yyyy")
                         : 'N/A'}
                     </TableCell>
                     <TableCell>
                       {transaction.due_date
-                        ? format(new Date(transaction.due_date), "MMM d, yyyy")
+                        ? formatDbDate(transaction.due_date, "MMM d, yyyy")
                         : 'N/A'}
                     </TableCell>
                     <TableCell>
                       {transaction.return_date
-                        ? format(new Date(transaction.return_date), "MMM d, yyyy")
+                        ? formatDbDate(transaction.return_date, "MMM d, yyyy")
                         : '-'}
                     </TableCell>
                     <TableCell>{getStatusBadge(transaction.status)}</TableCell>

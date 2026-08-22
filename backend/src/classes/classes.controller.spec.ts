@@ -104,7 +104,10 @@ describe('ClassesController', () => {
     });
 
     it('findAll should delegate with userId and pagination', () => {
-      ctrl.findAll(req, {} as any, 'ay1', 'teach1');
+      ctrl.findAll(req, {
+        academic_year_id: 'ay1',
+        class_teacher_id: 'teach1',
+      } as any);
       expect(mockSvc.findAll).toHaveBeenCalledWith(
         'u1',
         expect.objectContaining({

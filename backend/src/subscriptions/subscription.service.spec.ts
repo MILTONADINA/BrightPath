@@ -11,6 +11,11 @@ import { NotificationService } from '../notifications/notification.service';
 import { OrganizationDunningService } from '../organization/organization-dunning.service';
 import { Prisma } from '@prisma/client';
 
+/**
+ * PENDING-MIGRATION-COVERAGE: dunning_dispatches @ 20260817014000_durable_dunning_dispatches.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma delegate models the desired
+ * post-migration contract; it does not prove durable dispatch works in production.
+ */
 describe('SubscriptionService', () => {
   let service: SubscriptionService;
   let prisma: any;
@@ -321,7 +326,7 @@ describe('SubscriptionService', () => {
       expect((prisma as any).user_roles.findMany).not.toHaveBeenCalled();
     });
 
-    it('sends a notification to each admin in the tenant', async () => {
+    it('sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]', async () => {
       const fourDaysAgo = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
       prisma.tenant_subscription.updateMany
         .mockResolvedValueOnce({ count: 0 })
@@ -357,7 +362,7 @@ describe('SubscriptionService', () => {
       );
     });
 
-    it('skips an admin who already got today’s dunning notice (idempotent)', async () => {
+    it('skips an admin who already got today’s dunning notice (idempotent) [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]', async () => {
       const fourDaysAgo = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
       prisma.tenant_subscription.updateMany
         .mockResolvedValueOnce({ count: 0 })

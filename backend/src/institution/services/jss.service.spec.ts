@@ -5,6 +5,10 @@ import { JssAssessmentsService } from './jss-assessments.service';
 import { JssClubsService } from './jss-clubs.service';
 import { JssClubMembershipService } from './jss-club-membership.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  JSS_PRACTICAL_SCORE_DETAIL_SELECT,
+  JSS_PRACTICAL_SCORE_LIVE_SELECT,
+} from './jss-score-write.helper';
 
 describe('JssService', () => {
   let service: JssService;
@@ -285,7 +289,7 @@ describe('JssService', () => {
     mockPrisma.jss_practical_scores.findMany.mockResolvedValue([]);
     await service.getScores(userId);
     const arg = mockPrisma.jss_practical_scores.findMany.mock.calls[0][0];
-    const students = arg.include.students;
+    const students = arg.select.students;
     // Whole-row include leak gone; scores UI renders only the student name.
     expect(students.include).toBeUndefined();
     expect(students.select).toEqual({
@@ -309,7 +313,7 @@ describe('JssService', () => {
     mockPrisma.jss_practical_scores.findMany.mockResolvedValue([]);
     await service.getScores(userId);
     const arg = mockPrisma.jss_practical_scores.findMany.mock.calls[0][0];
-    const profilesInc = arg.include.profiles;
+    const profilesInc = arg.select.profiles;
     // STUDENT/PARENT reach this endpoint — the grader profile must expose ONLY
     // id + full_name, never the staff member's email/phone/consents.
     expect(profilesInc).toEqual({ select: { id: true, full_name: true } });
@@ -1002,7 +1006,12 @@ describe('JssService', () => {
           teacher_comments: 'Good work',
           graded_by: userId,
         }),
+        select: JSS_PRACTICAL_SCORE_LIVE_SELECT,
       });
+      expect(
+        (mockPrisma.jss_practical_scores as any).upsert.mock.calls[0][0].select
+          .created_at,
+      ).toBeUndefined();
     });
 
     it('defaults feedback to null when not provided', async () => {
@@ -1115,6 +1124,13 @@ describe('JssService', () => {
           }),
         }),
       );
+      expect(
+        mockPrisma.jss_practical_scores.findMany.mock.calls[0][0].select,
+      ).toEqual(JSS_PRACTICAL_SCORE_DETAIL_SELECT);
+      expect(
+        mockPrisma.jss_practical_scores.findMany.mock.calls[0][0].select
+          .created_at,
+      ).toBeUndefined();
     });
   });
 

@@ -32,6 +32,8 @@ class _GuardAuth extends AuthNotifier {
         ),
         roles: ['security'],
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 

@@ -17,6 +17,7 @@ import {
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface FeeSummary {
   totalOwed: number;
@@ -27,7 +28,12 @@ interface FeeSummary {
 
 interface AcademicPerformance {
   average: number;
-  grade: string;
+  /**
+   * The SCHOOL'S band label for the term average, or null when the tenant has
+   * no configured scale (or the scale read failed). Null renders as an explicit
+   * absence — never as a letter this portal invented (INV-CONTRACT-006).
+   */
+  grade: string | null;
   termName?: string;
 }
 
@@ -160,7 +166,13 @@ export function ParentHomeDetailSections({
                 </div>
                 <Box sx={{ textAlign: 'right' }}>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Grade</Box>
-                  <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{academicPerformance.grade}</Box>
+                  {academicPerformance.grade ? (
+                    <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{academicPerformance.grade}</Box>
+                  ) : (
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', maxWidth: 220 }}>
+                      Not available — no school grading scale
+                    </Box>
+                  )}
                 </Box>
               </Box>
               <Button
@@ -258,7 +270,7 @@ export function ParentHomeDetailSections({
                 <Box key={event.id} sx={{ fontSize: '0.875rem', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                   <Box component="p" sx={{ fontWeight: 500 }}>{event.title}</Box>
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                    {format(new Date(event.start_date), "MMM d, yyyy")}
+                    {formatDbDate(event.start_date, "MMM d, yyyy")}
                     {event.event_type && ` • ${event.event_type}`}
                   </Box>
                 </Box>

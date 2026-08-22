@@ -40,6 +40,10 @@ const MIN_TSX_FILES = 250;
 const ISO_CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const JSX_CURRENCY_AT_END = /\b([A-Z]{3})(?:\s|&nbsp;|&#160;|&#xA0;)*$/i;
 const JSX_CURRENCY_AT_START = /^(?:\s|&nbsp;|&#160;|&#xA0;)*([A-Z]{3})\b/i;
+const JSX_CURRENCY_SIGIL_AT_END =
+  /[$€£¥₦₹₩₽₺₴₫₱₪₡₲₵₸₼₾₪₿](?:\s|&nbsp;|&#160;|&#xA0;)*$/;
+const JSX_CURRENCY_SIGIL_AT_START =
+  /^(?:\s|&nbsp;|&#160;|&#xA0;)*[$€£¥₦₹₩₽₺₴₫₱₪₡₲₵₸₼₾₪₿]/;
 const MONEY_FORMATTER = /^(?:formatCurrency|formatMoney|formatAmount|formatStoredFeeMoney|formatStoredFeeBalance|formatFeeAggregate|formatBillingAmounts|formatInvoiceTotalsByCurrency)$/;
 const CURRENCY_ARGUMENT = new Map([
   ['formatCurrency', 1],
@@ -82,6 +86,35 @@ function formatterName(node) {
       ? node.expression.name.text
       : null;
   return name && MONEY_FORMATTER.test(name) ? name : null;
+}
+
+function intlNumberFormatOptions(node) {
+  if (!ts.isCallExpression(node) && !ts.isNewExpression(node)) return null;
+  const expression = node.expression;
+  if (
+    !ts.isPropertyAccessExpression(expression) ||
+    !ts.isIdentifier(expression.expression) ||
+    expression.expression.text !== 'Intl' ||
+    expression.name.text !== 'NumberFormat'
+  ) return null;
+  const options = node.arguments?.[1];
+  return options && ts.isObjectLiteralExpression(options) ? options : null;
+}
+
+function hardcodedCurrencyOption(options) {
+  return options.properties.some((property) => {
+    if (!ts.isPropertyAssignment(property)) return false;
+    const name =
+      (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
+        ? property.name.text
+        : null;
+    const value = property.initializer;
+    return (
+      name === 'currency' &&
+      (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) &&
+      ISO_CURRENCIES.has(value.text.trim().toUpperCase())
+    );
+  });
 }
 
 function walkAst(node, visit) {
@@ -128,7 +161,19 @@ export function literalCurrencyCallsIn(src, scriptKind = ts.ScriptKind.TSX) {
   const sourceFile = parseSource(src, scriptKind);
   const out = [];
   walkAst(sourceFile, (node) => {
-    if (!formatterName(node)) return;
+    const name = formatterName(node);
+    const intlOptions = intlNumberFormatOptions(node);
+    if (!name && !intlOptions) return;
+    // INV-MONEY-001 / INV-VERIFY-013: a literal Intl currency is the same
+    // invented-unit defect as formatCurrency(amount, 'KES'). The old checker
+    // only recognised house formatter names, leaving routed asset renders
+    // invisible even though their constructor options fixed every row to KES.
+    if (intlOptions) {
+      if (hardcodedCurrencyOption(intlOptions)) {
+        out.push(lineOf(sourceFile, node));
+      }
+      return;
+    }
     let hardcoded = false;
     for (const argument of node.arguments.slice(1)) {
       walkAst(argument, (candidate) => {
@@ -188,13 +233,27 @@ function currencyFrom(text, pattern) {
   return code && ISO_CURRENCIES.has(code) ? code : null;
 }
 
+function hasHardcodedCurrencyAtEnd(text) {
+  return Boolean(
+    currencyFrom(text, JSX_CURRENCY_AT_END) ||
+      (text && JSX_CURRENCY_SIGIL_AT_END.test(text)),
+  );
+}
+
+function hasHardcodedCurrencyAtStart(text) {
+  return Boolean(
+    currencyFrom(text, JSX_CURRENCY_AT_START) ||
+      (text && JSX_CURRENCY_SIGIL_AT_START.test(text)),
+  );
+}
+
 function embeddedCurrencyExpression(node) {
   if (!ts.isJsxExpression(node) || !node.expression) return false;
   if (ts.isTemplateExpression(node.expression)) {
     const template = node.expression;
-    if (currencyFrom(template.head.text, JSX_CURRENCY_AT_END)) return true;
+    if (hasHardcodedCurrencyAtEnd(template.head.text)) return true;
     return template.templateSpans.some((span) =>
-      currencyFrom(span.literal.text, JSX_CURRENCY_AT_START),
+      hasHardcodedCurrencyAtStart(span.literal.text),
     );
   }
   if (
@@ -223,8 +282,8 @@ function embeddedCurrencyExpression(node) {
         !ts.isNoSubstitutionTemplateLiteral(operand)
       ) return false;
       return Boolean(
-        currencyFrom(operand.text, JSX_CURRENCY_AT_END) ||
-          currencyFrom(operand.text, JSX_CURRENCY_AT_START),
+        hasHardcodedCurrencyAtEnd(operand.text) ||
+          hasHardcodedCurrencyAtStart(operand.text),
       );
     });
   }
@@ -247,10 +306,10 @@ export function jsxCurrencyLiteralsIn(src, scriptKind = ts.ScriptKind.TSX) {
       const left = children[i];
       const right = children[i + 1];
       if (
-        (currencyFrom(jsxLiteralText(left), JSX_CURRENCY_AT_END) &&
+        (hasHardcodedCurrencyAtEnd(jsxLiteralText(left)) &&
           hasRenderedExpression(right)) ||
         (hasRenderedExpression(left) &&
-          currencyFrom(jsxLiteralText(right), JSX_CURRENCY_AT_START))
+          hasHardcodedCurrencyAtStart(jsxLiteralText(right)))
       ) out.push(lineOf(sourceFile, left));
     }
   });
@@ -285,6 +344,10 @@ const SELFTEST = [
   ['formatCurrencyCompact(x)', 0, 0, 0],
   ['myFormatCurrency(x)', 0, 0, 0],
   ['formatCurrency(a); formatCurrency(b, c); formatCurrency(d)', 2, 0, 0],
+  ['new Intl.NumberFormat("en-US", { style: "currency", currency: "KES" }).format(amount)', 0, 1, 0],
+  ['new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount)', 0, 0, 0],
+  ['Intl.NumberFormat("en-US", { currency: `USD` }).format(amount)', 0, 1, 0],
+  ['new Intl.NumberFormat("en-US", { currencyDisplay: "code" }).format(amount)', 0, 0, 0],
   ['<span>KES {invoice.total_amount}</span>', 0, 0, 1],
   ['<span>\n  NGN\n  {balance.toLocaleString()}\n</span>', 0, 0, 1],
   ['<span>RWF {amount}</span>', 0, 0, 1],
@@ -297,6 +360,11 @@ const SELFTEST = [
   ['<span>{`${amount} KES`}</span>', 0, 0, 1],
   ['<span>{"KES " + amount}</span>', 0, 0, 1],
   ['<span>{amount + " KES"}</span>', 0, 0, 1],
+  ['<span>${amount}</span>', 0, 0, 1],
+  ['<span>€&nbsp;{amount}</span>', 0, 0, 1],
+  ['<span>{amount} £</span>', 0, 0, 1],
+  ['<span>{`$${amount}`}</span>', 0, 0, 1],
+  ['<span>{"$" + amount}</span>', 0, 0, 1],
   ['<span>{/* note */} KES {amount}</span>', 0, 0, 1],
   ['<span>All {students.length} students</span>', 0, 0, 0],
   ['<span>{row.currency} {row.amount}</span>', 0, 0, 0],

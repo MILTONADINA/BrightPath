@@ -29,6 +29,7 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { CalendarEventDialog } from "@/components/calendar/CalendarEventDialog";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface EventsListProps {
   selectedDate?: Date;
@@ -81,8 +82,8 @@ export default function EventsList({ selectedDate }: EventsListProps) {
               <TableRow key={event.id}>
                 <TableCell sx={{ fontWeight: 500 }}>{event.title}</TableCell>
                 <TableCell>{getTypeBadge(event.event_type)}</TableCell>
-                <TableCell>{format(new Date(event.start_date), "PP")}</TableCell>
-                <TableCell>{format(new Date(event.end_date), "PP")}</TableCell>
+                <TableCell>{formatDbDate(event.start_date, "PP")}</TableCell>
+                <TableCell>{formatDbDate(event.end_date, "PP")}</TableCell>
                 <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {event.description || "-"}
                 </TableCell>
@@ -123,10 +124,10 @@ export default function EventsList({ selectedDate }: EventsListProps) {
           {viewEvent && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Box>
-                <strong>Start:</strong> {format(new Date(viewEvent.start_date), "PPpp")}
+                <strong>Start:</strong> {formatDbDate(viewEvent.start_date, "PP")}
               </Box>
               <Box>
-                <strong>End:</strong> {format(new Date(viewEvent.end_date), "PPpp")}
+                <strong>End:</strong> {formatDbDate(viewEvent.end_date, "PP")}
               </Box>
               <Box>
                 <strong>Description:</strong> {viewEvent.description || "-"}

@@ -1,7 +1,10 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { APP_ROLES, type AppRole } from '../../auth/app-roles';
 import { PrismaService } from '../../prisma/prisma.service';
-import { assertReportCardClassAccess } from './report-card-class-authz.helper';
+import {
+  assertReportCardClassAccess,
+  assertReportCardStudentAccess,
+} from './report-card-class-authz.helper';
 
 /**
  * Bulk report cards expose a whole class roster's grades, so this helper is the
@@ -27,6 +30,9 @@ describe('assertReportCardClassAccess', () => {
     classes: { findFirst: jest.Mock };
     timetable_entries: { findFirst: jest.Mock };
     class_subjects: { findFirst: jest.Mock };
+    student_enrollments: { findFirst: jest.Mock };
+    students: { findFirst: jest.Mock };
+    guardians: { findFirst: jest.Mock };
   };
 
   const makePrisma = (over: Partial<Record<keyof Mock, unknown>> = {}) =>
@@ -46,6 +52,11 @@ describe('assertReportCardClassAccess', () => {
       },
       timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      student_enrollments: {
+        findFirst: jest.fn().mockResolvedValue({ class_section_id: SECTION }),
+      },
+      students: { findFirst: jest.fn().mockResolvedValue(null) },
+      guardians: { findFirst: jest.fn().mockResolvedValue(null) },
       ...over,
     }) as unknown as PrismaService & Mock;
 
@@ -228,5 +239,98 @@ describe('assertReportCardClassAccess', () => {
     await expect(call(prisma, [APP_ROLES.TEACHER as AppRole])).rejects.toThrow(
       ForbiddenException,
     );
+  });
+
+  describe('single-student report access', () => {
+    const studentCall = (prisma: PrismaService, roles: AppRole[]) =>
+      assertReportCardStudentAccess(
+        prisma,
+        TENANT,
+        'student-1',
+        'term-1',
+        USER,
+        roles,
+      );
+
+    it('denies an unrelated teacher before report generation', async () => {
+      const prisma = makePrisma();
+      await expect(
+        studentCall(prisma, [APP_ROLES.TEACHER as AppRole]),
+      ).rejects.toThrow(/classes you teach/);
+      expect(
+        (prisma as unknown as Mock).student_enrollments.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          tenant_id: TENANT,
+          student_id: 'student-1',
+          term_id: 'term-1',
+          deleted_at: null,
+        },
+        orderBy: { created_at: 'desc' },
+        select: { class_section_id: true },
+      });
+    });
+
+    it('allows a teacher assigned to the requested term class', async () => {
+      const prisma = makePrisma({
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'subject-link' }),
+        },
+      });
+      await expect(
+        studentCall(prisma, [APP_ROLES.TEACHER as AppRole]),
+      ).resolves.toBeUndefined();
+    });
+
+    it.each([APP_ROLES.ADMIN, APP_ROLES.SCHOOL_ADMIN, APP_ROLES.PRINCIPAL])(
+      'allows %s without requiring an enrollment',
+      async (role) => {
+        const prisma = makePrisma();
+        await expect(
+          studentCall(prisma, [role as AppRole]),
+        ).resolves.toBeUndefined();
+        expect(
+          (prisma as unknown as Mock).student_enrollments.findFirst,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it('preserves a linked parent path, including a parent who is also staff', async () => {
+      const prisma = makePrisma({
+        guardians: { findFirst: jest.fn().mockResolvedValue({ id: 'g-1' }) },
+      });
+      await expect(
+        studentCall(prisma, [
+          APP_ROLES.PARENT as AppRole,
+          APP_ROLES.TEACHER as AppRole,
+        ]),
+      ).resolves.toBeUndefined();
+      expect(
+        (prisma as unknown as Mock).guardians.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          user_id: USER,
+          tenant_id: TENANT,
+          student_guardians: {
+            some: { student_id: 'student-1', tenant_id: TENANT },
+          },
+        },
+        select: { id: true },
+      });
+      expect(
+        (prisma as unknown as Mock).student_enrollments.findFirst,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('preserves a student reading their own report', async () => {
+      const prisma = makePrisma({
+        students: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }),
+        },
+      });
+      await expect(
+        studentCall(prisma, [APP_ROLES.STUDENT as AppRole]),
+      ).resolves.toBeUndefined();
+    });
   });
 });

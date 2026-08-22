@@ -57,6 +57,8 @@ class _FakeAuthNotifier extends AuthNotifier {
   AuthState build() => AuthState(
         status: AuthStatus.authenticated,
         tenantId: 'tenant-test',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
         user: User(
           id: 'user-test',
           appMetadata: const {},

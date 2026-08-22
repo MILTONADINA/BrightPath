@@ -18,7 +18,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
+import { tenantToday } from '@/lib/date/tenant-day';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -45,13 +47,12 @@ const UniversityApplications: React.FC = () => {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [detailApplication, setDetailApplication] = useState<UniversityApplication | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [formData, setFormData] = useState<ApplicationFormData>(
-    EMPTY_APPLICATION_FORM(format(new Date(), 'yyyy-MM-dd'))
-  );
+  const [formData, setFormData] = useState<ApplicationFormData>(() => EMPTY_APPLICATION_FORM(''));
 
   const { data: studentsData, isLoading: studentsLoading } = useStudents({ status: 'active' });
   const students: Student[] = studentsData || [];
@@ -72,12 +73,19 @@ const UniversityApplications: React.FC = () => {
       toast.success('Application recorded successfully');
       queryClient.invalidateQueries({ queryKey: ['university-applications'] });
       setIsCreateDialogOpen(false);
-      setFormData(EMPTY_APPLICATION_FORM(format(new Date(), 'yyyy-MM-dd')));
+      setFormData(EMPTY_APPLICATION_FORM(tenantToday(locale.timezone)));
     },
     onError: (error: Error) => {
       toast.error(`Failed to create application: ${error.message}`);
     },
   });
+
+  const openCreateDialog = () => {
+    // INV-TIME-001: university_applications.application_date is DATE; refresh
+    // it from the tenant calendar on every new application.
+    setFormData(EMPTY_APPLICATION_FORM(tenantToday(locale.timezone)));
+    setIsCreateDialogOpen(true);
+  };
 
   const handleSubmit = () => {
     if (!formData.studentId || !formData.universityName || !formData.country || !formData.programApplied) {
@@ -142,7 +150,7 @@ const UniversityApplications: React.FC = () => {
             Track and manage Form 4 students' university applications
           </Box>
         </div>
-        <Button onClick={() => setIsCreateDialogOpen(true)}>
+        <Button onClick={openCreateDialog} disabled={configLoading}>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           New Application
         </Button>
@@ -233,7 +241,7 @@ const UniversityApplications: React.FC = () => {
                               </Box>
                             </TableCell>
                             <TableCell>{getStatusBadge(app.status)}</TableCell>
-                            <TableCell>{format(new Date(app.application_date), 'MMM d, yyyy')}</TableCell>
+                            <TableCell>{formatDbDate(app.application_date, 'MMM d, yyyy')}</TableCell>
                             <TableCell><Button variant="ghost" size="sm" aria-label="View application details" onClick={() => setDetailApplication(app)}><DescriptionIcon sx={{ height: 16, width: 16 }} /></Button></TableCell>
                           </TableRow>
                         ))}
@@ -273,7 +281,7 @@ const UniversityApplications: React.FC = () => {
         formData={formData}
         onFormChange={setFormData}
         onSubmit={handleSubmit}
-        isPending={createMutation.isPending}
+        isPending={createMutation.isPending || configLoading}
         students={students}
         studentsLoading={studentsLoading}
       />

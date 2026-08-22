@@ -441,6 +441,38 @@ describe('PaymentsService', () => {
   // update
   // =========================================================================
   describe('update', () => {
+    it('R121 rejects a future payment_date before applying the patch', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        amount: 5000,
+        status: 'completed',
+        invoice_id: null,
+        student_id: 'stu-1',
+        metadata: null,
+        currency: 'KES',
+      });
+      mockPrisma.payments.update.mockResolvedValue({ id: 'p1' });
+
+      await expect(
+        service.update(userId, 'p1', {
+          payment_date: '2099-08-15',
+        }),
+      ).rejects.toThrow(/payment_date 2099-08-15 is in the future/);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.payments.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects an offset-less PATCH date before server timezone can reinterpret it', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+
+      await expect(
+        service.update(userId, 'p1', {
+          payment_date: '2026-08-15T00:30:00',
+        }),
+      ).rejects.toThrow(/timezone-qualified ISO date/);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
     it('should update payment scoped to tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       // applyPaymentUpdate reads the existing payment first (R6-20).

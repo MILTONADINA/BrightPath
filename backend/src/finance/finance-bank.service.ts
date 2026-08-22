@@ -11,7 +11,7 @@ import {
   assertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
 import { findRecentPendingPayment } from './pending-payment-idempotency.helper';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { currentPaymentDateForWrite } from './payment-date-guard';
 import { BankInitiateDto } from './dto/payments-gateway.dto';
 
 /**
@@ -90,7 +90,7 @@ export class FinanceBankService {
         payment_method: 'bank_transfer',
         payment_reference: ref,
         receipt_number: ref,
-        payment_date: await resolveTenantLocalDate(this.prisma, t),
+        payment_date: await currentPaymentDateForWrite(this.prisma, t),
         status: 'pending',
         ...(dto.description ? { notes: dto.description } : {}),
       },

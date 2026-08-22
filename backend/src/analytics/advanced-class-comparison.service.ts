@@ -5,6 +5,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 // Cross-class performance comparison extracted from
 // AdvancedPerformanceService for Q-10. Builds a ranked leaderboard
@@ -43,6 +44,11 @@ export class AdvancedClassComparisonService {
           take: 100,
           ...createdAtCursorArgs(sectionCursor),
         });
+      assertMaterializationWithinLimit(
+        classSections.length,
+        page.length,
+        'class-performance comparison',
+      );
       classSections.push(...page);
       if (page.length < 100) break;
       sectionCursor = { id: page[page.length - 1].id };

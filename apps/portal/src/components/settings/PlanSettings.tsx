@@ -127,9 +127,9 @@ export function PlanSettings() {
               <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Renewal Date</Box>
               <Box sx={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
-                {planInstance?.end_date
-                  ? new Date(planInstance.end_date).toLocaleDateString()
-                  : "No end date"}
+                {/* INV-TIME-002: end_date is a lossy API label derived from
+                    expires_at @db.Timestamptz, not @db.Date. Do not re-zone it. */}
+                {planInstance?.end_date || "No end date"}
               </Box>
             </Box>
           </Box>

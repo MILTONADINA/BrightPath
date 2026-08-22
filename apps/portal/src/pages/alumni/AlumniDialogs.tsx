@@ -3,7 +3,7 @@
  * RecordDonationDialog, CreateAlumniEventDialog
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,6 +30,8 @@ import {
 } from '@/hooks/queries/useDocumentsAlumni';
 import { toast } from 'sonner';
 import Box from "@mui/material/Box";
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
 
 type DonationType = 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
 type EventType = 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other';
@@ -44,18 +46,22 @@ interface AlumniOption {
   students?: { first_name?: string; last_name?: string } | null;
 }
 
+const emptyDonationForm = (donationDate = '') => ({
+  alumni_id: '', amount: 0, currency: 'KES',
+  donation_type: 'monetary' as DonationType,
+  purpose: '', payment_method: '', payment_reference: '',
+  donation_date: donationDate, is_anonymous: false,
+});
+
 export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [formData, setFormData] = useState({
-    alumni_id: '',
-    amount: 0,
-    currency: 'KES',
-    donation_type: 'monetary' as DonationType,
-    purpose: '',
-    payment_method: '',
-    payment_reference: '',
-    donation_date: new Date().toISOString().split('T')[0],
-    is_anonymous: false,
-  });
+  const [formData, setFormData] = useState(() => emptyDonationForm());
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  useEffect(() => {
+    if (!open || configLoading) return;
+    // INV-TIME-001: alumni_contributions.contribution_date is DATE; refresh
+    // the form from the tenant calendar whenever this dialog is opened.
+    setFormData(emptyDonationForm(tenantToday(locale.timezone)));
+  }, [configLoading, locale.timezone, open]);
 
   const recordMutation = useRecordAlumniDonation();
   const { data: alumniData } = useAlumni({});
@@ -137,7 +143,7 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
         </Box>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={!formData.alumni_id || !formData.amount}>Record Donation</Button>
+          <Button onClick={handleSubmit} disabled={!formData.alumni_id || !formData.amount || configLoading}>Record Donation</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

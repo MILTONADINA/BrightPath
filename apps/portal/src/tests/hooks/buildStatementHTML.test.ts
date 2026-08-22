@@ -7,8 +7,15 @@
  * invoice/payment references, term names, statuses, methods) is a stored-XSS
  * sink. These tests fail if any of those fields is interpolated raw.
  */
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { buildStatementHTML } from '@/hooks/useFinanceExport/buildStatementHTML';
+
+const originalTimezone = process.env.TZ;
+
+afterEach(() => {
+  if (originalTimezone === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTimezone;
+});
 
 const summary = {
   totalInvoiced: 10000,
@@ -101,6 +108,7 @@ describe('buildStatementHTML — XSS escaping', () => {
   });
 
   it('maps canonical flat payment fields to invoice, method, and date cells', () => {
+    process.env.TZ = 'Atlantic/Cape_Verde';
     const html = buildStatementHTML(
       { id: 'stu-canonical', admission_number: 'CAN-1', profiles: { full_name: 'Canonical Student' } },
       {
@@ -122,7 +130,9 @@ describe('buildStatementHTML — XSS escaping', () => {
     expect(paymentRows).toContain('<td>PAY-CANONICAL</td>');
     expect(paymentRows).toContain('<td>INV-CANONICAL</td>');
     expect(paymentRows).toContain('<td>mpesa</td>');
-    expect(paymentRows).toContain(`<td>${new Date('2026-08-11').toLocaleDateString()}</td>`);
+    // INV-TIME-001: payments.payment_date is @db.Date. In UTC-1 the former
+    // instant conversion expected Aug 10 and blessed the production defect.
+    expect(paymentRows).toContain('<td>08/11/2026</td>');
     expect(paymentRows).not.toContain('N/A');
   });
 

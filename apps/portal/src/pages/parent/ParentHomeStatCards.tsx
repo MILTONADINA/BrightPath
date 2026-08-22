@@ -24,7 +24,12 @@ interface ParentHomeStatCardsProps {
    * non-KES tenant and every cross-currency ledger.
    */
   feeCurrency: FeeCurrencyResolution;
-  academicPerformance: { average: number; grade: string; termName?: string } | null | undefined;
+  /**
+   * `grade` is the SCHOOL'S band label for the term average, or null when the
+   * tenant has no configured scale (or the scale read failed). Null must print
+   * as an explicit absence — never as a letter this portal made up.
+   */
+  academicPerformance: { average: number; grade: string | null; termName?: string } | null | undefined;
   attendanceSummary: { present: number; absent: number; late: number; rate: number };
   unreadCount: number;
   onNavigate: (path: string) => void;
@@ -67,7 +72,9 @@ export function ParentHomeStatCards({
                 {academicPerformance.average}%
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-                Grade: {academicPerformance.grade}
+                {academicPerformance.grade
+                  ? `Grade: ${academicPerformance.grade}`
+                  : "Term average — no school grading scale available"}
               </Box>
             </>
           ) : (

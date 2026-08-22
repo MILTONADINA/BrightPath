@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { buildFinanceWorkbook } from "./buildFinanceWorkbook";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import type {
   InvoiceExportRow,
@@ -119,7 +120,7 @@ export function useFinanceExport() {
           : 0,
         Status: invoice.status || "N/A",
         "Due Date": invoice.due_date
-          ? new Date(invoice.due_date).toLocaleDateString()
+          ? formatDbDate(invoice.due_date, "PP")
           : "N/A",
         Term: invoice.term_name || "N/A",
         "Created At": invoice.created_at
@@ -134,7 +135,6 @@ export function useFinanceExport() {
               payment.students?.first_name,
               payment.students?.last_name,
             ].filter(Boolean).join(" ");
-            const paymentDate = payment.payment_date ?? payment.paid_at;
             return {
               "Payment Reference": payment.payment_reference || "N/A",
               "Invoice Number": payment.invoices?.invoice_number || "N/A",
@@ -144,9 +144,13 @@ export function useFinanceExport() {
               Amount: payment.amount || 0,
               Method: payment.payment_method ?? payment.method ?? "N/A",
               Status: payment.status || "N/A",
-              "Paid At": paymentDate
-                ? new Date(paymentDate).toLocaleDateString()
-                : "N/A",
+              // INV-TIME-001: payment_date is @db.Date; paid_at is an instant.
+              // Do not collapse them into one Date-parsed alias.
+              "Paid At": payment.payment_date
+                ? formatDbDate(payment.payment_date, "P")
+                : payment.paid_at
+                  ? new Date(payment.paid_at).toLocaleDateString()
+                  : "N/A",
             };
           }
         ) || [];

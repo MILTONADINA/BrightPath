@@ -53,7 +53,7 @@ export function mapOneRosterRole(role: string): string {
 /**
  * Convert OneRoster user to SchoolHub student format
  */
-export function mapOneRosterUserToStudent(user: OneRosterUser): unknown{
+export function mapOneRosterUserToStudent(user: OneRosterUser, tenantDay: string): unknown{
   if (user.role.toLowerCase() !== "student") {
     throw new Error(`User ${user.sourcedId} is not a student`);
   }
@@ -63,7 +63,9 @@ export function mapOneRosterUserToStudent(user: OneRosterUser): unknown{
     email: user.email || undefined,
     phone: user.sms || user.phone || undefined,
     admission_number: user.identifier || user.sourcedId,
-    admission_date: user.dateLastModified?.split("T")[0] || new Date().toISOString().split("T")[0],
+    // A pure mapper has no timezone authority. Missing OneRoster calendar days
+    // must use the caller-resolved tenant day, never UTC/device (INV-TIME-001).
+    admission_date: user.dateLastModified?.split("T")[0] || tenantDay,
     status: user.status === "active" && user.enabledUser === "true" ? "active" : "inactive",
   };
 }
@@ -71,7 +73,7 @@ export function mapOneRosterUserToStudent(user: OneRosterUser): unknown{
 /**
  * Convert OneRoster user to SchoolHub staff format
  */
-export function mapOneRosterUserToStaff(user: OneRosterUser): unknown{
+export function mapOneRosterUserToStaff(user: OneRosterUser, tenantDay: string): unknown{
   const role = mapOneRosterRole(user.role);
 
   if (role === "student" || role === "parent") {
@@ -83,7 +85,9 @@ export function mapOneRosterUserToStaff(user: OneRosterUser): unknown{
     email: user.email || undefined,
     phone: user.sms || user.phone || undefined,
     role,
-    hire_date: user.dateLastModified?.split("T")[0] || new Date().toISOString().split("T")[0],
+    // `staff.hire_date` is @db.Date; reuse the caller's tenant day rather than
+    // manufacturing a UTC/device fallback (INV-TIME-001).
+    hire_date: user.dateLastModified?.split("T")[0] || tenantDay,
   };
 }
 

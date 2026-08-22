@@ -143,13 +143,14 @@ describe('api/student-import', () => {
       full_name: 'Jane Doe',
       email: 'jane@example.com',
       admission_number: 'A001',
-    });
+    }, '2031-07-09');
     expect(mockPost).toHaveBeenCalledWith(
       '/students/create-with-profile',
       expect.objectContaining({
         p_full_name: 'Jane Doe',
         p_email: 'jane@example.com',
         p_admission_number: 'A001',
+        p_admission_date: '2031-07-09',
       })
     );
     expect(result).toEqual({ id: 'stu1', profile_id: 'pr1' });
@@ -157,7 +158,10 @@ describe('api/student-import', () => {
 
   it('createStudentWithProfileFromImport synthesizes an email when none is given', async () => {
     mockPost.mockResolvedValue({ data: { id: 'stu2' } });
-    await createStudentWithProfileFromImport({ full_name: 'No Email', admission_number: 'NE01' });
+    await createStudentWithProfileFromImport(
+      { full_name: 'No Email', admission_number: 'NE01' },
+      '2031-07-09',
+    );
     const body = mockPost.mock.calls[0][1] as { p_email: string };
     expect(body.p_email).toBe('NE01@students.local');
   });
@@ -174,7 +178,7 @@ describe('api/student-import', () => {
     mockPost.mockResolvedValueOnce({ data: { id: 'student-resume', profile_id: 'profile-resume' } });
 
     const input = { full_name: 'Resume Tagged', admission_number: 'RESUME-009' };
-    const created = await createStudentWithProfileFromImport(input);
+    const created = await createStudentWithProfileFromImport(input, '2031-07-09');
     expect(created.id).toBe('student-resume');
 
     mockPatch.mockRejectedValueOnce(new Error('class patch unavailable'));
@@ -182,7 +186,7 @@ describe('api/student-import', () => {
 
     mockGet.mockResolvedValueOnce({ data: [{ id: 'student-resume', admission_number: 'RESUME-009' }] });
     await expect(checkDuplicateAdmissionNumber('RESUME-009')).resolves.toBeNull();
-    await expect(createStudentWithProfileFromImport(input)).resolves.toEqual({
+    await expect(createStudentWithProfileFromImport(input, '2031-07-09')).resolves.toEqual({
       id: 'student-resume',
       profile_id: 'profile-resume',
     });

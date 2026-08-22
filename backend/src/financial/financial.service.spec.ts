@@ -1373,11 +1373,18 @@ describe('FinancialService', () => {
               student_id: 'stu-1',
               invoice_id: 'inv-1',
               tenant_id: 't1',
-              // payment_date is the tenant-local YYYY-MM-DD (not a full UTC
-              // timestamp) so the @db.Date column isn't truncated a day early.
-              payment_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+              // Prisma receives a Date, not the bare date string it rejects.
+              payment_date: expect.any(Date),
             }),
           }),
+        );
+        const createdPaymentDate =
+          livePrisma.payments.create.mock.calls[0][0].data.payment_date;
+        const tenantDay = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Africa/Nairobi',
+        }).format(new Date());
+        expect(createdPaymentDate).toEqual(
+          new Date(`${tenantDay}T00:00:00.000Z`),
         );
         expect(livePrisma.payments.updateMany).toHaveBeenCalledWith(
           expect.objectContaining({

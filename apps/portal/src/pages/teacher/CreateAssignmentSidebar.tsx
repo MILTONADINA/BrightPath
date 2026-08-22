@@ -49,7 +49,7 @@ export function CreateAssignmentSidebar({
       {/* Due Date & Points */}
       <Card>
         <CardHeader>
-          <CardTitle>Schedule & Points</CardTitle>
+          <CardTitle>Schedule &amp; Points</CardTitle>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <FormField

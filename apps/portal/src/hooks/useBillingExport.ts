@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
@@ -65,7 +66,7 @@ export function useBillingExport() {
 
 function generateInvoiceCSV(invoices: Invoice[]): string {
   const headers = ['Invoice Number', 'Organization', 'Billing Period Start', 'Billing Period End', 'Issue Date', 'Due Date', 'Subtotal', 'Tax Amount', 'Total Amount', 'Paid Amount', 'Balance', 'Status'];
-  const rows = invoices.map(inv => [inv.invoice_number, inv.organization_id, inv.billing_period_start, inv.billing_period_end, inv.issued_at ? new Date(inv.issued_at).toLocaleDateString() : new Date(inv.created_at).toLocaleDateString(), inv.due_date ? new Date(inv.due_date).toLocaleDateString() : '', inv.subtotal ?? 0, inv.tax_amount ?? 0, inv.total_amount, inv.paid_amount || 0, inv.total_amount - (inv.paid_amount || 0), inv.status]);
+  const rows = invoices.map(inv => [inv.invoice_number, inv.organization_id, inv.billing_period_start, inv.billing_period_end, inv.issued_at ? new Date(inv.issued_at).toLocaleDateString() : new Date(inv.created_at).toLocaleDateString(), formatDbDate(inv.due_date, "PP", ""), inv.subtotal ?? 0, inv.tax_amount ?? 0, inv.total_amount, inv.paid_amount || 0, inv.total_amount - (inv.paid_amount || 0), inv.status]);
   return [headers, ...rows].map(row => row.map(neutralizeSpreadsheetValue).join(',')).join('\n');
 }
 

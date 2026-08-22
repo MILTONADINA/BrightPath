@@ -180,6 +180,9 @@ export interface SchoolCounselingSession {
   student_id: string;
   counselor_id: string | null;
   date: string;
+  /** Calendar day and wall-clock time are separate database values. */
+  session_date: string;
+  session_time?: string | null;
   type: 'academic' | 'behavioral' | 'career' | 'personal' | 'other';
   status: 'scheduled' | 'completed' | 'cancelled' | 'no_show';
   notes?: string | null;
@@ -199,7 +202,9 @@ export async function fetchSchoolCounselingSessions(
 export async function createSchoolCounselingSession(
   session: {
     student_id: string;
-    date: string;
+    date?: string;
+    session_date?: string;
+    session_time?: string;
     type: SchoolCounselingSession['type'];
     notes?: string;
     /** null until a counselor is assigned. */

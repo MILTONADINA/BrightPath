@@ -70,6 +70,15 @@ Future<bool> _checkAttendanceNaturalKey(
   // Keep Mine is an explicit overwrite decision. Re-conflicting here after
   // stripping the stale base would trap the user's attendance in a loop.
   if (operation.conflictStrategy == ConflictStrategy.clientWins) return false;
+  // Mirrors the by-id branch above: only a create-shaped payload — one with no
+  // server base version — is parked here, because nothing on the device can
+  // tell whether replaying it would clobber a roster created meanwhile. An
+  // edit DOES carry `_base_updated_at`, and it was read from this very row
+  // (fetchAttendanceSnapshot uses the same class/date lookup), so the backend's
+  // timestamp comparison — not this preflight — is the authority on staleness.
+  // Parking it locally strands a correction the server would have accepted, and
+  // 'Use server version' then destroys it.
+  if (operation.data.containsKey('_base_updated_at')) return false;
   throw const CreateReplayConflict(
     'Attendance for this class and date changed after the queued save.',
   );
@@ -93,7 +102,10 @@ bool _responseMatchesOperation(
   }
   for (final field in const ['status', 'notes']) {
     if (queued.containsKey(field) &&
-        !_sameValue(record[field], queued[field])) {
+        !_sameValue(
+          _canonicalField(field, record[field]),
+          _canonicalField(field, queued[field]),
+        )) {
       return false;
     }
   }
@@ -149,6 +161,21 @@ Map<String, String>? _entryStatuses(List<dynamic> entries) {
   }
   return statuses;
 }
+
+/// Parent-record lifecycle values that both mean "the roster for this class-day
+/// has been finalised", written by two different server paths: the ONLINE bulk
+/// mark stamps 'completed' (attendance-mark-transaction.helper.ts) while an
+/// offline submission can only ever say 'submitted' — SyncPushAttendanceDto
+/// accepts nothing outside draft/submitted/approved. Compared as raw strings
+/// the two vocabularies are permanently unequal, so every replay that resolves
+/// to an online-created row would look "changed" and be parked as a conflict.
+const _finalizedAttendanceStatuses = {'submitted', 'completed'};
+
+Object? _canonicalField(String field, Object? value) => field == 'status' &&
+        value is String &&
+        _finalizedAttendanceStatuses.contains(value)
+    ? 'finalized'
+    : value;
 
 bool _sameValue(Object? left, Object? right) => left == right;
 

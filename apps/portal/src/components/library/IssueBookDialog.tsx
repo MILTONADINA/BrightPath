@@ -26,6 +26,8 @@ import { useLibraryBooks, useBorrowBook } from "@/hooks/useLibrary";
 import { useStudents } from "@/hooks/queries/useStudents";
 import { toast } from "sonner";
 import { isDueDateBeforeBorrowingDate } from './issue-book-dates';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
 
 interface IssueBookDialogProps {
   open: boolean;
@@ -33,9 +35,11 @@ interface IssueBookDialogProps {
 }
 
 export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const [dueDate, setDueDate] = useState<Date>();
-  const borrowingDate = new Date();
-  borrowingDate.setHours(0, 0, 0, 0);
+  // INV-TIME-001: the backend stamps library_borrowings.borrowed_date from the
+  // tenant zone. A viewer-local `new Date()` made this guard disagree with it.
+  const borrowingDay = configLoading ? '' : tenantToday(locale.timezone);
   const [studentId, setStudentId] = useState("");
   const [bookId, setBookId] = useState("");
   const [bookSearch, setBookSearch] = useState("");
@@ -54,6 +58,10 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
   const borrowBook = useBorrowBook();
 
   const handleIssue = () => {
+    if (configLoading) {
+      toast.error("School timezone is still loading");
+      return;
+    }
     if (studentsFailed) {
       toast.error("Student list failed to load. Reload the page before issuing a book.");
       return;
@@ -66,7 +74,7 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
       toast.error("Please pick a due date");
       return;
     }
-    if (isDueDateBeforeBorrowingDate(dueDate, borrowingDate)) {
+    if (isDueDateBeforeBorrowingDate(dueDate, borrowingDay)) {
       toast.error("Due date cannot be before the borrowing date");
       return;
     }
@@ -169,7 +177,7 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
                   mode="single"
                   selected={dueDate}
                   onSelect={setDueDate}
-                  disabled={(date) => isDueDateBeforeBorrowingDate(date, borrowingDate)}
+                  disabled={(date) => !borrowingDay || isDueDateBeforeBorrowingDate(date, borrowingDay)}
                   initialFocus
                 />
               </PopoverContent>
@@ -191,7 +199,7 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleIssue} disabled={borrowBook.isPending || studentsFailed}>
+          <Button onClick={handleIssue} disabled={borrowBook.isPending || studentsFailed || configLoading}>
             {borrowBook.isPending ? "Issuing..." : "Issue Book"}
           </Button>
         </DialogFooter>

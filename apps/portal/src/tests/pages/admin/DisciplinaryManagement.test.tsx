@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -12,6 +12,9 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' }, isLoading: false }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
 vi.mock('date-fns', async () => { const actual = await vi.importActual('date-fns'); return { ...actual }; });
 
 const INCIDENT = {
@@ -48,7 +51,9 @@ vi.mock('@/hooks/useDisciplinary', () => ({
 }));
 vi.mock('@/hooks/useStudents', () => ({ useStudents: () => ({ data: [] }) }));
 
-vi.mock('@/components/shared/PageHeader', () => ({ PageHeader: ({ children, ...p }: any) => <div data-testid="pageheader" {...p}>{children}</div> }));
+vi.mock('@/components/shared/PageHeader', () => ({
+  PageHeader: ({ children, action, ...p }: any) => <div data-testid="pageheader" {...p}>{children}{action}</div>,
+}));
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...p }: any) => <div data-testid="card" {...p}>{children}</div>,
   CardContent: ({ children, ...p }: any) => <div data-testid="cardcontent" {...p}>{children}</div>,
@@ -79,7 +84,9 @@ vi.mock('@/pages/admin/disciplinary/IncidentTable', () => ({
     <button data-testid="view-incident" onClick={() => onViewClick('inc-1')}>view</button>
   ),
 }));
-vi.mock('@/pages/admin/disciplinary/IncidentForm', () => ({ IncidentForm: () => <div data-testid="incidentform" /> }));
+vi.mock('@/pages/admin/disciplinary/IncidentForm', () => ({
+  IncidentForm: ({ formData }: any) => <div data-testid="incidentform" data-incident-date={formData.incident_date} />,
+}));
 vi.mock('@/pages/admin/disciplinary/IncidentViewDialog', () => ({
   IncidentViewDialog: ({ open, incident }: { open: boolean; incident: { description?: string; category?: string } | null }) =>
     open ? (
@@ -90,7 +97,7 @@ vi.mock('@/pages/admin/disciplinary/IncidentViewDialog', () => ({
     ) : null,
 }));
 vi.mock('@/pages/admin/disciplinary/disciplinaryConstants', () => ({
-  getDefaultFormData: () => ({ student_id: '', incident_date: '', category: '', severity: '', description: '', location: '', witnesses: '' }),
+  getDefaultFormData: (incidentDate = '') => ({ student_id: '', incident_date: incidentDate, category: '', severity: '', description: '', location: '', witnesses: '' }),
 }));
 
 import DisciplinaryManagement from '@/pages/admin/DisciplinaryManagement';
@@ -101,6 +108,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DisciplinaryManagement', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('renders without crashing', () => {
     const { container } = wrap(<DisciplinaryManagement />);
     expect(container).toBeTruthy();
@@ -109,6 +118,14 @@ describe('DisciplinaryManagement', () => {
   it('renders tabs for incidents, hearings, sanctions', () => {
     const { getByText } = wrap(<DisciplinaryManagement />);
     expect(getByText('Incidents')).toBeTruthy();
+  });
+
+  it('seeds behavior_incidents.incident_date from the tenant day (INV-TIME-001)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    const { getByText, getByTestId } = wrap(<DisciplinaryManagement />);
+    fireEvent.click(getByText('Report Incident'));
+    expect(getByTestId('incidentform')).toHaveAttribute('data-incident-date', '2026-08-22');
   });
 
   // Regression for R8-07: clicking "view" on an incident used to call a

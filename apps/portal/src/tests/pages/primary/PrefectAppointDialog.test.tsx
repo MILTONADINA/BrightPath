@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -26,12 +26,13 @@ vi.mock('@/hooks/queries/useStudents', () => ({
 vi.mock('@/lib/api/institution', () => ({
   appointPrefect: h.appointPrefect,
 }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
 
 vi.mock('sonner', () => ({
   toast: { success: h.toastSuccess, error: h.toastError },
 }));
-
-vi.mock('date-fns', () => ({ format: () => '2026-01-02' }));
 
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>,
@@ -87,6 +88,8 @@ describe('PrefectAppointDialog', () => {
     h.appointPrefect.mockResolvedValue({ id: 'pref-1' });
   });
 
+  afterEach(() => vi.useRealTimers());
+
   it('renders the REAL student roster, not hardcoded mock names', () => {
     const { getByText, queryByText } = wrap(
       <PrefectAppointDialog open onOpenChange={vi.fn()} positions={positions} academicYearId="ay-1" />
@@ -95,6 +98,16 @@ describe('PrefectAppointDialog', () => {
     expect(getByText('Brian Mwangi')).toBeTruthy();
     expect(queryByText('John Kamau')).toBeNull();
     expect(queryByText('Jane Wanjiku')).toBeNull();
+  });
+
+  it('defaults prefect_board.appointed_date to the tenant day (INV-TIME-001)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    const { getAllByTestId } = wrap(
+      <PrefectAppointDialog open onOpenChange={vi.fn()} positions={positions} academicYearId="ay-1" />
+    );
+    const dateInput = getAllByTestId('input').find((node) => node.getAttribute('type') === 'date');
+    expect(dateInput).toHaveValue('2026-08-22');
   });
 
   it('shows a "No students found" option when roster is empty', () => {

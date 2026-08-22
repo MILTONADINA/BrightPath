@@ -33,7 +33,6 @@ import {
   checkHasRole,
   checkHasAnyRole,
   checkHasPermission,
-  getRoleHierarchyLevel,
   normalizeRoles,
 } from '@/contexts/auth-utils';
 
@@ -118,30 +117,6 @@ describe('auth-utils', () => {
     it('returns false for role not in permissions map', () => {
       const roles: UserRole[] = [{ role: 'unknown_role' }];
       expect(checkHasPermission(roles, 'view_students')).toBe(false);
-    });
-  });
-
-  // ---------- getRoleHierarchyLevel ----------
-  describe('getRoleHierarchyLevel', () => {
-    it('returns the highest level among roles', () => {
-      const roles: UserRole[] = [{ role: 'teacher' }, { role: 'admin' }];
-      // teacher=30, admin=15 -> max is 30
-      expect(getRoleHierarchyLevel(roles)).toBe(30);
-    });
-
-    it('returns single role level', () => {
-      const roles: UserRole[] = [{ role: 'owner' }];
-      expect(getRoleHierarchyLevel(roles)).toBe(10);
-    });
-
-    it('returns 0 for unknown role', () => {
-      const roles: UserRole[] = [{ role: 'unknown' }];
-      expect(getRoleHierarchyLevel(roles)).toBe(0);
-    });
-
-    it('handles mixed known/unknown roles', () => {
-      const roles: UserRole[] = [{ role: 'unknown' }, { role: 'platform_admin' }];
-      expect(getRoleHierarchyLevel(roles)).toBe(5);
     });
   });
 

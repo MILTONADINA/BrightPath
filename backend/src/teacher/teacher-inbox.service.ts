@@ -3,6 +3,10 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import {
+  assertMaterializationWithinLimit,
+  materializedPageWeight,
+} from '../common/materialization-limit.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface TeacherInboxMessage {
@@ -103,6 +107,7 @@ export class TeacherInboxService {
     // INV-TRUTH-004: the old outer 100-message and nested 500-recipient caps
     // were flattened as complete history. Query final rows and exhaust pages.
     const recipients: SentRecipientRow[] = [];
+    let materializedRows = 0;
     let cursor: CreatedAtCursor | null = null;
     for (;;) {
       const page: SentRecipientRow[] =
@@ -123,6 +128,16 @@ export class TeacherInboxService {
           take: SENT_HISTORY_PAGE_SIZE,
           ...createdAtCursorArgs(cursor),
         });
+      const incomingRows = materializedPageWeight(
+        page,
+        (row) => Number(Boolean(row.users)) + Number(Boolean(row.messages)),
+      );
+      assertMaterializationWithinLimit(
+        materializedRows,
+        incomingRows,
+        'teacher sent-notification history',
+      );
+      materializedRows += incomingRows;
       recipients.push(...page);
       if (page.length < SENT_HISTORY_PAGE_SIZE) break;
       cursor = { id: page[page.length - 1].id };

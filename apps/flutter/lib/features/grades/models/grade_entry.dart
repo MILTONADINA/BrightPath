@@ -123,9 +123,15 @@ class GradeEntryModel {
       );
 
   /// Update marks using the tenant scale fetched from the canonical API.
+  ///
+  /// [scale] is required and has NO default: an omitted scale silently
+  /// relabelled rows with the global A-F ladder, which is not the authority for
+  /// a tenant that configures its own bands or labels. Pass `null` only to
+  /// leave the letter unset until the real scale is known; pass
+  /// [defaultGradeScaleBands] only where the global ladder IS the intent.
   void updateMarks(
     double? marks, {
-    List<GradeScaleBand>? scale = defaultGradeScaleBands,
+    required List<GradeScaleBand>? scale,
   }) {
     marksObtained = marks;
     letterGrade = marks == null

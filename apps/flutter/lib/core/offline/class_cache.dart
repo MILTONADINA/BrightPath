@@ -6,16 +6,25 @@ import '../api/api_client.dart';
 import '../api/self_scope.dart';
 import '../database/app_database.dart';
 import '../database/daos/classes_dao.dart';
+import 'attendance_class_scope.dart';
 import 'offline_error.dart';
 
 /// Load the one canonical `/classes` feed for attendance and grade entry.
 ///
 /// Sharing this helper prevents the two screens from drifting back to separate
 /// network-only implementations that both strand a teacher in an offline room.
+///
+/// [roles] (expanded) and [userId] identify the signed-in user so each row can
+/// be stamped with whether the attendance write path would accept it. Both
+/// callers pass them because the snapshot they share is replaced wholesale by
+/// whichever screen refreshed last — annotating in only one of them would let
+/// the other overwrite the marker and hand the offline picker back its lie.
 Future<List<Map<String, dynamic>>> loadClassesOfflineFirst({
   required ApiClient api,
   required ClassesDao dao,
   required String? tenantId,
+  List<String> roles = const <String>[],
+  String? userId,
 }) async {
   try {
     const pageSize = 100;
@@ -32,8 +41,14 @@ Future<List<Map<String, dynamic>>> loadClassesOfflineFirst({
       if (meta is! Map || meta['hasMore'] != true) break;
       page += 1;
     }
-    if (tenantId != null) await cacheClassRows(dao, tenantId, rows);
-    return rows;
+    final scoped = await annotateAttendanceMarkable(
+      api: api,
+      rows: rows,
+      roles: roles,
+      userId: userId,
+    );
+    if (tenantId != null) await cacheClassRows(dao, tenantId, scoped);
+    return scoped;
   } on Object catch (error) {
     if (tenantId != null && isOfflineDioError(error)) {
       final cached = await readCachedClasses(dao, tenantId);

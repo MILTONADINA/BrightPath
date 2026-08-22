@@ -112,7 +112,9 @@ describe('csvParser', () => {
   // ==========================================================================
 
   describe('bulkImportStudents', () => {
-    const context = { userId: 'u-1', tenantId: 'tenant-1', schoolId: 'school-1' };
+    const context = {
+      userId: 'u-1', tenantId: 'tenant-1', schoolId: 'school-1', tenantDay: '2031-07-09',
+    };
 
     it('should import valid student rows', async () => {
       const data = [

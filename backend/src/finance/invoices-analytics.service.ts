@@ -6,6 +6,8 @@ import { foldLedgerGroups, toReportRow } from './report-currency.helper';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { n, round2 } from './finance-analytics.util';
+import { resolveTenantCurrency } from '../financial/financial-currency.helper';
+import { sameCurrencyWhere } from './reconciliation-currency';
 
 /**
  * InvoicesAnalyticsService — analytics queries split from InvoicesQueryService.
@@ -27,9 +29,17 @@ export class InvoicesAnalyticsService {
       pendingCount: 0,
       overdueCount: 0,
       totalOutstanding: 0,
+      currency: null as string | null,
     };
     if (!user?.tenant_id) return empty;
-    const base = { tenant_id: user.tenant_id, deleted_at: null };
+    const currency = await resolveTenantCurrency(this.prisma, user.tenant_id);
+    // INV-MONEY-003: invoices.currency is per row. Both sums and their counts
+    // must describe one resolved denomination, never a KES+USD scalar.
+    const base = {
+      tenant_id: user.tenant_id,
+      deleted_at: null,
+      ...sameCurrencyWhere(currency),
+    };
 
     const [collected, outstanding, paidCount, pendingCount, overdueCount] =
       await Promise.all([
@@ -55,6 +65,7 @@ export class InvoicesAnalyticsService {
       pendingCount,
       overdueCount,
       totalOutstanding,
+      currency,
     };
   }
 
@@ -144,11 +155,15 @@ export class InvoicesAnalyticsService {
     });
     if (!user?.tenant_id) return 0;
 
+    const currency = await resolveTenantCurrency(this.prisma, user.tenant_id);
     const agg = await this.prisma.invoices.aggregate({
       where: {
         tenant_id: user.tenant_id,
         student_id: studentId,
         deleted_at: null,
+        // INV-MONEY-003: a student may retain historical plans in another
+        // denomination; this scalar is explicitly the tenant's current unit.
+        ...sameCurrencyWhere(currency),
       },
       _sum: { total_amount: true },
     });
@@ -165,9 +180,10 @@ export class InvoicesAnalyticsService {
     // R62: sum amount_paid over EVERY paid/partial invoice (unbounded), grouped by
     // the student's latest enrolled grade (raw LATERAL — grade lives on a relation).
     const rows = await this.prisma.$queryRaw<
-      Array<{ grade: string; amount: unknown }>
+      Array<{ grade: string; currency: string; amount: unknown }>
     >(Prisma.sql`
       SELECT COALESCE(gl.name, 'Unknown') AS grade,
+             COALESCE(i.currency, ${DEFAULT_CURRENCY}) AS currency,
              COALESCE(SUM(i.amount_paid), 0) AS amount
       FROM invoices i
       LEFT JOIN LATERAL (
@@ -185,9 +201,12 @@ export class InvoicesAnalyticsService {
       WHERE i.tenant_id = ${user.tenant_id}::uuid
         AND i.deleted_at IS NULL
         AND i.status IN ('paid', 'partial')
-      GROUP BY COALESCE(gl.name, 'Unknown')
+      -- INV-MONEY-003: grade alone merged KES and USD into one unitless sum;
+      -- normalize legacy NULL to the invoice-column default and group by unit.
+      GROUP BY COALESCE(gl.name, 'Unknown'),
+               COALESCE(i.currency, ${DEFAULT_CURRENCY})
     `);
 
-    return rows.map((r) => ({ grade: r.grade, amount: Number(r.amount ?? 0) }));
+    return rows.map((r) => ({ grade: r.grade, currency: r.currency ?? DEFAULT_CURRENCY, amount: Number(r.amount ?? 0) }));
   }
 }

@@ -8,8 +8,9 @@
  * intention, in BOTH directions:
  *
  *   spec -> code   every clause's `Enforced by:` reference resolves to a gate
- *                  that exists in scripts/ci-local-gates.sh, or a file that
- *                  exists on disk, or the literal UNENFORCED.
+ *                  that exists in scripts/ci-local-gates.sh, a runner-wired
+ *                  check/test, a separately tracked PROCESS control, or the
+ *                  literal UNENFORCED.
  *   code -> spec   every gate in scripts/ci-local-gates.sh is cited by at
  *                  least one clause. A gate with no clause cannot be reviewed:
  *                  nothing says which guarantee it exists to protect, so a
@@ -30,7 +31,15 @@
  *   node scripts/check-spec-traceability.mjs --update
  *   node scripts/check-spec-traceability.mjs --selftest
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, isAbsolute, join, normalize, relative, resolve } from 'node:path';
+import ts from 'typescript';
 
 const SPEC_FILE = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md';
 const GATES_FILE = 'scripts/ci-local-gates.sh';
@@ -43,6 +52,13 @@ const BASELINE_FILE = 'scripts/.spec-unenforced-baseline';
  */
 const MIN_CLAUSES = 45;
 const MIN_GATES = 40;
+const MIN_WORKFLOW_FILES = 20;
+const MIN_WORKFLOW_RUN_BLOCKS = 100;
+const MIN_HUSKY_HOOKS = 1;
+const MIN_HOOK_COMMANDS = 6;
+const MIN_PROCESS_AGENTS = 10;
+const MIN_PROCESS_SKILLS = 10;
+const MIN_PROCESS_CONTROLS = 1;
 
 const CLAUSE_HEADING = /^###\s+(INV-[A-Z]+-\d{3})\s+—\s+(.+?)\s*$/;
 const SUPERSEDED = /^\*\*SUPERSEDED BY\s+(INV-[A-Z]+-\d{3})\*\*/;
@@ -89,9 +105,16 @@ export function gateRefs(text) {
   return [...text.matchAll(/\[(\d+[a-z]?)\]/g)].map((m) => m[1]);
 }
 
-/** Repo-relative paths referenced in backticks that look like real files. */
+/** Repo-relative mechanical paths. Markdown is never a mechanical check. */
 export function pathRefs(text) {
-  return [...text.matchAll(/`([A-Za-z0-9_./-]+\.(?:mjs|sh|ts|js|md|yml|yaml))`/g)]
+  return [...text.matchAll(/`([A-Za-z0-9_@./-]+\.(?:mjs|cjs|js|sh|py|ts|tsx|dart|yml|yaml))`/g)]
+    .map((m) => m[1])
+    .filter((p) => p.includes('/'));
+}
+
+/** Markdown references are tracked only as declared human/agent PROCESS controls. */
+export function processPathRefs(text) {
+  return [...text.matchAll(/`([A-Za-z0-9_@./-]+\.md)`/g)]
     .map((m) => m[1])
     .filter((p) => p.includes('/'));
 }
@@ -106,6 +129,385 @@ export function parseGateIds(sh) {
   return [
     ...sh.matchAll(/^hr;\s*echo\s+"\[(\d+[a-z]?)\]/gm),
   ].map((m) => m[1]);
+}
+
+function walkFiles(dir, predicate = () => true, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+      walkFiles(path, predicate, out);
+    } else if (entry.isFile() && predicate(path)) {
+      out.push(normalize(path));
+    }
+  }
+  return out;
+}
+
+function isRegularFile(path) {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function normalizedRepoPath(path) {
+  if (!path || isAbsolute(path)) return null;
+  const absolute = resolve(path);
+  const repoRelative = normalize(relative(resolve('.'), absolute));
+  if (
+    repoRelative === '..' ||
+    repoRelative.startsWith(`..${process.platform === 'win32' ? '\\' : '/'}`)
+  ) return null;
+  return repoRelative;
+}
+
+export function workflowRunBlocks(yaml) {
+  const lines = yaml.split('\n');
+  const blocks = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const match = lines[i].match(/^(\s*)(?:-\s*)?run:\s*(.*)$/);
+    if (!match) continue;
+    const indent = match[1].length;
+    const parts = [];
+    if (match[2] && !/^[>|][-+]?\s*$/.test(match[2])) parts.push(match[2]);
+    for (i += 1; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (line.trim() && line.match(/^\s*/)[0].length <= indent) {
+        i -= 1;
+        break;
+      }
+      parts.push(line.slice(Math.min(line.length, indent + 2)));
+    }
+    blocks.push(parts.join('\n').trim());
+  }
+  return blocks;
+}
+
+function shellCommandText(shell) {
+  return shell
+    .split('\n')
+    .filter((line) => {
+      const trimmed = line.trim();
+      return (
+        trimmed.length > 0 &&
+        !trimmed.startsWith('#') &&
+        !/^(?:echo|printf)\b/.test(trimmed)
+      );
+    })
+    .join('\n');
+}
+
+const FILE_TOKEN = /(^|[^A-Za-z0-9_@./-])([A-Za-z0-9_@./-]+\.(?:mjs|cjs|js|sh|py|ts|tsx|dart|yml|yaml))(?=$|[^A-Za-z0-9_@./-])/g;
+
+function fileTokens(text) {
+  return [...text.matchAll(FILE_TOKEN)].map((match) => match[2]);
+}
+
+function resolveFileToken(token, fromFile = null) {
+  const stripped = token.replace(/^\.\//, '');
+  const candidate =
+    fromFile && (token.startsWith('./') || token.startsWith('../'))
+      ? normalize(join(dirname(fromFile), token))
+      : normalize(stripped);
+  const repoPath = normalizedRepoPath(candidate);
+  return repoPath && isRegularFile(repoPath) ? repoPath : null;
+}
+
+function astFor(path, source) {
+  return ts.createSourceFile(
+    path,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+}
+
+function sourceExecutionRefs(path, source) {
+  if (!/\.(?:mjs|cjs|js|ts|tsx)$/.test(path)) return [];
+  const ast = astFor(path, source);
+  const variables = new Map();
+  const refs = new Set();
+
+  function resolvedLiteral(value) {
+    if (!value) return null;
+    if (ts.isStringLiteralLike(value)) return resolveFileToken(value.text, path);
+    if (ts.isIdentifier(value)) return variables.get(value.text) ?? null;
+    if (
+      ts.isCallExpression(value) &&
+      ts.isPropertyAccessExpression(value.expression) &&
+      value.expression.name.text === 'join'
+    ) {
+      for (let i = value.arguments.length - 1; i >= 0; i -= 1) {
+        const arg = value.arguments[i];
+        if (ts.isStringLiteralLike(arg)) {
+          const resolved = resolveFileToken(`./${arg.text}`, path);
+          if (resolved) return resolved;
+        }
+      }
+    }
+    return null;
+  }
+
+  function collectVariables(node) {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer
+    ) {
+      const resolved = resolvedLiteral(node.initializer);
+      if (resolved) variables.set(node.name.text, resolved);
+    }
+    ts.forEachChild(node, collectVariables);
+  }
+  collectVariables(ast);
+
+  function collectArgumentRefs(node) {
+    const resolved = resolvedLiteral(node);
+    if (resolved) refs.add(resolved);
+    ts.forEachChild(node, collectArgumentRefs);
+  }
+
+  function visit(node) {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
+      const resolved = resolveFileToken(node.moduleSpecifier.text, path);
+      if (resolved) refs.add(resolved);
+    }
+    if (ts.isCallExpression(node)) {
+      const name = ts.isIdentifier(node.expression)
+        ? node.expression.text
+        : ts.isPropertyAccessExpression(node.expression)
+          ? node.expression.name.text
+          : '';
+      if (['spawn', 'spawnSync', 'execFile', 'execFileSync'].includes(name)) {
+        node.arguments.forEach(collectArgumentRefs);
+      }
+      if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+        node.arguments.forEach(collectArgumentRefs);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(ast);
+  return [...refs];
+}
+
+function hookCommands(settings) {
+  const commands = [];
+  function visit(value) {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+    } else if (value && typeof value === 'object') {
+      if (typeof value.command === 'string') commands.push(value.command);
+      Object.values(value).forEach(visit);
+    }
+  }
+  visit(settings.hooks ?? {});
+  return commands;
+}
+
+export function discoverMechanicalPaths() {
+  const paths = new Set([GATES_FILE]);
+  const workflowFiles = walkFiles(
+    '.github/workflows',
+    (path) => /\.ya?ml$/.test(path),
+  );
+  // INV-VERIFY-002 / R121-25: preserve each walked tree only after its own
+  // floor is recorded below. Flattening collector callbacks is an aggregate
+  // shape in which a healthy sibling can conceal a missing enforcement tree.
+  const workflowBlocks = [];
+  for (const workflowPath of workflowFiles) {
+    workflowBlocks.push(
+      ...workflowRunBlocks(readFileSync(workflowPath, 'utf8')),
+    );
+  }
+  workflowFiles.forEach((path) => paths.add(path));
+
+  const commands = [shellCommandText(readFileSync(GATES_FILE, 'utf8'))];
+  commands.push(...workflowBlocks);
+  const huskyHooks = walkFiles(
+    '.husky',
+    (path) => !path.includes(`${join('.husky', '_')}`),
+  ).filter((path) => (statSync(path).mode & 0o111) !== 0);
+  huskyHooks.forEach((path) => {
+    paths.add(path);
+    commands.push(shellCommandText(readFileSync(path, 'utf8')));
+  });
+
+  let registeredHookCommands = [];
+  if (isRegularFile('.claude/settings.json')) {
+    registeredHookCommands = hookCommands(
+      JSON.parse(readFileSync('.claude/settings.json', 'utf8')),
+    );
+    commands.push(...registeredHookCommands);
+  }
+  const runnerText = commands.join('\n');
+  for (const token of fileTokens(runnerText)) {
+    const resolved = resolveFileToken(token);
+    if (resolved) paths.add(resolved);
+  }
+
+  const queue = [...paths];
+  for (let index = 0; index < queue.length; index += 1) {
+    const path = queue[index];
+    if (!isRegularFile(path)) continue;
+    const source = readFileSync(path, 'utf8');
+    for (const ref of sourceExecutionRefs(path, source)) {
+      if (!paths.has(ref)) {
+        paths.add(ref);
+        queue.push(ref);
+      }
+    }
+  }
+
+  return {
+    paths,
+    runnerText,
+    metrics: {
+      workflowFiles: workflowFiles.length,
+      workflowRunBlocks: workflowBlocks.length,
+      huskyHooks: huskyHooks.length,
+      registeredHookCommands: registeredHookCommands.length,
+    },
+  };
+}
+
+export function discoveryFloorProblems(metrics) {
+  const floors = [
+    ['workflow files', metrics.workflowFiles, MIN_WORKFLOW_FILES],
+    ['workflow run blocks', metrics.workflowRunBlocks, MIN_WORKFLOW_RUN_BLOCKS],
+    ['executable Husky hooks', metrics.huskyHooks, MIN_HUSKY_HOOKS],
+    ['registered hook commands', metrics.registeredHookCommands, MIN_HOOK_COMMANDS],
+    ['process agent files', metrics.processAgents, MIN_PROCESS_AGENTS],
+    ['process skill files', metrics.processSkills, MIN_PROCESS_SKILLS],
+    ['wired process controls', metrics.processControls, MIN_PROCESS_CONTROLS],
+  ];
+  return floors
+    .filter(([, current, floor]) => current < floor)
+    .map(
+      ([label, current, floor]) =>
+        `discovered only ${current} ${label} (floor ${floor}) — enforcement reachability is vacuous (INV-VERIFY-002)`,
+    );
+}
+
+export function discoverProcessPaths() {
+  const agents = walkFiles('.claude/agents', (path) => path.endsWith('.md'));
+  const skills = walkFiles(
+    '.claude/skills',
+    (path) => path.endsWith(`${join('', 'SKILL.md')}`),
+  );
+  const skillText = skills.map((path) => readFileSync(path, 'utf8')).join('\n');
+  const paths = new Set();
+  for (const agent of agents) {
+    const name = agent.split(/[\\/]/).pop().replace(/\.md$/, '');
+    if (new RegExp(`\\b${name.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}\\b`).test(skillText)) {
+      paths.add(agent);
+    }
+  }
+  return {
+    paths,
+    metrics: {
+      processAgents: agents.length,
+      processSkills: skills.length,
+      processControls: paths.size,
+    },
+  };
+}
+
+function collectedTest(path, runnerText) {
+  if (/^backend\/src\/.+\.spec\.ts$/.test(path)) {
+    return !path.endsWith('.integration.spec.ts') && /\bjest\b/.test(runnerText);
+  }
+  if (
+    /^apps\/portal\/src\/.+\.test\.tsx?$/.test(path) &&
+    !path.startsWith('apps/portal/src/tests/e2e/')
+  ) return /\bvitest\s+run\b/.test(runnerText);
+  if (/^supabase\/functions\/.+_test\.ts$/.test(path)) {
+    return /deno\s+test[^\n]*supabase\/functions\//.test(runnerText);
+  }
+  if (/^apps\/flutter\/test\/.+_test\.dart$/.test(path)) {
+    return /flutter\s+test\b/.test(runnerText);
+  }
+  return false;
+}
+
+export function classifyEnforcement(
+  enforcement,
+  {
+    gateIds,
+    mechanicalPaths,
+    processPaths,
+    runnerText = '',
+    fileExists = isRegularFile,
+    isCollectedTest = (path) => collectedTest(path, runnerText),
+  },
+) {
+  // INV-VERIFY-022 / R121-25: existsSync proved only that bytes existed. It let
+  // any prose/source file retire an UNENFORCED clause without a runner ever
+  // executing it. Mechanical paths must now be runner-reachable or collected
+  // tests; named agent instructions are honest, separately ratcheted PROCESS.
+  if (isUnenforced(enforcement)) {
+    return { state: 'unenforced', problems: [] };
+  }
+  const problems = [];
+  const gates = gateRefs(enforcement);
+  const mechanicalRefs = pathRefs(enforcement);
+  const processRefs = processPathRefs(enforcement);
+  const validGates = gates.filter((gate) => gateIds.includes(gate));
+  for (const gate of gates) {
+    if (!gateIds.includes(gate)) {
+      problems.push(`cites gate [${gate}], which ${GATES_FILE} does not define`);
+    }
+  }
+
+  let hasMechanicalPath = false;
+  for (const path of mechanicalRefs) {
+    const normalized = normalizedRepoPath(path);
+    if (!normalized || !fileExists(normalized)) {
+      problems.push(`cites ${path}, which is not a repo-relative regular file`);
+      continue;
+    }
+    if (mechanicalPaths.has(normalized) || isCollectedTest(normalized)) {
+      hasMechanicalPath = true;
+      continue;
+    }
+    if (/\.ya?ml$/.test(normalized) && validGates.length > 0) {
+      continue; // supporting configuration; the cited gate is the check
+    }
+    problems.push(
+      `cites ${normalized}, but no gate/workflow/hook executes it and no suite collects it`,
+    );
+  }
+
+  let hasProcessPath = false;
+  for (const path of processRefs) {
+    const normalized = normalizedRepoPath(path);
+    if (!normalized || !fileExists(normalized)) {
+      problems.push(`cites ${path}, which is not a repo-relative regular file`);
+    } else if (!processPaths.has(normalized)) {
+      problems.push(
+        `cites ${normalized}, but Markdown is not a mechanical check or a wired PROCESS control`,
+      );
+    } else {
+      hasProcessPath = true;
+    }
+  }
+
+  if (validGates.length > 0 || hasMechanicalPath) {
+    return { state: 'enforced', problems };
+  }
+  if (hasProcessPath && mechanicalRefs.length === 0) {
+    return { state: 'process', problems };
+  }
+  if (gates.length === 0 && mechanicalRefs.length === 0 && processRefs.length === 0) {
+    problems.push(
+      `declares enforcement but names neither a gate, executable check/test, nor PROCESS control`,
+    );
+  }
+  return { state: null, problems };
 }
 
 // ---------------------------------------------------------------------------
@@ -172,10 +574,112 @@ const SELFTEST = [
     },
   },
   {
+    name: 'Markdown is excluded from mechanical refs and retained as PROCESS evidence',
+    run: () =>
+      pathRefs('`docs/architecture/specs/API_DESIGN_SPEC.md`').length === 0 &&
+      processPathRefs('`docs/architecture/specs/API_DESIGN_SPEC.md`')[0] ===
+        'docs/architecture/specs/API_DESIGN_SPEC.md',
+  },
+  {
+    // INV-VERIFY-022 / R121-25: the old existsSync-only branch accepted this
+    // exact prose document as enforcement for an unrelated concurrency rule.
+    name: 'an existing prose document cannot retire an UNENFORCED clause',
+    run: () => {
+      const result = classifyEnforcement(
+        '`docs/architecture/specs/API_DESIGN_SPEC.md`',
+        {
+          gateIds: ['41'],
+          mechanicalPaths: new Set(),
+          processPaths: new Set(),
+          fileExists: () => true,
+        },
+      );
+      return result.state === null && result.problems.some((p) => p.includes('not a mechanical check'));
+    },
+  },
+  {
+    name: 'an existing but unwired source file is not enforcement',
+    run: () => {
+      const result = classifyEnforcement('`scripts/unused-check.mjs`', {
+        gateIds: [],
+        mechanicalPaths: new Set(),
+        processPaths: new Set(),
+        fileExists: () => true,
+      });
+      return result.state === null && result.problems.some((p) => p.includes('no gate/workflow/hook'));
+    },
+  },
+  {
+    name: 'a runner-wired executable script is mechanical enforcement',
+    run: () => {
+      const path = 'scripts/check.mjs';
+      const result = classifyEnforcement(`\`${path}\``, {
+        gateIds: [],
+        mechanicalPaths: new Set([path]),
+        processPaths: new Set(),
+        fileExists: () => true,
+      });
+      return result.state === 'enforced' && result.problems.length === 0;
+    },
+  },
+  {
+    name: 'a suite-collected spec is mechanical enforcement',
+    run: () => {
+      const path = 'backend/src/example.spec.ts';
+      const result = classifyEnforcement(`\`${path}\``, {
+        gateIds: [],
+        mechanicalPaths: new Set(),
+        processPaths: new Set(),
+        fileExists: () => true,
+        isCollectedTest: (candidate) => candidate === path,
+      });
+      return result.state === 'enforced' && result.problems.length === 0;
+    },
+  },
+  {
+    name: 'a skill-wired agent document is tracked as PROCESS, not mechanical',
+    run: () => {
+      const path = '.claude/agents/prisma-schema-verifier.md';
+      const result = classifyEnforcement(`\`${path}\``, {
+        gateIds: [],
+        mechanicalPaths: new Set(),
+        processPaths: new Set([path]),
+        fileExists: () => true,
+      });
+      return result.state === 'process' && result.problems.length === 0;
+    },
+  },
+  {
+    name: 'workflow trigger paths and comments are not executable run blocks',
+    run: () => {
+      const blocks = workflowRunBlocks(
+        "on:\n  push:\n    paths: ['scripts/not-run.mjs']\n# scripts/comment.mjs\njobs:\n  check:\n    steps:\n      - run: node scripts/run.mjs\n",
+      );
+      return blocks.length === 1 && blocks[0] === 'node scripts/run.mjs';
+    },
+  },
+  {
     name: 'gate ids are parsed from the gate script shape',
     run: () => {
       const ids = parseGateIds('hr; echo "[1] a"\necho "[99] not a gate header"\nhr; echo "[15a] b"\n');
       return ids.length === 2 && ids[0] === '1' && ids[1] === '15a';
+    },
+  },
+  {
+    // INV-VERIFY-002 / R121-25: a large workflow/agent corpus must not hide a
+    // missing Husky tree. Each enforcement tree owns an independent floor.
+    name: 'a missing enforcement tree fails even when every sibling exceeds its floor',
+    run: () => {
+      const failures = discoveryFloorProblems({
+        workflowFiles: MIN_WORKFLOW_FILES + 100,
+        workflowRunBlocks: MIN_WORKFLOW_RUN_BLOCKS + 100,
+        huskyHooks: 0,
+        registeredHookCommands: MIN_HOOK_COMMANDS + 100,
+        processAgents: MIN_PROCESS_AGENTS + 100,
+        processSkills: MIN_PROCESS_SKILLS + 100,
+        processControls: MIN_PROCESS_CONTROLS + 100,
+      });
+      return failures.length === 1 && failures[0].includes('executable Husky hooks');
     },
   },
 ];
@@ -226,12 +730,19 @@ function main() {
   }
 
   const problems = [];
+  const mechanical = discoverMechanicalPaths();
+  const processControls = discoverProcessPaths();
+  const discoveryMetrics = {
+    ...mechanical.metrics,
+    ...processControls.metrics,
+  };
+  problems.push(...discoveryFloorProblems(discoveryMetrics));
 
   // --- Clause integrity -----------------------------------------------------
   const seen = new Map();
-  let unenforced = 0;
   const citedGates = new Set();
   const enforcedIds = new Set();
+  const processIds = new Set();
   const unenforcedIds = new Set();
 
   for (const clause of clauses) {
@@ -253,32 +764,18 @@ function main() {
     }
 
     for (const g of gateRefs(enforcement)) citedGates.add(g);
-
-    if (isUnenforced(enforcement)) {
-      unenforced += 1;
-      unenforcedIds.add(clause.id);
-      continue;
-    }
-    enforcedIds.add(clause.id);
-
-    const gates = gateRefs(enforcement);
-    const paths = pathRefs(enforcement);
-    if (gates.length === 0 && paths.length === 0) {
-      problems.push(
-        `${clause.id} declares enforcement but names neither a gate nor a path: "${enforcement.slice(0, 80)}"`,
-      );
-      continue;
-    }
-    for (const g of gates) {
-      if (!gateIds.includes(g)) {
-        problems.push(`${clause.id} cites gate [${g}], which ${GATES_FILE} does not define.`);
-      }
-    }
-    for (const p of paths) {
-      if (!existsSync(p)) {
-        problems.push(`${clause.id} cites ${p}, which does not exist.`);
-      }
-    }
+    const classification = classifyEnforcement(enforcement, {
+      gateIds,
+      mechanicalPaths: mechanical.paths,
+      processPaths: processControls.paths,
+      runnerText: mechanical.runnerText,
+    });
+    classification.problems.forEach((problem) =>
+      problems.push(`${clause.id} ${problem}.`),
+    );
+    if (classification.state === 'enforced') enforcedIds.add(clause.id);
+    if (classification.state === 'process') processIds.add(clause.id);
+    if (classification.state === 'unenforced') unenforcedIds.add(clause.id);
   }
 
   // --- Every gate must have a clause ---------------------------------------
@@ -291,14 +788,13 @@ function main() {
   }
 
   // --- The enforcement-state ratchet ---------------------------------------
-  const state = { enforced: [...enforcedIds].sort(), unenforced: [...unenforcedIds].sort() };
-  if (process.argv.includes('--update')) {
-    writeFileSync(BASELINE_FILE, `${JSON.stringify(state, null, 2)}\n`);
-    console.log(
-      `baseline updated -> ${state.enforced.length} enforced, ${state.unenforced.length} unenforced`,
-    );
-    return;
-  }
+  const state = {
+    _provenance:
+      'R121-25 detector fix: mechanical, PROCESS, and UNENFORCED states are tracked separately; existing paths alone are not checks.',
+    enforced: [...enforcedIds].sort(),
+    process: [...processIds].sort(),
+    unenforced: [...unenforcedIds].sort(),
+  };
 
   let baseline = null;
   try {
@@ -306,16 +802,36 @@ function main() {
   } catch {
     baseline = null;
   }
-  if (!baseline || !Array.isArray(baseline.enforced)) {
+  if (
+    !baseline ||
+    !Array.isArray(baseline.enforced) ||
+    !Array.isArray(baseline.process) ||
+    !Array.isArray(baseline.unenforced)
+  ) {
     problems.push(
-      `${BASELINE_FILE} is missing or not the { enforced, unenforced } shape — seed it with --update.`,
+      `${BASELINE_FILE} is missing or not the { enforced, process, unenforced } shape.`,
     );
   } else {
-    const known = new Set([...baseline.enforced, ...baseline.unenforced]);
+    const baselineEntries = [
+      ...baseline.enforced,
+      ...baseline.process,
+      ...baseline.unenforced,
+    ];
+    const known = new Set(baselineEntries);
+    if (known.size !== baselineEntries.length) {
+      problems.push(`${BASELINE_FILE} assigns at least one clause to multiple states.`);
+    }
     for (const id of baseline.enforced) {
-      if (unenforcedIds.has(id)) {
+      if (!enforcedIds.has(id)) {
         problems.push(
-          `${id} was ENFORCED and is now UNENFORCED. A clause may gain enforcement, never lose it — restore the check or supersede the clause.`,
+          `${id} was mechanically ENFORCED and is now ${processIds.has(id) ? 'PROCESS' : 'UNENFORCED'}. A clause may gain enforcement, never lose it — restore the check or supersede the clause.`,
+        );
+      }
+    }
+    for (const id of baseline.process) {
+      if (!processIds.has(id) && !enforcedIds.has(id)) {
+        problems.push(
+          `${id} was PROCESS-controlled and is now UNENFORCED. Process debt may become mechanical, never disappear.`,
         );
       }
     }
@@ -326,10 +842,16 @@ function main() {
         );
       }
     }
-    const newlyEnforced = [...enforcedIds].filter((id) => baseline.unenforced.includes(id));
+    const newlyEnforced = [...enforcedIds].filter(
+      (id) => baseline.unenforced.includes(id) || baseline.process.includes(id),
+    );
+    const newlyProcess = [...processIds].filter((id) => baseline.unenforced.includes(id));
     const brandNew = [...seen.keys()].filter((id) => !known.has(id));
     if (newlyEnforced.length) {
       console.log(`  newly enforced: ${newlyEnforced.join(', ')}`);
+    }
+    if (newlyProcess.length) {
+      console.log(`  newly process-controlled: ${newlyProcess.join(', ')}`);
     }
     if (brandNew.length) {
       console.log(`  new clauses this round: ${brandNew.join(', ')}`);
@@ -338,14 +860,23 @@ function main() {
 
   console.log(
     `spec traceability: ${clauses.length} clauses, ${gateIds.length} gates, ` +
-      `${unenforced} UNENFORCED`,
+      `${enforcedIds.size} mechanical, ${processIds.size} PROCESS, ` +
+      `${unenforcedIds.size} UNENFORCED`,
   );
   if (problems.length) {
     console.error('FAIL:');
     for (const p of problems) console.error(`  ${p}`);
     process.exit(1);
   }
+  if (process.argv.includes('--update')) {
+    writeFileSync(BASELINE_FILE, `${JSON.stringify(state, null, 2)}\n`);
+    console.log(
+      `baseline updated -> ${state.enforced.length} mechanical, ` +
+        `${state.process.length} PROCESS, ${state.unenforced.length} UNENFORCED`,
+    );
+    return;
+  }
   console.log('PASS');
 }
 
-main();
+if (import.meta.url === `file://${process.argv[1]}`) main();

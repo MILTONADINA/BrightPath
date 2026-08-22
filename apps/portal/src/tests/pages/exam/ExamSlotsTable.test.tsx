@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -65,6 +65,13 @@ const mockSlot = {
 };
 
 describe('ExamSlotsTable', () => {
+  const priorTimezone = process.env.TZ;
+  beforeAll(() => { process.env.TZ = 'Atlantic/Cape_Verde'; });
+  afterAll(() => {
+    if (priorTimezone === undefined) delete process.env.TZ;
+    else process.env.TZ = priorTimezone;
+  });
+
   it('renders loading skeletons when isLoading is true', () => {
     const { getAllByTestId } = wrap(
       <ExamSlotsTable examSlots={undefined} isLoading={true} onEdit={vi.fn()} onDelete={vi.fn()} />
@@ -84,6 +91,20 @@ describe('ExamSlotsTable', () => {
       <ExamSlotsTable examSlots={[mockSlot as any]} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />
     );
     expect(getByTestId('table')).toBeTruthy();
+  });
+
+  it('renders a UTC-midnight @db.Date as its authored calendar day west of UTC', () => {
+    const slot = {
+      ...mockSlot,
+      exam_date: '2026-08-21T00:00:00.000Z',
+    };
+
+    const { getByText } = wrap(
+      <ExamSlotsTable examSlots={[slot as any]} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />
+    );
+
+    // R121-35 — INV-TIME-001: Cape Verde/viewer offsets cannot move @db.Date.
+    expect(getByText('Fri, Aug 21, 2026')).toBeTruthy();
   });
 
   it('renders without crashing', () => {

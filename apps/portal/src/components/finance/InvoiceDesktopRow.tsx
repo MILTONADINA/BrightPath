@@ -11,10 +11,10 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { format } from "date-fns";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
 import { formatCurrency } from "@/lib/utils";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface InvoiceDesktopRowProps {
   invoice: {
@@ -73,7 +73,7 @@ export function InvoiceDesktopRow({ invoice, onView, onDelete, onDownload, onMpe
       </TableCell>
       <TableCell>
         {invoice.due_date
-          ? format(new Date(invoice.due_date), "PP")
+          ? formatDbDate(invoice.due_date, "PP")
           : "-"}
       </TableCell>
       <TableCell>{getStatusBadge(invoice.status)}</TableCell>

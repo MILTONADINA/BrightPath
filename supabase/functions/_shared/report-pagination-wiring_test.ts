@@ -11,21 +11,39 @@ async function source(name: string): Promise<string> {
   );
 }
 
-function queryBlock(body: string, table: string): string {
-  const start = body.indexOf(`.from('${table}')`);
-  assert(start >= 0, `missing ${table} query`);
-  return body.slice(start, start + 900);
+// Quote style is a FORMATTER decision, not a behavioural one. These assertions
+// used to hardcode single quotes, so `deno fmt` rewriting `'attendance_entries'`
+// to `"attendance_entries"` turned a correctness proof red while the query kept
+// paginating exactly as before — and, worse, the same brittleness would let a
+// reformat mask a real removal. Patterns must treat formatting variants as
+// optional (INV-VERIFY-011).
+function q(pattern: string): RegExp {
+  return new RegExp(pattern.replaceAll('"', `['"]`));
 }
+
+function queryBlock(body: string, table: string): string {
+  const match = body.match(q(`\\.from\\(\\s*"${table}"\\s*\\)`));
+  assert(match?.index !== undefined, `missing ${table} query`);
+  return body.slice(match.index, match.index + 900);
+}
+
+/** The paged-read import, in either quote style. */
+function usesPaginatedRead(body: string): boolean {
+  return q(`from\\s+"\\.\\./_shared/paginated-read\\.ts"`).test(body) &&
+    body.includes("fetchAllPaginatedRows(");
+}
+
+const ORDER_BY_ID = q(`\\.order\\(\\s*"id"\\s*,\\s*\\{\\s*ascending:\\s*true\\s*\\}\\s*\\)`);
+const RANGE_FROM_TO = /\.range\(\s*from\s*,\s*to\s*\)/;
 
 Deno.test("attendance aggregation pages every entry in stable id order", async () => {
   const body = await source("get-attendance-report");
   const query = queryBlock(body, "attendance_entries");
   assert(
-    body.includes('from "../_shared/paginated-read.ts"') &&
-      body.includes("fetchAllPaginatedRows(") &&
-      query.includes(".eq('attendance_records.tenant_id', tenantId)") &&
-      query.includes(".order('id', { ascending: true })") &&
-      query.includes(".range(from, to)"),
+    usesPaginatedRead(body) &&
+      q(`\\.eq\\(\\s*"attendance_records\\.tenant_id"\\s*,\\s*tenantId\\s*\\)`).test(query) &&
+      ORDER_BY_ID.test(query) &&
+      RANGE_FROM_TO.test(query),
     "attendance aggregation must use deterministic range pagination",
   );
 });
@@ -34,10 +52,9 @@ Deno.test("class performance aggregation pages every grade in stable id order", 
   const body = await source("get-class-performance");
   const query = queryBlock(body, "grades");
   assert(
-    body.includes('from "../_shared/paginated-read.ts"') &&
-      body.includes("fetchAllPaginatedRows(") &&
-      query.includes(".order('id', { ascending: true })") &&
-      query.includes(".range(from, to)"),
+    usesPaginatedRead(body) &&
+      ORDER_BY_ID.test(query) &&
+      RANGE_FROM_TO.test(query),
     "class performance must use deterministic range pagination",
   );
 });

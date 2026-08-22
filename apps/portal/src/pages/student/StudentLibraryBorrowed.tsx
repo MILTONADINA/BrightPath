@@ -17,8 +17,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
-import { format, isPast, parseISO } from "date-fns";
 import type { BorrowedBook, BorrowedStats, DueStatus } from "./hooks/useStudentLibrary";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -110,7 +110,7 @@ export function BorrowedBooksList({
         <Box sx={{ display: 'grid', gap: 2 }}>
           {borrowedBooks.map((transaction) => {
             const dueStatus = getDueStatus(transaction.due_date);
-            const isOverdue = isPast(new Date(transaction.due_date));
+            const isOverdue = dueStatus.variant === "destructive";
 
             return (
               <Card
@@ -146,10 +146,7 @@ export function BorrowedBooksList({
                           <CalendarTodayIcon sx={{ fontSize: 16 }} />
                           <span>
                             Issued:{" "}
-                            {format(
-                              parseISO(transaction.issue_date),
-                              "MMM d, yyyy"
-                            )}
+                            {formatDbDate(transaction.issue_date, "MMM d, yyyy")}
                           </span>
                         </Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>

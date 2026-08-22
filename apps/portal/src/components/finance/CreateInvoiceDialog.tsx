@@ -34,6 +34,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCreateInvoice } from "@/hooks/useFees";
 import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantInvoiceIssueDate } from "@/components/finance/invoice-issue-date";
 
 const invoiceSchema = z.object({
   student_id: z.string().min(1, "Student is required"),
@@ -58,6 +60,7 @@ export default function CreateInvoiceDialog() {
   const createInvoiceMut = useCreateInvoice();
   const isCreating = createInvoiceMut.isPending;
   const { profile } = useAuth();
+  const { locale, isLoading: configLoading } = useTenantConfig();
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
@@ -81,6 +84,7 @@ export default function CreateInvoiceDialog() {
   });
 
   const onSubmit = (values: InvoiceFormData) => {
+    if (configLoading) return;
     if (!profile?.school_id) {
       toast({
         title: "Error",
@@ -99,11 +103,11 @@ export default function CreateInvoiceDialog() {
       invoice_number: invoiceNumber,
       client_request_id: clientRequestId,
       total_amount: parseFloat(values.total_amount),
-      // CreateInvoiceWithItemsDto requires issue_date (@IsDateString); supply a
-      // date-only string for today. `description` is not a whitelisted top-level
+      // INV-TIME-001: invoices.issue_date is DATE, so "today" is the tenant's
+      // calendar day, never the browser/UTC day. `description` is not a whitelisted top-level
       // key — it maps to `notes`. `school_id` is server-derived from the JWT, so
       // sending it tripped forbidNonWhitelisted (400 "school_id should not exist").
-      issue_date: new Date().toISOString().slice(0, 10),
+      issue_date: tenantInvoiceIssueDate(locale.timezone),
       due_date: values.due_date,
       notes: values.description,
       status: "pending",
@@ -236,7 +240,7 @@ export default function CreateInvoiceDialog() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isCreating}>
+              <Button type="submit" disabled={isCreating || configLoading}>
                 {isCreating ? "Creating..." : "Create Invoice"}
               </Button>
             </Box>

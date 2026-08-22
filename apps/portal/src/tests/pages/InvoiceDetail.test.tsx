@@ -7,7 +7,7 @@ import React from 'react';
 import { formatCurrency } from '@/lib/utils';
 
 const mockNavigate = vi.fn();
-const paymentDialogProps = vi.hoisted(() => ({ record: null as any, mpesa: null as any }));
+const paymentDialogProps = vi.hoisted(() => ({ record: null as any, mpesa: null as any, reminder: null as any }));
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
   // The router supplies `id` (route `/invoice/:id`), not `invoiceId`.
@@ -54,7 +54,10 @@ vi.mock('@/components/fees/VoidInvoiceDialog', () => ({
 }));
 
 vi.mock('@/components/fees/SendInvoiceReminder', () => ({
-  SendInvoiceReminder: () => null,
+  SendInvoiceReminder: (props: any) => {
+    paymentDialogProps.reminder = props;
+    return <div data-testid="send-reminder" />;
+  },
 }));
 
 vi.mock('@/components/fees/PaymentHistoryCard', () => ({
@@ -72,6 +75,7 @@ describe('InvoiceDetail page', () => {
     vi.clearAllMocks();
     paymentDialogProps.record = null;
     paymentDialogProps.mpesa = null;
+    paymentDialogProps.reminder = null;
     mockInvoice = null;
     mockLoading = false;
   });
@@ -218,6 +222,79 @@ describe('InvoiceDetail page', () => {
     await waitFor(() => expect(mockGeneratePdf).toHaveBeenCalledWith('inv-123'));
     await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(1));
     createSpy.mockRestore();
+  });
+
+  /**
+   * INV-TRUTH-002 (R121): `GET /finance/invoices/:id` resolves to
+   * `InvoicesQueryService.findOne`, a raw `findUnique` that never applies the
+   * backend's `withRecomputedBalance` — only the `/financial` twin does. The
+   * `invoices.balance` column has no DEFAULT and no generated expression, so
+   * every row that has not crossed an application write carries NULL; the
+   * unapplied backfill migration measured exactly that on the live database
+   * ("all 10 rows in public.invoices had balance IS NULL", 6 of them pending
+   * and owing money). Reading that column and coalescing to 0 rendered a
+   * GENUINE ZERO: Send Reminder was gated away, and both payment dialogs were
+   * handed balance 0, which prefills 0 and rejects every entry ("cannot exceed
+   * balance of KES 0") — so the bursar could not record a payment at all,
+   * while Balance Due two cards away printed the correct 30,000.
+   */
+  it('REGRESSION: derives the outstanding balance when the stored column is NULL', () => {
+    mockInvoice = {
+      id: 'inv-123',
+      invoice_number: 'INV-2024-001',
+      status: 'pending',
+      total_amount: '50000.00',
+      amount_paid: '20000.00',
+      // Exactly what the live rows hold today.
+      balance: null,
+      currency: 'KES',
+      due_date: '2024-06-30',
+      student_id: 'stu-1',
+      students: { id: 'stu-1', first_name: 'Jane', last_name: 'Doe', admission_number: 'A1' },
+      terms: { name: 'Term 1' },
+      invoiceItems: [],
+    };
+
+    render(<InvoiceDetail />);
+
+    // The one figure this screen already computed correctly.
+    expect(screen.getByText(formatCurrency(30000, 'KES'))).toBeInTheDocument();
+    // ...must be the same figure every action on the screen works from.
+    expect(paymentDialogProps.record.balance).toBe(30000);
+    expect(paymentDialogProps.mpesa.balance).toBe(30000);
+    expect(screen.getByTestId('send-reminder')).toBeInTheDocument();
+    expect(paymentDialogProps.reminder.balance).toBe(30000);
+  });
+
+  it('fails closed — an unreadable amount is never rendered as a zero balance', () => {
+    mockInvoice = {
+      id: 'inv-123',
+      invoice_number: 'INV-2024-001',
+      status: 'pending',
+      // The charge itself is unreadable on the wire.
+      total_amount: null,
+      amount_paid: null,
+      balance: null,
+      currency: 'KES',
+      due_date: '2024-06-30',
+      student_id: 'stu-1',
+      students: { id: 'stu-1', first_name: 'Jane', last_name: 'Doe', admission_number: 'A1' },
+      terms: { name: 'Term 1' },
+      invoiceItems: [],
+    };
+
+    render(<InvoiceDetail />);
+
+    // Total, the items total and Balance Due all report the fault instead of
+    // printing a settled figure.
+    expect(screen.getAllByText('Amount unavailable').length).toBe(3);
+    // No payment may be taken against an amount nobody can read, and no dialog
+    // may be handed a fabricated 0 cap.
+    expect(screen.queryByText('Record Payment')).not.toBeInTheDocument();
+    expect(screen.queryByText('M-Pesa Payment')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('send-reminder')).not.toBeInTheDocument();
+    expect(paymentDialogProps.record).toBeNull();
+    expect(paymentDialogProps.mpesa).toBeNull();
   });
 
   it('shows Record Payment button for pending invoice', () => {

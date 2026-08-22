@@ -6,6 +6,7 @@ import type { AttendanceRecord } from "@/lib/api/student-portal";
 import { format, isWeekend } from "date-fns";
 import Box from "@mui/material/Box";
 import { getStatusIcon } from "./AttendanceCalendar.helpers";
+import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
 
 interface AttendanceCalendarProps {
   selectedMonth: Date;
@@ -19,12 +20,7 @@ export function AttendanceCalendar({
   attendanceRecords,
 }: AttendanceCalendarProps) {
   const getAttendanceForDate = (date: Date): AttendanceRecord | undefined => {
-    return attendanceRecords?.find(r => {
-      const recordDate = new Date(r.date);
-      return recordDate.getFullYear() === date.getFullYear() &&
-        recordDate.getMonth() === date.getMonth() &&
-        recordDate.getDate() === date.getDate();
-    });
+    return attendanceRecords?.find(r => dbDateLabel(r.date) === localDateLabel(date));
   };
 
   return (

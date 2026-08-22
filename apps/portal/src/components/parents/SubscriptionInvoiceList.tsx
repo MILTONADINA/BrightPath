@@ -4,12 +4,12 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { format } from "date-fns";
 import { useState } from "react";
 import { InvoiceDetailDialog } from "@/components/owner/billing/InvoiceDetailDialog";
 import { MpesaSubscriptionPaymentDialog } from "@/components/owner/billing/MpesaSubscriptionPaymentDialog";
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice[] }) {
   const [selectedInvoice, setSelectedInvoice] = useState<BillingInvoice | null>(null);
@@ -72,8 +72,8 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice
                   <TableRow key={invoice.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{invoice.invoice_number}</TableCell>
                     <TableCell>
-                      {format(new Date(invoice.billing_period_start), "MMM dd")} -{" "}
-                      {format(new Date(invoice.billing_period_end), "MMM dd, yyyy")}
+                      {formatDbDate(invoice.billing_period_start, "MMM dd")} -{" "}
+                      {formatDbDate(invoice.billing_period_end, "MMM dd, yyyy")}
                     </TableCell>
                     <TableCell>
                       <div>
@@ -89,7 +89,7 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice
                       <Badge variant={getStatusColor(invoice.status)}>{invoice.status}</Badge>
                     </TableCell>
                     <TableCell>
-                      {invoice.due_date ? format(new Date(invoice.due_date), "MMM dd, yyyy") : "-"}
+                      {invoice.due_date ? formatDbDate(invoice.due_date, "MMM dd, yyyy") : "-"}
                     </TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', gap: 1 }}>

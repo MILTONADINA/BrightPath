@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  deriveStoredFeeBalance,
   formatFeeAggregate,
   feeCurrencyUnitLabel,
   formatStoredFeeBalance,
@@ -32,6 +33,21 @@ describe("fee currency helpers", () => {
     expect(formatStoredFeeMoney("1e3", "NGN")).toBe("Amount unavailable");
     expect(formatStoredFeeBalance(15000, 5000, "NGN")).toBe("₦ 10,000");
     expect(formatStoredFeeBalance("", 5000, "NGN")).toBe("Amount unavailable");
+  });
+
+  /**
+   * INV-TRUTH-002: the stored `invoices.balance` column has no DEFAULT and no
+   * generated expression, and the `/finance/*` endpoints return the raw row,
+   * so readers must derive the outstanding amount. An underivable balance is
+   * null — NEVER 0, which would present an unread debt as a settled invoice.
+   */
+  it("derives outstanding from the ledger and fails closed", () => {
+    expect(deriveStoredFeeBalance("50000.00", "20000.00")).toBe(30000);
+    // A stored NULL amount_paid is a real zero: the column defaults to 0.
+    expect(deriveStoredFeeBalance(50000, null)).toBe(50000);
+    expect(deriveStoredFeeBalance(null, 20000)).toBeNull();
+    expect(deriveStoredFeeBalance(50000, undefined)).toBeNull();
+    expect(deriveStoredFeeBalance("not-a-number", 0)).toBeNull();
   });
 
   it("converts valid Decimal wire strings for number-only payment controls", () => {

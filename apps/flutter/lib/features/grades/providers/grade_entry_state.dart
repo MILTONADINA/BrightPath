@@ -13,6 +13,11 @@ class GradeEntryState {
   final String? selectedAssessmentId;
   final bool savedOffline;
   final Set<String> dirtyStudentIds;
+
+  /// The tenant's configured grading scale, or null until `GET /grading/scale`
+  /// has answered. Null means UNKNOWN, never "use the global A-F ladder": the
+  /// save path fail-closes on null (re-fetch, else refuse) precisely so a
+  /// school's grades are never labelled by a ladder it did not configure.
   final List<GradeScaleBand>? gradeScale;
 
   const GradeEntryState({
@@ -26,7 +31,7 @@ class GradeEntryState {
     this.selectedAssessmentId,
     this.savedOffline = false,
     this.dirtyStudentIds = const {},
-    this.gradeScale = defaultGradeScaleBands,
+    this.gradeScale,
   });
 
   GradeEntryState copyWith({

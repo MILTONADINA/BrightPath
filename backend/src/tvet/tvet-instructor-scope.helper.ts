@@ -5,6 +5,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { CompetencyAssessmentCaller } from './tvet-assessment-ownership';
 
@@ -109,6 +110,7 @@ export async function findInstructorAssignedUnits(
   instructorId: string,
 ) {
   const unitIds = new Set<string>();
+  let scannedAssignments = 0;
   let cursor: CreatedAtCursor | null = null;
   for (;;) {
     const assignments: Array<{ id: string; competency_unit_id: string }> =
@@ -127,6 +129,12 @@ export async function findInstructorAssignedUnits(
         take: 100,
         ...createdAtCursorArgs(cursor),
       });
+    assertMaterializationWithinLimit(
+      scannedAssignments,
+      assignments.length,
+      'TVET instructor unit assignments',
+    );
+    scannedAssignments += assignments.length;
     for (const assignment of assignments) {
       unitIds.add(assignment.competency_unit_id);
     }

@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
+import { formatInTenantTime } from "@/lib/timezone-utils";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PlanInstance } from "@/types/common";
@@ -26,6 +27,7 @@ export function SubscriptionManagementDialog({
   onOpenChange,
 }: SubscriptionManagementDialogProps) {
   const [action, setAction] = useState<string>("");
+  const { locale } = useTenantConfig();
 
   if (!subscription) return null;
 
@@ -86,10 +88,11 @@ export function SubscriptionManagementDialog({
               <div>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Start Date</Box>
                 <Box component="p" sx={{ fontWeight: 500 }}>
-                  {/* R57: guard the date — effective_date may be undefined (this
-                      dialog is currently unmounted; this prevents a latent
-                      format(new Date(undefined)) crash if it is ever wired). */}
-                  {subscription.effective_date ? format(new Date(subscription.effective_date), "MMM d, yyyy") : "—"}
+                  {/* INV-TIME-002: this stale alias represents plan_instances.started_at
+                      TIMESTAMPTZ, not DATE. Preserve and tenant-zone the instant. */}
+                  {subscription.effective_date
+                    ? formatInTenantTime(subscription.effective_date, "MMM d, yyyy", locale.timezone)
+                    : "—"}
                 </Box>
               </div>
               <div>

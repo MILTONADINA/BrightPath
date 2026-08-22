@@ -28,7 +28,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useInvoices, useDeleteInvoice } from "@/hooks/useFees";
-import { format } from "date-fns";
 import { CreateInvoiceDialog } from "./InvoiceDialog";
 import { useNavigate } from "react-router-dom";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -36,6 +35,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { prodConsole } from "@/lib/production-logger";
 import { toast } from "sonner";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 // Keep this boundary aligned with the row mapper so a renamed money field
 // cannot silently make settled invoices look wholly unpaid again.
@@ -217,7 +217,7 @@ export function InvoicesTab() {
                       </TableCell>
                       <TableCell>
                         {invoice.due_date
-                          ? format(new Date(invoice.due_date), "MMM d, yyyy")
+                          ? formatDbDate(invoice.due_date, "MMM d, yyyy")
                           : "N/A"}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>

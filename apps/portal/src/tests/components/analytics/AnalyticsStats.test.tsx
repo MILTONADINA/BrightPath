@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -55,6 +55,27 @@ describe('AnalyticsStats', () => {
     expect(await findByText('$1,234,567')).toBeTruthy();
     expect(await findByText('75%')).toBeTruthy();
     expect(await findByText('90%')).toBeTruthy();
+  });
+
+  it('reports unavailable instead of zeroed stat tiles when the read fails', async () => {
+    mockGet.mockRejectedValueOnce(new Error('analytics stats 500'));
+
+    wrap(<AnalyticsStats />);
+
+    await waitFor(() => expect(screen.getByText(/Statistics unavailable/)).toBeInTheDocument());
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.queryByText('$0')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total Students')).not.toBeInTheDocument();
+  });
+
+  it('reports unavailable instead of zeroed stat tiles when the body is empty', async () => {
+    mockGet.mockResolvedValueOnce({ data: null });
+
+    wrap(<AnalyticsStats />);
+
+    await waitFor(() => expect(screen.getByText(/Statistics unavailable/)).toBeInTheDocument());
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.queryByText('$0')).not.toBeInTheDocument();
   });
 
   it('does not crash when the backend omits revenue/passRate (regression)', async () => {

@@ -18,7 +18,6 @@ import { usePlatformInvoices, useSubscriptionBilling } from "@/hooks/useSubscrip
 import { downloadSubscriptionInvoicePdf, resendSubscriptionInvoice } from "@/lib/api/financial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { InvoiceEditDialog, type Invoice } from "./InvoiceEditDialog";
@@ -26,12 +25,11 @@ import { formatInvoiceTotalsByCurrency } from "./invoice-currency-totals";
 
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { format, differenceInDays } from "date-fns";
-
+import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export default function InvoiceManagement() {
-
   const { toast, } = useToast();
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -47,7 +45,9 @@ export default function InvoiceManagement() {
   const getInvoiceStatus = (inv: { status?: string; due_date?: string; paid_date?: string }): Invoice["status"] => {
     if (inv.status === "paid" || inv.paid_date) return "paid";
     if (inv.status === "cancelled") return "cancelled";
-    if (inv.due_date && differenceInDays(new Date(), new Date(inv.due_date)) > 0) return "overdue";
+    // R121-35 / INV-TIME-001: this cross-tenant list has no single valid tenant
+    // day; only the backend's tenant-aware status may classify overdue.
+    if (inv.status === "overdue") return "overdue";
     return "pending";
   };
 
@@ -241,14 +241,14 @@ export default function InvoiceManagement() {
               </TableHeader>
               <TableBody>
                 {filteredInvoices?.map((invoice) => (
-                  <TableRow key={invoice.id} className={invoice.status === "overdue" ? "bg-red-50" : ""}>
+                  <TableRow key={invoice.id} sx={{ bgcolor: invoice.status === "overdue" ? 'error.light' : undefined }}>
                     <TableCell sx={{ fontFamily: 'monospace' }}>{invoice.invoice_number}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{invoice.tenant_name}</TableCell>
                     <TableCell>
                       {invoice.currency} {invoice.amount.toLocaleString()}
                     </TableCell>
                     <TableCell>{getStatusBadge(invoice.status)}</TableCell>
-                    <TableCell>{format(new Date(invoice.due_date), "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(invoice.due_date, "MMM d, yyyy")}</TableCell>
                     <TableCell>
                       {invoice.paid_at ? format(new Date(invoice.paid_at), "MMM d, yyyy") : "-"}
                     </TableCell>

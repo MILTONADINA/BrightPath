@@ -26,6 +26,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 
 interface Experiment {
@@ -145,7 +146,7 @@ export default function ABTestingConsole() {
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>A/B Testing</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Track feature experiments across tenants
+              Experiment register — no traffic is split and no variant is served from here
             </Box>
           </div>
           <Button onClick={handleNew}>
@@ -153,6 +154,13 @@ export default function ABTestingConsole() {
             New Experiment
           </Button>
         </Box>
+
+        <Alert severity="warning" data-testid="ab-experiments-not-served">
+          Stored, not served. Marking an experiment "running" records its status only —
+          nothing reads this register, so no user is assigned a variant and the
+          allocations and conversion rates below are operator-entered notes, not
+          measurements.
+        </Alert>
 
         {/* Stats */}
         <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>

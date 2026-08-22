@@ -65,8 +65,10 @@ export default function ReportCardGenerator() {
     queryKey: ["class-enrollments", selectedClass],
     queryFn: async () => {
       if (!selectedClass) return [];
-      // GET /enrollments/class/:id/detailed returns a bare array (no { data, meta }
-      // envelope) and includes students.profiles.full_name for the filename.
+      // Walks the paginating /enrollments endpoint to exhaustion (the legacy
+      // /enrollments/class/:id/detailed route capped at 100 rows with no
+      // completeness metadata, so a large class lost report cards silently) and
+      // supplies students.profiles.full_name for the filename.
       return fetchClassEnrollmentsWithDetails(selectedClass, "", "active");
     },
     enabled: !!selectedClass,

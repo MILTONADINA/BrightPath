@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { emptyConvertedRevenue } from './platform-revenue-currency.helper';
 
@@ -100,6 +101,11 @@ export class PlatformTenantAnalyticsService {
         take: 100,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
+      assertMaterializationWithinLimit(
+        tenants.length,
+        page.length,
+        'platform tenant analytics catalogue',
+      );
       tenants.push(...page);
       if (page.length < 100) return tenants;
       cursor = page[page.length - 1].id;

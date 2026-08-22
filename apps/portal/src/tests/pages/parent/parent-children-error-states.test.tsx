@@ -51,7 +51,11 @@ vi.mock('@/hooks/useCommunication', () => ({ useUnreadMessages: () => ({ data: [
 vi.mock('@/hooks/useCalendarEvents', () => ({ useStudentUpcomingEvents: () => ({ data: [] }) }));
 vi.mock('@/hooks/useAttendanceStats', () => ({ useStudentAttendanceStats: () => ({ data: { present: 0, absent: 0, late: 0, attendanceRate: 0 } }) }));
 vi.mock('@/lib/api/student-portal', () => ({ studentPortalService: { getTerms: vi.fn().mockResolvedValue([]) } }));
-vi.mock('@/lib/api/grades', () => ({ fetchStudentGrades: vi.fn().mockResolvedValue([]) }));
+vi.mock('@/lib/api/grades', () => ({
+  fetchStudentGrades: vi.fn().mockResolvedValue([]),
+  // ParentHome letters its term average from the school's own bands.
+  fetchEffectiveGradeScale: vi.fn().mockResolvedValue([]),
+}));
 
 import ParentHome from '@/pages/parent/ParentHome';
 import ChildGrades from '@/pages/parent/ChildGrades';

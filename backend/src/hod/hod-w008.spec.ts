@@ -56,6 +56,11 @@ const prisma = () => ({
   $transaction: jest.fn(),
 });
 
+/**
+ * PENDING-MIGRATION-COVERAGE: announcement_department_recipients @ 20260817021000_w008_hod_authority_and_scoping.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this fixture models the desired W008
+ * audience contract; it is not evidence the recipient table is deployed.
+ */
 describe('W008 HOD authorization and scoping', () => {
   it('admits TEACHER at both delegated verify endpoints', () => {
     const pendingRoles = Reflect.getMetadata(
@@ -335,7 +340,7 @@ describe('W008 HOD authorization and scoping', () => {
     ).toEqual({ allowed: true, requiresApproval: false, dailyLimit: null });
   });
 
-  it('materializes a non-empty department audience and never writes a foreign recipient', async () => {
+  it('materializes a non-empty department audience and never writes a foreign recipient [PENDING MIGRATION — NOT DEPLOYED: announcement_department_recipients]', async () => {
     const db = prisma();
     db.staff.findFirst.mockResolvedValue({ id: 'staff-HOD' });
     db.departments.findFirst
@@ -390,7 +395,7 @@ describe('W008 HOD authorization and scoping', () => {
     );
   });
 
-  it('scopes HOD history by department and ordinary readers by materialized recipient', async () => {
+  it('scopes HOD history by department and ordinary readers by materialized recipient [PENDING MIGRATION — NOT DEPLOYED: announcement_department_recipients]', async () => {
     const db = prisma();
     db.announcements.findMany.mockResolvedValue([
       { id: 'announcement-MATH', department_id: 'dept-MATH' },

@@ -26,6 +26,8 @@ class _MessagingAuth extends AuthNotifier {
           createdAt: '2026-07-31T00:00:00Z',
         ),
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
         roles: ['teacher'],
       );
 }

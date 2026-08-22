@@ -86,6 +86,15 @@ describe('ABTestingConsole', () => {
     expect(container).toBeTruthy();
   });
 
+  // INV-TRUTH-003: nothing in the monorepo reads the `ab_experiments` key, so
+  // "running" is a recorded status — the console must not imply traffic is
+  // being split or that the stored rates were measured.
+  it('states that a "running" experiment is not actually served to anyone', () => {
+    const { getByTestId, container } = wrap(<ABTestingConsole />);
+    expect(getByTestId('ab-experiments-not-served').textContent).toMatch(/stored, not served/i);
+    expect(container.textContent).not.toContain('Track feature experiments across tenants');
+  });
+
   // A tenant with no stored experiments was shown two invented ones — 45 and
   // 120 tenants enrolled, 12.5%/15.8% and 65%/82% conversion, and a declared
   // winner — counted by the stat tiles as running and completed. The null path

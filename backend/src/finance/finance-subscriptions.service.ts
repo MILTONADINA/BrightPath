@@ -110,6 +110,9 @@ export class FinanceSubscriptionsService {
       invoice_id: p.invoice_id,
       tenant_id: p.tenant_id,
       amount: n(p.amount),
+      // INV-MONEY-001: subscription_payments.currency is per row. Omitting it
+      // forced the client to invent "$" for KES/NGN payments.
+      currency: p.currency ?? PLATFORM_DEFAULT_CURRENCY,
       method: p.payment_method,
       status: p.status ?? 'pending',
       transaction_id: p.payment_reference ?? undefined,

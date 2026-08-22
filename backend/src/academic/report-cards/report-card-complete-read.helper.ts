@@ -3,6 +3,10 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../../common/keyset-pagination.helper';
+import {
+  assertMaterializationWithinLimit,
+  materializedPageWeight,
+} from '../../common/materialization-limit.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export const REPORT_CARD_ROSTER_BATCH_SIZE = 500;
@@ -35,8 +39,10 @@ export type ReportCardEnrollment = Prisma.student_enrollmentsGetPayload<{
 async function exhaustIdPages<T extends { id: string }>(
   pageSize: number,
   read: (page: IdPage) => Promise<T[]>,
+  nestedRowWeight: (row: T) => number = () => 0,
 ): Promise<T[]> {
   const complete: T[] = [];
+  let materializedRows = 0;
   let cursor: CreatedAtCursor | null = null;
 
   for (;;) {
@@ -45,6 +51,13 @@ async function exhaustIdPages<T extends { id: string }>(
       take: pageSize,
       orderBy: { id: 'asc' },
     });
+    const incomingRows = materializedPageWeight(rows, nestedRowWeight);
+    assertMaterializationWithinLimit(
+      materializedRows,
+      incomingRows,
+      'report-card completeness read',
+    );
+    materializedRows += incomingRows;
     complete.push(...rows);
     if (rows.length < pageSize) return complete;
     cursor = { id: rows[rows.length - 1].id };
@@ -58,13 +71,17 @@ export function loadCompleteReportCardRoster(
 ): Promise<ReportCardEnrollment[]> {
   // INV-TRUTH-004: a full-class PDF response cannot treat a 500-row roster
   // page as the class total; exhaust its stable cursor before rendering.
-  return exhaustIdPages(REPORT_CARD_ROSTER_BATCH_SIZE, (page) =>
-    prisma.student_enrollments.findMany({
-      // prisma-scan-allow-unbounded: `...page` supplies take:500 + id cursor.
-      where,
-      include: enrollmentInclude,
-      ...page,
-    }),
+  return exhaustIdPages(
+    REPORT_CARD_ROSTER_BATCH_SIZE,
+    (page) =>
+      prisma.student_enrollments.findMany({
+        // prisma-scan-allow-unbounded: `...page` supplies take:500 + id cursor.
+        where,
+        include: enrollmentInclude,
+        ...page,
+      }),
+    (row) =>
+      Number(Boolean(row.students)) + Number(Boolean(row.class_sections)),
   );
 }
 
@@ -75,13 +92,16 @@ export function loadCompleteReportCardGrades(
 ) {
   // INV-TRUTH-004: weighted subject and overall grades are reductions over the
   // complete released set, so a short cursor page is the completion signal.
-  return exhaustIdPages(GRADE_PAGE_SIZE, (page) =>
-    prisma.grades.findMany({
-      // prisma-scan-allow-unbounded: `...page` supplies take:500 + id cursor.
-      where,
-      include: { subjects: true, assessments: true },
-      ...page,
-    }),
+  return exhaustIdPages(
+    GRADE_PAGE_SIZE,
+    (page) =>
+      prisma.grades.findMany({
+        // prisma-scan-allow-unbounded: `...page` supplies take:500 + id cursor.
+        where,
+        include: { subjects: true, assessments: true },
+        ...page,
+      }),
+    (row) => Number(Boolean(row.subjects)) + Number(Boolean(row.assessments)),
   );
 }
 

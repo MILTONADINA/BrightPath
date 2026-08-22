@@ -26,9 +26,18 @@ class _AttendanceLookupApi extends RecordingApiClient {
 }
 
 class _RandomIdAttendanceApi extends RecordingApiClient {
-  _RandomIdAttendanceApi({this.serverStatus = 'absent'});
+  _RandomIdAttendanceApi({
+    this.serverStatus = 'absent',
+    this.parentStatus = 'submitted',
+  });
 
   final String? serverStatus;
+
+  /// PARENT record lifecycle status. The ONLINE bulk mark path stamps
+  /// 'completed'; only the offline sync path ever writes 'submitted'. A
+  /// DB-generated (random) id means the row came from the online path, so
+  /// 'completed' is the production value here.
+  final String parentStatus;
   final queries = <Map<String, dynamic>?>[];
 
   @override
@@ -59,7 +68,8 @@ class _RandomIdAttendanceApi extends RecordingApiClient {
                 'id': 'server-random-id',
                 'class_id': 'class-1',
                 'date': '2026-07-31T00:00:00.000Z',
-                'status': 'submitted',
+                'status': parentStatus,
+                'updated_at': '2026-07-31T08:00:00.000Z',
                 'attendance_entries': [
                   {'student_id': 'student-1', 'status': serverStatus},
                 ],
@@ -349,6 +359,114 @@ void main() {
       'GET /attendance/records',
     ]);
     expect(queue.all, isEmpty);
+  });
+
+  test(
+      '[R121-0] a versioned correction on an ONLINE-marked class reaches the '
+      'backend instead of parking as a conflict', () async {
+    // The 08:00 online bulk save created the row with a DB-generated id and
+    // status 'completed'; the queued offline edit carries that row's real
+    // updated_at as its base version, so the backend's timestamp comparison —
+    // not this preflight — must decide whether it is stale.
+    final api = _RandomIdAttendanceApi(parentStatus: 'completed');
+    final operation = SyncOperation(
+      id: 'queue-operation-online-marked-edit',
+      type: SyncOperationType.create,
+      table: 'attendance_records',
+      entityId: 'stable-client-id',
+      data: const {
+        'id': 'stable-client-id',
+        'class_id': 'class-1',
+        'date': '2026-07-31',
+        'status': 'submitted',
+        '_base_updated_at': '2026-07-31T08:00:00.000Z',
+        'entries': <Map<String, String>>[
+          {'student_id': 'student-1', 'status': 'present'},
+        ],
+      },
+      tenantId: 'tenant-1',
+      userId: 'teacher-1',
+    );
+    final queue = await makeQueue([operation]);
+
+    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(api.calls, [
+      'GET /attendance/records/stable-client-id',
+      'GET /attendance/records',
+      'POST /sync/record/attendance_records',
+    ]);
+    expect(queue.all, isEmpty);
+    expect(queue.conflictedCount, 0);
+  });
+
+  test(
+      '[R121-0] an identical replay onto an ONLINE-marked class dedupes '
+      "instead of conflicting on 'completed' vs 'submitted'", () async {
+    // Same marks already on the server: the parent status differs only because
+    // two server paths use two vocabularies for "roster finalised".
+    final api = _RandomIdAttendanceApi(
+      serverStatus: 'present',
+      parentStatus: 'completed',
+    );
+    final operation = SyncOperation(
+      id: 'queue-operation-online-marked-duplicate',
+      type: SyncOperationType.create,
+      table: 'attendance_records',
+      entityId: 'stable-client-id',
+      data: const {
+        'id': 'stable-client-id',
+        'class_id': 'class-1',
+        'date': '2026-07-31',
+        'status': 'submitted',
+        'entries': <Map<String, String>>[
+          {'student_id': 'student-1', 'status': 'present'},
+        ],
+      },
+      tenantId: 'tenant-1',
+      userId: 'teacher-1',
+    );
+    final queue = await makeQueue([operation]);
+
+    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(api.calls, [
+      'GET /attendance/records/stable-client-id',
+      'GET /attendance/records',
+    ]);
+    expect(queue.all, isEmpty);
+    expect(queue.conflictedCount, 0);
+  });
+
+  test(
+      '[R121-0 preservation] a create-shaped replay onto a CHANGED '
+      'online-marked class still parks', () async {
+    // No base version → nothing on the device can tell whether replaying would
+    // clobber the newer roster, so the conflict must survive the fix.
+    final api = _RandomIdAttendanceApi(parentStatus: 'completed');
+    final operation = SyncOperation(
+      id: 'queue-operation-online-marked-blind',
+      type: SyncOperationType.create,
+      table: 'attendance_records',
+      entityId: 'stable-client-id',
+      data: const {
+        'id': 'stable-client-id',
+        'class_id': 'class-1',
+        'date': '2026-07-31',
+        'status': 'submitted',
+        'entries': <Map<String, String>>[
+          {'student_id': 'student-1', 'status': 'present'},
+        ],
+      },
+      tenantId: 'tenant-1',
+      userId: 'teacher-1',
+    );
+    final queue = await makeQueue([operation]);
+
+    expect(await SyncService(api: api, queue: queue).processQueue(), 0);
+    expect(
+      api.calls.where((c) => c == 'POST /sync/record/attendance_records'),
+      isEmpty,
+    );
+    expect(queue.all.single.status, SyncStatus.conflicted);
   });
 
   test('absent natural-key record proceeds to normal replay', () async {

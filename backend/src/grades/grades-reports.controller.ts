@@ -23,6 +23,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { PrismaService } from '../prisma/prisma.service';
+import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
 
 /**
  * Grades Reports Controller (split from GradesWorkflowController)
@@ -33,7 +35,10 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesReportsController {
-  constructor(private readonly gradesService: GradesService) {}
+  constructor(
+    private readonly gradesService: GradesService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   // ============ REPORTS ============
 
@@ -49,7 +54,7 @@ export class GradesReportsController {
   @ApiOperation({ summary: 'Generate a report card for a student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiQuery({ name: 'termId', required: true })
-  getReportCard(
+  async getReportCard(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query('termId') termId: string,
     @Req() req: AuthenticatedRequest,
@@ -60,6 +65,14 @@ export class GradesReportsController {
         'Term ID is required for Report Card',
       );
     const tenantId = req.user.tenant_id || '';
+    await assertReportCardStudentAccess(
+      this.prisma,
+      tenantId,
+      studentId,
+      termId,
+      req.user.sub,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
     return this.gradesService.generateReportCard(studentId, termId, tenantId);
   }
 

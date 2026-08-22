@@ -7,10 +7,10 @@ import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
 import { formatCurrency } from "@/lib/utils";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface InvoiceCardProps {
   invoice: {
@@ -115,7 +115,7 @@ export function InvoiceCard({
         {invoice.due_date && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
             <CalendarTodayIcon sx={{ height: 16, width: 16, flexShrink: 0 }} />
-            <span>Due: {format(new Date(invoice.due_date), "PP")}</span>
+            <span>Due: {formatDbDate(invoice.due_date, "PP")}</span>
           </Box>
         )}
 

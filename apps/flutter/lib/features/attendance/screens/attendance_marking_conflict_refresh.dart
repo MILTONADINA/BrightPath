@@ -25,27 +25,44 @@ extension _AttendanceConflictRefresh on _AttendanceMarkingBodyState {
       _isLoadingStudents = true;
       _loadError = null;
     });
-    // This deliberately bypasses the normal offline cache fallback: accepting
-    // "server version" is only safe after an authoritative server response.
-    final snapshot = await fetchAttendanceSnapshot(
-      ref.read(apiClientProvider),
-      widget.classId,
-      calendarDay: loadedCalendarDay,
-    );
-    if (!mounted) return;
-    final currentAuth = ref.read(authProvider);
-    if (currentAuth.tenantId != auth.tenantId ||
-        currentAuth.user?.id != auth.user?.id) {
-      return;
+    try {
+      // This deliberately bypasses the normal offline cache fallback: accepting
+      // "server version" is only safe after an authoritative server response.
+      final snapshot = await fetchAttendanceSnapshot(
+        ref.read(apiClientProvider),
+        widget.classId,
+        calendarDay: loadedCalendarDay,
+      );
+      if (!mounted) return;
+      final currentAuth = ref.read(authProvider);
+      if (currentAuth.tenantId != auth.tenantId ||
+          currentAuth.user?.id != auth.user?.id) {
+        return;
+      }
+      // ignore: invalid_use_of_protected_member
+      setState(() {
+        _attendance = {
+          for (final student in _students)
+            student.id: snapshot?.studentStatuses[student.id] ?? 'present',
+        };
+        _baseUpdatedAt = snapshot?.baseUpdatedAt;
+        _isLoadingStudents = false;
+      });
+    } catch (error) {
+      // The failure must still reach the conflict sheet so the queued write is
+      // NOT discarded (the rejected local value is still the only durable copy)
+      // — but this screen turned the spinner on, so this screen owns turning it
+      // off. Without the reset, `build` short-circuits on `_isLoadingStudents`
+      // forever and the Retry in the error state is unreachable.
+      debugPrint('[Attendance] Conflict refresh failed: $error');
+      if (mounted) {
+        // ignore: invalid_use_of_protected_member
+        setState(() {
+          _isLoadingStudents = false;
+          _loadError = error.toString();
+        });
+      }
+      rethrow;
     }
-    // ignore: invalid_use_of_protected_member
-    setState(() {
-      _attendance = {
-        for (final student in _students)
-          student.id: snapshot?.studentStatuses[student.id] ?? 'present',
-      };
-      _baseUpdatedAt = snapshot?.baseUpdatedAt;
-      _isLoadingStudents = false;
-    });
   }
 }

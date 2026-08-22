@@ -25,8 +25,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: TypeScript Check
-        run: pnpm --filter @brightpath/portal typecheck
+      # `pnpm --filter @brightpath/portal typecheck` runs tsc against a SOLUTION
+      # tsconfig whose "files" array is empty, so it compiled ZERO files and
+      # reported success no matter what was broken (INV-STRUCT-004). The ratchet
+      # below is the check that actually compiles the portal's ~5,000 sources
+      # and holds the error count to a baseline that may only fall.
+      - name: TypeScript Check (portal ratchet — the bare script checks 0 files)
+        run: bash scripts/portal-typecheck-ratchet.sh
         env:
           VITE_SUPABASE_URL: https://test.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: test-key

@@ -10,19 +10,19 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { format } from 'date-fns';
-
+import { formatDbDate } from '@/lib/db-calendar-date';
 import {
   useEcdChildrenForReports,
   useTodaysReports,
+  useDailyReportDay,
   useChildReport,
   useSaveDailyReport,
   useSendReportToParent,
   type DailyReportFormData,
 } from '@/hooks/useDailyReports';
-
 import Box from "@mui/material/Box";
-
 const DailyReports: React.FC = () => {
+  const { today: reportDay } = useDailyReportDay();
   const [selectedChild, setSelectedChild] = useState<string>('');
   const emptyForm: DailyReportFormData = {
     mood: '',
@@ -98,7 +98,8 @@ const DailyReports: React.FC = () => {
               Daily Reports
             </Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Create and send daily reports to parents • {format(new Date(), 'EEEE, MMMM d, yyyy')}
+              {/* INV-TIME-001: this heading labels the same @db.Date report row. */}
+              Create and send daily reports to parents • {formatDbDate(reportDay, 'EEEE, MMMM d, yyyy', '')}
             </Box>
           </div>
         </Box>

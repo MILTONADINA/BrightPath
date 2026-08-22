@@ -31,7 +31,11 @@ vi.mock('@/hooks/useAnnouncements', () => ({
 }));
 
 vi.mock('@/hooks/useCalendarEvents', () => ({
-  useCalendarEvents: () => calendarEventsMock()
+  useCalendarEvents: (...args: unknown[]) => calendarEventsMock(...args)
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -190,5 +194,28 @@ describe('PrimaryDashboard', () => {
     const { getByText } = wrap(<PrimaryDashboard />);
     expect(getByText('Reopening Notice')).toBeTruthy();
     expect(getByText('Staff Briefing')).toBeTruthy();
+  });
+
+  it('queries and filters calendar events using the tenant day at a timezone boundary', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T22:30:00.000Z')); // Aug 22 in Nairobi.
+    try {
+      calendarEventsMock.mockReturnValue({
+        data: [
+          { id: 'old', title: 'August 21 Event', event_type: 'meeting', start_date: '2026-08-21T00:00:00.000Z' },
+          { id: 'today', title: 'August 22 Event', event_type: 'meeting', start_date: '2026-08-22T00:00:00.000Z' },
+        ],
+        isLoading: false,
+      });
+
+      const { getByText, queryByText } = wrap(<PrimaryDashboard />);
+
+      expect(calendarEventsMock).toHaveBeenCalledWith('2026-08-22');
+      expect(getByText('August 22 Event')).toBeTruthy();
+      expect(queryByText('August 21 Event')).toBeNull();
+      expect(getByText(/Saturday, August 22, 2026/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

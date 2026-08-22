@@ -99,17 +99,20 @@ Future<CommittedGradeBaseRefresh> refreshCommittedGradeBases({
   return CommittedGradeBaseRefresh.success(versions);
 }
 
+/// Rebuilds one roster row from the authoritative server row. The letter comes
+/// from the server's tenant-scale value, never from a locally recomputed A-F
+/// ladder: this entry is persisted into the offline snapshot, so a fabricated
+/// letter would be shown again on every later offline open.
 GradeEntryModel _entryFromServer(
   GradeEntryModel roster,
   GradeBaseRow? row,
-) {
-  final entry = GradeEntryModel(
-    studentId: roster.studentId,
-    studentName: roster.studentName,
-    admissionNumber: roster.admissionNumber,
-    maxMarks: roster.maxMarks,
-    remarks: row?.remarks,
-  );
-  entry.updateMarks(row?.marks);
-  return entry;
-}
+) =>
+    GradeEntryModel(
+      studentId: roster.studentId,
+      studentName: roster.studentName,
+      admissionNumber: roster.admissionNumber,
+      maxMarks: roster.maxMarks,
+      marksObtained: row?.marks,
+      letterGrade: row?.marks == null ? null : row?.letterGrade,
+      remarks: row?.remarks,
+    );

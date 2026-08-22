@@ -18,6 +18,7 @@ import {
   buildStudentName,
   calculateAcademicAverages,
 } from "./report-helpers.ts";
+import { loadCurrentStudentEnrollment } from "./current-enrollment.ts";
 
 interface ReportRequest {
   studentId: string;
@@ -97,10 +98,7 @@ serve(async (req: Request) => {
       .select(
         `
         *,
-        profile:profiles(full_name, email),
-        class_sections:student_enrollments(
-          class_section:class_sections(name, grade_levels(name))
-        )
+        profile:profiles(full_name, email)
       `,
       )
       .eq("id", studentId)
@@ -174,6 +172,15 @@ serve(async (req: Request) => {
           },
         );
       }
+    }
+
+    const currentEnrollment = await loadCurrentStudentEnrollment(
+      supabase,
+      tenantId,
+      studentId,
+    );
+    if (currentEnrollment.error) {
+      return reportReadUnavailable(req);
     }
 
     // Get grades for the student (tenant-scoped + honor soft-delete). The
@@ -315,10 +322,9 @@ serve(async (req: Request) => {
         id: student.id,
         name: buildStudentName(student),
         admission_number: student.admission_number,
-        current_class: student.class_sections?.[0]?.class_section?.name ||
+        current_class: currentEnrollment.data?.class_section?.name ||
           "Not Enrolled",
-        grade_level: student.class_sections?.[0]?.class_section?.grade_levels
-          ?.name,
+        grade_level: currentEnrollment.data?.class_section?.grade_levels?.name,
       },
       period: termId ? { term_id: termId } : { type: "cumulative" },
       academics: {

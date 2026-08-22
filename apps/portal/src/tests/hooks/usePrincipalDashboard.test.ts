@@ -4,6 +4,11 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 let staffStats = { totalStaff: 37, teachers: 21, admin: 9, support: 7 };
+let attendanceQuery: { data: unknown; isLoading: boolean; error: unknown } = {
+  data: { attendanceRate: 92, present: 110, absent: 10 },
+  isLoading: false,
+  error: null,
+};
 const principalService = vi.hoisted(() => ({
   getPendingApprovals: vi.fn(),
   getRecentCommunications: vi.fn(),
@@ -36,11 +41,7 @@ vi.mock('@/hooks/useStaff', () => ({
 }));
 
 vi.mock('@/hooks/useAttendanceStats', () => ({
-  useSchoolAttendanceStats: () => ({
-    data: { attendanceRate: 92 },
-    isLoading: false,
-    error: null,
-  }),
+  useSchoolAttendanceStats: () => attendanceQuery,
 }));
 
 vi.mock('@/hooks/useFees', () => ({
@@ -73,6 +74,11 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 describe('usePrincipalDashboard', () => {
   beforeEach(() => {
     staffStats = { totalStaff: 37, teachers: 21, admin: 9, support: 7 };
+    attendanceQuery = {
+      data: { attendanceRate: 92, present: 110, absent: 10 },
+      isLoading: false,
+      error: null,
+    };
     principalService.getPendingApprovals.mockReset().mockResolvedValue({ assessments: 1, expenses: 2, leaveRequests: 3 });
     principalService.getRecentCommunications.mockReset().mockResolvedValue([]);
     principalService.getUpcomingEvents.mockReset().mockResolvedValue([]);
@@ -118,6 +124,33 @@ describe('usePrincipalDashboard', () => {
   it('computes attendanceRate from attendance stats', () => {
     const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
     expect(result.current.attendanceRate).toBe(92);
+  });
+
+  it('marks attendance unavailable instead of reporting a measured 0% during an outage', () => {
+    const outage = new Error('attendance stats unavailable');
+    attendanceQuery = { data: undefined, isLoading: false, error: outage };
+
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
+
+    expect(result.current.attendanceError).toBe(outage);
+    expect(result.current.attendanceRate).toBeNull();
+    expect(result.current.attendanceRate).not.toBe(0);
+    expect(result.current.attendancePresent).toBeNull();
+    expect(result.current.attendanceAbsent).toBeNull();
+  });
+
+  it('preserves an authoritative zero attendance rate when the read succeeded', () => {
+    attendanceQuery = {
+      data: { attendanceRate: 0, present: 0, absent: 120 },
+      isLoading: false,
+      error: null,
+    };
+
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
+
+    expect(result.current.attendanceRate).toBe(0);
+    expect(result.current.attendancePresent).toBe(0);
+    expect(result.current.attendanceAbsent).toBe(120);
   });
 
   it('computes feeCollectionRate as percentage', () => {

@@ -12,14 +12,17 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import { fetchJSSPracticalAssessments, createJSSPracticalAssessment, fetchJSSPracticalScores, type JSSPracticalAssessment, type JSSPracticalScore } from '@/lib/api/institution';
 import { PracticalAssessmentCreateDialog } from './PracticalAssessmentCreateDialog';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
 
 import Box from "@mui/material/Box";
 
 const PracticalAssessments: React.FC = () => {
   const { profile } = useAuth();
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -32,8 +35,18 @@ const PracticalAssessments: React.FC = () => {
     description: '',
     max_score: 100,
     skills_assessed: '',
-    assessment_date: new Date().toISOString().split('T')[0]
+    assessment_date: ''
   });
+
+  React.useEffect(() => {
+    if (!configLoading) {
+      // INV-TIME-001: jss_practical_assessments.assessment_date is @db.Date.
+      // Wait for the flat tenant timezone instead of pinning the UTC day.
+      setNewAssessment((current) => current.assessment_date
+        ? current
+        : { ...current, assessment_date: tenantToday(locale.timezone) });
+    }
+  }, [configLoading, locale.timezone]);
 
   // Fetch assessments using service layer
   const { data: assessments, isLoading } = useQuery({
@@ -70,7 +83,7 @@ const PracticalAssessments: React.FC = () => {
         description: '',
         max_score: 100,
         skills_assessed: '',
-        assessment_date: new Date().toISOString().split('T')[0]
+        assessment_date: tenantToday(locale.timezone)
       });
     },
     onError: () => {
@@ -186,7 +199,7 @@ const PracticalAssessments: React.FC = () => {
                         {assessment.subject}
                       </Badge>
                     </TableCell>
-                    <TableCell>{format(new Date(assessment.assessment_date), 'MMM d, yyyy')}</TableCell>
+                    <TableCell>{formatDbDate(assessment.assessment_date, 'MMM d, yyyy')}</TableCell>
                     <TableCell>{assessment.max_score}</TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>

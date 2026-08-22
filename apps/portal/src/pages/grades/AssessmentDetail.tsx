@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 import { toGradeStatus } from "./assessmentDetailTypes";
 
@@ -136,7 +136,7 @@ export default function AssessmentDetail() {
                     <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     <Box component="p" sx={{ fontWeight: 500 }}>
                       {assessment.date
-                        ? format(new Date(assessment.date), "MMM d, yyyy")
+                        ? formatDbDate(assessment.date, "MMM d, yyyy")
                         : "Not set"}
                     </Box>
                   </Box>

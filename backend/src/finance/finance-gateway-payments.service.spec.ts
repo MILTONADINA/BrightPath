@@ -252,7 +252,7 @@ describe('FinanceGatewayPaymentsService', () => {
     );
     jest.useRealTimers();
     const stored = prisma.payments.create.mock.calls[0][0].data;
-    expect(stored.payment_date).toBe('2026-06-16');
+    expect(stored.payment_date).toEqual(new Date('2026-06-16T00:00:00.000Z'));
   });
 
   it('initiateMpesa fails gracefully on a gateway error (logs, no payments row)', async () => {

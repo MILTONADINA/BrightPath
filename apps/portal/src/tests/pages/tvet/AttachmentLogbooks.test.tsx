@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -7,6 +7,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -62,6 +65,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AttachmentLogbooks', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('renders without crashing', () => {
     mockEntriesRef.current = [];
     const { container } = wrap(<AttachmentLogbooks />);
@@ -83,5 +88,15 @@ describe('AttachmentLogbooks', () => {
     expect(text).toContain('Pending');
     // 2 of 4 entries are approved.
     expect(text).toContain('2 / 4');
+  });
+
+  it('opens with attachment_logbooks.entry_date on the tenant day (INV-TIME-001)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    mockEntriesRef.current = [];
+    const { getByText, getAllByTestId } = wrap(<AttachmentLogbooks />);
+    fireEvent.click(getByText('Add Entry'));
+    const dateInput = getAllByTestId('input').find((node) => node.getAttribute('id') === 'date');
+    expect(dateInput).toHaveAttribute('value', '2026-08-22');
   });
 });

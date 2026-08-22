@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ALUMNI_EVENT_REGISTRATION_LIVE_SELECT } from './alumni-registration.helper';
 
 /**
  * R9-03-sib tenant guard for the alumni-event create / update paths.
@@ -207,7 +208,10 @@ export const ALUMNI_REGISTRANT_INCLUDE = {
  */
 export const EVENT_DETAIL_INCLUDE = {
   alumni_event_registrations: {
-    include: ALUMNI_REGISTRANT_INCLUDE,
+    select: {
+      ...ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
+      ...ALUMNI_REGISTRANT_INCLUDE,
+    },
     orderBy: { id: 'asc' as const },
     take: 500,
   },

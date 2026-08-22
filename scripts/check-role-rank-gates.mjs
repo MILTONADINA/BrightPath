@@ -41,7 +41,14 @@ const ROOTS = [
   ['supabase/functions', 150],
   ['backend/src', 1_500],
   ['apps/portal/src', 2_000],
+  ['packages/shared/src', 5],
 ];
+
+const BASE_RANK_PREDICATES = new Set([
+  'isReportPrivileged',
+  'anyRolePrivileged',
+  'getRoleLevel',
+]);
 
 /** Call sites where a RANK is genuinely the right question. */
 const ALLOWED = new Map([
@@ -90,8 +97,28 @@ const ALLOWED = new Map([
     'end-user-tier test (>=80): hides draft exam results from learners',
   ],
   [
+    'backend/src/exams/exams.controller.ts',
+    'calls the end-user-tier predicate to restrict exam seating/timetables for learners',
+  ],
+  [
     'backend/src/grades/grades-learner-visibility.helper.ts',
     'end-user-tier test (>=80): hides unreleased grades from learners',
+  ],
+  [
+    'backend/src/grades/grades-academic-reports.controller.ts',
+    'calls the end-user-tier predicate to restrict learner academic reports',
+  ],
+  [
+    'backend/src/grades/grades-academic-standing.controller.ts',
+    'calls the end-user-tier predicate to restrict learner academic standing',
+  ],
+  [
+    'backend/src/grades/grades-read.controller.ts',
+    'calls the end-user-tier predicate to restrict learner grade reads',
+  ],
+  [
+    'backend/src/grades/grades-student-report.controller.ts',
+    'calls the end-user-tier predicate to restrict learner report reads',
   ],
   [
     'backend/src/files/files.service.ts',
@@ -114,14 +141,42 @@ const ALLOWED = new Map([
     'end-user-tier test (>=80): restricts a learner to their own record',
   ],
   [
+    'backend/src/institution/services/jss-clubs-fk-guard.ts',
+    'calls the end-user-tier predicate to restrict student club membership writes',
+  ],
+  [
+    'backend/src/institution/services/secondary-university.service.ts',
+    'calls the end-user-tier predicate to restrict learner institution records',
+  ],
+  [
     'backend/src/tvet/tvet-attachments.helpers.ts',
     'end-user-tier test (>=80): restricts a learner to their own attachment',
+  ],
+  [
+    'backend/src/tvet/tvet-logbook-entries.service.ts',
+    'calls the end-user-tier predicate to restrict student logbook entries',
+  ],
+  [
+    'backend/src/tvet/tvet-logbook.service.ts',
+    'calls the end-user-tier predicate to restrict student logbooks',
   ],
 
   // ── Role ASSIGNMENT ceilings (portal mirror of the backend rule) ──────────
   [
     'apps/portal/src/components/admin/edit-user-role-policy.ts',
     'an editor may not grant a role above their own — a ranking question',
+  ],
+  [
+    'apps/portal/src/components/admin/EditUserRoleDialog.tsx',
+    'calls the role-assignment ceiling when enabling role choices',
+  ],
+  [
+    'apps/portal/src/components/onboarding/steps/RolesInvitesStep.tsx',
+    'calls the role-assignment ceiling when listing invitational roles',
+  ],
+  [
+    'apps/portal/src/components/staff/AddStaffDialog.tsx',
+    'calls the role-assignment ceiling when listing staff roles',
   ],
   [
     'apps/portal/src/lib/constants/roles.ts',
@@ -152,11 +207,35 @@ const MAY_ASK_SENIORITY = new Set([
   'apps/portal/src/lib/constants/roles.ts',
 ]);
 
-export function seniorityTestsIn(source) {
-  // INV-VERIFY-011/013: the old line regex lost `getRoleLevel(role)\n <= 35`.
-  // That is fatal inside an allowlisted file because the generic call is then
-  // waived. Inspect comparison syntax instead, including the reversed but
-  // equivalent `35 >= getRoleLevel(role)` spelling.
+function unwrapExpression(node) {
+  let current = node;
+  while (
+    current &&
+    (ts.isParenthesizedExpression(current) ||
+      ts.isAsExpression(current) ||
+      ts.isNonNullExpression(current) ||
+      ts.isTypeAssertionExpression(current))
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function propertyText(node) {
+  if (ts.isIdentifier(node) || ts.isStringLiteral(node)) return node.text;
+  return null;
+}
+
+/**
+ * Resolve rank provenance from AST bindings rather than literal spellings.
+ *
+ * INV-VERIFY-011 / R121-7: the prior parser recognized only the bare names
+ * `ROLE_HIERARCHY` and `getRoleLevel`. Import renames, namespace access, local
+ * aliases, dot access and project wrappers therefore erased the guarded rank
+ * identity. This fixed-point resolver follows those equivalent bindings before
+ * either the call-site or dangerous-direction classifier runs.
+ */
+function rankContext(source, predicateSeeds = BASE_RANK_PREDICATES) {
   const sourceFile = ts.createSourceFile(
     'role-rank.tsx',
     source,
@@ -164,68 +243,151 @@ export function seniorityTestsIn(source) {
     true,
     ts.ScriptKind.TSX,
   );
-  const hits = [];
-  const rankVariables = new Set();
+  const rankTables = new Set(['ROLE_HIERARCHY']);
+  const rankPredicates = new Set([
+    ...BASE_RANK_PREDICATES,
+    ...predicateSeeds,
+  ]);
+  const rankNamespaces = new Set();
+  const rankValues = new Set();
+  const predicateFunctions = new Set();
+  const aliases = [];
+  const objectBindings = [];
+  const valueBindings = [];
+  const functions = [];
 
-  function isDirectRank(node) {
-    return (
-      (ts.isCallExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        node.expression.text === 'getRoleLevel') ||
-      (ts.isElementAccessExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        node.expression.text === 'ROLE_HIERARCHY')
-    );
+  function recordFunction(name, body) {
+    if (name && body) functions.push({ name, body });
   }
 
-  function carriesRankValue(node) {
-    if (isDirectRank(node)) return true;
-    if (ts.isIdentifier(node)) return rankVariables.has(node.text);
-    if (
-      ts.isParenthesizedExpression(node) ||
-      ts.isAsExpression(node) ||
-      ts.isNonNullExpression(node)
-    ) return carriesRankValue(node.expression);
-    if (
-      ts.isBinaryExpression(node) &&
-      node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken
-    ) return carriesRankValue(node.left);
-    return false;
-  }
-
-  const rankBindings = [];
-  function collectRankBindings(node) {
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      node.initializer
-    ) rankBindings.push({ name: node.name.text, value: node.initializer });
+  function collect(node) {
+    if (ts.isImportDeclaration(node) && node.importClause?.namedBindings) {
+      const bindings = node.importClause.namedBindings;
+      if (ts.isNamespaceImport(bindings)) {
+        rankNamespaces.add(bindings.name.text);
+      } else {
+        for (const specifier of bindings.elements) {
+          const imported = specifier.propertyName?.text ?? specifier.name.text;
+          if (imported === 'ROLE_HIERARCHY') {
+            rankTables.add(specifier.name.text);
+          }
+          if (rankPredicates.has(imported)) {
+            rankPredicates.add(specifier.name.text);
+          }
+        }
+      }
+    }
+    if (ts.isVariableDeclaration(node) && node.initializer) {
+      if (ts.isIdentifier(node.name)) {
+        aliases.push({ name: node.name.text, value: node.initializer });
+        valueBindings.push({ name: node.name.text, value: node.initializer });
+        if (
+          ts.isArrowFunction(node.initializer) ||
+          ts.isFunctionExpression(node.initializer)
+        ) {
+          recordFunction(node.name.text, node.initializer.body);
+        }
+      } else if (ts.isObjectBindingPattern(node.name)) {
+        for (const element of node.name.elements) {
+          if (!ts.isIdentifier(element.name)) continue;
+          objectBindings.push({
+            name: element.name.text,
+            property: propertyText(element.propertyName ?? element.name),
+            value: node.initializer,
+          });
+        }
+      }
+    }
     if (
       ts.isBinaryExpression(node) &&
       node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
       ts.isIdentifier(node.left)
-    ) rankBindings.push({ name: node.left.text, value: node.right });
-    ts.forEachChild(node, collectRankBindings);
-  }
-  collectRankBindings(sourceFile);
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const binding of rankBindings) {
-      if (
-        !rankVariables.has(binding.name) &&
-        carriesRankValue(binding.value)
-      ) {
-        rankVariables.add(binding.name);
-        changed = true;
-      }
+    ) {
+      aliases.push({ name: node.left.text, value: node.right });
+      valueBindings.push({ name: node.left.text, value: node.right });
     }
+    if (ts.isFunctionDeclaration(node) && node.name) {
+      recordFunction(node.name.text, node.body);
+    }
+    if (ts.isMethodDeclaration(node) && node.body) {
+      recordFunction(propertyText(node.name), node.body);
+    }
+    if (
+      ts.isPropertyAssignment(node) &&
+      (ts.isArrowFunction(node.initializer) ||
+        ts.isFunctionExpression(node.initializer))
+    ) {
+      recordFunction(propertyText(node.name), node.initializer.body);
+    }
+    ts.forEachChild(node, collect);
+  }
+  collect(sourceFile);
+
+  function isNamespaceMember(node, names) {
+    const current = unwrapExpression(node);
+    if (
+      ts.isPropertyAccessExpression(current) &&
+      ts.isIdentifier(current.expression) &&
+      rankNamespaces.has(current.expression.text)
+    ) {
+      return names.has(current.name.text);
+    }
+    if (
+      ts.isElementAccessExpression(current) &&
+      ts.isIdentifier(current.expression) &&
+      rankNamespaces.has(current.expression.text) &&
+      current.argumentExpression
+    ) {
+      const name = propertyText(unwrapExpression(current.argumentExpression));
+      return name !== null && names.has(name);
+    }
+    return false;
   }
 
-  function containsRank(node) {
+  function isRankTableReference(node) {
+    const current = unwrapExpression(node);
+    return (
+      (ts.isIdentifier(current) && rankTables.has(current.text)) ||
+      isNamespaceMember(current, new Set(['ROLE_HIERARCHY']))
+    );
+  }
+
+  function isRankLookup(node) {
+    const current = unwrapExpression(node);
+    return (
+      (ts.isElementAccessExpression(current) ||
+        ts.isPropertyAccessExpression(current)) &&
+      isRankTableReference(current.expression)
+    );
+  }
+
+  function isRankPredicateReference(node) {
+    const current = unwrapExpression(node);
+    if (ts.isIdentifier(current)) return rankPredicates.has(current.text);
+    // Property names alone are not bindings: once one rank wrapper happened to
+    // be named `findAll`, treating every `service.findAll()` as that wrapper
+    // tainted unrelated code. Namespace imports are the only resolved member
+    // binding available without guessing from spelling (INV-VERIFY-011).
+    return isNamespaceMember(current, rankPredicates);
+  }
+
+  function isRankCall(node) {
+    const current = unwrapExpression(node);
+    return (
+      ts.isCallExpression(current) &&
+      isRankPredicateReference(current.expression)
+    );
+  }
+
+  function expressionContainsRank(node, includeTableReference = false) {
     let found = false;
     function visit(child) {
-      if (isDirectRank(child) || (ts.isIdentifier(child) && rankVariables.has(child.text))) {
+      if (
+        isRankLookup(child) ||
+        isRankCall(child) ||
+        (ts.isIdentifier(child) && rankValues.has(child.text)) ||
+        (includeTableReference && isRankTableReference(child))
+      ) {
         found = true;
         return;
       }
@@ -233,6 +395,180 @@ export function seniorityTestsIn(source) {
     }
     visit(node);
     return found;
+  }
+
+  function isRankDerivedExpression(node) {
+    const current = unwrapExpression(node);
+    if (
+      isRankLookup(current) ||
+      isRankCall(current) ||
+      isRankTableReference(current) ||
+      (ts.isIdentifier(current) && rankValues.has(current.text))
+    ) return true;
+    if (ts.isSpreadElement(current)) {
+      return isRankDerivedExpression(current.expression);
+    }
+    if (
+      ts.isPrefixUnaryExpression(current) ||
+      ts.isPostfixUnaryExpression(current)
+    ) {
+      return isRankDerivedExpression(current.operand);
+    }
+    if (ts.isBinaryExpression(current)) {
+      return (
+        isRankDerivedExpression(current.left) ||
+        isRankDerivedExpression(current.right)
+      );
+    }
+    if (ts.isConditionalExpression(current)) {
+      return (
+        isRankDerivedExpression(current.condition) ||
+        isRankDerivedExpression(current.whenTrue) ||
+        isRankDerivedExpression(current.whenFalse)
+      );
+    }
+    if (ts.isArrowFunction(current) || ts.isFunctionExpression(current)) {
+      return resultContainsRank(current.body);
+    }
+    if (ts.isCallExpression(current)) {
+      const callee = unwrapExpression(current.expression);
+      const aggregateName = ts.isPropertyAccessExpression(callee)
+        ? callee.name.text
+        : ts.isIdentifier(callee)
+          ? callee.text
+          : '';
+      if (
+        ['max', 'min', 'every', 'some', 'filter', 'map', 'reduce'].includes(
+          aggregateName,
+        )
+      ) {
+        return current.arguments.some(isRankDerivedExpression);
+      }
+    }
+    return false;
+  }
+
+  function resultContainsRank(body) {
+    if (!ts.isBlock(body)) return isRankDerivedExpression(body);
+    let found = false;
+    function visit(node) {
+      if (found) return;
+      if (ts.isReturnStatement(node) && node.expression) {
+        found = isRankDerivedExpression(node.expression);
+        return;
+      }
+      // A nested callback's return is not the enclosing function's result.
+      if (
+        node !== body &&
+        (ts.isFunctionDeclaration(node) ||
+          ts.isFunctionExpression(node) ||
+          ts.isArrowFunction(node) ||
+          ts.isMethodDeclaration(node))
+      ) return;
+      ts.forEachChild(node, visit);
+    }
+    visit(body);
+    return found;
+  }
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const binding of aliases) {
+      if (!rankTables.has(binding.name) && isRankTableReference(binding.value)) {
+        rankTables.add(binding.name);
+        changed = true;
+      }
+      if (
+        !rankPredicates.has(binding.name) &&
+        isRankPredicateReference(binding.value)
+      ) {
+        rankPredicates.add(binding.name);
+        changed = true;
+      }
+    }
+    for (const binding of objectBindings) {
+      const fromNamespace =
+        ts.isIdentifier(unwrapExpression(binding.value)) &&
+        rankNamespaces.has(unwrapExpression(binding.value).text);
+      if (!fromNamespace) continue;
+      if (binding.property === 'ROLE_HIERARCHY' && !rankTables.has(binding.name)) {
+        rankTables.add(binding.name);
+        changed = true;
+      }
+      if (
+        binding.property &&
+        rankPredicates.has(binding.property) &&
+        !rankPredicates.has(binding.name)
+      ) {
+        rankPredicates.add(binding.name);
+        changed = true;
+      }
+    }
+    for (const binding of valueBindings) {
+      if (
+        !rankValues.has(binding.name) &&
+        isRankDerivedExpression(binding.value)
+      ) {
+        rankValues.add(binding.name);
+        changed = true;
+      }
+    }
+    for (const fn of functions) {
+      if (
+        !rankPredicates.has(fn.name) &&
+        resultContainsRank(fn.body)
+      ) {
+        rankPredicates.add(fn.name);
+        predicateFunctions.add(fn.name);
+        changed = true;
+      } else if (
+        rankPredicates.has(fn.name) &&
+        resultContainsRank(fn.body)
+      ) {
+        predicateFunctions.add(fn.name);
+      }
+    }
+  }
+
+  return {
+    sourceFile,
+    rankValues,
+    rankPredicates,
+    predicateFunctions,
+    isRankTableReference,
+    isRankLookup,
+    isRankCall,
+    isRankDerivedExpression,
+    expressionContainsRank,
+  };
+}
+
+export function projectRankPredicateNames(sources) {
+  const names = new Set(BASE_RANK_PREDICATES);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const source of sources) {
+      const context = rankContext(source, names);
+      for (const name of context.predicateFunctions) {
+        if (!names.has(name)) {
+          names.add(name);
+          changed = true;
+        }
+      }
+    }
+  }
+  return names;
+}
+
+export function seniorityTestsIn(source, predicateNames = BASE_RANK_PREDICATES) {
+  const context = rankContext(source, predicateNames);
+  const { sourceFile } = context;
+  const hits = [];
+
+  function containsRank(node) {
+    return context.isRankDerivedExpression(node);
   }
 
   function visit(node) {
@@ -272,30 +608,12 @@ export function seniorityTestsIn(source) {
  * get-class-performance, generate-student-report, generate-pdf-report). A gate
  * blind to its own subject's most direct spelling is a green light.
  */
-export function callSitesIn(source) {
-  // INV-VERIFY-011/013: source syntax, not line formatting, defines a call.
-  // This catches `ROLE_HIERARCHY\n[role]` and ignores comments/imports without
-  // maintaining a second hand-written lexer beside TypeScript's parser.
-  const sourceFile = ts.createSourceFile(
-    'rank-call.tsx',
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
+export function callSitesIn(source, predicateNames = BASE_RANK_PREDICATES) {
+  const context = rankContext(source, predicateNames);
+  const { sourceFile } = context;
   const hits = [];
   function visit(node) {
-    const namedCall =
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      ['isReportPrivileged', 'anyRolePrivileged', 'getRoleLevel'].includes(
-        node.expression.text,
-      );
-    const tableLookup =
-      ts.isElementAccessExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === 'ROLE_HIERARCHY';
-    if (namedCall || tableLookup) {
+    if (context.isRankCall(node) || context.isRankLookup(node)) {
       hits.push({
         line: sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
         text: node.getText(sourceFile).replace(/\s+/g, ' ').trim(),
@@ -347,6 +665,32 @@ export function collectFlooredRoots(roots, walkRoot = walk) {
   return { files, floorFailures };
 }
 
+export function validateAllowedEntries(
+  allowed,
+  scannedFiles,
+  hitFiles,
+  mayAskSeniority = new Set(),
+) {
+  const failures = [];
+  const scanned = new Set(scannedFiles);
+  for (const [file, reason] of allowed) {
+    if (!scanned.has(file)) {
+      failures.push(`${file} is allowlisted but was not scanned`);
+    } else if (!hitFiles.has(file)) {
+      failures.push(`${file} is allowlisted but resolves no rank call site`);
+    }
+    if (reason.trim().length === 0) {
+      failures.push(`${file} is allowlisted without a reason`);
+    }
+  }
+  for (const file of mayAskSeniority) {
+    if (!allowed.has(file)) {
+      failures.push(`${file} may ask seniority but is absent from ALLOWED`);
+    }
+  }
+  return failures;
+}
+
 const SELFTEST_CASES = [
   { want: 1, name: 'a live call', src: 'if (!anyRolePrivileged(roles)) return deny();' },
   { want: 1, name: 'a getRoleLevel comparison', src: 'const ok = getRoleLevel(r) <= 35;' },
@@ -357,6 +701,17 @@ const SELFTEST_CASES = [
   // The table spelling — the evasion this gate was blind to.
   { want: 1, name: 'a direct rank-table lookup', src: 'const level = ROLE_HIERARCHY[role];' },
   { want: 1, name: 'a rank-table comparison inline', src: 'roles.every((r) => (ROLE_HIERARCHY[r] ?? 0) >= 80)' },
+  { want: 1, name: 'a local rank-table alias', src: 'const levels = ROLE_HIERARCHY; levels[role];' },
+  { want: 1, name: 'a renamed rank-table import', src: "import { ROLE_HIERARCHY as LEVELS } from './roles'; LEVELS[role];" },
+  { want: 1, name: 'a namespace rank-table import', src: "import * as Ranks from './roles'; Ranks.ROLE_HIERARCHY[role];" },
+  { want: 1, name: 'a dot-access rank-table lookup', src: 'const level = ROLE_HIERARCHY.bursar;' },
+  { want: 1, name: 'a renamed rank-helper import', src: "import { getRoleLevel as levelOf } from './roles'; levelOf(role);" },
+  { want: 1, name: 'a local rank-helper alias', src: 'const levelOf = getRoleLevel; levelOf(role);' },
+  {
+    want: 2,
+    name: 'a project wrapper returning a locally aliased rank lookup',
+    src: 'function getRoleHierarchyLevel(roles) { const levels = ROLE_HIERARCHY; return levels[roles[0]]; } getRoleHierarchyLevel(roles);',
+  },
   { want: 0, name: 'a comment mentioning the table', src: '// ROLE_HIERARCHY[role] >= 80 used to gate this' },
   { want: 0, name: 'importing the table', src: "import { ROLE_HIERARCHY } from '@/lib/rbac-constants';" },
 ];
@@ -369,6 +724,16 @@ const SENIORITY_SELFTEST_CASES = [
   { want: 1, name: 'a local getRoleLevel variable keeps rank provenance', src: 'const rank = getRoleLevel(role); if (rank <= 35) allow();' },
   { want: 1, name: 'a local multiline table variable keeps rank provenance', src: 'const rank = ROLE_HIERARCHY\n[role]; if (rank <= 35) allow();' },
   { want: 1, name: 'a later assignment keeps rank provenance', src: 'let rank; rank = getRoleLevel(role); if (rank <= 35) allow();' },
+  { want: 1, name: 'a local table alias keeps seniority provenance', src: 'const levels = ROLE_HIERARCHY; levels[role] <= 35;' },
+  { want: 1, name: 'a renamed table import keeps seniority provenance', src: "import { ROLE_HIERARCHY as LEVELS } from './roles'; LEVELS[role] <= 35;" },
+  { want: 1, name: 'a namespace table import keeps seniority provenance', src: "import * as Ranks from './roles'; Ranks.ROLE_HIERARCHY[role] <= 35;" },
+  { want: 1, name: 'dot access keeps seniority provenance', src: 'ROLE_HIERARCHY.bursar <= 35;' },
+  { want: 1, name: 'a renamed helper import keeps seniority provenance', src: "import { getRoleLevel as levelOf } from './roles'; levelOf(role) <= 35;" },
+  {
+    want: 1,
+    name: 'a returned wrapper keeps seniority provenance',
+    src: 'const rankOf = (role) => getRoleLevel(role); rankOf(role) <= 35;',
+  },
 ];
 
 export function selftest() {
@@ -417,6 +782,41 @@ export function selftest() {
     failures.push('per-root validation did not preserve every scanned corpus');
   }
 
+  const transitiveNames = projectRankPredicateNames([
+    'export function rankOf(role) { return getRoleLevel(role); }',
+    'export const getRank = (role) => rankOf(role);',
+  ]);
+  const transitiveConsumer =
+    "import { getRank as hierarchyOf } from './rank'; hierarchyOf(role) <= 35;";
+  if (
+    callSitesIn(transitiveConsumer, transitiveNames).length !== 1 ||
+    seniorityTestsIn(transitiveConsumer, transitiveNames).length !== 1
+  ) {
+    failures.push('a renamed transitive project wrapper lost rank provenance');
+  }
+
+  const staleAllowed = validateAllowedEntries(
+    new Map([['stale.ts', 'a reason']]),
+    ['stale.ts'],
+    new Set(),
+  );
+  if (
+    staleAllowed.length !== 1 ||
+    !staleAllowed[0].includes('resolves no rank call site')
+  ) {
+    failures.push('a stale allowlist entry passed without a resolved call site');
+  }
+
+  const liveAllowed = validateAllowedEntries(
+    new Map([['live.ts', 'ranking is required']]),
+    ['live.ts'],
+    new Set(['live.ts']),
+    new Set(['live.ts']),
+  );
+  if (liveAllowed.length !== 0) {
+    failures.push('a scanned, resolved, reasoned allowlist entry was rejected');
+  }
+
   return failures;
 }
 
@@ -429,7 +829,7 @@ function main() {
   }
   if (process.argv.includes('--selftest')) {
     console.log(
-      `PASS: detector + floor selftest — ${SELFTEST_CASES.length + SENIORITY_SELFTEST_CASES.length + 2} shapes classified correctly`,
+      `PASS: detector + floor selftest — ${SELFTEST_CASES.length + SENIORITY_SELFTEST_CASES.length + 5} shapes classified correctly`,
     );
     return;
   }
@@ -444,20 +844,43 @@ function main() {
 
   const undeclared = [];
   const seniority = [];
+  const sources = new Map(
+    files.map((file) => [file, readFileSync(file, 'utf8')]),
+  );
+  const predicateNames = projectRankPredicateNames(sources.values());
+  const allowedHitFiles = new Set();
   for (const file of files) {
-    const source = readFileSync(file, 'utf8');
+    const source = sources.get(file);
     // The dangerous DIRECTION is checked in every file, allowlisted or not:
     // being declared as "may reference the rank table" is not permission to ask
     // "is this rank senior enough to read this record".
     if (!MAY_ASK_SENIORITY.has(file)) {
-      seniorityTestsIn(source).forEach((h) =>
+      seniorityTestsIn(source, predicateNames).forEach((h) =>
         seniority.push(`${file}:${h.line}: ${h.text.slice(0, 100)}`),
       );
     }
-    const hits = callSitesIn(source);
+    const hits = callSitesIn(source, predicateNames);
     if (hits.length === 0) continue;
-    if (ALLOWED.has(file)) continue;
+    if (ALLOWED.has(file)) {
+      allowedHitFiles.add(file);
+      continue;
+    }
     hits.forEach((h) => undeclared.push(`${file}:${h.line}: ${h.text.slice(0, 100)}`));
+  }
+
+  const allowlistFailures = validateAllowedEntries(
+    ALLOWED,
+    files,
+    allowedHitFiles,
+    MAY_ASK_SENIORITY,
+  );
+  if (allowlistFailures.length > 0) {
+    console.error(
+      'FAIL: role-rank allowlist entries must resolve to scanned call sites ' +
+        '(INV-VERIFY-011):',
+    );
+    allowlistFailures.forEach((failure) => console.error(`  ${failure}`));
+    process.exit(1);
   }
 
   if (seniority.length > 0) {

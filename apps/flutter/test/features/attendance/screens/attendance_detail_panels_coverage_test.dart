@@ -17,6 +17,8 @@ class _AttendanceAuth extends AuthNotifier {
   AuthState build() => const AuthState(
         status: AuthStatus.authenticated,
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
         roles: ['teacher'],
       );
 }

@@ -3,7 +3,7 @@
  * View school-wide attendance statistics and reports
  */
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -28,6 +28,8 @@ import {
 } from "recharts";
 
 import Box from "@mui/material/Box";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 interface _TrendDataPoint {
   date: string;
@@ -38,10 +40,18 @@ interface _TrendDataPoint {
 }
 
 export default function AttendanceReports() {
-
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  const [selectedDate, setSelectedDate] = useState("");
   const { data: stats, isLoading, error, } = useSchoolAttendanceStats(selectedDate);
   const { profile, } = useAuth();
+
+  useEffect(() => {
+    if (!configLoading && !selectedDate) {
+      // INV-TIME-001: the report filter addresses attendance_records.date
+      // (@db.Date), so UTC/device day boundaries are not authoritative.
+      setSelectedDate(tenantToday(locale.timezone));
+    }
+  }, [configLoading, locale.timezone, selectedDate]);
 
   // Use existing hook instead of inline query
   const {
@@ -61,7 +71,7 @@ export default function AttendanceReports() {
     return Math.round((sum / validDays.length) * 10) / 10;
   }, [trendData]);
 
-  if (isLoading) {
+  if (isLoading || configLoading || !selectedDate) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />

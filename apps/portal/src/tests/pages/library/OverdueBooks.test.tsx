@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -21,6 +21,10 @@ const overdueRows = [
 let mockOverdueData: any[] = [];
 vi.mock('@/hooks/queries/useLibraryTransport', () => ({
   useOverdueBooks: () => ({ data: mockOverdueData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -60,6 +64,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('OverdueBooks', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('renders without crashing', () => {
     mockOverdueData = [];
     const { container } = wrap(<OverdueBooks />);
@@ -88,5 +94,23 @@ describe('OverdueBooks', () => {
     expect(card).toBeTruthy();
     const content = card?.querySelector('[data-testid="cardcontent"]');
     expect(content?.textContent?.trim()).toBe('1');
+  });
+
+  it('R121-35 / INV-TIME-001: buckets and labels age by tenant calendar days', () => {
+    vi.useFakeTimers();
+    // Nairobi has reached June 21, although fewer than 15 elapsed UTC days
+    // have passed since the @db.Date wire instant for June 6.
+    vi.setSystemTime(new Date('2026-06-20T21:30:00.000Z'));
+    mockOverdueData = [{
+      id: 'b-boundary', book_id: 'bk1', borrower_type: 'student',
+      borrower_id: 'student-1234', due_date: '2026-06-06T00:00:00.000Z',
+      borrowed_date: '2026-05-20T00:00:00.000Z', status: 'overdue',
+      library_books: { id: 'bk1', title: 'Calendar Arithmetic' },
+    }];
+
+    const { getByText } = wrap(<OverdueBooks />);
+    const criticalCard = getByText('Critical (14+ days)').closest('[data-testid="card"]');
+    expect(criticalCard?.querySelector('[data-testid="cardcontent"]')?.textContent?.trim()).toBe('1');
+    expect(getByText('15 days')).toBeTruthy();
   });
 });

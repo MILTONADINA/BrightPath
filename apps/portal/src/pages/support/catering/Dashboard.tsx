@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MenuPlanDialog } from "./MenuPlanDialog";
 import { getDietaryEmoji } from "./dietary-emoji";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import {
   useCateringStats,
   useMealPlans,
@@ -157,7 +157,7 @@ export default function CateringDashboard() {
                         <Box component="span" sx={{ fontSize: '1.5rem' }}>{getMealIcon(meal.meal_type)}</Box>
                         <div>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Box component="h4" sx={{ fontWeight: 500 }}>{format(new Date(meal.date), "EEEE, MMM d")}</Box>
+                            <Box component="h4" sx={{ fontWeight: 500 }}>{formatDbDate(meal.date, "EEEE, MMM d")}</Box>
                             <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>{meal.meal_type}</Badge>
                           </Box>
                           <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{meal.main_course}</Box>

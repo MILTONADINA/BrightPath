@@ -30,7 +30,6 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { format } from "date-fns";
 import {
   useTermsForManager,
   useAssessmentsForManager,
@@ -41,6 +40,7 @@ import {
 } from "@/hooks/useAssessmentsManager";
 import { AssessmentFormDialog } from "@/components/exam/AssessmentFormDialog";
 import { AssessmentsFilters } from "./AssessmentsFilters";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Assessment {
   id: string;
@@ -194,7 +194,7 @@ const AssessmentsManager = () => {
                   <TableCell>{assessment.weight ? `${assessment.weight}%` : "-"}</TableCell>
                   <TableCell>
                     {assessment.due_date
-                      ? format(new Date(assessment.due_date), "MMM d, yyyy")
+                      ? formatDbDate(assessment.due_date, "MMM d, yyyy")
                       : "-"}
                   </TableCell>
                   <TableCell>

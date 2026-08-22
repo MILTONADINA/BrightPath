@@ -13,7 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useCounselingSessions, useCreateSession, useUpdateSessionStatus } from "@/hooks/useCounseling";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatWallClockTime } from "@/lib/format-wall-clock-time";
 import { useStudents } from "@/hooks/useStudents";
 import Box from "@mui/material/Box";
 
@@ -22,6 +23,8 @@ type SessionType = 'academic' | 'behavioral' | 'career' | 'personal';
 interface SessionWithStudent {
     id: string;
     date: string;
+    session_date: string;
+    session_time?: string | null;
     // session_type is a nullable column (Prisma String?), so the API may return null.
     type: string | null;
     status: string;
@@ -64,7 +67,10 @@ export default function CounselingSessions() {
         createSession({
             student_id: newSession.studentId,
             counselor_id: null,
-            date: new Date(`${newSession.date}T${newSession.time}`).toISOString(),
+            // INV-TIME-001/003: these persist as @db.Date + @db.Time. Sending a
+            // viewer-parsed ISO instant let the browser zone shift both values.
+            session_date: newSession.date,
+            session_time: newSession.time,
             type: newSession.type,
             notes: newSession.notes
         });
@@ -186,8 +192,8 @@ export default function CounselingSessions() {
                                 <TableRow key={session.id}>
                                     <TableCell>
                                         <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                                            <Box component="span" sx={{ fontWeight: 500 }}>{format(new Date(session.date), "MMM d, yyyy")}</Box>
-                                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{format(new Date(session.date), "h:mm a")}</Box>
+                                            <Box component="span" sx={{ fontWeight: 500 }}>{formatDbDate(session.session_date, "MMM d, yyyy")}</Box>
+                                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{formatWallClockTime(session.session_time)}</Box>
                                         </Box>
                                     </TableCell>
                                     <TableCell>{getStudentName(session)}</TableCell>

@@ -7,6 +7,8 @@ import TimelineIcon from "@mui/icons-material/Timeline";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -36,6 +38,7 @@ const activityTypes = [
 
 const ActivityAssessment: React.FC = () => {
   const { profile } = useAuth();
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [selectedChild, setSelectedChild] = useState<string>('all');
@@ -81,7 +84,9 @@ const ActivityAssessment: React.FC = () => {
   });
 
   const createMutation = useMutation({
-    mutationFn: () => createActivityAssessment({
+    mutationFn: async () => {
+      if (configLoading) throw new Error('School timezone is still loading');
+      return createActivityAssessment({
       student_id: newAssessment.student_id,
       activity_type: newAssessment.activity_type,
       activity_name: newAssessment.activity_name,
@@ -92,8 +97,11 @@ const ActivityAssessment: React.FC = () => {
         : {}),
       skill_demonstrated: newAssessment.skill_demonstrated.split(',').map(s => s.trim()).filter(Boolean),
       observations: newAssessment.observations,
-      assessment_date: new Date().toISOString().split('T')[0]
-    }),
+      // INV-TIME-001: activity_assessments.assessment_date is @db.Date; UTC's
+      // day can differ from the tenant's day around local midnight.
+      assessment_date: tenantToday(locale.timezone)
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['activity-assessments'] });
       queryClient.invalidateQueries({ queryKey: ['activity-assessment-stats'] });
@@ -216,7 +224,7 @@ const ActivityAssessment: React.FC = () => {
         newAssessment={newAssessment}
         setNewAssessment={setNewAssessment}
         onSave={() => createMutation.mutate()}
-        isPending={createMutation.isPending}
+        isPending={createMutation.isPending || configLoading}
       />
     </Box>
   );

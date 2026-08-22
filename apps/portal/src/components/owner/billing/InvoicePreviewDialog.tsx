@@ -7,6 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
 import { BillingInvoice, Organization } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface InvoicePreviewDialogProps {
   invoice: BillingInvoice;
@@ -85,14 +86,16 @@ export function InvoicePreviewDialog({
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Box component="span" sx={{ color: 'text.secondary' }}>Due Date:</Box>
                   <Box component="span" sx={{ fontWeight: 500 }}>
-                    {format(new Date(invoice.due_date || new Date()), "MMM d, yyyy")}
+                    {invoice.due_date
+                      ? formatDbDate(invoice.due_date, "MMM d, yyyy")
+                      : format(new Date(), "MMM d, yyyy")}
                   </Box>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Box component="span" sx={{ color: 'text.secondary' }}>Billing Period:</Box>
                   <Box component="span" sx={{ fontWeight: 500 }}>
-                    {format(new Date(invoice.billing_period_start || new Date()), "MMM d")} -{" "}
-                    {format(new Date(invoice.billing_period_end || new Date()), "MMM d, yyyy")}
+                    {invoice.billing_period_start ? formatDbDate(invoice.billing_period_start, "MMM d") : "—"} -{" "}
+                    {invoice.billing_period_end ? formatDbDate(invoice.billing_period_end, "MMM d, yyyy") : "—"}
                   </Box>
                 </Box>
               </Box>

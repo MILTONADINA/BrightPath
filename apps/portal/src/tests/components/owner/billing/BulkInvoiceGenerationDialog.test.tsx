@@ -45,6 +45,8 @@ vi.mock('@/components/ui/scroll-area', () => ({
 
 import { BulkInvoiceGenerationDialog } from '@/components/owner/billing/BulkInvoiceGenerationDialog';
 
+const originalTimezone = process.env.TZ;
+
 const wrap = (ui: React.ReactElement) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -60,6 +62,7 @@ describe('BulkInvoiceGenerationDialog', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    process.env.TZ = originalTimezone;
   });
 
   it('does not render when open is false', () => {
@@ -126,6 +129,19 @@ describe('BulkInvoiceGenerationDialog', () => {
       <BulkInvoiceGenerationDialog open={true} onOpenChange={vi.fn()} />
     );
     expect(getByText('Billing Period')).toBeTruthy();
+  });
+
+  it('renders billing-period @db.Date labels without the viewer timezone', () => {
+    process.env.TZ = 'Atlantic/Cape_Verde';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-15T12:00:00.000Z'));
+
+    const { getByText } = wrap(
+      <BulkInvoiceGenerationDialog open={true} onOpenChange={vi.fn()} />
+    );
+
+    // INV-TIME-001: parsing 2026-08-01 as an instant in UTC-1 rendered Jul 31.
+    expect(getByText('08/01/2026 - 08/31/2026')).toBeTruthy();
   });
 
   it('submits local calendar-month boundaries without UTC backdating', async () => {

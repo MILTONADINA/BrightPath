@@ -121,6 +121,15 @@ describe('EnvironmentVariablesManager', () => {
     expect(container).toBeTruthy();
   });
 
+  // INV-TRUTH-003: nothing reads the `environment_variables` settings key, so
+  // the page must not claim it configures a runtime or overrides defaults.
+  it('states that stored variables are not applied to any runtime', () => {
+    const { getByTestId, container } = wrap(<EnvironmentVariablesManager />);
+    expect(getByTestId('env-vars-not-applied').textContent).toMatch(/stored, not applied/i);
+    expect(container.textContent).not.toContain('override defaults');
+    expect(container.textContent).not.toContain('Manage runtime configuration without redeploying');
+  });
+
   it('buffers keystrokes locally and only saves on blur (no write-per-keystroke)', () => {
     mutate.mockClear();
     const { getAllByTestId } = wrap(<EnvironmentVariablesManager />);

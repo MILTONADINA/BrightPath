@@ -16,12 +16,12 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { DataTable } from "@/components/table/DataTable";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRecentInvoices, useRecentPayments, useFinanceStats } from "@/hooks/useFinance";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { FinanceMetricsCards } from "./FinanceMetricsCards";
 import { RecentPaymentsCard } from "./RecentPaymentsCard";
 import { FinanceQuickActions } from "./FinanceQuickActions";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface InvoiceRow {
   id: string;
@@ -113,7 +113,7 @@ export default function FinanceDashboard() {
     { accessorKey: "total_amount", header: "Amount", cell: ({ row }: { row: { original: InvoiceRow } }) => formatStoredFeeMoney(row.original.total_amount, row.original.currency) },
     { accessorKey: "paid_amount", header: "Paid", cell: ({ row }: { row: { original: InvoiceRow } }) => formatStoredFeeMoney(row.original.paid_amount, row.original.currency) },
     { accessorKey: "balance", header: "Balance", cell: ({ row }: { row: { original: InvoiceRow } }) => formatStoredFeeMoney(row.original.balance, row.original.currency) },
-    { accessorKey: "due_date", header: "Due Date", cell: ({ row }: { row: { original: InvoiceRow } }) => row.original.due_date ? format(new Date(row.original.due_date), "MMM d, yyyy") : "N/A" },
+    { accessorKey: "due_date", header: "Due Date", cell: ({ row }: { row: { original: InvoiceRow } }) => row.original.due_date ? formatDbDate(row.original.due_date, "MMM d, yyyy") : "N/A" },
     {
       accessorKey: "status",
       header: "Status",

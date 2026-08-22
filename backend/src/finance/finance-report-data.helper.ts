@@ -3,6 +3,10 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import {
+  assertMaterializationWithinLimit,
+  materializedPageWeight,
+} from '../common/materialization-limit.helper';
 
 const REPORT_PAGE_SIZE = 10_000;
 
@@ -19,6 +23,7 @@ export async function loadCompleteFinanceReportData(
   tenantId: string,
   dateFilter?: { gte?: Date; lte?: Date },
 ): Promise<{ invoices: InvoiceRow[]; payments: PaymentRow[] }> {
+  let materializedRows = 0;
   const invoices: InvoiceRow[] = [];
   let invoiceCursor: CreatedAtCursor | null = null;
   for (;;) {
@@ -35,6 +40,13 @@ export async function loadCompleteFinanceReportData(
       take: REPORT_PAGE_SIZE,
       ...createdAtCursorArgs(invoiceCursor),
     });
+    const incomingRows = materializedPageWeight(page, () => 2);
+    assertMaterializationWithinLimit(
+      materializedRows,
+      incomingRows,
+      'finance workbook rows',
+    );
+    materializedRows += incomingRows;
     invoices.push(...page);
     if (page.length < REPORT_PAGE_SIZE) break;
     invoiceCursor = { id: page[page.length - 1].id };
@@ -56,6 +68,13 @@ export async function loadCompleteFinanceReportData(
       take: REPORT_PAGE_SIZE,
       ...createdAtCursorArgs(paymentCursor),
     });
+    const incomingRows = materializedPageWeight(page, () => 2);
+    assertMaterializationWithinLimit(
+      materializedRows,
+      incomingRows,
+      'finance workbook rows',
+    );
+    materializedRows += incomingRows;
     payments.push(...page);
     if (page.length < REPORT_PAGE_SIZE) break;
     paymentCursor = { id: page[page.length - 1].id };

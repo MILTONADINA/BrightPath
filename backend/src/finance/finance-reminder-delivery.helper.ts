@@ -11,6 +11,10 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import {
+  assertMaterializationWithinLimit,
+  materializedPageWeight,
+} from '../common/materialization-limit.helper';
 
 /**
  * Outcome of an actual fee-reminder delivery attempt.
@@ -57,6 +61,7 @@ async function loadAllReminderGuardianLinks(
   studentId: string,
 ): Promise<ReminderGuardianLink[]> {
   const links: ReminderGuardianLink[] = [];
+  let materializedRows = 0;
   let cursor: CreatedAtCursor | null = null;
   for (;;) {
     const page: ReminderGuardianLink[] =
@@ -84,6 +89,13 @@ async function loadAllReminderGuardianLinks(
         orderBy: { id: 'asc' },
         take: MAX_REMINDER_GUARDIANS,
       });
+    const incomingRows = materializedPageWeight(page, () => 1);
+    assertMaterializationWithinLimit(
+      materializedRows,
+      incomingRows,
+      'invoice-reminder guardian links',
+    );
+    materializedRows += incomingRows;
     links.push(...page);
     if (page.length < MAX_REMINDER_GUARDIANS) return links;
     cursor = { id: page[page.length - 1].id };

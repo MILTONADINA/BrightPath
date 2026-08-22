@@ -9,7 +9,10 @@ import {
 } from './alumni-events-tenant-guard';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { getAlumniStats } from './alumni-events-stats.helper';
-import { registerForEventTx } from './alumni-registration.helper';
+import {
+  ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
+  registerForEventTx,
+} from './alumni-registration.helper';
 
 @Injectable()
 export class AlumniEventsService {
@@ -134,12 +137,14 @@ export class AlumniEventsService {
     const registration = await this.prisma.alumni_event_registrations.findFirst(
       {
         where: { id: registrationId, alumni: { tenant_id: tenantId } },
+        select: { id: true },
       },
     );
     if (!registration) throw new NotFoundException('Registration not found');
     return this.prisma.alumni_event_registrations.update({
       where: { id: registrationId },
       data: { attendance_status: 'cancelled' },
+      select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
     });
   }
 
@@ -147,12 +152,14 @@ export class AlumniEventsService {
     const registration = await this.prisma.alumni_event_registrations.findFirst(
       {
         where: { id: registrationId, alumni: { tenant_id: tenantId } },
+        select: { id: true },
       },
     );
     if (!registration) throw new NotFoundException('Registration not found');
     return this.prisma.alumni_event_registrations.update({
       where: { id: registrationId },
       data: { attendance_status: 'attended' },
+      select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
     });
   }
 

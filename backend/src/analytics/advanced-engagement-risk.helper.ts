@@ -70,6 +70,8 @@ export async function scanAtRiskStudents(
   // short page. The former 500-page backstop returned `totalAtRisk` as an
   // authoritative total after silently abandoning later students; a server
   // log was not a completeness signal to the caller.
+  // R121-20 / INV-TRUTH-006: this scan streams each page into database
+  // aggregates and retains only scalar totals plus the bounded top `limit`.
   for (;;) {
     const where: Prisma.studentsWhereInput = {
       tenant_id: tenantId,

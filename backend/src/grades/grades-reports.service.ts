@@ -67,30 +67,33 @@ export class GradesReportsService {
 
     // INV-TRUTH-004: a report card is a complete term record; cursor exhaustion
     // prevents a 1000-row sample from silently dropping subjects or assessments.
-    const grades = await exhaustIdCursorPages((page) =>
-      this.prisma.grades.findMany({
-        // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
-        where: {
-          deleted_at: null,
-          student_id: studentId,
-          term_id: termId,
-          tenant_id: tenantId,
-          ...learnerGradeVisibilityWhere(true),
-        },
-        include: {
-          subjects: { select: { id: true, name: true, code: true } },
-          assessments: {
-            select: {
-              id: true,
-              name: true,
-              type: true,
-              max_marks: true,
-              weight: true,
+    const grades = await exhaustIdCursorPages(
+      (page) =>
+        this.prisma.grades.findMany({
+          // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
+          where: {
+            deleted_at: null,
+            student_id: studentId,
+            term_id: termId,
+            tenant_id: tenantId,
+            ...learnerGradeVisibilityWhere(true),
+          },
+          include: {
+            subjects: { select: { id: true, name: true, code: true } },
+            assessments: {
+              select: {
+                id: true,
+                name: true,
+                type: true,
+                max_marks: true,
+                weight: true,
+              },
             },
           },
-        },
-        ...page,
-      }),
+          ...page,
+        }),
+      // R121-20 / INV-TRUTH-006: both eager relations consume the ceiling.
+      (row) => Number(Boolean(row.subjects)) + Number(Boolean(row.assessments)),
     );
 
     const subjectResults = new Map<string, SubjectResult>();

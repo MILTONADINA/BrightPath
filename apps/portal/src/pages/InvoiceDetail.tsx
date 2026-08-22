@@ -18,7 +18,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useInvoice, usePayments } from "@/hooks/useFees";
-import { format } from "date-fns";
 import { RecordPaymentDialog } from "@/components/fees/RecordPaymentDialog";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { VoidInvoiceDialog } from "@/components/fees/VoidInvoiceDialog";
@@ -29,7 +28,9 @@ import { getInvoiceStatusColor } from "./invoiceStatusUtils";
 import { InvoiceDetailLoadState } from "@/hooks/invoice-detail-state";
 import { resolveInvoiceDetailState } from "@/hooks/invoice-detail-status";
 import { useInvoicePdfDownload } from "@/hooks/useInvoicePdfDownload";
-import { formatStoredFeeBalance, formatStoredFeeMoney, parseStoredFeeNumber } from "@/lib/fee-currency";
+import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
+import { resolveInvoiceDetailMoney } from "./invoice-detail-money";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 const InvoiceDetail = () => {
   // The route is `/invoice/:id` (finance.routes.tsx) — the ONLY mount — and
@@ -69,15 +70,11 @@ const InvoiceDetail = () => {
   }
 
   // INV-MONEY-001/002 + INV-VERIFY-011/013: currency is per invoice row and
-  // Prisma Decimals arrive as strings. Canonical helpers replace five literal
-  // KES renders; the number-only payment dialogs receive validated conversions
-  // rather than raw strings that blanked their amount and bypassed comparisons.
-  const balance = parseStoredFeeNumber(invoice.balance) ?? 0;
-  const paymentInvoice = {
-    ...invoice,
-    total_amount: parseStoredFeeNumber(invoice.total_amount) ?? 0,
-    paid_amount: parseStoredFeeNumber(invoice.amount_paid) ?? 0,
-  };
+  // Prisma Decimals arrive as strings; the number-only payment dialogs get
+  // validated conversions rather than raw strings.
+  // INV-TRUTH-002: `balance` is DERIVED here, never read from the stored
+  // column — see invoice-detail-money.ts. It is null (not 0) when unreadable.
+  const { balance, paymentInvoice } = resolveInvoiceDetailMoney(invoice);
   const isPaid = invoice.status === "paid";
 
   return (
@@ -99,7 +96,7 @@ const InvoiceDetail = () => {
             </div>
           </Box>
           <Box sx={{ display: 'flex', gap: 1 }}>
-            {!isPaid && invoice.status !== "cancelled" && (
+            {!isPaid && invoice.status !== "cancelled" && balance !== null && (
               <>
                 <Button variant="outline" onClick={() => setIsPaymentDialogOpen(true)}>
                   <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -179,7 +176,7 @@ const InvoiceDetail = () => {
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Due Date</Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
                     {invoice.due_date
-                      ? format(new Date(invoice.due_date), "MMM d, yyyy")
+                      ? formatDbDate(invoice.due_date, "MMM d, yyyy")
                       : "N/A"}
                   </Box>
                 </div>
@@ -255,7 +252,7 @@ const InvoiceDetail = () => {
                     <Box component="span" sx={{ fontWeight: 500 }}>Balance Due</Box>
                     <Box
                       component="span"
-                      sx={{ fontSize: '1.25rem', fontWeight: 700, color: balance > 0 ? 'error.main' : 'success.main' }}
+                      sx={{ fontSize: '1.25rem', fontWeight: 700, color: balance === null ? 'text.secondary' : balance > 0 ? 'error.main' : 'success.main' }}
                     >
                       {formatStoredFeeBalance(invoice.total_amount, invoice.amount_paid, invoice.currency)}
                     </Box>
@@ -269,19 +266,25 @@ const InvoiceDetail = () => {
         </Box>
       </Box>
 
-      <RecordPaymentDialog
-        open={isPaymentDialogOpen}
-        onOpenChange={setIsPaymentDialogOpen}
-        invoice={paymentInvoice}
-        balance={balance}
-      />
+      {/* An unreadable balance must not reach a dialog as 0 — that caps every
+          entry at zero and blocks the payment instead of reporting the fault. */}
+      {balance !== null && (
+        <>
+          <RecordPaymentDialog
+            open={isPaymentDialogOpen}
+            onOpenChange={setIsPaymentDialogOpen}
+            invoice={paymentInvoice}
+            balance={balance}
+          />
 
-      <MpesaPaymentDialog
-        open={isMpesaDialogOpen}
-        onOpenChange={setIsMpesaDialogOpen}
-        invoice={paymentInvoice}
-        balance={balance}
-      />
+          <MpesaPaymentDialog
+            open={isMpesaDialogOpen}
+            onOpenChange={setIsMpesaDialogOpen}
+            invoice={paymentInvoice}
+            balance={balance}
+          />
+        </>
+      )}
 
       <VoidInvoiceDialog
         open={isVoidDialogOpen}

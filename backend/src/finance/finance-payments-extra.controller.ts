@@ -122,7 +122,7 @@ export class FinancePaymentsExtraController {
     const { payment_date, metadata, ...rest } = dto;
     const data: Prisma.paymentsUncheckedUpdateInput = {
       ...rest,
-      ...(payment_date ? { payment_date: new Date(payment_date) } : {}),
+      ...(payment_date ? { payment_date } : {}),
       ...(metadata !== undefined
         ? { metadata: metadata as Prisma.InputJsonValue }
         : {}),

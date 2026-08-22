@@ -6,9 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
-import { format } from "date-fns";
 import { fetchOverdueBooksList, type OverdueBookEntry } from "@/lib/api/library";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 // No backend route sends overdue-book reminders yet; the control is disabled
 // (honest "coming soon") instead of toasting a false "Reminder sent" success.
@@ -16,10 +18,14 @@ const REMINDER_AVAILABLE = false;
 
 export function OverdueBooksTab() {
   const { profile } = useAuth();
+  const { locale } = useTenantConfig();
+  // R121-35 / INV-TIME-001: the plain API mapper cannot discover the tenant
+  // zone; pass the resolved tenant day explicitly and partition its cache by it.
+  const today = tenantToday(locale?.timezone);
 
   const { data: overdueBooks, isLoading } = useQuery({
-    queryKey: ["overdue-books", profile?.school_id],
-    queryFn: () => fetchOverdueBooksList(),
+    queryKey: ["overdue-books", profile?.school_id, today],
+    queryFn: () => fetchOverdueBooksList(today),
     enabled: !!profile?.school_id
   });
 
@@ -79,12 +85,12 @@ export function OverdueBooksTab() {
                       <TableCell>{transaction.students?.admission_number || 'N/A'}</TableCell>
                       <TableCell>
                         {transaction.issue_date
-                          ? format(new Date(transaction.issue_date), "MMM d, yyyy")
+                          ? formatDbDate(transaction.issue_date, "MMM d, yyyy")
                           : 'N/A'}
                       </TableCell>
                       <TableCell>
                         {transaction.due_date
-                          ? format(new Date(transaction.due_date), "MMM d, yyyy")
+                          ? formatDbDate(transaction.due_date, "MMM d, yyyy")
                           : 'N/A'}
                       </TableCell>
                       <TableCell>{getSeverityBadge(transaction.days_overdue)}</TableCell>

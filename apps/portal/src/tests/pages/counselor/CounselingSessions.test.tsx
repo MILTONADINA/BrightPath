@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const createSessionMutate = vi.hoisted(() => vi.fn());
 
 let mockSearchParams = new URLSearchParams();
 const mockSetSearchParams = vi.fn();
@@ -17,12 +19,12 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useCounseling', () => ({
   useCounselingSessions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useCreateSession: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useCreateSession: () => ({ data: [], isLoading: false, error: null, mutate: createSessionMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useUpdateSessionStatus: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/hooks/useStudents', () => ({
-  useStudents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudents: () => ({ data: [{ id: 'student-1', first_name: 'Amina', last_name: 'Otieno' }], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -37,11 +39,11 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, sx: _sx, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ sx: _sx, ...props }: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -80,6 +82,7 @@ describe('CounselingSessions', () => {
   beforeEach(() => {
     mockSearchParams = new URLSearchParams();
     mockSetSearchParams.mockClear();
+    createSessionMutate.mockClear();
   });
 
   it('renders without crashing', () => {
@@ -100,5 +103,23 @@ describe('CounselingSessions', () => {
     const { getByTestId } = wrap(<CounselingSessions />);
     expect(getByTestId('dialog').getAttribute('data-open')).toBe('false');
     expect(mockSetSearchParams).not.toHaveBeenCalled();
+  });
+
+  it('sends the selected calendar day and wall-clock time without viewer-zone conversion', () => {
+    const { container, getByRole } = wrap(<CounselingSessions />);
+
+    fireEvent.change(container.querySelector('select')!, { target: { value: 'student-1' } });
+    fireEvent.change(container.querySelector('input[type="date"]')!, { target: { value: '2026-08-21' } });
+    fireEvent.change(container.querySelector('input[type="time"]')!, { target: { value: '09:30' } });
+    fireEvent.click(getByRole('button', { name: 'Schedule' }));
+
+    // INV-TIME-001/003: @db.Date + @db.Time must stay separate. The former
+    // ISO-instant write changed the persisted day when the viewer zone differed.
+    expect(createSessionMutate).toHaveBeenCalledWith(expect.objectContaining({
+      student_id: 'student-1',
+      session_date: '2026-08-21',
+      session_time: '09:30',
+    }));
+    expect(createSessionMutate.mock.calls[0]?.[0]).not.toHaveProperty('date');
   });
 });

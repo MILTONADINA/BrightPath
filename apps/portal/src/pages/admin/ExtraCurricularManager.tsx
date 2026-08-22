@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useActivities, useActivitySessions, useActivitiesStats } from "@/hooks/useExtraCurricular";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 
@@ -130,7 +130,7 @@ export default function ExtraCurricularManager() {
                     {typedSessions.map((session) => (
                       <TableRow key={session.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{session.extra_curricular_activities?.name || "-"}</TableCell>
-                        <TableCell>{format(new Date(session.session_date), "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(session.session_date, "MMM d, yyyy")}</TableCell>
                         <TableCell>{session.start_time ? `${session.start_time} - ${session.end_time || ""}` : "-"}</TableCell>
                         <TableCell>{session.location || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[session.status] || "outline"}>{session.status}</Badge></TableCell>

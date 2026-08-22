@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -38,9 +38,15 @@ vi.mock('@/lib/data-health', () => ({
   runHealthChecks: vi.fn().mockResolvedValue([{ check: 'ok' }]),
 }));
 
+const mockBulkImportStudents = vi.hoisted(() => vi.fn().mockResolvedValue({ success: 3, failed: 0 }));
+
 vi.mock('@/lib/csvParser', () => ({
   bulkImportStaff: vi.fn().mockResolvedValue({ success: 5, failed: 0 }),
-  bulkImportStudents: vi.fn().mockResolvedValue({ success: 3, failed: 0 }),
+  bulkImportStudents: mockBulkImportStudents,
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
 }));
 
 vi.mock('@/lib/api/data-ops', () => ({
@@ -60,6 +66,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useDataTools', () => {
+  afterEach(() => vi.useRealTimers());
   it('useImportHistory returns defined result', () => {
     const { result } = renderHook(() => useImportHistory(), { wrapper });
     expect(result.current).toBeDefined();
@@ -92,5 +99,18 @@ describe('useDataTools', () => {
   it('useStudentsImport returns mutate function', () => {
     const { result } = renderHook(() => useStudentsImport(), { wrapper });
     expect(typeof result.current.mutate).toBe('function');
+  });
+
+  it('threads one tenant calendar day into the student import context', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T10:30:00.000Z'));
+    const { result } = renderHook(() => useStudentsImport(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync([{ admission_number: 'A-1' }]);
+    });
+    expect(mockBulkImportStudents).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ tenantDay: '2026-08-22' }),
+    );
   });
 });

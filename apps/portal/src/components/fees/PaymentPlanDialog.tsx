@@ -26,6 +26,9 @@ import { format } from "date-fns";
 import { Box } from "@mui/material";
 import { useStudents } from "@/hooks/useStudents";
 import { usePaymentPlans } from "@/hooks/usePaymentPlans";
+import { localDateLabel } from "@/lib/db-calendar-date";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 interface CreatePaymentPlanDialogProps {
   open: boolean;
@@ -44,6 +47,7 @@ export function CreatePaymentPlanDialog({
 }: CreatePaymentPlanDialogProps) {
   const { data: students } = useStudents();
   const { createPlan, isCreating } = usePaymentPlans();
+  const { locale, isLoading: configLoading } = useTenantConfig();
 
   const [studentId, setStudentId] = useState("");
   const [totalAmount, setTotalAmount] = useState("");
@@ -88,7 +92,7 @@ export function CreatePaymentPlanDialog({
     const dates = installments
       .map((i) => i.dueDate)
       .filter((d): d is Date => d instanceof Date);
-    if (dates.length === 0) return new Date();
+    if (dates.length === 0) return null;
     return dates.reduce((earliest, d) => (d < earliest ? d : earliest), dates[0]);
   }, [installments]);
 
@@ -100,14 +104,17 @@ export function CreatePaymentPlanDialog({
     installments.length >= 1;
 
   const handleCreate = () => {
-    if (!isValid || isCreating) return;
+    if (!isValid || isCreating || configLoading) return;
     createPlan(
       {
         studentId,
         totalAmount: totalAmountNum,
         installmentsCount: installments.length,
         frequency,
-        startDate: startDate.toISOString().slice(0, 10),
+        // INV-TIME-001: payment_plans.start_date is DATE. Preserve a selected
+        // UI calendar day as local fields; only the empty fallback means the
+        // tenant's "today". UTC serialization can subtract a day east of UTC.
+        startDate: startDate ? localDateLabel(startDate)! : tenantToday(locale.timezone),
         currency: "KES",
       },
       {
@@ -271,7 +278,7 @@ export function CreatePaymentPlanDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleCreate} disabled={!isValid || isCreating}>
+          <Button onClick={handleCreate} disabled={!isValid || isCreating || configLoading}>
             {isCreating ? "Creating..." : "Create Payment Plan"}
           </Button>
         </DialogFooter>

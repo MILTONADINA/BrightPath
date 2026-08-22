@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -226,7 +226,7 @@ const CareerCounseling: React.FC = () => {
                             <div>
                               <Box component="h3" sx={{ fontWeight: 700 }}>Student ID: {session.student_id.slice(0, 8)}...</Box>
                               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                                {format(new Date(session.assessment_date), 'MMMM d, yyyy')}
+                                {formatDbDate(session.assessment_date, 'MMMM d, yyyy')}
                               </Box>
                             </div>
                             <Badge variant="secondary">{session.assessment_type.replace('_', ' ')}</Badge>

@@ -154,15 +154,21 @@ export interface DashboardMetrics {
 // TYPES - ANALYTICS
 // ============================================================================
 
+// `null` on a metric below means NOT MEASURED — the analytics endpoint returned
+// a placeholder rather than a figure computed from this tenant's data. It must
+// render as "Not measured", never as 0 / 0% / 0.00 (INV-TRUTH-002). See
+// analytics-measured-metrics.ts for which endpoint fabricates which field.
 export interface SchoolComparisonData {
   school_id: string;
   school_name: string;
   student_count: number;
   staff_count: number;
-  total_revenue: number;
-  collection_rate: number;
-  attendance_rate: number;
-  avg_gpa: number;
+  total_revenue: number | null;
+  /** Denomination of total_revenue; null when the server did not state one. */
+  currency?: string | null;
+  collection_rate: number | null;
+  attendance_rate: number | null;
+  avg_gpa: number | null;
   active_plan: string | null;
 }
 
@@ -172,8 +178,10 @@ export interface AggregatedReportData {
   total_staff: number;
   total_revenue: number;
   avg_collection_rate: number;
-  avg_attendance_rate: number;
-  avg_gpa: number;
+  /** Denomination of total_revenue/revenue_trend; null when unstated. */
+  currency?: string | null;
+  avg_attendance_rate: number | null;
+  avg_gpa: number | null;
   enrollment_trend: Array<{ month: string; count: number }>;
   revenue_trend: Array<{ month: string; amount: number }>;
 }
@@ -199,14 +207,16 @@ export interface NetworkDashboardStats {
   currency?: string | null;
   collection_rate: number;
   attendance_rate: number;
-  active_subscriptions: number;
+  // null = NOT MEASURED: no endpoint on this composed path reports these, and
+  // a stand-in constant must not pose as one (INV-TRUTH-002).
+  active_subscriptions: number | null;
   schools_by_status: {
     active: number;
     suspended: number;
     pending: number;
-  };
-  recent_enrollments: number;
-  monthly_revenue_trend: Array<{ month: string; amount: number }>;
+  } | null;
+  recent_enrollments: number | null;
+  monthly_revenue_trend: Array<{ month: string; amount: number }> | null;
 }
 
 // ============================================================================

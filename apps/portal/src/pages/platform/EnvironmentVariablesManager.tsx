@@ -144,7 +144,7 @@ export default function EnvironmentVariablesManager() {
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Environment Variables</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Manage runtime configuration without redeploying
+              Recorded configuration reference — values here are not injected into any running service
             </Box>
           </div>
           <Button onClick={() => setDialogOpen(true)}>
@@ -153,11 +153,13 @@ export default function EnvironmentVariablesManager() {
           </Button>
         </Box>
 
-        <Alert>
+        <Alert variant="destructive" data-testid="env-vars-not-applied">
           <SettingsIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
-            Changes here are stored in the database and override defaults.
-            For security, never expose secret values in client-side code.
+            Stored, not applied. These entries are saved to platform settings only —
+            no backend service, edge function or portal build reads them, so editing a
+            value here does not change runtime behaviour anywhere. Never paste a real
+            secret into this page.
           </AlertDescription>
         </Alert>
 

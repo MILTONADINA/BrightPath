@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 const StudentAttendance = () => {
   const { profile } = useAuth();
@@ -264,7 +265,7 @@ const StudentAttendance = () => {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                     {getStatusIcon(record.status)}
                     <Box component="p" sx={{ fontWeight: 500 }}>
-                      {format(new Date(record.date), "EEEE, MMMM d, yyyy")}
+                      {formatDbDate(record.date, "EEEE, MMMM d, yyyy")}
                     </Box>
                   </Box>
                   <Badge

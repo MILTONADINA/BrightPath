@@ -8,6 +8,79 @@ const TENANT_WIDE = new Set<AppRole>([
   APP_ROLES.PRINCIPAL,
 ]);
 
+const LEARNER_RELATION_ROLES = new Set<AppRole>([
+  APP_ROLES.PARENT,
+  APP_ROLES.STUDENT,
+]);
+
+/**
+ * Authorize one student's term report. Parent/student relationships are
+ * checked here as well as by ParentChildGuard because that guard deliberately
+ * lets a dual-role staff user through; the staff capability must still be
+ * bound either to their own child/self or to the requested term's class.
+ */
+export async function assertReportCardStudentAccess(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+  termId: string,
+  userId: string,
+  roles: AppRole[],
+): Promise<void> {
+  if (roles.some((role) => TENANT_WIDE.has(role))) return;
+
+  if (roles.some((role) => LEARNER_RELATION_ROLES.has(role))) {
+    const [self, guardian] = await Promise.all([
+      prisma.students.findFirst({
+        where: {
+          id: studentId,
+          tenant_id: tenantId,
+          profile_id: userId,
+          deleted_at: null,
+        },
+        select: { id: true },
+      }),
+      prisma.guardians.findFirst({
+        where: {
+          user_id: userId,
+          tenant_id: tenantId,
+          student_guardians: {
+            some: { student_id: studentId, tenant_id: tenantId },
+          },
+        },
+        select: { id: true },
+      }),
+    ]);
+    if (self || guardian) return;
+  }
+
+  if (!roles.includes(APP_ROLES.TEACHER)) {
+    throw new ForbiddenException('You cannot access this report card');
+  }
+  const enrollment = await prisma.student_enrollments.findFirst({
+    where: {
+      tenant_id: tenantId,
+      student_id: studentId,
+      term_id: termId,
+      deleted_at: null,
+    },
+    orderBy: { created_at: 'desc' },
+    select: { class_section_id: true },
+  });
+  if (!enrollment) {
+    throw new ForbiddenException(
+      'You can only access report cards for students you teach',
+    );
+  }
+  await assertReportCardClassAccess(
+    prisma,
+    tenantId,
+    enrollment.class_section_id,
+    userId,
+    roles,
+  );
+}
+
 /** Authorize bulk report-card access to one class-section roster. */
 export async function assertReportCardClassAccess(
   prisma: PrismaService,

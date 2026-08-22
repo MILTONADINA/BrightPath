@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { useAttendance } from "@/hooks/useAttendance";
 import { useClassSections } from "@/hooks/useAcademicData";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import { useNavigate } from "react-router-dom";
 import type { ClassSectionWithProgram } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -120,7 +120,7 @@ export function AttendanceSessionsTab() {
                   return (
                     <TableRow key={session.id}>
                       <TableCell sx={{ fontWeight: 500 }}>
-                        {format(new Date(session.date), "MMM d, yyyy")}
+                        {formatDbDate(session.date, "MMM d, yyyy")}
                       </TableCell>
                       <TableCell>{session.classes?.name || "N/A"}</TableCell>
                       <TableCell>

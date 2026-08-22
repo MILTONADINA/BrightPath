@@ -1,4 +1,5 @@
 {
+  "_provenance": "R121-25 detector fix: INV-TIME-002 was previously counted as mechanical solely because its agent Markdown existed; it is now honest PROCESS debt. Four R121 clauses already present in the shared spec are recorded as UNENFORCED.",
   "enforced": [
     "INV-AUTHZ-001",
     "INV-CONTRACT-001",
@@ -18,7 +19,6 @@
     "INV-STRUCT-005",
     "INV-STRUCT-006",
     "INV-TENANCY-001",
-    "INV-TIME-002",
     "INV-TRUTH-004",
     "INV-VERIFY-002",
     "INV-VERIFY-003",
@@ -38,26 +38,33 @@
     "INV-VERIFY-022",
     "INV-VERIFY-024"
   ],
+  "process": [
+    "INV-TIME-002"
+  ],
   "unenforced": [
     "INV-AUTHZ-002",
     "INV-AUTHZ-003",
     "INV-CONC-001",
     "INV-CONC-002",
     "INV-CONC-003",
+    "INV-CONC-004",
     "INV-CONTRACT-004",
     "INV-CONTRACT-006",
     "INV-MONEY-003",
     "INV-MONEY-004",
+    "INV-MONEY-005",
     "INV-SEC-003",
     "INV-SEC-004",
     "INV-SEC-005",
     "INV-TENANCY-002",
+    "INV-TENANCY-003",
     "INV-TIME-001",
     "INV-TIME-003",
     "INV-TRUTH-001",
     "INV-TRUTH-002",
     "INV-TRUTH-003",
     "INV-TRUTH-005",
+    "INV-TRUTH-006",
     "INV-VERIFY-001",
     "INV-VERIFY-010",
     "INV-VERIFY-011",

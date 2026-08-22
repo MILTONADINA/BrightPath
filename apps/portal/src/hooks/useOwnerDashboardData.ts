@@ -1,6 +1,13 @@
 /**
  * Hook for Owner Dashboard data queries
  * Extracted from OwnerDashboard page
+ *
+ * INV-TRUTH-001: a failed read is never substituted with a plausible value.
+ * The stats/schools queries used to swallow failures and hand the dashboard
+ * `{ totalSchools: 0, totalStudents: 0, totalStaff: 0 }` and `[]`, which the
+ * page painted as a genuine measurement of an empty network. They now rethrow
+ * so the page can render a distinct failure state (the same treatment the
+ * subscription query already gets).
  */
 
 import { useEffect } from 'react';
@@ -21,27 +28,36 @@ export const SUBSCRIPTION_UNAVAILABLE_LABEL = 'Subscription unavailable';
 export function useOwnerDashboardData(searchQuery: string) {
   const { user } = useAuth();
 
-  const { data: ownerContext } = useQuery({
+  const {
+    data: ownerContext,
+    error: contextError,
+    refetch: retryContext,
+  } = useQuery({
     queryKey: ['owner-organization', user?.id],
     queryFn: async () => {
       try {
         return await fetchOwnerContext();
-      } catch {
+      } catch (error) {
         toast.error('Failed to load organization context');
-        return null;
+        throw error;
       }
     },
     enabled: !!user?.id,
   });
 
-  const { data: networkStats, isLoading: statsLoading } = useQuery({
+  const {
+    data: networkStats,
+    isLoading: statsLoading,
+    error: statsQueryError,
+    refetch: retryStatsQuery,
+  } = useQuery({
     queryKey: ['network-stats', ownerContext?.organization_id],
     queryFn: async () => {
       try {
         return await fetchNetworkStats();
-      } catch {
+      } catch (error) {
         toast.error('Failed to load network stats');
-        return { totalSchools: 0, totalStudents: 0, totalStaff: 0 };
+        throw error;
       }
     },
     enabled: !!ownerContext?.organization_id,
@@ -70,27 +86,32 @@ export function useOwnerDashboardData(searchQuery: string) {
     });
   }, [retrySubscription, subscriptionError]);
 
-  const { data: schoolsList, isLoading: schoolsLoading } = useQuery({
+  const {
+    data: schoolsList,
+    isLoading: schoolsLoading,
+    error: schoolsQueryError,
+    refetch: retrySchoolsQuery,
+  } = useQuery({
     queryKey: ['owner-schools', ownerContext?.organization_id, searchQuery],
     queryFn: async () => {
       try {
         return await fetchDashboardSchools(searchQuery || undefined);
-      } catch {
+      } catch (error) {
         toast.error('Failed to load schools list');
-        return [];
+        throw error;
       }
     },
     enabled: !!ownerContext?.organization_id,
   });
 
-  const { data: networkMetrics } = useQuery({
+  const { data: networkMetrics, error: metricsQueryError, refetch: retryMetricsQuery } = useQuery({
     queryKey: ['network-metrics', ownerContext?.organization_id],
     queryFn: async () => {
       try {
         return await fetchDashboardMetrics();
       } catch (error) {
         prodConsole.warn('[OwnerDashboard] Metrics fetch failed:', error);
-        return null;
+        throw error;
       }
     },
     enabled: !!ownerContext?.organization_id,
@@ -105,14 +126,28 @@ export function useOwnerDashboardData(searchQuery: string) {
       }
     : subscriptionQuery.data;
 
+  // A failed context read means the dependent queries never ran at all — their
+  // absent data must be reported as a failure, not left to render as zeros.
+  const statsError = contextError ?? statsQueryError ?? null;
+  const schoolsError = contextError ?? schoolsQueryError ?? null;
+  const metricsError = contextError ?? metricsQueryError ?? null;
+
   return {
     ownerContext,
+    contextError: contextError ?? null,
+    retryContext,
     networkStats,
+    statsError,
+    retryStats: contextError ? retryContext : retryStatsQuery,
     subscription,
     subscriptionError,
     retrySubscription,
     schoolsList,
+    schoolsError,
+    retrySchools: contextError ? retryContext : retrySchoolsQuery,
     networkMetrics,
+    metricsError,
+    retryMetrics: contextError ? retryContext : retryMetricsQuery,
     isLoading,
   };
 }

@@ -15,9 +15,9 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { type SubjectPerformance } from "./GradesSummary.helpers";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface GradesSummaryProps {
   subjectPerformance: SubjectPerformance[];
@@ -55,12 +55,17 @@ export function GradesSummary({ subjectPerformance, isCurrent }: GradesSummaryPr
                   {subject.subjectName} ({subject.subjectCode})
                 </CardTitle>
                 <CardDescription>
-                  Average: {subject.average.toFixed(1)}% • Grade: {subject.grade}
+                  {/* INV-CONTRACT-006: the school's band, or the average alone —
+                      never a letter this portal invented. */}
+                  Average: {subject.average.toFixed(1)}%
+                  {subject.grade ? ` • Grade: ${subject.grade}` : ""}
                 </CardDescription>
               </div>
-              <Badge variant={subject.average >= 50 ? "default" : "destructive"}>
-                {subject.grade}
-              </Badge>
+              {subject.grade && (
+                <Badge variant={subject.average >= 50 ? "default" : "destructive"}>
+                  {subject.grade}
+                </Badge>
+              )}
             </Box>
           </CardHeader>
           <CardContent>
@@ -93,7 +98,7 @@ export function GradesSummary({ subjectPerformance, isCurrent }: GradesSummaryPr
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {grade.assessments?.due_date &&
-                          format(new Date(grade.assessments.due_date), "MMM d, yyyy")}
+                          formatDbDate(grade.assessments.due_date, "MMM d, yyyy")}
                       </Box>
                       {grade.remarks && (
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>

@@ -1,10 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -85,6 +88,8 @@ const sparseLoan = {
 };
 
 describe('CirculationTab', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('renders without crashing', () => {
     const { container } = wrap(<CirculationTab recentLoans={[]} onReturn={vi.fn()} />);
     expect(container).toBeTruthy();
@@ -133,9 +138,22 @@ describe('CirculationTab', () => {
     const { getByText } = wrap(<CirculationTab recentLoans={[overdueLoan]} onReturn={vi.fn()} />);
     expect(getByText('Overdue')).toBeTruthy();
   });
+
+  it('uses the tenant day when the viewer is still on the prior day', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T22:30:00.000Z'));
+    const dueInViewerToday = { ...activeLoan, due_date: '2026-08-21' };
+
+    // R121-15/R121-37 — INV-TIME-001: Nairobi is already Aug 22, so Aug 21
+    // is overdue even though an America/Chicago viewer is still on Aug 21.
+    const { getByText } = wrap(<CirculationTab recentLoans={[dueInViewerToday]} onReturn={vi.fn()} />);
+    expect(getByText('Overdue')).toBeTruthy();
+  });
 });
 
 describe('OverdueTab', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('renders without crashing', () => {
     const { container } = wrap(<OverdueTab overdueLoans={[]} onReturn={vi.fn()} />);
     expect(container).toBeTruthy();
@@ -149,6 +167,14 @@ describe('OverdueTab', () => {
   it('renders overdue loan data', () => {
     const { getByText } = wrap(<OverdueTab overdueLoans={[overdueLoan]} onReturn={vi.fn()} />);
     expect(getByText('Weep Not, Child')).toBeTruthy();
+  });
+
+  it('counts whole overdue days against tenant today', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T22:30:00.000Z'));
+    const dueInViewerToday = { ...activeLoan, due_date: '2026-08-21' };
+    const { getByText } = wrap(<OverdueTab overdueLoans={[dueInViewerToday]} onReturn={vi.fn()} />);
+    expect(getByText('1 day overdue')).toBeTruthy();
   });
 
   it('renders Mark Returned button for overdue items', () => {

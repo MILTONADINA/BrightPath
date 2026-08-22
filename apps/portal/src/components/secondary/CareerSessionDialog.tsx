@@ -9,9 +9,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
 import { createCareerAssessment } from '@/lib/api/institution';
 import Box from "@mui/material/Box";
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
 
 const assessmentTypes = [
   { value: 'interest_inventory', label: 'Interest Inventory' },
@@ -33,29 +34,32 @@ interface SessionFormState {
   recommendedCareers: string;
 }
 
+const emptySessionForm = (sessionDate = ''): SessionFormState => ({
+  selectedStudent: '', selectedType: '', sessionDate,
+  sessionNotes: '', recommendedCareers: '',
+});
+
 export const CareerSessionDialog: React.FC<CareerSessionDialogProps> = ({ open, onOpenChange }) => {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const { data: studentsData, isLoading: studentsLoading } = useStudents(profile?.tenant_id || '');
   const students = studentsData || [];
+  const { locale, isLoading: configLoading } = useTenantConfig();
 
-  const [form, setForm] = React.useState<SessionFormState>({
-    selectedStudent: '',
-    selectedType: '',
-    sessionDate: format(new Date(), 'yyyy-MM-dd'),
-    sessionNotes: '',
-    recommendedCareers: '',
-  });
+  const [form, setForm] = React.useState<SessionFormState>(() => emptySessionForm());
 
-  const resetForm = () => {
-    setForm({
-      selectedStudent: '',
-      selectedType: '',
-      sessionDate: format(new Date(), 'yyyy-MM-dd'),
-      sessionNotes: '',
-      recommendedCareers: '',
-    });
-  };
+  // useCallback so the effect can depend on this rather than omit it: an inline
+  // definition gets a new identity every render, so listing it would re-run the
+  // reset on every render, and omitting it hid the dependency from the linter.
+  const resetForm = React.useCallback(() => {
+    setForm(emptySessionForm(tenantToday(locale.timezone)));
+  }, [locale.timezone]);
+  React.useEffect(() => {
+    if (!open || configLoading) return;
+    // INV-TIME-001: sessionDate maps to career_assessments.assessment_date DATE;
+    // opening/reset must use the tenant's day, not the viewer device day.
+    resetForm();
+  }, [configLoading, open, resetForm]);
 
   const createSessionMutation = useMutation({
     mutationFn: async (input: {
@@ -174,7 +178,7 @@ export const CareerSessionDialog: React.FC<CareerSessionDialogProps> = ({ open, 
           </Button>
           <Button
             onClick={handleSubmitSession}
-            disabled={createSessionMutation.isPending}
+            disabled={createSessionMutation.isPending || configLoading}
           >
             {createSessionMutation.isPending ? 'Saving...' : 'Save Session'}
           </Button>

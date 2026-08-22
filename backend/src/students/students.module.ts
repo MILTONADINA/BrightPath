@@ -37,6 +37,10 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     MedicalRecordsEncryptionService,
   ],
   controllers: [
+    // Register this literal GET before StudentsController's catch-all
+    // @Get(':id'), or Express captures "child-consent-policy" as an id and the
+    // UUID pipe returns 400 before the policy handler can run.
+    ChildConsentPolicyController,
     StudentsCreateWithProfileController,
     StudentsController,
     StudentsProfileController,
@@ -44,7 +48,6 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     StudentsTranscriptController,
     StudentsEnrollOpsController,
     StudentsPagesController,
-    ChildConsentPolicyController,
   ],
   exports: [StudentsService],
 })

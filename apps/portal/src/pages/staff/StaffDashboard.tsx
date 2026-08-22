@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStaff, useDepartments, useStaffStats, useDeleteStaff } from "@/hooks/queries/useStaff";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 
@@ -116,7 +116,7 @@ export default function StaffDashboard() {
                         <TableCell sx={{ fontWeight: 500 }}>{s.profiles?.full_name || s.staff_number || "—"}</TableCell>
                         <TableCell>{s.profiles?.email || "-"}</TableCell>
                         <TableCell>{s.department?.name || "-"}</TableCell>
-                        <TableCell>{s.hire_date ? format(new Date(s.hire_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{s.hire_date ? formatDbDate(s.hire_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[s.employment_status || "active"] || "outline"}>{s.employment_status || "active"}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>
                           <Button size="sm" variant="outline" onClick={() => setPendingDeleteId(s.id)} sx={{ color: 'error.main' }}>

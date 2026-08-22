@@ -18,7 +18,6 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { getStaffIdFromUserId } from '@/lib/api/timetable/teachers';
-import { format } from 'date-fns';
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import {
@@ -28,6 +27,7 @@ import {
     AssignInvigilatorDialog,
     type ExamTimetableEntry,
 } from './InvigilatorScheduleComponents';
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export function InvigilatorSchedulePage() {
     const { user } = useAuth();
@@ -92,7 +92,7 @@ export function InvigilatorSchedulePage() {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.875rem', color: 'text.secondary' }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
-                                {format(new Date(currentSession.start_date), 'MMM dd')} - {format(new Date(currentSession.end_date), 'MMM dd, yyyy')}
+                                {formatDbDate(currentSession.start_date, 'MMM dd')} - {formatDbDate(currentSession.end_date, 'MMM dd, yyyy')}
                             </Box>
                             <div>{currentSession.exam_type}</div>
                         </Box>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -21,20 +21,18 @@ import { formatStoredFeeMoney, resolveStoredFeeCurrency } from "@/lib/fee-curren
 import { useAuth } from "@/contexts/AuthContext";
 import { useRecordPayment } from "@/hooks/useFees";
 import { Box } from "@mui/material";
-
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 const manualPaymentSchema = z.object({
   receipt_number: z.string().min(3, "Receipt number must be at least 3 characters"),
   receipt_type: z.enum(["mpesa", "mtn_momo", "airtel_money", "bank_transfer", "card", "cash"]),
   amount: z.number().min(1, "Amount must be greater than 0"),
   payer_name: z.string().min(2, "Payer name is required"),
-  payer_phone: z.string().optional(),
-  payer_account: z.string().optional(),
-  bank_name: z.string().optional(),
-  branch_name: z.string().optional(),
+  payer_phone: z.string().optional(), payer_account: z.string().optional(),
+  bank_name: z.string().optional(), branch_name: z.string().optional(),
   transaction_date: z.string(),
   verification_notes: z.string().optional(),
 });
-
 type ManualPaymentForm = z.infer<typeof manualPaymentSchema>;
 interface ManualPaymentDialogProps {
   open: boolean;
@@ -45,7 +43,6 @@ interface ManualPaymentDialogProps {
   studentId?: string;
   currency?: string | null; // INV-MONEY-001: the unit comes from the invoice row; never a UI default.
 }
-
 export function ManualPaymentDialog({
   open,
   onOpenChange,
@@ -59,16 +56,21 @@ export function ManualPaymentDialog({
   const _queryClient = useQueryClient();
   const [receiptImage, setReceiptImage] = useState<File | null>(null);
   const [verificationStatus, setVerificationStatus] = useState<'checking' | 'valid' | 'duplicate' | null>(null);
-
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const form = useForm<ManualPaymentForm>({
     resolver: zodResolver(manualPaymentSchema),
     defaultValues: {
       receipt_type: "bank_transfer",
       amount: outstandingAmount,
-      transaction_date: new Date().toISOString().split('T')[0],
+      transaction_date: "",
     },
   });
-
+  useEffect(() => {
+    if (!open || configLoading) return;
+    // INV-TIME-001: transaction_date becomes payments.payment_date DATE; reset
+    // it from the tenant's current calendar day every time the dialog opens.
+    form.setValue("transaction_date", tenantToday(locale.timezone));
+  }, [configLoading, form, locale.timezone, open]);
   // Verify receipt number uniqueness
   const verifyReceipt = async (receiptNumber: string) => {
     if (!receiptNumber || receiptNumber.length < 3) return;
@@ -83,7 +85,6 @@ export function ManualPaymentDialog({
       setVerificationStatus(null);
     }
   };
-
   /*
    * Records the payment through the backend via the useRecordPayment MUTATION
    * hook (POST /finance/payments). usePayments is a QUERY hook and exposes no
@@ -92,7 +93,6 @@ export function ManualPaymentDialog({
    */
   const recordPaymentMut = useRecordPayment();
   const isRecording = recordPaymentMut.isPending;
-
   const onSubmit = (data: ManualPaymentForm) => {
     if (verificationStatus === 'duplicate') {
       toast.error("This receipt number has already been used");
@@ -289,7 +289,7 @@ export function ManualPaymentDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isRecording || verificationStatus === 'duplicate' || !studentId}>
+            <Button type="submit" disabled={isRecording || verificationStatus === 'duplicate' || !studentId || configLoading}>
               {isRecording ? "Recording..." : "Record Payment"}
             </Button>
           </Box>

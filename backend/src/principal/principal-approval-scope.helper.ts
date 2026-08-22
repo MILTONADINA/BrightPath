@@ -29,7 +29,7 @@ export interface PrincipalApprovalScope {
   tenantWide: boolean;
 }
 
-/** Resolve scope from server-owned profile and role bindings, never schoolId. */
+/** Resolve scope from server-owned profile and role bindings, never request scope. */
 export async function resolvePrincipalApprovalScope(
   prisma: PrismaService,
   userId: string,
@@ -37,42 +37,69 @@ export async function resolvePrincipalApprovalScope(
   if (!userId) return null;
   const profile = await prisma.profiles.findUnique({
     where: { id: userId },
-    select: { tenant_id: true },
+    select: {
+      tenant_id: true,
+      organization_id: true,
+    },
   });
   if (!profile?.tenant_id) return null;
   // INV-TRUTH-004 / INV-TENANCY-002: a capped role catalogue could hide the
-  // authorizing row, and capability/school must come from that SAME row. Push
-  // both predicates into existence queries instead of filtering a partial set.
-  const [tenantGrant, schoolGrant] = await Promise.all([
-    prisma.user_roles.findFirst({
-      where: {
-        user_id: userId,
-        tenant_id: profile.tenant_id,
-        organization_id: null,
-        role: {
-          in: storedRoleNames(TENANT_WIDE_ROLES),
-          mode: 'insensitive',
+  // authorizing row, and populated school grants must bind capability/school
+  // on that SAME row. Push the predicates into existence queries instead of
+  // filtering a partial set.
+  const [tenantGrant, schoolGrant, profileScopedSchoolGrant] =
+    await Promise.all([
+      prisma.user_roles.findFirst({
+        where: {
+          user_id: userId,
+          tenant_id: profile.tenant_id,
+          organization_id: null,
+          role: {
+            in: storedRoleNames(TENANT_WIDE_ROLES),
+            mode: 'insensitive',
+          },
         },
-      },
-      select: { id: true },
-    }),
-    prisma.user_roles.findFirst({
-      where: {
-        user_id: userId,
-        tenant_id: profile.tenant_id,
-        organization_id: { not: null },
-        role: {
-          in: storedRoleNames(SCHOOL_LEADERSHIP_ROLES),
-          mode: 'insensitive',
+        select: { id: true },
+      }),
+      prisma.user_roles.findFirst({
+        where: {
+          user_id: userId,
+          tenant_id: profile.tenant_id,
+          organization_id: { not: null },
+          role: {
+            in: storedRoleNames(SCHOOL_LEADERSHIP_ROLES),
+            mode: 'insensitive',
+          },
         },
-      },
-      select: { organization_id: true },
-      orderBy: { organization_id: 'asc' },
-    }),
-  ]);
+        select: { organization_id: true },
+        orderBy: { organization_id: 'asc' },
+      }),
+      // Compatibility: several live writers historically stored school
+      // leadership roles without organization_id while storing the school on the
+      // profile. The role row must still supply capability; the profile may only
+      // supply scope after that qualifying grant has been found in this tenant.
+      prisma.user_roles.findFirst({
+        where: {
+          user_id: userId,
+          tenant_id: profile.tenant_id,
+          organization_id: null,
+          role: {
+            in: storedRoleNames(SCHOOL_LEADERSHIP_ROLES),
+            mode: 'insensitive',
+          },
+        },
+        select: { id: true },
+      }),
+    ]);
+  // profiles.school_id was dropped in the live applied DDL. The expand-contract
+  // migration backfilled organization_id before that drop, so only the
+  // canonical live column is safe to read here.
+  const profileOrganizationId = profile.organization_id ?? null;
   return {
     tenantId: profile.tenant_id,
-    organizationId: schoolGrant?.organization_id ?? null,
+    organizationId:
+      schoolGrant?.organization_id ??
+      (profileScopedSchoolGrant ? profileOrganizationId : null),
     tenantWide: tenantGrant !== null,
   };
 }

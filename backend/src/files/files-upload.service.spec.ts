@@ -3,6 +3,11 @@ import { FilesUploadService } from './files-upload.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+/**
+ * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma delegate models the desired
+ * post-migration contract; it does not prove upload-url works in production.
+ */
 describe('FilesUploadService', () => {
   let service: FilesUploadService;
 
@@ -58,7 +63,7 @@ describe('FilesUploadService', () => {
   // =========================================================================
 
   describe('requestUploadUrl', () => {
-    it('should return a presigned upload URL for a valid request', async () => {
+    it('should return a presigned upload URL for a valid request [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const result = await service.requestUploadUrl(
         {
           filename: 'photo.jpg',
@@ -115,7 +120,7 @@ describe('FilesUploadService', () => {
       ).rejects.toThrow(/not allowed/i);
     });
 
-    it('should handle files with no extension', async () => {
+    it('should handle files with no extension [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const result = await service.requestUploadUrl(
         {
           filename: 'noext',
@@ -132,7 +137,7 @@ describe('FilesUploadService', () => {
       expect(result.path).not.toMatch(/\.$/);
     });
 
-    it('should handle filename ending with a dot (empty extension)', async () => {
+    it('should handle filename ending with a dot (empty extension) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const result = await service.requestUploadUrl(
         {
           filename: 'trailingdot.',

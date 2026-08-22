@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import type { Payment } from "@/hooks/useFees";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface PaymentDetailsDialogProps {
   payment: Payment | null;
@@ -66,8 +67,10 @@ export function PaymentDetailsDialog({
                 Payment Date
               </Box>
               <Box component="p" sx={{ fontSize: '1rem' }}>
-                {payment.payment_date || payment.created_at
-                  ? format(new Date(payment.payment_date || payment.created_at), "PPp")
+                {payment.payment_date
+                  ? formatDbDate(payment.payment_date, "PP")
+                  : payment.created_at
+                  ? format(new Date(payment.created_at), "PPp")
                   : "-"}
               </Box>
             </div>

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/grades/models/grade_entry.dart';
+import 'package:brightpath/features/grades/models/grade_scale.dart';
 
 /// These tests verify the grade entry workflow logic that the
 /// GradeEntryNotifier delegates to GradeEntryModel.
@@ -18,7 +19,7 @@ void main() {
       );
 
       // Simulate what GradeEntryNotifier.updateMarks does
-      entry.updateMarks(88.0);
+      entry.updateMarks(88.0, scale: defaultGradeScaleBands);
 
       expect(entry.marksObtained, 88.0);
       expect(entry.letterGrade, 'B');
@@ -33,7 +34,7 @@ void main() {
 
       // Simulate the notifier: find by studentId, call updateMarks
       final index = entries.indexWhere((e) => e.studentId == 's-2');
-      entries[index].updateMarks(72.0);
+      entries[index].updateMarks(72.0, scale: defaultGradeScaleBands);
 
       expect(entries[0].marksObtained, isNull);
       expect(entries[1].marksObtained, 72.0);
@@ -61,7 +62,7 @@ void main() {
         letterGrade: 'B',
       );
 
-      entry.updateMarks(null);
+      entry.updateMarks(null, scale: defaultGradeScaleBands);
 
       expect(entry.marksObtained, isNull);
       expect(entry.letterGrade, isNull);
@@ -74,37 +75,37 @@ void main() {
         maxMarks: 100,
       );
 
-      entry.updateMarks(90); // A boundary
+      entry.updateMarks(90, scale: defaultGradeScaleBands); // A boundary
       expect(entry.letterGrade, 'A');
 
-      entry.updateMarks(89); // B boundary
+      entry.updateMarks(89, scale: defaultGradeScaleBands); // B boundary
       expect(entry.letterGrade, 'B');
 
-      entry.updateMarks(80);
+      entry.updateMarks(80, scale: defaultGradeScaleBands);
       expect(entry.letterGrade, 'B');
 
-      entry.updateMarks(79);
+      entry.updateMarks(79, scale: defaultGradeScaleBands);
       expect(entry.letterGrade, 'C');
 
-      entry.updateMarks(70);
+      entry.updateMarks(70, scale: defaultGradeScaleBands);
       expect(entry.letterGrade, 'C');
 
-      entry.updateMarks(69);
+      entry.updateMarks(69, scale: defaultGradeScaleBands);
       expect(entry.letterGrade, 'D');
 
-      entry.updateMarks(60);
+      entry.updateMarks(60, scale: defaultGradeScaleBands);
       expect(entry.letterGrade, 'D');
 
-      entry.updateMarks(59);
+      entry.updateMarks(59, scale: defaultGradeScaleBands);
       expect(entry.letterGrade, 'E');
 
-      entry.updateMarks(50);
+      entry.updateMarks(50, scale: defaultGradeScaleBands);
       expect(entry.letterGrade, 'E');
 
-      entry.updateMarks(49);
+      entry.updateMarks(49, scale: defaultGradeScaleBands);
       expect(entry.letterGrade, 'F');
 
-      entry.updateMarks(0);
+      entry.updateMarks(0, scale: defaultGradeScaleBands);
       expect(entry.letterGrade, 'F');
     });
   });

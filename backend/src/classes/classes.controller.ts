@@ -25,7 +25,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateClassDto } from './dto/create-class.dto';
 import { UpdateClassDto } from './dto/update-class.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { ListClassesQueryDto } from './dto/list-classes-query.dto';
 
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
@@ -57,17 +57,12 @@ export class ClassesController {
   @ApiResponse({ status: 200, description: 'Classes returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  async findAll(
-    @Req() req: Request,
-    @Query() pagination: PaginationQueryDto,
-    @Query('academic_year_id') academicYearId?: string,
-    @Query('class_teacher_id') teacherId?: string,
-  ) {
+  async findAll(@Req() req: Request, @Query() query: ListClassesQueryDto) {
     const result = await this.classesService.findAll(req.user!.sub, {
-      academicYearId,
-      teacherId,
-      page: pagination.page ?? 1,
-      limit: pagination.limit ?? 25,
+      academicYearId: query.academic_year_id,
+      teacherId: query.class_teacher_id,
+      page: query.page ?? 1,
+      limit: query.limit ?? 25,
     });
     // F-043: hoist to a single envelope (data = bare array, meta at envelope
     // level) so the global ResponseInterceptor's `success` pass-through avoids

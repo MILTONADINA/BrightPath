@@ -5,6 +5,10 @@ import {
   CreatedAtCursor,
   createdAtCursorArgs,
 } from '../common/keyset-pagination.helper';
+import {
+  assertMaterializationWithinLimit,
+  materializedPageWeight,
+} from '../common/materialization-limit.helper';
 
 /** Wire shape consumed by the portal parent Communication Center. */
 export interface StudentCommunicationMessage {
@@ -79,6 +83,7 @@ export class CommunicationStudentThreadService {
     ];
 
     const rows: ThreadRow[] = [];
+    let materializedRows = 0;
     let cursor: CreatedAtCursor | null = null;
     for (;;) {
       const page: ThreadRow[] = await this.prisma.messages.findMany({
@@ -110,6 +115,16 @@ export class CommunicationStudentThreadService {
         take: 200,
         ...createdAtCursorArgs(cursor),
       });
+      const incomingRows = materializedPageWeight(
+        page,
+        (row) => Number(Boolean(row.users)) + row.message_recipients.length,
+      );
+      assertMaterializationWithinLimit(
+        materializedRows,
+        incomingRows,
+        'student communication thread',
+      );
+      materializedRows += incomingRows;
       rows.push(...page);
       if (page.length < 200) break;
       cursor = { id: page[page.length - 1].id };

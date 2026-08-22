@@ -4,6 +4,12 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const { useFeedingLogsMock, useNapLogsMock, tenantTodayMock } = vi.hoisted(() => ({
+  useFeedingLogsMock: vi.fn(() => ({ data: [] })),
+  useNapLogsMock: vi.fn(() => ({ data: [] })),
+  tenantTodayMock: vi.fn(() => '2026-08-21'),
+}));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -11,10 +17,16 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('date-fns', () => ({ format: vi.fn(() => '2024-01-01') }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
+
+vi.mock('@/lib/date/tenant-day', () => ({ tenantToday: tenantTodayMock }));
+
 vi.mock('@/hooks/useMealsNaps', () => ({
   useEcdChildren: () => ({ data: [{ id: 'c1', first_name: 'Kwame', last_name: 'Osei' }] }),
-  useFeedingLogs: () => ({ data: [] }),
-  useNapLogs: () => ({ data: [] }),
+  useFeedingLogs: (...args: unknown[]) => useFeedingLogsMock(...args),
+  useNapLogs: (...args: unknown[]) => useNapLogsMock(...args),
   useLogMeal: () => ({ mutate: vi.fn(), isPending: false }),
   useLogNap: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -101,5 +113,16 @@ describe('MealsNaps', () => {
   it('shows prompt to select child when no child selected', () => {
     const { getByText } = wrap(<MealsNaps />);
     expect(getByText('Please select a child to log meals and naps')).toBeTruthy();
+  });
+
+  it('INV-TIME-001: queries meal and nap DATE columns with the tenant day', () => {
+    useFeedingLogsMock.mockClear();
+    useNapLogsMock.mockClear();
+    tenantTodayMock.mockClear();
+    wrap(<MealsNaps />);
+
+    expect(useFeedingLogsMock).toHaveBeenCalledWith(undefined, '2026-08-21');
+    expect(useNapLogsMock).toHaveBeenCalledWith(undefined, '2026-08-21');
+    expect(tenantTodayMock).toHaveBeenCalledWith('Pacific/Kiritimati');
   });
 });

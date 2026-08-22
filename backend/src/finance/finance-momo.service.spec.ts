@@ -329,7 +329,7 @@ describe('FinanceMomoService', () => {
     await service.initiate(U, 'airtel', dto);
     jest.useRealTimers();
     expect(prisma.payments.create.mock.calls[0][0].data).toMatchObject({
-      payment_date: '2026-06-16',
+      payment_date: new Date('2026-06-16T00:00:00.000Z'),
     });
   });
 

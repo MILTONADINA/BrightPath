@@ -461,12 +461,5 @@ describe('AuthContext', () => {
       expect(result.current.getCurrentUserRoles()).toEqual([]);
     });
 
-    it('getRoleHierarchy returns -Infinity when no roles', async () => {
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      // Math.max of empty array mapped gives -Infinity
-      expect(result.current.getRoleHierarchy()).toBe(-Infinity);
-    });
   });
 });

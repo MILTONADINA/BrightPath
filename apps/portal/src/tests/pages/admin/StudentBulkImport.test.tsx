@@ -18,6 +18,10 @@ vi.mock('@/hooks/queries/useStudentServices', () => ({
   useStudentStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
+
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
 }));
@@ -35,6 +39,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 import StudentBulkImport from '@/pages/admin/StudentBulkImport';
+import { rowToStudentInput } from '@/pages/admin/student-bulk-import-row';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -42,6 +47,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentBulkImport', () => {
+  it('passes the caller-resolved tenant day to missing enrollment dates', () => {
+    expect(rowToStudentInput({ first_name: 'A', last_name: 'B' }, 0, '2031-07-09'))
+      .toEqual(expect.objectContaining({
+        enrollment_date: '2031-07-09',
+        admission_number: 'IMP-2031-0001',
+      }));
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<StudentBulkImport />);
     expect(container).toBeTruthy();

@@ -18,7 +18,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
 import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { FeeStructuresQueryDto } from './dto/finance-list-query.dto';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -46,13 +46,13 @@ export class FinanceFeeStructuresController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findAllFeeStructures(
     @Request() req: AuthenticatedRequest,
-    @Query() _pagination: PaginationQueryDto,
-    @Query('academic_year_id', new ParseUUIDPipe({ optional: true }))
-    academicYearId?: string,
-    @Query('grade_level_id', new ParseUUIDPipe({ optional: true }))
-    gradeLevelId?: string,
+    @Query() query: FeeStructuresQueryDto,
   ) {
-    return this.feeService.findAll(req.user.sub, academicYearId, gradeLevelId);
+    return this.feeService.findAll(
+      req.user.sub,
+      query.academic_year_id,
+      query.grade_level_id,
+    );
   }
 
   @Get('fee-structures/:id')

@@ -21,6 +21,11 @@ interface FileRow {
   created_at: Date;
 }
 
+/**
+ * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this stateful fixture models the desired
+ * post-migration contract; it does not prove confirmation works in production.
+ */
 describe('FilesService', () => {
   let service: FilesService;
 
@@ -150,7 +155,7 @@ describe('FilesService', () => {
   // =========================================================================
 
   describe('requestUploadUrl', () => {
-    it('should return a presigned upload URL for a valid request', async () => {
+    it('should return a presigned upload URL for a valid request [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const result = await service.requestUploadUrl(
         {
           filename: 'photo.jpg',
@@ -197,7 +202,7 @@ describe('FilesService', () => {
       ).rejects.toThrow(/not allowed/i);
     });
 
-    it('should handle files with no extension', async () => {
+    it('should handle files with no extension [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const result = await service.requestUploadUrl(
         {
           filename: 'noext',
@@ -246,7 +251,7 @@ describe('FilesService', () => {
   // =========================================================================
 
   describe('confirmUpload', () => {
-    it('should register file metadata after successful upload', async () => {
+    it('should register file metadata after successful upload [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       // Mock list to confirm file exists
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
@@ -287,7 +292,7 @@ describe('FilesService', () => {
       expect(result.signedUrl).toBeUndefined();
     });
 
-    it('R71-04: re-confirming the same path returns the existing row (idempotent)', async () => {
+    it('R71-04: re-confirming the same path returns the existing row (idempotent) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
@@ -367,7 +372,7 @@ describe('FilesService', () => {
       ).rejects.toThrow(/invalid file path/i);
     });
 
-    it('should throw when file not found in storage', async () => {
+    it('should throw when file not found in storage [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
@@ -400,7 +405,7 @@ describe('FilesService', () => {
     // delete the offending object before registering it.
     // =======================================================================
 
-    it('SEC: removes object + throws when the STORED MIME is disallowed for the category (stored XSS)', async () => {
+    it('SEC: removes object + throws when the STORED MIME is disallowed for the category (stored XSS) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const remove = jest.fn().mockResolvedValue({ data: null, error: null });
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
@@ -442,7 +447,7 @@ describe('FilesService', () => {
       );
     });
 
-    it('SEC: removes object + throws when the STORED size exceeds the category cap (DoS)', async () => {
+    it('SEC: removes object + throws when the STORED size exceeds the category cap (DoS) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const remove = jest.fn().mockResolvedValue({ data: null, error: null });
       // Avatar cap is 5 MB; the real stored object is 6 MB even though the
       // client declared a tiny size.
@@ -482,7 +487,7 @@ describe('FilesService', () => {
       );
     });
 
-    it('SEC: a valid image within limits registers normally (no removal)', async () => {
+    it('SEC: a valid image within limits registers normally (no removal) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const remove = jest.fn().mockResolvedValue({ data: null, error: null });
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
@@ -522,7 +527,7 @@ describe('FilesService', () => {
   // =========================================================================
 
   describe('getFile', () => {
-    it('should return file metadata for valid file', async () => {
+    it('should return file metadata for valid file [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       // First, confirm an upload to populate the store
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
@@ -557,7 +562,7 @@ describe('FilesService', () => {
       expect(result.filename).toBe('issued-file.pdf');
     });
 
-    it('mints a short-lived signed URL on the guarded read (private-bucket gate)', async () => {
+    it('mints a short-lived signed URL on the guarded read (private-bucket gate) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       // confirm with list/getPublicUrl, then read with createSignedUrl. The
       // signed URL is produced ONLY after the tenant/ownership guard passes, so
       // the private bucket bytes are gated by the same guard as the metadata.
@@ -604,7 +609,7 @@ describe('FilesService', () => {
       expect(result.url).toBe('');
     });
 
-    it('returns metadata without a signedUrl when signing fails', async () => {
+    it('returns metadata without a signedUrl when signing fails [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
@@ -647,7 +652,7 @@ describe('FilesService', () => {
       );
     });
 
-    it('should throw when tenant does not match', async () => {
+    it('should throw when tenant does not match [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
@@ -686,7 +691,7 @@ describe('FilesService', () => {
   // getFile — within-tenant horizontal IDOR ownership scoping
   // =========================================================================
 
-  describe('getFile — ownership scoping (IDOR)', () => {
+  describe('getFile — ownership scoping (IDOR) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', () => {
     const seedFile = async (
       uploadedBy: string,
       opts: { entityType?: string; entityId?: string } = {},
@@ -827,7 +832,7 @@ describe('FilesService', () => {
   // =========================================================================
 
   describe('deleteFile', () => {
-    it('should soft-delete a file', async () => {
+    it('should soft-delete a file [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
@@ -870,7 +875,7 @@ describe('FilesService', () => {
       ).rejects.toThrow(/not found/i);
     });
 
-    it('should throw when deleting already-deleted file', async () => {
+    it('should throw when deleting already-deleted file [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
@@ -919,7 +924,7 @@ describe('FilesService', () => {
     // resolves with { data: null, error } on a listing outage, and confirmUpload
     // registered a live file_record anyway using the CLIENT-declared MIME/size.
     // A storage outage must never read as "the object was verified".
-    it('F0787-regression: refuses to register a file when the storage listing is unavailable', async () => {
+    it('F0787-regression: refuses to register a file when the storage listing is unavailable [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
@@ -1088,7 +1093,7 @@ describe('FilesService', () => {
   // BRANCH COVERAGE: FilesStorageService real arms (files-storage.service.ts)
   // ====================================================================
   describe('FilesStorageService branch arms via facade', () => {
-    it('prefers storage object metadata (size + mimetype) over client-asserted values', async () => {
+    it('prefers storage object metadata (size + mimetype) over client-asserted values [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
@@ -1121,7 +1126,7 @@ describe('FilesService', () => {
       expect(result.fileSize).toBe(9999);
     });
 
-    it('records null entity + empty user when the confirmed object matches by name', async () => {
+    it('records null entity + empty user when the confirmed object matches by name [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
@@ -1161,7 +1166,7 @@ describe('FilesService', () => {
     // SUBSTRING match — the previous `?? fileList?.[0]` fallback therefore
     // resolved a DIFFERENT object's metadata (or, with empty metadata, the
     // client's own claims) whenever nothing matched the confirmed key exactly.
-    it('F0787-regression: refuses to register when no listed object matches the confirmed key', async () => {
+    it('F0787-regression: refuses to register when no listed object matches the confirmed key [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const remove = jest.fn().mockResolvedValue({ data: null, error: null });
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
@@ -1202,7 +1207,7 @@ describe('FilesService', () => {
     // F0787 REGRESSION. An object listed WITHOUT usable metadata cannot be
     // re-validated at all: trusting the client's MIME/size here is exactly what
     // assertStoredObjectAllowed exists to prevent.
-    it('F0787-regression: refuses to register when the listed object carries no metadata', async () => {
+    it('F0787-regression: refuses to register when the listed object carries no metadata [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({

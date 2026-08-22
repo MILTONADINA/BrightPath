@@ -13,6 +13,7 @@ import { Box } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { formatCurrency } from "@/lib/utils";
 import { formatBillingAmounts } from "@/lib/billing-currency";
+import { dbDateToLocalDate } from "@/lib/db-calendar-date";
 
 export function BillingDashboard() {
   const { stats, isLoading } = useBillingDashboard();
@@ -46,7 +47,9 @@ export function BillingDashboard() {
         type: "payment",
         title: "Payment received",
         message: `${formatCurrency(Number(inv.amount || 0), inv.currency)} received${inv.tenant_name ? ` from ${inv.tenant_name}` : ""}`,
-        timestamp: inv.paid_date ? new Date(inv.paid_date) : new Date(inv.due_date),
+        timestamp: inv.paid_date
+          ? new Date(inv.paid_date)
+          : (dbDateToLocalDate(inv.due_date) ?? new Date(0)),
         priority: "low",
       });
     });

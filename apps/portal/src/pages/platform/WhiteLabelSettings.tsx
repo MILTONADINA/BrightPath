@@ -23,6 +23,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 
 interface WhiteLabelConfig {
@@ -106,7 +107,7 @@ export default function WhiteLabelSettings() {
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>White-Label Settings</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Customize platform branding and appearance
+              Recorded branding preferences — not yet applied to any live surface
             </Box>
           </div>
           <Button onClick={handleSave} disabled={saveMutation.isPending}>
@@ -114,6 +115,12 @@ export default function WhiteLabelSettings() {
             Save Changes
           </Button>
         </Box>
+
+        <Alert severity="warning" data-testid="whitelabel-not-applied">
+          Stored, not applied. Nothing reads this configuration yet — the portal,
+          marketing site and platform emails still render their built-in branding
+          whatever is saved here.
+        </Alert>
 
         <Tabs defaultValue="branding" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>

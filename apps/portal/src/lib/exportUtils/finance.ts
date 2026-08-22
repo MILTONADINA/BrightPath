@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { exportToExcel } from "./excelCore";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 /**
  * Export invoices to Excel
@@ -34,7 +35,7 @@ export async function exportInvoices(invoices: unknown[]) {
     Balance: invoice.total_amount - (invoice.paid_amount || 0),
     Status: invoice.status,
     "Due Date": invoice.due_date
-      ? format(new Date(invoice.due_date), "yyyy-MM-dd")
+      ? formatDbDate(invoice.due_date, "yyyy-MM-dd")
       : "N/A",
     "Created Date": format(new Date(invoice.created_at), "yyyy-MM-dd"),
     Notes: invoice.notes || "",

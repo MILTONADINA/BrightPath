@@ -13,6 +13,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { calendarDayDistance, isPastDueDay } from '../../date/tenant-day';
 
 // ============================================================================
 // SHARED RESOURCES
@@ -129,9 +130,11 @@ interface RawBorrowing {
     library_books?: { id: string; title: string; isbn?: string | null } | null;
 }
 
-function borrowingStatus(b: RawBorrowing): string {
+function borrowingStatus(b: RawBorrowing, today: string): string {
     if (b.returned_date) return 'returned';
-    if (b.due_date && new Date(b.due_date) < new Date()) return 'overdue';
+    // due_date is @db.Date: the caller supplies the tenant day so this mapper
+    // cannot silently classify against the browser instant (INV-TIME-001).
+    if (isPastDueDay(b.due_date, today)) return 'overdue';
     return 'issued';
 }
 
@@ -140,7 +143,7 @@ function toBook(b: RawBorrowing): LibraryTransactionWithDetails['library_books']
 }
 
 // No GET /library/transactions route exists; map the real borrowings feed instead.
-export async function fetchLibraryTransactions(): Promise<LibraryTransactionWithDetails[]> {
+export async function fetchLibraryTransactions(today: string): Promise<LibraryTransactionWithDetails[]> {
     const { data } = await backendApi.get<RawBorrowing[]>('/library/borrowings');
     return (data || []).map((b) => ({
         id: b.id,
@@ -148,7 +151,7 @@ export async function fetchLibraryTransactions(): Promise<LibraryTransactionWith
         issue_date: b.borrowed_date,
         due_date: b.due_date,
         return_date: b.returned_date ?? null,
-        status: borrowingStatus(b),
+        status: borrowingStatus(b, today),
         student_name: b.borrower_id,
         library_books: toBook(b),
         students: null,
@@ -183,12 +186,12 @@ export interface OverdueBookEntry {
 
 // No GET /library/overdue route exists; 'overdue' is a status filter on
 // GET /library/borrowings. Map those rows into the overdue display shape.
-export async function fetchOverdueBooksList(): Promise<OverdueBookEntry[]> {
+export async function fetchOverdueBooksList(today: string): Promise<OverdueBookEntry[]> {
     const { data } = await backendApi.get<RawBorrowing[]>('/library/borrowings', { params: { status: 'overdue' } });
-    const now = Date.now();
     return (data || []).map((b) => {
-        const due = b.due_date ? new Date(b.due_date).getTime() : now;
-        const daysOverdue = Math.max(0, Math.floor((now - due) / 86_400_000));
+        // R121-35 / INV-TIME-001: this mapper has no tenant context, so its
+        // caller supplies the tenant day; browser milliseconds are forbidden.
+        const daysOverdue = Math.max(0, calendarDayDistance(b.due_date, today));
         return {
             id: b.id,
             due_date: b.due_date ?? '',

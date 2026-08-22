@@ -38,7 +38,7 @@ export class BoardingCateringService {
            WHERE tenant_id = ${tenantId}::uuid AND date >= ${today}::date) AS scheduled_meals,
         (SELECT count(*) FROM public.kitchen_inventory
            WHERE tenant_id = ${tenantId}::uuid
-             AND quantity <= COALESCE(min_stock_level, 0)) AS low_stock,
+             AND quantity <= COALESCE(reorder_level, 0)) AS low_stock,
         (SELECT count(*) FROM public.food_orders
            WHERE tenant_id = ${tenantId}::uuid AND status = 'pending') AS pending_orders
     `);

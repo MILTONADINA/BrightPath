@@ -14,8 +14,8 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { fetchStudentGrades } from "@/lib/api/grades";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 const ChildGrades = () => {
   const { profile } = useAuth();
@@ -262,7 +262,7 @@ const ChildGrades = () => {
                                 {grade.assessments?.due_date && (
                                   <>
                                     <span>•</span>
-                                    <span>{format(new Date(grade.assessments.due_date), "MMM d, yyyy")}</span>
+                                    <span>{formatDbDate(grade.assessments.due_date, "MMM d, yyyy")}</span>
                                   </>
                                 )}
                               </Box>

@@ -7,6 +7,10 @@ import {
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
 import {
+  assertMaterializationWithinLimit,
+  materializedPageWeight,
+} from '../common/materialization-limit.helper';
+import {
   HOD_ANALYTICS_CAP as CAP,
   resolveHeadedDepartment,
 } from './hod-analytics.helper';
@@ -76,6 +80,7 @@ export class HodDepartmentStaffService {
       created_at: Date | null;
       subjects: { name: string };
     }> = [];
+    let materializedRows = 0;
     let cursor: CreatedAtCursor | null = null;
     for (;;) {
       // INV-TRUTH-004: the old nested take ran before course-name de-duplication,
@@ -97,6 +102,13 @@ export class HodDepartmentStaffService {
         CAP,
         0,
       );
+      const incomingRows = materializedPageWeight(page.data, () => 1);
+      assertMaterializationWithinLimit(
+        materializedRows,
+        incomingRows,
+        'HOD staff-subject assignments',
+      );
+      materializedRows += incomingRows;
       assignments.push(...page.data);
       if (!page.meta.nextCursor) return assignments;
       cursor = decodeCreatedAtCursor(page.meta.nextCursor);

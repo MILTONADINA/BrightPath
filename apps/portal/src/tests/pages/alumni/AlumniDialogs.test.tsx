@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -12,6 +12,9 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
 
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
@@ -57,6 +60,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('RecordDonationDialog', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('renders RecordDonationDialog without crashing', () => {
     const { container } = wrap(<RecordDonationDialog open={false} onOpenChange={vi.fn()} />);
     expect(container).toBeTruthy();
@@ -75,6 +80,14 @@ describe('RecordDonationDialog', () => {
     const recordBtn = getAllByTestId('button').find((b) => b.textContent === 'Record Donation');
     // alumni_id starts empty -> the submit guard must disable the button
     expect(recordBtn?.getAttribute('disabled')).not.toBeNull();
+  });
+
+  it('defaults contribution_date from the tenant calendar (INV-TIME-001)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    const { getAllByTestId } = wrap(<RecordDonationDialog open onOpenChange={vi.fn()} />);
+    const dateInput = getAllByTestId('input').find((node) => node.getAttribute('type') === 'date');
+    expect(dateInput).toHaveAttribute('value', '2026-08-22');
   });
 
   it('renders currency as a constrained Select of valid 3-char ISO codes (never free text > MaxLength(3))', () => {

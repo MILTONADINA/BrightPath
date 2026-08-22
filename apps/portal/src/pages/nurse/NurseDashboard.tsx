@@ -11,17 +11,21 @@ import { useClinicVisits } from "@/hooks/useClinicVisits";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 export default function NurseDashboard() {
     const navigate = useNavigate();
     // Use the existing hooks to fetch stats
     const { data: records } = useMedicalRecords();
     const { data: visits } = useClinicVisits();
+    const { locale } = useTenantConfig();
 
-    const today = new Date().toISOString().split('T')[0];
-    const visitsTodayCount = visits?.filter(v =>
-        v.visit_date === today || v.created_at.startsWith(today)
-    ).length || 0;
+    const today = tenantToday(locale.timezone);
+    // visit_date is the canonical @db.Date school day. created_at is a UTC
+    // instant, so prefix-matching it would reintroduce the off-by-one this
+    // tenant-local comparison removes (INV-TIME-001).
+    const visitsTodayCount = visits?.filter(v => v.visit_date === today).length || 0;
 
     const stats = {
         totalRecords: records?.length || 0,

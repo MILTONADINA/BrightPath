@@ -48,7 +48,7 @@
       "Bash(wc -l echo \"\\(should be 0\\)\" echo \"\" echo \"Build passes:\" npx vite build)",
       "Bash(/dev/null echo:*)",
       "Bash(wc -l echo 'services with raw Error\\(\\)' echo echo '2. Services using DomainException \\(from our error code system\\):' grep -rl DomainException backend/src/ --include=*.service.ts)",
-      "Bash(wc -l echo \"\\(Note: many have take: on next line \u2014 need multi-line check\\)\" echo \"\" echo \"4. Frontend test failures:\" npx vitest run --reporter=dot)",
+      "Bash(wc -l echo \"\\(Note: many have take: on next line — need multi-line check\\)\" echo \"\" echo \"4. Frontend test failures:\" npx vitest run --reporter=dot)",
       "Bash(flutter --version)",
       "Bash(flutter pub:*)",
       "Bash(flutter analyze:*)",
@@ -116,5 +116,9 @@
       "Bash(git add *)",
       "Bash(git commit -m ' *)"
     ]
-  }
+  },
+  "enabledMcpjsonServers": [
+    "supabase",
+    "context7"
+  ]
 }

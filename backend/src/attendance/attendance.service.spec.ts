@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { AttendanceService } from './attendance.service';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
@@ -1117,7 +1118,7 @@ describe('AttendanceService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('uses a UTC-midnight 30-day boundary against the @db.Date column', async () => {
+    it('INV-TIME-001 uses the exact tenant-local 30-day @db.Date window', async () => {
       mockUserProfile('tenant-1');
       mockPrismaService.$queryRaw.mockResolvedValue([
         {
@@ -1128,24 +1129,27 @@ describe('AttendanceService', () => {
         },
       ]);
 
-      await service.getTeacherStats('user-1', 'teacher-1');
+      // Nairobi is already Aug 11 here while server UTC is still Aug 10.
+      // The old UTC/-30 range began Jul 11 and had no tenant-day upper bound.
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-10T21:30:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        timezone: 'Africa/Nairobi',
+      });
+      try {
+        await service.getTeacherStats('user-1', 'teacher-1');
 
-      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
-        values: unknown[];
-      };
-      const boundary = sql.values.find(
-        (value) => value instanceof Date,
-      ) as Date;
-      // Zeroed in UTC so the gte boundary doesn't drift a day for non-UTC
-      // tenants comparing against the date-only column.
-      expect(boundary.getUTCHours()).toBe(0);
-      expect(boundary.getUTCMinutes()).toBe(0);
-      expect(boundary.getUTCSeconds()).toBe(0);
-      expect(boundary.getUTCMilliseconds()).toBe(0);
-      const expected = new Date();
-      expected.setUTCHours(0, 0, 0, 0);
-      expected.setUTCDate(expected.getUTCDate() - 30);
-      expect(boundary.getTime()).toBe(expected.getTime());
+        const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+          values: unknown[];
+        };
+        expect(
+          sql.values.filter(
+            (value) =>
+              typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value),
+          ),
+        ).toEqual(['2026-07-13', '2026-08-11']);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('reports an empty draft beside a populated completed record as pending plus marked', async () => {
@@ -1360,9 +1364,12 @@ describe('AttendanceService', () => {
   // ===== getTrends =====
 
   describe('getTrends', () => {
+    beforeEach(() => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+    });
+
     it('should return trends for specified days', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
 
       const result = await service.getTrends('user-1', 3);
 
@@ -1387,10 +1394,12 @@ describe('AttendanceService', () => {
       mockUserProfile('tenant-1');
       const today = new Date();
       const todayStr = today.toISOString().split('T')[0];
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
           date: new Date(todayStr),
-          attendance_entries: [{ status: 'present' }, { status: 'absent' }],
+          total_entries: 2n,
+          present_entries: 1n,
+          absent_entries: 1n,
         },
       ]);
 
@@ -1402,46 +1411,40 @@ describe('AttendanceService', () => {
       expect(result[0].attendanceRate).toBe(50);
     });
 
-    it('INV-TRUTH-004 exhausts attendance-record pages before daily aggregation', async () => {
+    it('INV-TRUTH-006 aggregates in the database without materialising tenant rows', async () => {
       mockUserProfile('tenant-1');
       const today = new Date();
       const todayStr = today.toISOString().split('T')[0];
-      const firstPage = Array.from({ length: 10000 }, (_, index) => ({
-        id: `record-${index}`,
-        created_at: new Date(index),
-        date: new Date(todayStr),
-        attendance_entries: [{ status: 'present' }],
-      }));
-      mockPrismaService.attendance_records.findMany
-        .mockResolvedValueOnce(firstPage)
-        .mockResolvedValueOnce([
-          {
-            id: 'record-10000',
-            created_at: new Date(10000),
-            date: new Date(todayStr),
-            attendance_entries: [{ status: 'absent' }],
-          },
-        ]);
+      // Keep the reverted R120 pager executable during mutation proof: it then
+      // returns a semantically wrong empty trend instead of failing on a mock.
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          date: new Date(todayStr),
+          total_entries: 10001n,
+          present_entries: 10000n,
+          absent_entries: 1n,
+        },
+      ]);
 
       const result = await service.getTrends('user-1', 1);
 
       expect(result[0]).toMatchObject({ present: 10000, absent: 1 });
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
       expect(
         mockPrismaService.attendance_records.findMany,
-      ).toHaveBeenCalledTimes(2);
-      expect(
-        mockPrismaService.attendance_records.findMany.mock.calls[1][0],
-      ).toEqual(
-        expect.objectContaining({
-          cursor: { id: 'record-9999' },
-          skip: 1,
-        }),
+      ).not.toHaveBeenCalled();
+      const query = mockPrismaService.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+      const sql = query.strings.join(' ');
+      expect(sql).toContain('GROUP BY r.date');
+      expect(sql).toContain('AND e.tenant_id =');
+      expect(query.values.filter((value) => value === 'tenant-1')).toHaveLength(
+        2,
       );
     });
 
     it('should default to 7 days when days param not provided', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
 
       const result = await service.getTrends('user-1');
 
@@ -1452,7 +1455,6 @@ describe('AttendanceService', () => {
       // The facade always forwards its own days default to the trends
       // service, so the inner default is unreachable from the facade.
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
       const trendsSvc = (service as any).trendsSvc as {
         getTrends: (uid: string, d?: number) => Promise<unknown[]>;
       };
@@ -1462,7 +1464,6 @@ describe('AttendanceService', () => {
 
     it('should return 0 attendance rate for days with no records', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
 
       const result = await service.getTrends('user-1', 2);
 
@@ -1471,23 +1472,31 @@ describe('AttendanceService', () => {
       expect(result[0].absent).toBe(0);
     });
 
-    it('anchors the @db.Date window start at UTC midnight', async () => {
+    it('INV-TIME-001 anchors every bucket and exact inclusive window to the tenant-local day', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+      // At this instant Nairobi is already Aug 11 while server UTC is Aug 10.
+      // The old UTC-derived implementation returned Aug 8..10 and queried four
+      // dates for a three-day response. Both falsify INV-TIME-001.
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-10T21:30:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        timezone: 'Africa/Nairobi',
+      });
+      try {
+        const result = await service.getTrends('user-1', 3);
 
-      await service.getTrends('user-1', 5);
-
-      const gte = (
-        mockPrismaService.attendance_records.findMany.mock.calls[0][0] as any
-      ).where.date.gte as Date;
-      expect(gte.getUTCHours()).toBe(0);
-      expect(gte.getUTCMinutes()).toBe(0);
-      expect(gte.getUTCSeconds()).toBe(0);
-      expect(gte.getUTCMilliseconds()).toBe(0);
-      const expected = new Date();
-      expected.setUTCHours(0, 0, 0, 0);
-      expected.setUTCDate(expected.getUTCDate() - 5);
-      expect(gte.getTime()).toBe(expected.getTime());
+        expect(result.map(({ date }) => date)).toEqual([
+          '2026-08-09',
+          '2026-08-10',
+          '2026-08-11',
+        ]);
+        const query = mockPrismaService.$queryRaw.mock
+          .calls[0][0] as Prisma.Sql;
+        // Bind calendar labels, not Date instants: PostgreSQL's `::date` cast
+        // must not depend on the database session timezone (INV-TIME-001).
+        expect(query.values.slice(-2)).toEqual(['2026-08-09', '2026-08-11']);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 

@@ -36,6 +36,12 @@ vi.mock('@/pages/parent/useReportCardGenerator', () => ({
   useReportCardGenerator: () => ({ generateReportCard: vi.fn() })
 }));
 
+// The page letters averages from the school's own bands; keep the read
+// deterministic (see parent-grade-letters.test.tsx for the behaviour itself).
+vi.mock('@/lib/api/grades', () => ({
+  fetchEffectiveGradeScale: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,

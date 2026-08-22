@@ -19,7 +19,12 @@ describe('PaymentCleanupResolverService', () => {
   const mockPrismaService = {
     $transaction: jest.fn((cb: any) => cb(mockTx)),
     payment_history: {
-      create: jest.fn().mockResolvedValue({}),
+      create: jest.fn(async (args: { select?: { id?: boolean } }) => {
+        if (args.select?.id !== true) {
+          throw new Error('P2022: payment_history.deleted_at missing');
+        }
+        return { id: 'history-1' };
+      }),
     },
   };
 
@@ -584,6 +589,9 @@ describe('PaymentCleanupResolverService', () => {
           new_status: 'completed',
           notes: 'Cleanup job: airtel ref=ref-9, retries=3',
         },
+        // INV-CONTRACT-008: constrain Prisma's RETURNING to an applied column;
+        // payment_history.deleted_at is still desired-schema-only.
+        select: { id: true },
       });
     });
   });

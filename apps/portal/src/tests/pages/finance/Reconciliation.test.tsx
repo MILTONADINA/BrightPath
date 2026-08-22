@@ -27,13 +27,12 @@ vi.mock('@/lib/utils', () => ({
   formatCurrency: (value: number, currency = 'KES') => `${currency} ${value}`,
 }));
 
-// The page reads only `locale.timezone` off this hook, and the overdue tests
-// below turn on exactly which zone the day boundary is measured in — so pin it
-// rather than letting the real hook fall back through a network query.
 const tenant = vi.hoisted(() => ({ timezone: 'Africa/Nairobi' }));
-vi.mock('@/hooks/useTenantConfig', () => ({
-  useTenantConfig: () => ({ locale: { timezone: tenant.timezone } }),
+const tenantApi = vi.hoisted(() => ({
+  getTenantIdFromAuth: vi.fn(),
+  fetchTenantConfigTable: vi.fn(),
 }));
+vi.mock('@/lib/api/tenant', () => tenantApi);
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -113,6 +112,17 @@ describe('Reconciliation', () => {
   beforeEach(() => {
     vi.mocked(fetchUnmatchedPayments).mockReset();
     vi.mocked(fetchUnpaidInvoices).mockReset();
+    tenantApi.getTenantIdFromAuth.mockReset().mockResolvedValue('t1');
+    tenantApi.fetchTenantConfigTable.mockReset().mockImplementation(async () => ({
+      id: 't1',
+      tenant_id: 't1',
+      // The actual detailed-config wire contract is FLAT. Keep this page test
+      // on that shape so it cannot bless a locale object the server never sends.
+      timezone: tenant.timezone,
+      language: 'en',
+      date_format: 'DD/MM/YYYY',
+      currency: 'KES',
+    }));
   });
 
   it('renders a retryable payments error without declaring the failed ledger reconciled', async () => {
@@ -179,6 +189,25 @@ describe('Reconciliation', () => {
     expect(screen.queryByText('KES 4100')).not.toBeInTheDocument();
   });
 
+  /**
+   * INV-TRUTH-002: `/finance/invoices/unpaid` returns the raw Prisma row and
+   * `invoices.balance` has no DEFAULT or generated expression, so an untouched
+   * row carries NULL. `invoice.balance || 0` printed "Balance: KES 0" for a row
+   * this very list titles "Unpaid Invoices" — a settled-looking figure on the
+   * screen whose whole job is deciding what is still owed.
+   */
+  it('REGRESSION: derives the outstanding balance when the stored column is NULL', async () => {
+    vi.mocked(fetchUnmatchedPayments).mockResolvedValue([] as never);
+    vi.mocked(fetchUnpaidInvoices).mockResolvedValue([
+      { ...invoice, balance: null },
+    ] as never);
+
+    wrap(<Reconciliation />);
+
+    expect(await screen.findByText(/Balance: KES 4100/)).toBeInTheDocument();
+    expect(screen.queryByText(/Balance: KES 0/)).not.toBeInTheDocument();
+  });
+
   it('treats a stored NULL currency as the legacy KES row it is', async () => {
     vi.mocked(fetchUnmatchedPayments).mockResolvedValue([
       { ...payment, currency: null },
@@ -234,6 +263,23 @@ describe('Reconciliation', () => {
 
       expect(await screen.findByText('INV-TAGGED-202')).toBeInTheDocument();
       expect(screen.getByText('Overdue')).toBeInTheDocument();
+    });
+
+    it('uses the flat tenant timezone payload instead of the Nairobi default', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.setSystemTime(new Date('2026-08-20T21:30:00.000Z'));
+      tenant.timezone = 'Africa/Lagos'; // still Aug 20; Nairobi is already Aug 21
+      vi.mocked(fetchUnmatchedPayments).mockResolvedValue([] as never);
+      vi.mocked(fetchUnpaidInvoices).mockResolvedValue([
+        { ...invoice, due_date: '2026-08-20T00:00:00.000Z' },
+      ] as never);
+
+      wrap(<Reconciliation />);
+
+      expect(await screen.findByText('INV-TAGGED-202')).toBeInTheDocument();
+      // R121-3 — INV-TIME-001: a Lagos due-today invoice is still current.
+      await waitFor(() => expect(tenantApi.fetchTenantConfigTable).toHaveBeenCalled());
+      expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
     });
   });
 });

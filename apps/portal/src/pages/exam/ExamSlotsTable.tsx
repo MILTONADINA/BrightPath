@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { format } from "date-fns";
 import { type ExamSlot } from "@/lib/api/teacher";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 
 function calculateDuration(start: string, end: string): string {
@@ -76,7 +76,10 @@ export function ExamSlotsTable({ examSlots, isLoading, onEdit, onDelete }: ExamS
                   <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{exam.courses?.name}</Box>
                 </Box>
               </TableCell>
-              <TableCell>{format(new Date(exam.exam_date), "EEE, MMM d, yyyy")}</TableCell>
+              {/* exam_date is @db.Date, not an instant. Formatting UTC midnight
+                  in the viewer zone moves the timetable west of UTC; preserve
+                  the authored calendar day (INV-TIME-001). */}
+              <TableCell>{formatDbDate(exam.exam_date, "EEE, MMM d, yyyy")}</TableCell>
               <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                 {exam.start_time} - {exam.end_time}
               </TableCell>

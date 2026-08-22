@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { DunningLevel } from './dunning-ladder';
 
 interface DispatchInput {
@@ -84,6 +85,7 @@ async function listAdminIds(
   tenantId: string,
 ): Promise<string[]> {
   const ids = new Set<string>();
+  let scannedRoles = 0;
   let cursor: string | undefined;
   for (;;) {
     const page = await prisma.user_roles.findMany({
@@ -96,6 +98,14 @@ async function listAdminIds(
       take: 100,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
+    // INV-TRUTH-006 / INV-VERIFY-013: de-duplication can keep Set.size small
+    // while an unbounded number of role rows are scanned, so charge source rows.
+    assertMaterializationWithinLimit(
+      scannedRoles,
+      page.length,
+      'dunning administrator audience',
+    );
+    scannedRoles += page.length;
     for (const role of page) ids.add(role.user_id);
     if (page.length < 100) break;
     cursor = page[page.length - 1].id;

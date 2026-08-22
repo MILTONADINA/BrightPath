@@ -140,20 +140,36 @@ class AttendanceClassList extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: dateHeader!,
           ),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: classes.length,
-            itemBuilder: (context, index) {
-              final cls = classes[index];
-              return AttendanceClassCard(
-                classItem: cls,
-                isSelected: cls.id == selectedId,
-                onTap: cls.marked ? null : () => onTap(cls),
-              );
-            },
+        if (classes.isEmpty)
+          // The list now holds only the classes this user may actually mark, so
+          // an empty result is a real answer ("none are assigned to you") and
+          // must say so rather than render a blank screen.
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  context.l10n.noClassesScheduled,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          )
+        else
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: classes.length,
+              itemBuilder: (context, index) {
+                final cls = classes[index];
+                return AttendanceClassCard(
+                  classItem: cls,
+                  isSelected: cls.id == selectedId,
+                  onTap: cls.marked ? null : () => onTap(cls),
+                );
+              },
+            ),
           ),
-        ),
       ],
     );
   }

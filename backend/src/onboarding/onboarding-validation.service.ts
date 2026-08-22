@@ -4,6 +4,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 /** Steps that must be completed before a tenant may enter the main app. */
 export const REQUIRED_ONBOARDING_STEPS = [
@@ -63,6 +64,11 @@ export class OnboardingValidationService {
         take: 100,
         ...createdAtCursorArgs(cursor),
       });
+      assertMaterializationWithinLimit(
+        states.length,
+        page.length,
+        'onboarding state history',
+      );
       states.push(...page);
       if (page.length < 100) break;
       cursor = { id: page[page.length - 1].id };

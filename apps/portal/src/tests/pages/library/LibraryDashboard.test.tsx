@@ -1,6 +1,5 @@
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, it, expect, vi } from 'vitest';
 import { render, within } from '@testing-library/react';
-import { format } from 'date-fns';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -66,6 +65,13 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const originalTimezone = process.env.TZ;
+beforeAll(() => { process.env.TZ = 'Atlantic/Cape_Verde'; });
+afterAll(() => {
+  if (originalTimezone === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTimezone;
+});
+
 describe('LibraryDashboard', () => {
   it('renders without crashing', () => {
     libraryState.borrowings = [];
@@ -81,11 +87,9 @@ describe('LibraryDashboard', () => {
       { id: 'b1', borrowed_date: '2026-01-05', due_date: '2026-01-19', returned_date: null, library_books: { title: 'Things Fall Apart' } },
     ];
     const { getByText } = wrap(<LibraryDashboard />);
-    // borrowed_date must be formatted (proves we read borrowed_date, not borrowed_at,
-    // which would be undefined → Invalid Date → date-fns throws). Compute the
-    // expected string the same way the component does to stay timezone-stable.
-    const expected = format(new Date('2026-01-05'), 'MMM d, yyyy');
-    expect(getByText(expected)).toBeTruthy();
+    // INV-TIME-001: library_borrowings.borrowed_date is @db.Date. In UTC-1 the
+    // former instant parse rendered Jan 4 and the old assertion blessed it.
+    expect(getByText('Jan 5, 2026')).toBeTruthy();
     expect(getByText('Things Fall Apart')).toBeTruthy();
   });
 

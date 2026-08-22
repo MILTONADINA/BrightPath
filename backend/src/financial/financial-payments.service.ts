@@ -10,12 +10,15 @@ import {
 import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import {
   currencyForRecordedPayment,
   resolveTenantCurrency,
 } from './financial-currency.helper';
 import { feeStatsForTenant } from './financial-fee-stats.helper';
+import {
+  assertPaymentDateNotFuture,
+  currentPaymentDateForWrite,
+} from '../finance/payment-date-guard';
 
 @Injectable()
 export class FinancialPaymentsService {
@@ -33,9 +36,13 @@ export class FinancialPaymentsService {
     // DTO field is transaction_reference (old payment_reference never matched whitelist).
     const ref = data.transaction_reference as string | undefined;
     // NOT-NULL @db.Date: default to tenant-LOCAL date (UTC new Date() is off-by-one).
-    const paymentDate: Date | string = data.payment_date
-      ? new Date(data.payment_date as string)
-      : await resolveTenantLocalDate(this.prisma, tenantId);
+    const paymentDate: Date = data.payment_date
+      ? (await assertPaymentDateNotFuture(
+          this.prisma,
+          tenantId,
+          data.payment_date,
+        ))!
+      : await currentPaymentDateForWrite(this.prisma, tenantId);
 
     return this.prisma.$transaction(async (tx) => {
       // Tenant-scoped read; student_id is DERIVED from the invoice (never client-trusted).

@@ -18,7 +18,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { useUnreadMessages } from "@/hooks/useCommunication";
-import { useStudentStats, calculateGrade } from "@/hooks/useStudentStats";
+import { useStudentStats } from "@/hooks/useStudentStats";
+import { fetchEffectiveGradeScale } from "@/lib/api/grades";
+import { letterFromScale } from "@/lib/grades/letter-from-scale";
 import { useStudentUpcomingEvents } from "@/hooks/useCalendarEvents";
 import { useStudentFeeSummaryDashboard } from "@/hooks/useStudents";
 import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
@@ -120,13 +122,27 @@ export default function ParentHome() {
     invoices: [],
   } : { totalOwed: 0, totalPaid: 0, balance: 0, invoices: [] };
 
+  // INV-CONTRACT-006: the term average is lettered with the SCHOOL'S bands —
+  // the same ones the server stamps each mark with — or not lettered at all.
+  // This dashboard used to run the average through calculateGrade(), a private
+  // 12-band ladder ("A-", "B+", "C-"…) no tenant configured, so a child on 82%
+  // was "A-" to the parent and "B" to the student on the same marks. A failed
+  // read leaves `gradeBands` undefined, and letterFromScale returns null rather
+  // than inventing a ladder; the cards then show the percentage alone.
+  // GET /grading/scale/effective admits PARENT (grades-grading-scale.controller).
+  const { data: gradeBands } = useQuery({
+    queryKey: ["effective-grade-scale"],
+    queryFn: fetchEffectiveGradeScale,
+    staleTime: 10 * 60 * 1000,
+  });
+
   // Map grade stats (GET /grades/student/:id/stats) into the card shape the
   // ParentHome cards consume: { average, grade, termName }. Null when the
   // student has no graded assessments so the "no grades yet" empty state shows
   // instead of a misleading 0%.
   const academicPerformance = statsData && statsData.totalAssessments > 0 ? {
     average: statsData.averagePercentage,
-    grade: calculateGrade(statsData.averagePercentage),
+    grade: letterFromScale(statsData.averagePercentage, gradeBands),
     termName: currentTerm?.name,
   } : null;
 

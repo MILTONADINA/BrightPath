@@ -39,10 +39,10 @@ import {
   type Term,
   type CreateAcademicYearInput,
 } from "@/hooks/useAcademicData";
-import { format } from "date-fns";
 import { EmptyState } from "@/components/shared/EmptyState";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export default function AcademicYearManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -162,10 +162,10 @@ export default function AcademicYearManagement() {
                   <TableRow key={year.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{year.name}</TableCell>
                     <TableCell>
-                      {format(new Date(year.start_date), "MMM d, yyyy")}
+                      {formatDbDate(year.start_date, "MMM d, yyyy")}
                     </TableCell>
                     <TableCell>
-                      {format(new Date(year.end_date), "MMM d, yyyy")}
+                      {formatDbDate(year.end_date, "MMM d, yyyy")}
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       {terms.filter((t: Term) => t.academic_year_id === year.id).length}

@@ -94,7 +94,7 @@ function workingSupabase() {
     from(table: string) {
       if (table === "notifications") {
         return {
-          insert(rows: Record<string, unknown> | Record<string, unknown>[]) {
+          upsert(rows: Record<string, unknown> | Record<string, unknown>[]) {
             notificationRows.push(...(Array.isArray(rows) ? rows : [rows]));
             return Promise.resolve({ error: null });
           },
@@ -119,7 +119,10 @@ function workingSupabase() {
             eq(_column: string, key: string) {
               return {
                 maybeSingle: () =>
-                  Promise.resolve({ data: replay.get(key) ?? null, error: null }),
+                  Promise.resolve({
+                    data: replay.get(key) ?? null,
+                    error: null,
+                  }),
               };
             },
           };

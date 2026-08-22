@@ -1,6 +1,6 @@
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { currentPaymentDateForWrite } from '../finance/payment-date-guard';
 import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper';
 import {
   generateMpesaPassword,
@@ -65,7 +65,7 @@ export async function createMpesaInitiationAttempt(
   args: AttemptArgs,
 ): Promise<MpesaInitiationAttempt> {
   const provisionalReference = `provider-outcome-unknown:${args.reservationToken}`;
-  const paymentDate = await resolveTenantLocalDate(prisma, args.tenantId);
+  const paymentDate = await currentPaymentDateForWrite(prisma, args.tenantId);
   const row = await createPaymentWithReceiptRetry(
     prisma.payments,
     'MPE',

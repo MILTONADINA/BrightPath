@@ -12,6 +12,8 @@ import { useAcademicYears, useClassSections } from "@/hooks/useAcademicData";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ClassSectionWithDetails } from "@/types/database";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 interface EnrollmentItem {
   id: string;
@@ -38,8 +40,12 @@ export function PromoteStudentsDialog({
   const { data: classSections } = useClassSections();
   const { data: academicYears } = useAcademicYears();
   const promoteMutation = useBulkPromoteStudents();
+  const { locale } = useTenantConfig();
 
-  const nextYear = academicYears?.find((year) => !year.is_current && new Date(year.start_date) > new Date());
+  // R121-35 / INV-TIME-001: academic-year start_date is a tenant calendar day;
+  // select the next day lexically against the tenant's day, never this device.
+  const today = tenantToday(locale?.timezone);
+  const nextYear = academicYears?.find((year) => !year.is_current && year.start_date.slice(0, 10) > today);
 
   // toGradeLevelId is REQUIRED by the batch-promote endpoint — derive it from
   // the selected destination class section (each class row carries grade_level_id).

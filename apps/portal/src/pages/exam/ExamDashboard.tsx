@@ -13,11 +13,13 @@ import ErrorIcon from "@mui/icons-material/Error";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAssessments } from "@/hooks/useGrades";
 import { useMemo } from "react";
-import { format, isFuture, parseISO } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import Box from "@mui/material/Box";
+import { dbDateLabel, formatDbDate } from "@/lib/db-calendar-date";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 // GET /assessments (assessments.service.ts findAll) returns the `subjects`
 // and `classes` relations — not `courses`/`class_sections`. Read the subject
@@ -29,6 +31,8 @@ const subjectName = (
 
 export default function ExamDashboard() {
   const { data: assessments, isLoading, error } = useAssessments();
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
 
   // Calculate stats from live data
   const stats = useMemo(() => {
@@ -41,8 +45,6 @@ export default function ExamDashboard() {
       };
     }
 
-    const _now = new Date();
-    
     return {
       totalAssessments: assessments.length,
       pendingVerification: assessments.filter(a => 
@@ -51,16 +53,11 @@ export default function ExamDashboard() {
       verified: assessments.filter(a => 
         a.status === 'verified' || a.status === 'published'
       ).length,
-      upcomingExams: assessments.filter(a => {
-        try {
-          const assessmentDate = parseISO(a.date);
-          return isFuture(assessmentDate);
-        } catch {
-          return false;
-        }
-      }).length,
+      // INV-TIME-001: assessments.date is @db.Date, so the tenant's day—not a
+      // parsed UTC/browser instant—decides whether the exam is upcoming.
+      upcomingExams: assessments.filter(a => (dbDateLabel(a.date) ?? '') > today).length,
     };
-  }, [assessments]);
+  }, [assessments, today]);
 
   const recentAssessments = useMemo(() => {
     if (!assessments) return [];
@@ -178,7 +175,7 @@ export default function ExamDashboard() {
                       {assessment.status || 'draft'}
                     </Badge>
                     <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {assessment.date ? format(parseISO(assessment.date), 'MMM d, yyyy') : 'No date'}
+                      {assessment.date ? formatDbDate(assessment.date, 'MMM d, yyyy') : 'No date'}
                     </Box>
                   </Box>
                 </Box>

@@ -21,6 +21,7 @@ import {
   safeDate,
 } from "./billing-invoice-fields";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
 
@@ -102,7 +103,7 @@ export function InvoiceListCard({ invoices }: { invoices: CurrencyBillingInvoice
                       <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>{formatInvoiceAmount(invoice, invoicePaid(invoice))}</TableCell>
                       <TableCell>{getStatusBadge(invoice.status)}</TableCell>
                       <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>
-                        {invoice.due_date ? format(new Date(invoice.due_date), "MMM dd, yyyy") : "-"}
+                        {invoice.due_date ? formatDbDate(invoice.due_date, "MMM dd, yyyy") : "-"}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.75 } }}>

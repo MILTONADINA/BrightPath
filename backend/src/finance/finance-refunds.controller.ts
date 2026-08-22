@@ -22,7 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateRefundDto } from './dto/create-refund.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { RefundsQueryDto } from './dto/finance-list-query.dto';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -57,15 +57,14 @@ export class FinanceRefundsController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   async findAllRefunds(
     @Request() req: AuthenticatedRequest,
-    @Query() pagination: PaginationQueryDto,
-    @Query('status') status?: string,
+    @Query() query: RefundsQueryDto,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    const limit = pagination.limit ?? 25;
-    const page = pagination.page ?? 1;
+    const limit = query.limit ?? 25;
+    const page = query.page ?? 1;
     return this.refundsService.findAll(tenantId, {
-      status,
+      status: query.status,
       skip: (page - 1) * limit,
       take: limit,
     });

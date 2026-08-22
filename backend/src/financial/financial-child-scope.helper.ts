@@ -4,6 +4,7 @@ import {
   CreatedAtCursor,
   createdAtCursorArgs,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 // Roles that see ALL students' financial records (no per-family scoping). Any
 // caller WITHOUT one of these (i.e. parent/student only) is scoped to their own
@@ -94,6 +95,11 @@ async function allGuardianStudentLinks(
         take: 100,
         ...createdAtCursorArgs(cursor),
       });
+    assertMaterializationWithinLimit(
+      links.length,
+      page.length,
+      'guardian financial scope',
+    );
     links.push(...page);
     if (page.length < 100) return links;
     cursor = { id: page[page.length - 1].id };

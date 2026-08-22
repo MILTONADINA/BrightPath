@@ -35,7 +35,14 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     credit_note_applications: {
-      create: jest.fn().mockResolvedValue({}),
+      // Emulate Prisma/Postgres on the applied schema: an implicit all-column
+      // RETURNING would reference the not-yet-applied created_at column.
+      create: jest.fn(async (args: { select?: { id?: boolean } }) => {
+        if (args.select?.id !== true) {
+          throw new Error('P2022: credit_note_applications.created_at missing');
+        }
+        return { id: 'application-1' };
+      }),
     },
   });
 
@@ -97,5 +104,8 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
       where: { id: 'inv-1', tenant_id: 'tenant-1' },
       data: expect.objectContaining({ status: 'partial' }),
     });
+    expect(tx.credit_note_applications.create).toHaveBeenCalledWith(
+      expect.objectContaining({ select: { id: true } }),
+    );
   });
 });

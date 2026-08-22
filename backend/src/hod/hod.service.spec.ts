@@ -5,6 +5,11 @@ import { HodGradesService } from './hod-grades.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
+/**
+ * PENDING-MIGRATION-COVERAGE: announcement_department_recipients @ 20260817021000_w008_hod_authority_and_scoping.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma fixture models the desired
+ * W008 audience contract; it is not evidence the table is deployed.
+ */
 describe('HodService', () => {
   let service: HodService;
 
@@ -1219,7 +1224,7 @@ describe('HodService', () => {
   });
 
   describe('createAnnouncement', () => {
-    it('creates a published announcement with an explicit department', async () => {
+    it('creates a published announcement with an explicit department [PENDING MIGRATION — NOT DEPLOYED: announcement_department_recipients]', async () => {
       const inputData = {
         title: 'New Policy',
         content: 'Details here',
@@ -1234,6 +1239,9 @@ describe('HodService', () => {
         name: 'Sciences',
       });
       mockPrismaService.announcements.create.mockResolvedValue(mockCreated);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { user_id: 'staff-recipient-1' },
+      ]);
 
       const result = await service.createAnnouncement(inputData, {
         userId: 'admin-1',
@@ -1248,6 +1256,18 @@ describe('HodService', () => {
           is_published: true,
           publish_at: expect.any(Date),
         }),
+      });
+      expect(
+        mockPrismaService.announcement_department_recipients.createMany,
+      ).toHaveBeenCalledWith({
+        data: [
+          {
+            tenant_id: 'tenant-1',
+            announcement_id: 'ann-1',
+            user_id: 'staff-recipient-1',
+          },
+        ],
+        skipDuplicates: true,
       });
     });
   });

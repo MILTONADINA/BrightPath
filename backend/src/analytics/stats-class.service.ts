@@ -5,6 +5,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 @Injectable()
 export class StatsClassService {
@@ -31,6 +32,11 @@ export class StatsClassService {
           take: 100,
           ...createdAtCursorArgs(sectionCursor),
         });
+      assertMaterializationWithinLimit(
+        sections.length,
+        page.length,
+        'class-statistics comparison',
+      );
       sections.push(...page);
       if (page.length < 100) break;
       sectionCursor = { id: page[page.length - 1].id };

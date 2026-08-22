@@ -23,6 +23,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatCurrency } from "@/lib/utils";
 import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
+import { dbDateLabel, formatDbDate } from "@/lib/db-calendar-date";
 
 interface PaymentInstallment {
   id: string;
@@ -76,8 +77,8 @@ export function PaymentPlansTab() {
       return data.map((plan: PaymentPlanWithDetails) => ({
         ...plan,
         student: plan.student || { first_name: "Unknown", last_name: "Student", admission_number: "N/A" },
-        installments: (plan.installments || []).sort((a, b) => 
-          new Date(a.due_date).getTime() - new Date(b.due_date).getTime()
+        installments: (plan.installments || []).sort((a, b) =>
+          (dbDateLabel(a.due_date) ?? "").localeCompare(dbDateLabel(b.due_date) ?? "")
         )
       }));
     },
@@ -223,8 +224,8 @@ export function PaymentPlansTab() {
                           <TableRow key={installment.id}>
                             <TableCell sx={{ fontWeight: 500 }}>Installment {index + 1}</TableCell>
                             <TableCell>{formatCurrency(installment.amount)}</TableCell>
-                            <TableCell>{new Date(installment.due_date).toLocaleDateString()}</TableCell>
-                            <TableCell>{installment.paid_date ? new Date(installment.paid_date).toLocaleDateString() : "-"}</TableCell>
+                            <TableCell>{formatDbDate(installment.due_date, "PP")}</TableCell>
+                            <TableCell>{formatDbDate(installment.paid_date, "PP", "-")}</TableCell>
                             <TableCell>
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 {getStatusIcon(installment.status)}

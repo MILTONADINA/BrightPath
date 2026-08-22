@@ -148,6 +148,17 @@ if [ "$PRISMA_STATUS" -ne 0 ]; then
 fi
 
 if ! command -v semgrep >/dev/null 2>&1; then
+  # A skip is acceptable on a developer laptop and NEVER acceptable in CI.
+  # R121: no workflow installed semgrep, so this branch was taken on every CI
+  # run — gate [8] printed a clean line and scanned nothing, for as long as the
+  # gate has existed. A check that silently downgrades to "not evaluated" in the
+  # one environment that gates merges is indistinguishable from no check at all
+  # (INV-VERIFY-007). CI must fail loudly instead.
+  if [ -n "${CI:-}" ] || [ -n "${SEMGREP_REQUIRED:-}" ]; then
+    echo "FAIL: semgrep is not installed, but CI/SEMGREP_REQUIRED is set." >&2
+    echo "      The TypeScript invariant ratchet cannot be skipped in CI." >&2
+    exit 1
+  fi
   echo "SKIP: semgrep not installed (pip install semgrep) — TypeScript invariant ratchet not evaluated"
   exit 0
 fi

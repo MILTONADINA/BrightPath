@@ -89,7 +89,7 @@ describe('persistPendingMpesaPayment', () => {
 
     expect(mockResolveDate).toHaveBeenCalledWith(prisma, TENANT);
     expect(mockCreate.mock.calls[0][2]).toMatchObject({
-      payment_date: '2026-08-17',
+      payment_date: new Date('2026-08-17T00:00:00.000Z'),
     });
   });
 

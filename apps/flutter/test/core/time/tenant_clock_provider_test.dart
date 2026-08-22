@@ -11,34 +11,54 @@
 // cannot quietly drop back to `DateTime.now()`.
 
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/auth/offline_identity_lease.dart';
 import 'package:brightpath/core/time/tenant_clock_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 /// An identity whose tenant timezone can be re-published mid-test, the way
 /// hydration does when `/organization/config` resolves.
 class _MutableAuth extends AuthNotifier {
-  _MutableAuth(this._timezone);
+  _MutableAuth(
+    this._timezone, {
+    this.tenantId = 'tenant-1',
+    this.status = AuthStatus.authenticated,
+    this.user,
+  });
 
   final String? _timezone;
+  final String? tenantId;
+  final AuthStatus status;
+  final User? user;
 
   @override
   AuthState build() => AuthState(
-        status: AuthStatus.authenticated,
+        status: status,
+        user: user,
         roles: const ['teacher'],
-        tenantId: 'tenant-1',
+        tenantId: tenantId,
         tenantTimezone: _timezone,
       );
 
   void publishTimezone(String? timezone) {
     state = AuthState(
       status: AuthStatus.authenticated,
+      user: user,
       roles: const ['teacher'],
-      tenantId: 'tenant-1',
+      tenantId: tenantId ?? 'tenant-1',
       tenantTimezone: timezone,
     );
   }
 }
+
+const _sessionUser = User(
+  id: 'user-1',
+  appMetadata: {},
+  userMetadata: {},
+  aud: 'authenticated',
+  createdAt: '2026-08-21T00:00:00Z',
+);
 
 ProviderContainer _containerFor(_MutableAuth auth) {
   final container = ProviderContainer(
@@ -80,8 +100,80 @@ void main() {
       expect(nairobi.day, 5);
     });
 
-    test('falls back to UTC only when no tenant zone is known', () {
-      final container = _containerFor(_MutableAuth(null));
+    test('[INV-SEC-003 preservation] unauthenticated bootstrap uses UTC', () {
+      final container = _containerFor(
+        _MutableAuth(
+          null,
+          tenantId: null,
+          status: AuthStatus.unauthenticated,
+        ),
+      );
+
+      final localized = container.read(tenantClockProvider).localize(_instant);
+
+      expect(localized.hour, 22);
+      expect(localized.day, 4);
+    });
+
+    test(
+        '[INV-SEC-003 preservation] a tenantless authenticated identity uses '
+        'the bootstrap clock', () {
+      final container = _containerFor(
+        _MutableAuth(
+          null,
+          tenantId: null,
+          user: _sessionUser,
+        ),
+      );
+
+      final localized = container.read(tenantClockProvider).localize(_instant);
+
+      expect(localized.hour, 22);
+      expect(localized.day, 4);
+    });
+
+    test(
+        '[R121-19][INV-TIME-001] a missing-zone tenant lease cannot produce '
+        'a UTC clock', () {
+      final savedAt = DateTime.utc(2026, 8, 21, 8);
+      final decision = evaluateOfflineIdentityLease(
+        <String, dynamic>{
+          'roles': <String>['teacher'],
+          'tenant_id': 'tenant-legacy',
+          'saved_at': savedAt.toIso8601String(),
+          'last_seen_at': savedAt.toIso8601String(),
+          'consumed_ms': 0,
+        },
+        savedAt.add(const Duration(hours: 1)),
+      );
+
+      Object? restoredClock;
+      if (decision.isGranted) {
+        restoredClock = _containerFor(
+          _MutableAuth(
+            decision.tenantTimezone,
+            tenantId: decision.tenantId,
+          ),
+        ).read(tenantClockProvider);
+      }
+
+      // The identity boundary must refuse the blob before the provider's UTC
+      // bootstrap fallback can become school-day authority.
+      expect(decision.isGranted, isFalse);
+      expect(decision.reason, 'no-tenant-timezone');
+      expect(restoredClock, isNull);
+    });
+
+    test('[INV-SEC-003 preservation] live-session hydration keeps UTC usable',
+        () {
+      final container = _containerFor(
+        _MutableAuth(
+          null,
+          tenantId: null,
+          status: AuthStatus.unknown,
+          user: _sessionUser,
+        ),
+      );
 
       final localized = container.read(tenantClockProvider).localize(_instant);
 
@@ -90,7 +182,11 @@ void main() {
     });
 
     test('re-resolves when hydration publishes the tenant timezone', () {
-      final auth = _MutableAuth(null);
+      final auth = _MutableAuth(
+        null,
+        tenantId: null,
+        status: AuthStatus.unknown,
+      );
       final container = _containerFor(auth);
 
       expect(container.read(tenantClockProvider).localize(_instant).day, 4);

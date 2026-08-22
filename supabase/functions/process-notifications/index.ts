@@ -22,7 +22,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { createSupabaseClient } from "../_shared/supabase-client.ts";
 import { verifyHmacAuth } from "./hmac-auth.ts";
 import {
-  buildNotificationRow,
+  buildReplaySafeNotificationRow,
   missingRequiredField,
 } from "./notification-row.ts";
 import {
@@ -154,7 +154,7 @@ export const handleProcessNotifications = async (
     const deliverable: Array<{
       index: number;
       notification: Record<string, unknown>;
-      row: ReturnType<typeof buildNotificationRow>;
+      row: Awaited<ReturnType<typeof buildReplaySafeNotificationRow>>;
     }> = [];
 
     // Validate the full batch before any side effect. Deterministically invalid
@@ -188,7 +188,11 @@ export const handleProcessNotifications = async (
       deliverable.push({
         index,
         notification,
-        row: buildNotificationRow(notification),
+        row: await buildReplaySafeNotificationRow(
+          notification,
+          replayKey,
+          index,
+        ),
       });
     }
 
@@ -220,11 +224,15 @@ export const handleProcessNotifications = async (
     }
 
     if (!retryableError && deliverable.length > 0) {
-      // One INSERT statement is atomic for the batch. This prevents a replay
-      // after a later row failure from duplicating an earlier in-app row.
+      // One UPSERT statement is atomic for the batch. Deterministic primary
+      // keys also make an ambiguous committed-but-response-lost write converge
+      // on retry instead of duplicating the in-app notifications.
       const { error: insertError } = await supabase
         .from("notifications")
-        .insert(deliverable.map(({ row }) => row));
+        .upsert(deliverable.map(({ row }) => row), {
+          onConflict: "id",
+          ignoreDuplicates: true,
+        });
       if (insertError) {
         retryableError = insertError.message ?? "notification insert failed";
       }

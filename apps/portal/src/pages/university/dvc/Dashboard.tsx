@@ -18,9 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { format } from "date-fns";
-
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export default function DVCDashboard() {
 
@@ -147,7 +146,7 @@ export default function DVCDashboard() {
         <TabsList>
           <TabsTrigger value="overview">Academic Overview</TabsTrigger>
           <TabsTrigger value="research">Research</TabsTrigger>
-          <TabsTrigger value="thesis">Thesis & Dissertations</TabsTrigger>
+          <TabsTrigger value="thesis">Thesis &amp; Dissertations</TabsTrigger>
           <TabsTrigger value="quality">Quality Assurance</TabsTrigger>
         </TabsList>
 
@@ -214,7 +213,7 @@ export default function DVCDashboard() {
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>{project.title}</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {project.start_date && format(new Date(project.start_date), "MMM yyyy")} - {project.end_date ? format(new Date(project.end_date), "MMM yyyy") : "Ongoing"}
+                          {project.start_date && formatDbDate(project.start_date, "MMM yyyy")} - {project.end_date ? formatDbDate(project.end_date, "MMM yyyy") : "Ongoing"}
                         </Box>
                       </div>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -258,7 +257,7 @@ export default function DVCDashboard() {
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>{thesis.title}</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {thesis.students?.first_name} {thesis.students?.last_name} • Submitted: {thesis.submission_date && format(new Date(thesis.submission_date), "PP")}
+                          {thesis.students?.first_name} {thesis.students?.last_name} • Submitted: {formatDbDate(thesis.submission_date, "PP")}
                         </Box>
                       </div>
                       <Badge variant={getStatusColor(thesis.status)}>

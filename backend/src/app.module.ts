@@ -215,6 +215,10 @@ import { ImportModule } from './import/import.module';
     FinancialModule,
     SecurityModule,
     ParentsModule,
+    // Misc owns the literal /enrollments/batch-operations route. It must be
+    // inserted before EnrollmentsModule, whose GET /enrollments/:id would
+    // otherwise capture "batch-operations" and reject it as a non-UUID.
+    MiscModule,
     EnrollmentsModule,
     // New modules for full endpoint coverage
     GdprModule,
@@ -257,7 +261,6 @@ import { ImportModule } from './import/import.module';
     SignupIntentsModule,
     ReportCardEmailModule,
     AutomationWorkflowsModule,
-    MiscModule,
     ImportModule,
   ],
   controllers: [AppController],

@@ -4,6 +4,10 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import {
+  assertMaterializationWithinLimit,
+  materializedPageWeight,
+} from '../common/materialization-limit.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 const TEACHER_ASSIGNMENT_PAGE_SIZE = 200;
@@ -77,6 +81,7 @@ export class GradesTeacherResolverService {
     // complete. The old `take: 200` discarded assignments beyond that cap, so
     // exhaust stable keyset pages before de-duplicating timetable slots.
     const distinctPairs = new Map<string, TeacherClassSubject>();
+    let scannedAssignments = 0;
     let cursor: CreatedAtCursor | null = null;
 
     for (;;) {
@@ -88,6 +93,13 @@ export class GradesTeacherResolverService {
           take: TEACHER_ASSIGNMENT_PAGE_SIZE,
           ...createdAtCursorArgs(cursor),
         });
+      const incomingRows = materializedPageWeight(page, () => 2);
+      assertMaterializationWithinLimit(
+        scannedAssignments,
+        incomingRows,
+        'teacher class-subject assignments',
+      );
+      scannedAssignments += incomingRows;
       for (const { id: _entryId, ...pair } of page) {
         const key = `${pair.class_section_id}\u0000${pair.subject_id}`;
         if (!distinctPairs.has(key)) distinctPairs.set(key, pair);

@@ -7,8 +7,8 @@ import { fetchPaymentHistoryForTimeline } from "@/lib/api/financial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
-import { formatDistanceToNow } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface PaymentHistoryTimelineProps {
   studentId?: string;
@@ -39,7 +39,7 @@ export function PaymentHistoryTimeline({
         amount: p.amount,
         currency: p.currency,
         payment_method: p.payment_method || "unknown",
-        payment_date: p.payment_date || new Date().toISOString(),
+        payment_date: p.payment_date || "",
         transaction_id: p.transaction_id || p.id,
         status: p.status || "completed",
       }));
@@ -92,9 +92,7 @@ export function PaymentHistoryTimeline({
                   {payment.payment_method.toUpperCase()} - {payment.transaction_id}
                 </Typography>
                 <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                  {formatDistanceToNow(new Date(payment.payment_date), {
-                    addSuffix: true,
-                  })}
+                  {formatDbDate(payment.payment_date, "MMM d, yyyy")}
                 </Typography>
               </Box>
             </Box>

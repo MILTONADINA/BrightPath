@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { exportToExcel } from "./excelCore";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 /**
  * Export grades to Excel
@@ -119,7 +120,7 @@ export async function exportAssessmentGrades(
       [
         "Date",
         assessment.date
-          ? format(new Date(assessment.date), "yyyy-MM-dd")
+          ? formatDbDate(assessment.date, "yyyy-MM-dd")
           : "N/A",
       ],
       ["", ""],
@@ -193,7 +194,7 @@ export async function exportStudentReport(
     Remarks: grade.remarks || "",
     Term: grade.assessments?.terms?.name || "N/A",
     Date: grade.assessments?.date
-      ? format(new Date(grade.assessments.date), "yyyy-MM-dd")
+      ? formatDbDate(grade.assessments.date, "yyyy-MM-dd")
       : "N/A",
   }));
 

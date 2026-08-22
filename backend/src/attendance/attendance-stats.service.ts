@@ -1,6 +1,7 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class AttendanceStatsService {
@@ -111,13 +112,14 @@ export class AttendanceStatsService {
   async getTeacherStats(userId: string, teacherId: string) {
     const tenantId = await this.resolveTenant(userId);
 
-    // attendance_records.date is @db.Date (date-only). Build the 30-day-ago
-    // boundary in UTC so the gte filter doesn't drift by a day for non-UTC
-    // tenants (a server-local time component would compare against a
-    // date-only column inconsistently near midnight).
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setUTCHours(0, 0, 0, 0);
-    thirtyDaysAgo.setUTCDate(thirtyDaysAgo.getUTCDate() - 30);
+    // attendance_records.date is @db.Date. Resolve the tenant's end day once,
+    // then derive an exact 30-day inclusive label window from it. Server UTC
+    // chose the adjacent school day near midnight and `-30` scanned 31 dates
+    // for a "30 day" figure (INV-TIME-001 / INV-VERIFY-013).
+    const endDay = await resolveTenantLocalDate(this.prisma, tenantId);
+    const start = new Date(`${endDay}T00:00:00.000Z`);
+    start.setUTCDate(start.getUTCDate() - 29);
+    const startDay = start.toISOString().slice(0, 10);
 
     // A session is marked only when the write transaction reached `completed`
     // AND contains one entry for every currently enrolled, live student in the
@@ -136,7 +138,8 @@ export class AttendanceStatsService {
         FROM public.attendance_records ar
         WHERE ar.tenant_id = ${tenantId}::uuid
           AND ar.marked_by = ${teacherId}::uuid
-          AND ar.date >= ${thirtyDaysAgo}::date
+          AND ar.date >= ${startDay}::date
+          AND ar.date <= ${endDay}::date
       ), session_counts AS (
         SELECT tr.id, tr.status,
           (SELECT COUNT(*) FROM public.attendance_entries ae

@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useAttendance } from "@/hooks/useAttendance";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import { ErrorState } from "@/components/shared/ErrorState";
 
@@ -114,7 +114,7 @@ export default function AttendanceTracker() {
                       const entries = rec.attendance_entries || [];
                       return (
                         <TableRow key={rec.id}>
-                          <TableCell>{format(new Date(rec.date), "MMM d, yyyy")}</TableCell>
+                          <TableCell>{formatDbDate(rec.date, "MMM d, yyyy")}</TableCell>
                           <TableCell sx={{ fontWeight: 500 }}>{rec.classes?.name || "-"}</TableCell>
                           <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors.present}>{entries.filter(e => e.status === "present").length}</Badge></TableCell>
                           <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors.absent}>{entries.filter(e => e.status === "absent").length}</Badge></TableCell>

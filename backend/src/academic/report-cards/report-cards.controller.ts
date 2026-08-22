@@ -30,7 +30,10 @@ import {
   RequireEntitlement,
 } from '../../entitlements/feature-entitlement.guard';
 import { PrismaService } from '../../prisma/prisma.service';
-import { assertReportCardClassAccess } from './report-card-class-authz.helper';
+import {
+  assertReportCardClassAccess,
+  assertReportCardStudentAccess,
+} from './report-card-class-authz.helper';
 
 @ApiTags('Report Cards')
 @ApiBearerAuth('supabase-jwt')
@@ -73,7 +76,14 @@ export class ReportCardsController {
     @Res() res: Response,
   ) {
     const tenantId = req.user.tenant_id || '';
-    // For single report, generate synchronously and stream back
+    await assertReportCardStudentAccess(
+      this.prisma,
+      tenantId,
+      studentId,
+      termId,
+      req.user.sub,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
     const pdfBuffer = await this.reportCardsService.generateReportCard(
       studentId,
       termId,

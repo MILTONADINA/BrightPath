@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 // Voided and not-yet-obligation invoices do not contribute to the balance.
 const NON_OWING_STATUSES = ['cancelled', 'refunded', 'draft'];
@@ -168,6 +169,13 @@ async function loadAllRows<T extends { id: string }>(
   let after: string | undefined;
   for (;;) {
     const page = await fetchPage(after);
+    // INV-TRUTH-006 / INV-VERIFY-013: internal page size did not bound the two
+    // complete statement arrays retained until the transaction returns.
+    assertMaterializationWithinLimit(
+      rows.length,
+      page.length,
+      'student statement rows',
+    );
     rows.push(...page);
     if (page.length < limit) return rows;
     after = page[page.length - 1].id;

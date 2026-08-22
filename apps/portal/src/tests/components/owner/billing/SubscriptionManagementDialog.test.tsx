@@ -16,6 +16,9 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' } }),
+}));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 import { toast as sonnerToast } from 'sonner';
@@ -88,7 +91,7 @@ const activeSub: any = {
   status: 'active',
   cadence: 'monthly',
   monthly_price: 15000,
-  effective_date: '2024-01-01T00:00:00Z',
+  effective_date: '2024-01-01T23:30:00Z',
   template_snapshot: { name: 'Professional Plan' },
 };
 
@@ -129,6 +132,8 @@ describe('SubscriptionManagementDialog', () => {
   it('shows start date label', () => {
     render(wrap(<SubscriptionManagementDialog subscription={activeSub} open={true} onOpenChange={vi.fn()} />));
     expect(screen.getByText('Start Date')).toBeTruthy();
+    // INV-TIME-002: effective_date aliases a TIMESTAMPTZ instant; Kiritimati is Jan 2.
+    expect(screen.getByText('Jan 2, 2024')).toBeTruthy();
   });
 
   it('shows separator', () => {

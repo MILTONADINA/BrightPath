@@ -14,6 +14,7 @@ import {
 } from "@/lib/constants/attendance";
 import { useAttendance, type AttendanceRecord } from "@/hooks/useAttendance";
 import { useMemo } from "react";
+import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
 
 interface AttendanceHeatmapProps {
   studentId?: string;
@@ -53,8 +54,8 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
     const attendanceMap = new Map<string, AttendanceStatus>();
     
     attendanceRecords.forEach((record: AttendanceRecord) => {
-      const recordDate = new Date(record.date);
-      const dateKey = recordDate.toISOString().split('T')[0];
+      const dateKey = dbDateLabel(record.date);
+      if (!dateKey) return;
       
       // Find entry for the student if studentId is provided
       if (studentId && record.attendance_entries) {
@@ -77,7 +78,12 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
     // Generate grid data for last 12 weeks
     const today = new Date();
     const startDate = new Date(today);
-    startDate.setDate(today.getDate() - (weeks * 7));
+    // Align the grid to Monday so every column contains Mon-Fri. Starting at
+    // `today - 12 weeks` made a Saturday-rendered grid contain only Mon-Wed,
+    // silently dropping valid Thursday/Friday @db.Date records. Date keys stay
+    // literal/local per INV-TIME-001; no UTC instant conversion is involved.
+    const daysSinceMonday = (today.getDay() + 6) % 7;
+    startDate.setDate(today.getDate() - daysSinceMonday - ((weeks - 1) * 7));
 
     for (let week = 0; week < weeks; week++) {
       for (let day = 0; day < daysPerWeek; day++) {
@@ -87,7 +93,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
         // Skip weekends (Saturday = 6, Sunday = 0)
         if (date.getDay() === 0 || date.getDay() === 6) continue;
         
-        const dateKey = date.toISOString().split('T')[0];
+        const dateKey = localDateLabel(date)!;
         const status = attendanceMap.get(dateKey) || "none";
 
         data.push({

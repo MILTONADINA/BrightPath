@@ -6,6 +6,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 @Injectable()
 export class ActivitiesHousePointsService {
@@ -114,6 +115,11 @@ export class ActivitiesHousePointsService {
           take: 100,
           ...createdAtCursorArgs(houseCursor),
         });
+      assertMaterializationWithinLimit(
+        houses.length,
+        page.length,
+        'house-points leaderboard',
+      );
       houses.push(...page);
       if (page.length < 100) break;
       houseCursor = { id: page[page.length - 1].id };

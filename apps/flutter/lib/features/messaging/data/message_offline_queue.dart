@@ -1,9 +1,9 @@
-import 'dart:io' show SocketException;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/offline/sync_queue.dart'
     show SyncOperation, SyncOperationType, SyncQueueManager, SyncQueueScopedOps;
 import '../../../core/offline/sync_service.dart' show syncQueueProvider;
+import '../../../core/offline/offline_error.dart';
 import '../../../core/offline/sync_owner_scope.dart';
 import '../models/message_models.dart';
 import 'message_mappers.dart';
@@ -82,23 +82,7 @@ List<Message> queuedMessagesForConversation({
 /// the server), so the typed message can be safely queued rather than dropped.
 /// Mirrors `SyncRetryPolicy.isConnectivityError` — a real HTTP response (e.g.
 /// 400/403) is NOT offline and must keep the existing remove+rethrow path.
-bool isOfflineSendError(Object error) {
-  if (error is! DioException) return false;
-  if (error.response != null) {
-    return false; // got an HTTP response → real result
-  }
-  switch (error.type) {
-    case DioExceptionType.connectionError:
-    case DioExceptionType.connectionTimeout:
-    case DioExceptionType.sendTimeout:
-    case DioExceptionType.receiveTimeout:
-      return true;
-    case DioExceptionType.unknown:
-      return error.error is SocketException;
-    default:
-      return false;
-  }
-}
+bool isOfflineSendError(Object error) => isOfflineDioError(error);
 
 /// True when a durable send should remain queued because the server has not
 /// made a definitive client-data rejection. Connectivity failures, request

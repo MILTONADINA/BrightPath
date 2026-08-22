@@ -6,6 +6,7 @@ import PrintIcon from "@mui/icons-material/Print";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Payment, BillingInvoice, PaymentWithInvoice } from "@/types/common";
@@ -104,8 +105,8 @@ export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoi
               <Box sx={{ fontWeight: 500 }}>{invoice.invoice_number}</Box>
               <Box sx={{ color: 'text.secondary' }}>Billing Period:</Box>
               <div>
-                {format(new Date(invoice.billing_period_start), "MMM dd")} -{" "}
-                {format(new Date(invoice.billing_period_end), "MMM dd, yyyy")}
+                {formatDbDate(invoice.billing_period_start, "MMM dd")} -{" "}
+                {formatDbDate(invoice.billing_period_end, "MMM dd, yyyy")}
               </div>
             </Box>
           </Box>

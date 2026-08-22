@@ -34,16 +34,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import { useSendReportCardEmail } from "@/hooks/useNotifications";
 import { useReportCardGenerator } from "./useReportCardGenerator";
 import Box from "@mui/material/Box";
 import { ReportCardEmailDialog } from "@/components/parent/ReportCardEmailDialog";
 import { GradesSummary } from "@/components/parent/GradesSummary";
-import {
-  computeSubjectPerformance,
-  calculateLetterGrade,
-} from "@/components/parent/GradesSummary.helpers";
+import { computeSubjectPerformance } from "@/components/parent/GradesSummary.helpers";
+import { fetchEffectiveGradeScale } from "@/lib/api/grades";
+import { letterFromScale } from "@/lib/grades/letter-from-scale";
 
 export default function ParentGrades() {
   const { profile } = useAuth();
@@ -92,14 +91,23 @@ export default function ParentGrades() {
     enabled: !!selectedChildId && !!selectedTermId,
   });
 
-  const subjectPerformance = computeSubjectPerformance(grades);
+  // INV-CONTRACT-006: every letter here is the SCHOOL'S band label (GET
+  // /grading/scale/effective, which admits PARENT), never the private 12-band
+  // ladder this page used to carry. A failed read leaves gradeBands undefined
+  // and letterFromScale returns null, so the percentage stands alone.
+  const { data: gradeBands } = useQuery({
+    queryKey: ["effective-grade-scale"],
+    queryFn: fetchEffectiveGradeScale, staleTime: 10 * 60 * 1000,
+  });
+
+  const subjectPerformance = computeSubjectPerformance(grades, gradeBands);
 
   const overallAverage =
     subjectPerformance.length > 0
       ? subjectPerformance.reduce((sum, s) => sum + s.average, 0) / subjectPerformance.length
       : 0;
 
-  const overallGrade = calculateLetterGrade(overallAverage);
+  const overallGrade = letterFromScale(overallAverage, gradeBands);
 
   const handleGenerateReportCard = () => generateReportCard(selectedChildId, selectedTermId);
 
@@ -198,7 +206,13 @@ export default function ParentGrades() {
                 </Box>
                 <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>Overall Grade</Box>
-                  <Box component="p" sx={{ fontSize: '2.25rem', fontWeight: 700 }}>{overallGrade}</Box>
+                  {overallGrade ? (
+                    <Box component="p" sx={{ fontSize: '2.25rem', fontWeight: 700 }}>{overallGrade}</Box>
+                  ) : (
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                      Not available — no school grading scale
+                    </Box>
+                  )}
                 </Box>
                 <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>Subjects</Box>
@@ -233,7 +247,7 @@ export default function ParentGrades() {
                   description="Average performance across terms"
                   data={performanceTrends.flatMap((item) =>
                     item.dates.map((date, index) => ({
-                      date: format(new Date(date), "MMM yyyy"),
+                      date: formatDbDate(`${date}-01`, "MMM yyyy"),
                       value: item.scores[index] || 0,
                     }))
                   )}

@@ -159,7 +159,7 @@ describe('api/principal-portal (principalPortalService)', () => {
         { id: 'term1', name: 'Term 1', start_date: '2026-01-10', end_date: '2026-04-05', is_current: true },
       ],
     });
-    const result = await principalPortalService.getCurrentTerm('tenant1');
+    const result = await principalPortalService.getCurrentTerm('tenant1', '2026-02-01');
     expect(mockGet).toHaveBeenCalledWith('/academic/terms');
     expect(result?.id).toBe('term1');
     expect(result?.name).toBe('Term 1');
@@ -171,13 +171,25 @@ describe('api/principal-portal (principalPortalService)', () => {
         { id: 'term0', name: 'Term 0', start_date: '2025-09-01', end_date: '2025-12-20', is_current: false },
       ],
     });
-    const result = await principalPortalService.getCurrentTerm('tenant1');
+    const result = await principalPortalService.getCurrentTerm('tenant1', '2026-08-21');
     expect(result).toBeNull();
+  });
+
+  it('getCurrentTerm includes the tenant day at both @db.Date term boundaries', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'term1', name: 'Future Term', start_date: '2031-01-01T00:00:00.000Z', end_date: '2031-01-01T00:00:00.000Z', is_current: false },
+      ],
+    });
+
+    const result = await principalPortalService.getCurrentTerm('tenant1', '2031-01-01');
+
+    expect(result?.id).toBe('term1');
   });
 
   it('getCurrentTerm returns null on error', async () => {
     mockGet.mockRejectedValue(new Error('boom'));
-    const result = await principalPortalService.getCurrentTerm('tenant1');
+    const result = await principalPortalService.getCurrentTerm('tenant1', '2026-08-21');
     expect(result).toBeNull();
   });
 

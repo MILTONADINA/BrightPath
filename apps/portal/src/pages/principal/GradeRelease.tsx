@@ -17,22 +17,27 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { computeReleaseStats } from "./gradeReleaseUtils";
 import { GradeReleaseChecklist } from "./GradeReleaseChecklist";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 const GradeRelease = () => {
   const { profile } = useAuth();
+  const { locale } = useTenantConfig();
   const queryClient = useQueryClient();
   const [selectedAssessments, setSelectedAssessments] = useState<Set<string>>(new Set());
+  // R121-35 / INV-TIME-001: current-term selection is a tenant calendar-day decision.
+  const today = tenantToday(locale.timezone);
 
   // Get current term
   const { data: currentTerm } = useQuery({
-    queryKey: ["current-term", profile?.tenant_id],
+    queryKey: ["current-term", profile?.tenant_id, today],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-      return principalPortalService.getCurrentTerm(profile.tenant_id);
+      return principalPortalService.getCurrentTerm(profile.tenant_id, today);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -179,7 +184,7 @@ const GradeRelease = () => {
                 <div>
                   <Box component="p" sx={{ fontWeight: 500 }}>{currentTerm.name}</Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    {format(new Date(currentTerm.start_date), "MMM d")} - {format(new Date(currentTerm.end_date), "MMM d, yyyy")}
+                    {formatDbDate(currentTerm.start_date, "MMM d")} - {formatDbDate(currentTerm.end_date, "MMM d, yyyy")}
                   </Box>
                 </div>
               </Box>
@@ -262,7 +267,7 @@ const GradeRelease = () => {
                         {assessment.due_date && (
                           <>
                             <span>•</span>
-                            <span>Due: {format(new Date(assessment.due_date), "MMM d")}</span>
+                            <span>Due: {formatDbDate(assessment.due_date, "MMM d")}</span>
                           </>
                         )}
                       </Box>

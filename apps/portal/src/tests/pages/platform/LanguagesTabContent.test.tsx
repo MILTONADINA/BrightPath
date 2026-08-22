@@ -60,6 +60,23 @@ const sampleLanguages = [
 ];
 
 describe('LanguagesTabContent', () => {
+  // INV-TRUTH-003: the `languages` settings key has no reader in the monorepo,
+  // so the card must not claim the toggle controls what the platform offers.
+  it('states that the enabled toggle is a recorded preference only', () => {
+    const { container } = wrap(
+      <LanguagesTabContent
+        languages={sampleLanguages}
+        defaultLanguage="en"
+        onDefaultLanguageChange={vi.fn()}
+        onToggleLanguage={vi.fn()}
+        onSave={vi.fn()}
+        isSaving={false}
+      />
+    );
+    expect(container.textContent).toMatch(/recorded preference only/i);
+    expect(container.textContent).not.toContain('Enable the languages this platform offers');
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(
       <LanguagesTabContent

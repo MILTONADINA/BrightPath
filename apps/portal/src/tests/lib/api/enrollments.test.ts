@@ -118,10 +118,17 @@ describe('enrollments API', () => {
     expect(result).toEqual([{ id: 'e1' }]);
   });
 
+  // The roster now walks the PAGINATING /enrollments endpoint: the legacy
+  // /enrollments/class/:id/detailed handler capped at 100 rows with no
+  // completeness metadata and silently dropped the rest of the class.
   it('fetchClassEnrollmentsWithDetails defaults to enrolled', async () => {
-    mockGet.mockResolvedValueOnce({ data: [] } as any);
+    mockGet.mockResolvedValueOnce({
+      data: { data: [], meta: { total: 0, page: 1, limit: 100, hasMore: false } },
+    } as any);
     await fetchClassEnrollmentsWithDetails('cs1', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/enrollments/class/cs1/detailed', { params: { status: 'enrolled' } });
+    expect(mockGet).toHaveBeenCalledWith('/enrollments', {
+      params: { classSectionId: 'cs1', status: 'enrolled', page: 1, limit: 100 },
+    });
   });
 
   it('fetchClassEnrollmentStats returns stats', async () => {

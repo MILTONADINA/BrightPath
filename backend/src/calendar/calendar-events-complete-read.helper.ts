@@ -4,6 +4,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 const CALENDAR_EVENT_PAGE_SIZE = 200;
 
@@ -26,6 +27,11 @@ export async function loadCompleteCalendarEventRows(
       take: CALENDAR_EVENT_PAGE_SIZE,
       ...createdAtCursorArgs(cursor),
     });
+    assertMaterializationWithinLimit(
+      complete.length,
+      page.length,
+      'calendar-event completeness read',
+    );
     complete.push(...page);
     if (page.length < CALENDAR_EVENT_PAGE_SIZE) return complete;
     cursor = { id: page[page.length - 1].id };

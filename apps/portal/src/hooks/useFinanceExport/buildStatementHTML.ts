@@ -1,6 +1,7 @@
 import { escapeHtml } from "@/lib/html/escapeHtml";
 import { formatFeeAggregate, formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import { resolveStatementSummaryCurrency } from "./statement-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import type {
   InvoiceWithStudentRelations,
@@ -72,7 +73,7 @@ export function buildStatementHTML(
                       <td>${escapeHtml(invoice.status || "N/A")}</td>
                       <td>${
                         invoice.due_date
-                          ? new Date(invoice.due_date).toLocaleDateString()
+                          ? formatDbDate(invoice.due_date, "PP")
                           : "N/A"
                       }</td>
                     </tr>
@@ -85,7 +86,6 @@ export function buildStatementHTML(
       const invoiceNumber = payment.invoices?.invoice_number
         ?? (payment.invoice_id ? invoiceNumbersById.get(payment.invoice_id) : undefined);
       const paymentMethod = payment.payment_method ?? payment.method;
-      const paymentDate = payment.payment_date ?? payment.paid_at;
       return `
                     <tr>
                       <td>${escapeHtml(payment.payment_reference || "N/A")}</td>
@@ -94,9 +94,11 @@ export function buildStatementHTML(
                       <td>${escapeHtml(paymentMethod || "N/A")}</td>
                       <td>${escapeHtml(payment.status || "N/A")}</td>
                       <td>${
-                        paymentDate
-                          ? new Date(paymentDate).toLocaleDateString()
-                          : "N/A"
+                        payment.payment_date
+                          ? formatDbDate(payment.payment_date, "P")
+                          : payment.paid_at
+                            ? new Date(payment.paid_at).toLocaleDateString()
+                            : "N/A"
                       }</td>
                     </tr>
                   `;

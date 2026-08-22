@@ -18,6 +18,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { formatCurrency } from "@/lib/utils";
 import { fetchStudentInvoices, fetchStudentPayments } from "@/lib/api/parent";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface FeeStatusProps {
   studentId: string;
@@ -156,7 +157,7 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
                         </Badge>
                       </Box>
                     </TableCell>
-                    <TableCell>{new Date(inv.due_date).toLocaleDateString()}</TableCell>
+                    <TableCell>{formatDbDate(inv.due_date, "PP")}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -189,7 +190,7 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
                     </Box>
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{new Date(payment.payment_date).toLocaleDateString()}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{formatDbDate(payment.payment_date, "PP")}</Box>
                     <Badge variant="default">{payment.status}</Badge>
                   </Box>
                 </Box>

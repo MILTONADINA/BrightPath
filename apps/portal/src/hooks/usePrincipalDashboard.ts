@@ -104,7 +104,14 @@ export function usePrincipalDashboard() {
   // Calculate metrics
   const totalStudents = studentStats?.totalStudents || 0;
   const totalStaff = staffData?.totalStaff ?? 0;
-  const attendanceRate = attendanceStats?.attendanceRate || 0;
+  // A failed /attendance/stats/school read is NOT a school with nobody present:
+  // substituting 0 printed "Today's Attendance — 0% — 0 present, 0 absent" over a
+  // fully-marked register. null means "not measured" and the stats grid renders
+  // it as unavailable, exactly like a failed approvals count.
+  const attendanceUnavailable = Boolean(attendanceError) || !attendanceStats;
+  const attendanceRate = attendanceUnavailable ? null : (attendanceStats.attendanceRate ?? null);
+  const attendancePresent = attendanceUnavailable ? null : (attendanceStats.present ?? null);
+  const attendanceAbsent = attendanceUnavailable ? null : (attendanceStats.absent ?? null);
   const feeCollectionRate =
     feeStats && feeStats.totalInvoiced > 0
       ? (feeStats.totalCollected / feeStats.totalInvoiced) * 100
@@ -120,7 +127,10 @@ export function usePrincipalDashboard() {
     totalStudents,
     totalStaff,
     attendanceRate,
+    attendancePresent,
+    attendanceAbsent,
     attendanceStats,
+    attendanceError,
     feeCollectionRate,
     pendingCount,
     approvalsError,

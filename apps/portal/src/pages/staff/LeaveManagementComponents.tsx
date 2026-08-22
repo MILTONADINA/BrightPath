@@ -33,9 +33,9 @@ import {
     useApproveLeaveRequest,
     useRejectLeaveRequest,
 } from '@/hooks/queries/useStaff';
-import { format } from 'date-fns';
 import { toast } from 'sonner';
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 // Mirrors the backend CreateLeaveRequestDto LeaveType enum
 // (backend/src/staff/leave/dto/create-leave-request.dto.ts). Keep these literals
@@ -122,8 +122,8 @@ export function LeaveRequestsList({
                                         <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                                 <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
-                                                {format(new Date(request.start_date), 'MMM dd, yyyy')} -
-                                                {format(new Date(request.end_date), 'MMM dd, yyyy')}
+                                                {formatDbDate(request.start_date, 'MMM dd, yyyy')} -
+                                                {formatDbDate(request.end_date, 'MMM dd, yyyy')}
                                                 <Box component="span" sx={{ ml: 1 }}>({request.days_count} days)</Box>
                                             </Box>
                                             <div>{request.reason}</div>

@@ -78,6 +78,11 @@ export class PaymentCleanupResolverService {
         new_status: newStatus,
         notes: `Cleanup job: ${payment.payment_method} ref=${payment.payment_reference}, retries=${retryCount}`,
       },
+      // payment_history.deleted_at exists only in the desired Prisma model;
+      // it is not in the applied production DDL yet. Prisma's default create
+      // projection asks Postgres to return every scalar column, so keep this
+      // unused result to an applied column until that migration lands.
+      select: { id: true },
     });
   }
 }

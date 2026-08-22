@@ -12,9 +12,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
 import { Term } from "@/types/database";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface TermsTableProps {
   terms: Term[] | undefined;
@@ -70,8 +70,8 @@ export function TermsTable({ terms, academicYears, onEdit, onDelete, onCreate }:
           <TableRow key={term.id}>
             <TableCell sx={{ fontWeight: 500 }}>Term {term.number}</TableCell>
             <TableCell>{term.name}</TableCell>
-            <TableCell>{format(new Date(term.start_date), "MMM d, yyyy")}</TableCell>
-            <TableCell>{format(new Date(term.end_date), "MMM d, yyyy")}</TableCell>
+            <TableCell>{formatDbDate(term.start_date, "MMM d, yyyy")}</TableCell>
+            <TableCell>{formatDbDate(term.end_date, "MMM d, yyyy")}</TableCell>
             <TableCell>
               {term.is_current ? (
                 <Badge variant="default">Current</Badge>

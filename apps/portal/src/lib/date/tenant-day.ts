@@ -24,7 +24,7 @@
  */
 
 /** `YYYY-MM-DD` in the tenant's own zone. */
-export function tenantToday(timezone?: string): string {
+export function tenantToday(timezone?: string, instant: Date = new Date()): string {
   try {
     // en-CA formats as YYYY-MM-DD, which sorts and compares lexically.
     return new Intl.DateTimeFormat('en-CA', {
@@ -32,10 +32,10 @@ export function tenantToday(timezone?: string): string {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
-    }).format(new Date());
+    }).format(instant);
   } catch {
     // An unknown zone must not take the page down; fall back to UTC.
-    return new Date().toISOString().slice(0, 10);
+    return instant.toISOString().slice(0, 10);
   }
 }
 
@@ -53,4 +53,29 @@ export function tenantToday(timezone?: string): string {
 export function isPastDueDay(due: unknown, today: string): boolean {
   if (typeof due !== 'string' || due.length < 10) return false;
   return due.slice(0, 10) < today;
+}
+
+const MILLIS_PER_DAY = 86_400_000;
+
+/**
+ * Whole calendar days from `fromDay` to `toDay`, independent of DST and the
+ * browser's clock/zone. R121-35 / INV-TIME-001: `@db.Date` values describe
+ * tenant calendar days, so elapsed milliseconds between parsed instants must
+ * never decide overdue-day buckets. Invalid wire values conservatively return
+ * zero instead of manufacturing an overdue duration.
+ */
+export function calendarDayDistance(fromDay: unknown, toDay: unknown): number {
+  const ordinal = (value: unknown): number | null => {
+    if (typeof value !== 'string') return null;
+    const day = value.slice(0, 10);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+    if (!match) return null;
+    const millis = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    if (new Date(millis).toISOString().slice(0, 10) !== day) return null;
+    return millis / MILLIS_PER_DAY;
+  };
+
+  const from = ordinal(fromDay);
+  const to = ordinal(toDay);
+  return from === null || to === null ? 0 : to - from;
 }

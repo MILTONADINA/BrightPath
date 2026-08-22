@@ -85,6 +85,8 @@ class _MutableMessagingAuth extends FakeAuthNotifier {
     state = AuthState(
       status: AuthStatus.authenticated,
       tenantId: 'tenant-1',
+      // tenantClockProvider fails closed for a signed-in tenant with no zone
+      tenantTimezone: 'Africa/Nairobi',
       roles: const ['teacher'],
       user: User(
         id: userId,

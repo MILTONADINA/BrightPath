@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { currentPaymentDateForWrite } from '../finance/payment-date-guard';
 import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper';
 
 export interface PendingMpesaPayment {
@@ -39,10 +39,9 @@ export async function persistPendingMpesaPayment(
   p: PendingMpesaPayment,
 ): Promise<void> {
   try {
-    // payment_date is @db.Date; resolveTenantLocalDate anchors it to the
-    // tenant-local calendar date so an early-morning UTC+ create isn't
-    // truncated one day early by Postgres.
-    const paymentDate = await resolveTenantLocalDate(prisma, p.tenantId);
+    // payment_date is @db.Date; use a Prisma-safe UTC-midnight Date derived
+    // from the tenant-local day so early-morning UTC+ creates stay on that day.
+    const paymentDate = await currentPaymentDateForWrite(prisma, p.tenantId);
     // Bounded P2002-retry: regenerate a colliding receipt_number rather than
     // orphaning a live STK charge on a rare per-tenant collision.
     await createPaymentWithReceiptRetry(

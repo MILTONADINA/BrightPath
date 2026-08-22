@@ -23,6 +23,8 @@ import { AddBookDialog } from "./BookDialog";
 import { IssueBookDialog } from "./IssueBookDialog";
 import { RecentBookIssuesTable } from "./RecentBookIssuesTable";
 import { useLibraryBooks, useLibraryTransactions, useReturnBook } from "@/hooks/useLibrary";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { overdueLoans, tenantToday } from "@/pages/library/overdue";
 import { Box } from "@mui/material";
 
 export function LibraryManagementTab() {
@@ -40,6 +42,8 @@ export function LibraryManagementTab() {
   );
   const { data: transactions, isLoading: transactionsLoading } = useLibraryTransactions();
   const returnBook = useReturnBook();
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
 
   // Calculate library stats from real data
   const libraryStats = useMemo(() => {
@@ -49,17 +53,14 @@ export function LibraryManagementTab() {
     const availableBooks = books.reduce((sum, book) => sum + book.available_copies, 0);
     const issuedBooks = totalBooks - availableBooks;
     
-    const now = new Date();
     // Mirror the backend overdue derivation: a row is overdue when it is still
-    // out (returned_date null) and past due. The row's `status` stays "borrowed"
-    // even after return, so filtering on status would never match — use the
-    // returned_date/due_date fields the backend actually populates.
-    const overdueBooks = transactions?.filter(t =>
-      !t.returned_date && t.due_date && new Date(t.due_date) < now
-    ).length || 0;
+    // out and its @db.Date due DAY is before the tenant's resolved day. Comparing
+    // UTC midnight to the browser instant marked due-today rows overdue for the
+    // whole school day; use the shared rule instead (INV-TIME-001).
+    const overdueBooks = overdueLoans(transactions ?? [], today).length;
     
     return { totalBooks, availableBooks, issuedBooks, overdueBooks };
-  }, [books, transactions]);
+  }, [books, transactions, today]);
 
   const filteredBooks = normalizedSearchQuery
     ? (searchedBooks ?? [])
@@ -246,6 +247,7 @@ export function LibraryManagementTab() {
         <CardContent>
           <RecentBookIssuesTable
             transactions={recentTransactions}
+            today={today}
             onReturn={(id) => returnBook.mutate(id)}
             isReturning={returnBook.isPending}
           />

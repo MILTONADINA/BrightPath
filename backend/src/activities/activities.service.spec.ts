@@ -6,6 +6,11 @@ import { ActivitiesSessionsService } from './activities-sessions.service';
 import { ActivitiesSportsService } from './activities-sports.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+/**
+ * PENDING-MIGRATION-COVERAGE: activity_session_attendance @ 20260817020000_w008_activity_session_attendance.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this fixture models the desired
+ * post-migration contract; green mocks are not evidence production has it.
+ */
 describe('ActivitiesService', () => {
   let service: ActivitiesService;
 
@@ -735,7 +740,7 @@ describe('ActivitiesService', () => {
   // =========================================================================
   // findSessions
   // =========================================================================
-  describe('findSessions', () => {
+  describe('findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', () => {
     it('should return sessions for tenant with no filters', async () => {
       mockPrismaService.activity_sessions.findMany.mockResolvedValue([
         {
@@ -951,7 +956,7 @@ describe('ActivitiesService', () => {
   // recordSessionAttendance
   // =========================================================================
   describe('recordSessionAttendance', () => {
-    it('should record every attendance row and update the separate summary', async () => {
+    it('should record every attendance row and update the separate summary [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', async () => {
       (mockPrismaService.activity_sessions as any).findFirst = jest
         .fn()
         .mockResolvedValue({
@@ -1596,7 +1601,7 @@ describe('ActivitiesService', () => {
   // ====================================================================
   // BRANCH COVERAGE: getSessions — fromDate filter (L234 arm=1)
   // ====================================================================
-  describe('getSessions — fromDate filter', () => {
+  describe('getSessions — fromDate filter [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', () => {
     it('should apply fromDate filter when provided (L234)', async () => {
       (mockPrismaService as any).activity_sessions = {
         findMany: jest.fn().mockResolvedValue([]),
@@ -1610,7 +1615,7 @@ describe('ActivitiesService', () => {
   });
 
   // Branch coverage: L234 arm=1 — filters.fromDate is undefined but toDate is set
-  describe('findSessions branch: toDate only, no fromDate', () => {
+  describe('findSessions branch: toDate only, no fromDate [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', () => {
     it('should set only toDate on session_date when fromDate is undefined', async () => {
       mockPrismaService.activity_sessions.findMany.mockResolvedValue([]);
       const result = await service.findSessions('t1', {

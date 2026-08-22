@@ -4,6 +4,7 @@ import {
   toCursorPage,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 const AUDIT_SCAN_PAGE_SIZE = 250;
 
@@ -27,6 +28,11 @@ export async function completePlatformAuditIdScan<
       await load(createdAtCursorArgs(cursor), AUDIT_SCAN_PAGE_SIZE + 1),
       AUDIT_SCAN_PAGE_SIZE,
       0,
+    );
+    assertMaterializationWithinLimit(
+      rows.length,
+      page.data.length,
+      'platform HOD audit scan',
     );
     rows.push(...page.data);
     if (!page.meta.nextCursor) return rows;

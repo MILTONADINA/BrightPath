@@ -328,7 +328,7 @@ describe('FinanceGatewayStripeService', () => {
       payment_reference: 'pi_abc',
       // payment_date MUST be the tenant-LOCAL calendar date (@db.Date), not the
       // UTC-truncated new Date().
-      payment_date: '2026-06-16',
+      payment_date: new Date('2026-06-16T00:00:00.000Z'),
       // status MUST be 'pending' — the webhook transitions pending -> completed.
       // Crediting (completed) here would let the webhook double-credit.
       status: 'pending',

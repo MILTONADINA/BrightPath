@@ -26,7 +26,7 @@ import {
   useDeleteResearchProject,
   type ResearchProject,
 } from "@/hooks/useResearchProjects";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import {
   Table,
   TableBody,
@@ -194,7 +194,7 @@ const ResearchProjects = () => {
                         {project.proposal_date && (
                           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
                             <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
-                            Started: {format(new Date(project.proposal_date), "MMM yyyy")}
+                            Started: {formatDbDate(project.proposal_date, "MMM yyyy")}
                           </Box>
                         )}
                       </Box>

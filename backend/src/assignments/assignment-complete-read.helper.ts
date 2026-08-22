@@ -3,6 +3,10 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import {
+  assertMaterializationWithinLimit,
+  materializedPageWeight,
+} from '../common/materialization-limit.helper';
 
 const COMPLETE_READ_PAGE_SIZE = 1000;
 
@@ -48,8 +52,10 @@ export interface AssignmentCompleteReadPage {
  */
 export async function exhaustAssignmentCursorPages<T extends { id: string }>(
   readPage: (page: AssignmentCompleteReadPage) => Promise<T[]>,
+  nestedRowWeight: (row: T) => number = () => 0,
 ): Promise<T[]> {
   const complete: T[] = [];
+  let materializedRows = 0;
   let cursor: CreatedAtCursor | null = null;
 
   for (;;) {
@@ -57,6 +63,13 @@ export async function exhaustAssignmentCursorPages<T extends { id: string }>(
       ...createdAtCursorArgs(cursor),
       take: COMPLETE_READ_PAGE_SIZE,
     });
+    const incomingRows = materializedPageWeight(rows, nestedRowWeight);
+    assertMaterializationWithinLimit(
+      materializedRows,
+      incomingRows,
+      'assignment-submission completeness read',
+    );
+    materializedRows += incomingRows;
     complete.push(...rows);
     if (rows.length < COMPLETE_READ_PAGE_SIZE) return complete;
     cursor = { id: rows[rows.length - 1].id };

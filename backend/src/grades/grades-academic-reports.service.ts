@@ -101,21 +101,23 @@ export class GradesAcademicReportsService {
       }),
     );
     const programCourses = programs.length
-      ? await exhaustIdCursorPages((page) =>
-          this.prisma.program_courses.findMany({
-            // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
-            where: {
-              tenant_id: tenantId,
-              program_id: { in: programs.map((program) => program.id) },
-            },
-            select: {
-              id: true,
-              program_id: true,
-              is_core: true,
-              courses: { select: { course_code: true } },
-            },
-            ...page,
-          }),
+      ? await exhaustIdCursorPages(
+          (page) =>
+            this.prisma.program_courses.findMany({
+              // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
+              where: {
+                tenant_id: tenantId,
+                program_id: { in: programs.map((program) => program.id) },
+              },
+              select: {
+                id: true,
+                program_id: true,
+                is_core: true,
+                courses: { select: { course_code: true } },
+              },
+              ...page,
+            }),
+          (row) => Number(Boolean(row.courses)),
         )
       : [];
     const coursesByProgram = new Map<string, typeof programCourses>();

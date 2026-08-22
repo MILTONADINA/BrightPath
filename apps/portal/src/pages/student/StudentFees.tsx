@@ -21,12 +21,12 @@ import { ErrorState } from "@/components/shared/ErrorState";
 // import { supabase } from "@/integrations/supabase/client"; // Removed
 import { formatCurrency } from "@/lib/utils";
 import { formatFeeAggregate, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
-import { format } from "date-fns";
 import { useStudentProfile, useStudentInvoices, useStudentPayments } from "@/hooks/useStudentPortal";
 import { StudentPaymentHistory } from "./StudentPaymentHistory";
 
 import Box from "@mui/material/Box";
 import { NON_OWING_INVOICE_STATUSES } from "@/lib/constants/finance";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 /*
 interface Invoice { ... } // Replaced by StudentInvoice
@@ -244,7 +244,7 @@ const StudentFees = () => {
                         </Box>
                       </TableCell>
                       <TableCell>
-                        {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "—"}
+                        {invoice.due_date ? formatDbDate(invoice.due_date, "MMM d, yyyy") : "—"}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
                         {formatCurrency(total, invoice.currency ?? "KES")}

@@ -3,6 +3,10 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import {
+  assertMaterializationWithinLimit,
+  materializedPageWeight,
+} from '../common/materialization-limit.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 const PAGE_SIZE = 200;
@@ -22,6 +26,7 @@ export async function loadCompleteCompetencyProgressUnits(
   programId?: string,
 ): Promise<ProgressUnit[]> {
   const complete: ProgressUnit[] = [];
+  let materializedRows = 0;
   let cursor: CreatedAtCursor | null = null;
   for (;;) {
     const page: ProgressUnit[] = await prisma.competency_units.findMany({
@@ -55,6 +60,16 @@ export async function loadCompleteCompetencyProgressUnits(
       orderBy: { id: 'asc' },
       take: PAGE_SIZE,
     });
+    const incomingRows = materializedPageWeight(
+      page,
+      (row) => row.competency_assessments.length,
+    );
+    assertMaterializationWithinLimit(
+      materializedRows,
+      incomingRows,
+      'TVET competency-progress units',
+    );
+    materializedRows += incomingRows;
     complete.push(...page);
     if (page.length < PAGE_SIZE) return complete;
     cursor = { id: page[page.length - 1].id };

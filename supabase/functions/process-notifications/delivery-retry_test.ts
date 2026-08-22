@@ -3,6 +3,8 @@ import {
   assertStringIncludes,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { handleProcessNotifications } from "./index.ts";
+import { buildNotificationReplayKey } from "./replay-claim.ts";
+import { notificationReplayRowId } from "./notification-row.ts";
 
 const SECRET = "notification-delivery-retry-secret";
 
@@ -18,21 +20,56 @@ interface DeliveryCall {
   idempotencyKey: string;
 }
 
-function fakeSupabase() {
+function fakeSupabase(
+  options: { loseFirstNotificationResponse?: boolean } = {},
+) {
   const replayRows = new Map<string, ReplayRow>();
   const notificationRows: Array<Record<string, unknown>> = [];
   const deliveryCalls: DeliveryCall[] = [];
   let successfulDeliveries = 0;
+  let notificationWriteAttempts = 0;
+
+  const persistNotificationRows = (
+    rows: Record<string, unknown> | Record<string, unknown>[],
+    deduplicate: boolean,
+  ) => {
+    notificationWriteAttempts += 1;
+    for (const row of Array.isArray(rows) ? rows : [rows]) {
+      if (
+        !deduplicate ||
+        !notificationRows.some((stored) => stored.id === row.id)
+      ) {
+        notificationRows.push(row);
+      }
+    }
+    if (
+      options.loseFirstNotificationResponse && notificationWriteAttempts === 1
+    ) {
+      return {
+        error: { message: "connection lost after notification commit" },
+      };
+    }
+    return { error: null };
+  };
 
   const db = {
     from(table: string) {
       if (table === "notifications") {
         return {
-          async insert(
+          insert(
             rows: Record<string, unknown> | Record<string, unknown>[],
           ) {
-            notificationRows.push(...(Array.isArray(rows) ? rows : [rows]));
-            return { error: null };
+            return persistNotificationRows(rows, false);
+          },
+          upsert(
+            rows: Record<string, unknown> | Record<string, unknown>[],
+            options: { onConflict?: string; ignoreDuplicates?: boolean },
+          ) {
+            assertEquals(options, {
+              onConflict: "id",
+              ignoreDuplicates: true,
+            });
+            return persistNotificationRows(rows, true);
           },
         };
       }
@@ -40,7 +77,7 @@ function fakeSupabase() {
         throw new Error(`unexpected table ${table}`);
       }
       return {
-        async insert(row: Record<string, unknown>) {
+        insert(row: Record<string, unknown>) {
           const key = String(row.key);
           if (replayRows.has(key)) {
             return {
@@ -101,7 +138,7 @@ function fakeSupabase() {
       };
     },
     functions: {
-      async invoke(
+      invoke(
         name: string,
         options: {
           body: Record<string, unknown>;
@@ -134,6 +171,7 @@ function fakeSupabase() {
     notificationRows,
     deliveryCalls,
     successfulDeliveryCount: () => successfulDeliveries,
+    notificationWriteAttemptCount: () => notificationWriteAttempts,
   };
 }
 
@@ -222,7 +260,9 @@ Deno.test("failed email is not persisted/counted/cached; replay retries once and
   assertEquals(fake.deliveryCalls.length, 2);
   assertEquals(fake.successfulDeliveryCount(), 1);
   assertEquals(fake.notificationRows.length, 1);
+  const replayKey = await buildNotificationReplayKey(timestamp, body);
   assertEquals(fake.notificationRows[0], {
+    id: await notificationReplayRowId(replayKey, 0),
     recipient_id: "11111111-1111-4111-8111-111111111111",
     tenant_id: "22222222-2222-4222-8222-222222222222",
     subject: "Receipt delivery tag 13",
@@ -245,6 +285,47 @@ Deno.test("failed email is not persisted/counted/cached; replay retries once and
   assertEquals(fake.deliveryCalls.length, 2);
   assertEquals(fake.successfulDeliveryCount(), 1);
   assertEquals(fake.notificationRows.length, 1);
+});
+
+Deno.test("ambiguous committed notification write retries without duplicating rows", async () => {
+  const fake = fakeSupabase({ loseFirstNotificationResponse: true });
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const body = JSON.stringify({
+    notifications: [{
+      type: "attendance_alert",
+      recipient_id: "33333333-3333-4333-8333-333333333333",
+      tenant_id: "44444444-4444-4444-8444-444444444444",
+      title: "Absent today",
+      message: "Please contact the school.",
+    }],
+  });
+
+  const first = await handleProcessNotifications(
+    await signedRequest(timestamp, body),
+    { supabase: fake.db, hmacSecret: SECRET },
+  );
+  assertEquals(first.status, 503);
+  assertEquals(fake.notificationRows.length, 1);
+
+  const retry = await handleProcessNotifications(
+    await signedRequest(timestamp, body),
+    { supabase: fake.db, hmacSecret: SECRET },
+  );
+  assertEquals(retry.status, 200);
+  assertEquals(await retry.json(), {
+    success: true,
+    processed: 1,
+    failed: 0,
+  });
+  assertEquals(fake.notificationWriteAttemptCount(), 2);
+  assertEquals(fake.notificationRows.length, 1);
+  assertEquals(
+    fake.notificationRows[0].id,
+    await notificationReplayRowId(
+      await buildNotificationReplayKey(timestamp, body),
+      0,
+    ),
+  );
 });
 
 Deno.test("deterministically invalid notifications are cached without side effects", async () => {

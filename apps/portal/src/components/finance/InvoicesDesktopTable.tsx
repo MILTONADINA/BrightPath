@@ -20,10 +20,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { format } from "date-fns";
 import { Box } from "@mui/material";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
 import { formatCurrency } from "@/lib/utils";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export interface InvoiceDisplayRow {
   id: string;
@@ -120,7 +120,7 @@ export function InvoicesDesktopTable<T extends InvoiceDisplayRow>({
                   </TableCell>
                   <TableCell>
                     {invoice.due_date
-                      ? format(new Date(invoice.due_date), "PP")
+                      ? formatDbDate(invoice.due_date, "PP")
                       : "-"}
                   </TableCell>
                   <TableCell>{getStatusBadge(invoice.status)}</TableCell>

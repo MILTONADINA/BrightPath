@@ -11,6 +11,7 @@ import {
   verifyReceiptUniqueness,
 } from './payments-aggregates.util';
 import { applyPaymentUpdate } from './payment-recredit';
+import { normalizePaymentDateFieldForWrite } from './payment-date-guard';
 
 const STUDENT_SUMMARY_SELECT = {
   id: true,
@@ -22,7 +23,6 @@ const STUDENT_SUMMARY_SELECT = {
 @Injectable()
 export class PaymentsQueryService {
   constructor(private prisma: PrismaService) {}
-
   async findAll(
     userId: string,
     studentId?: string,
@@ -138,7 +138,7 @@ export class PaymentsQueryService {
     if (!user?.tenant_id)
       throw new ForbiddenException('User does not have a tenant assigned');
     const tenantId = user.tenant_id;
-
+    await normalizePaymentDateFieldForWrite(this.prisma, tenantId, data);
     // R6-20: re-credit linked invoice on amount/status/invoice_id change.
     return this.prisma.$transaction((tx) =>
       applyPaymentUpdate(tx, tenantId, id, data),

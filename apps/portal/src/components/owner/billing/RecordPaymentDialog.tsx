@@ -18,9 +18,9 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
-import { format } from "date-fns";
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface RecordPaymentDialogProps {
   invoice: BillingInvoice;
@@ -84,7 +84,7 @@ export function RecordPaymentDialog({
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               {invoice.invoice_number} - Due{" "}
               {invoice.due_date
-                ? format(new Date(invoice.due_date), "MMM d, yyyy")
+                ? formatDbDate(invoice.due_date, "MMM d, yyyy")
                 : "N/A"}
             </Box>
           </Box>

@@ -3,22 +3,25 @@ import AssignmentIcon from "@mui/icons-material/Assignment";
 import ChatIcon from "@mui/icons-material/Chat";
 import ChildCareIcon from "@mui/icons-material/ChildCare";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
-import FavoriteIcon from "@mui/icons-material/Favorite";
 import PeopleIcon from "@mui/icons-material/People";
 import RestaurantIcon from "@mui/icons-material/Restaurant";
 import StarIcon from "@mui/icons-material/Star";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useAuth } from '@/contexts/AuthContext';
 import { useECDChildren, useDailyReportStats, useECDAttendanceToday, useECDSchedule } from '@/hooks/usePreprimary';
+import { useTodaysReports } from '@/hooks/useDailyReports';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'react-router-dom';
-import { format } from 'date-fns';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { ECDDailySchedule } from './ECDDailySchedule';
+import { ECDRecentActivity } from './ECDRecentActivity';
 
 import Box from "@mui/material/Box";
 
@@ -35,17 +38,14 @@ const iconBgColor: Record<string, string> = {
   'bg-orange-50': 'warning.light',
   'bg-purple-50': 'secondary.light',
 };
-const activityIconBg: Record<string, string> = {
-  milestone: 'warning.light',
-  meal: 'warning.light',
-  toilet: 'success.light',
-  report: 'info.light',
-};
 
 const ECDDashboard: React.FC = () => {
   const { profile } = useAuth();
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const tenantId = profile?.tenant_id;
-  const today = format(new Date(), 'yyyy-MM-dd');
+  // INV-TIME-001: attendance/report/schedule routes share a tenant calendar
+  // day. A browser-local default could make the three cards query the wrong day.
+  const today = configLoading ? '' : tenantToday(locale.timezone);
 
   const { data: children, isLoading: childrenLoading, error: childrenError } = useECDChildren();
   const { data: attendanceStats, isLoading: attendanceLoading, error: attendanceError } = useECDAttendanceToday(today);
@@ -68,7 +68,16 @@ const ECDDashboard: React.FC = () => {
 
   const { data: scheduleData, isLoading: scheduleLoading, error: scheduleError } = useECDSchedule(today);
 
-  const isLoading = childrenLoading || attendanceLoading || scheduleLoading;
+  // Deliberately NOT folded into the page-level isLoading/error below: the
+  // activity card owns its own three states, so a failed reports read shows as
+  // a failed read there rather than blanking the whole dashboard.
+  const {
+    data: recentReports,
+    isLoading: reportsLoading,
+    error: reportsError,
+  } = useTodaysReports();
+
+  const isLoading = configLoading || childrenLoading || attendanceLoading || scheduleLoading;
   const error = childrenError || attendanceError || scheduleError;
 
   const quickActions = [
@@ -114,7 +123,7 @@ const ECDDashboard: React.FC = () => {
               ECD Dashboard
             </Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Early Childhood Development • {format(new Date(), 'EEEE, MMMM d, yyyy')}
+              Early Childhood Development • {formatDbDate(today, 'EEEE, MMMM d, yyyy', '')}
             </Box>
           </div>
           <Box sx={{ mt: { xs: 2, md: 0 }, display: 'flex', gap: 1 }}>
@@ -236,39 +245,18 @@ const ECDDashboard: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* Recent Activity Feed */}
-        <Card>
-          <CardHeader>
-            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <FavoriteIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
-              Recent Activity
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {[
-                { child: 'Amara K.', activity: 'Achieved "Counts to 5" milestone', time: '10 min ago', type: 'milestone' },
-                { child: 'Kwame O.', activity: 'Had a great lunch today!', time: '30 min ago', type: 'meal' },
-                { child: 'Fatima M.', activity: 'First successful potty use!', time: '1 hour ago', type: 'toilet' },
-                { child: 'Blessing A.', activity: 'Daily report sent to parents', time: '2 hours ago', type: 'report' }
-              ].map((activity) => (
-                <Box key={`${activity.child}-${activity.time}`} sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
-                  <Box sx={{ p: 1, borderRadius: '9999px', bgcolor: activityIconBg[activity.type] }}>
-                    {activity.type === 'milestone' ? <StarIcon sx={{ height: 16, width: 16, color: 'warning.main' }} /> :
-                     activity.type === 'meal' ? <RestaurantIcon sx={{ height: 16, width: 16, color: 'warning.main' }} /> :
-                     activity.type === 'toilet' ? <ChildCareIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> :
-                     <AssignmentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />}
-                  </Box>
-                  <Box sx={{ flex: 1 }}>
-                    <Box component="p" sx={{ fontWeight: 500 }}>{activity.child}</Box>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{activity.activity}</Box>
-                  </Box>
-                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{activity.time}</Box>
-                </Box>
-              ))}
-            </Box>
-          </CardContent>
-        </Card>
+        {/* Recent Activity Feed — driven by this tenant's daily reports.
+            It used to map a four-name literal (Amara K./Kwame O./Fatima M./
+            Blessing A.) that rendered identically to real records on every
+            load, including for a nursery with no children enrolled. Its own
+            read now owns its loading/empty/error states, so a failed fetch
+            here neither blanks the dashboard nor reads as "nothing happened". */}
+        <ECDRecentActivity
+          reports={recentReports}
+          roster={children}
+          isLoading={reportsLoading}
+          error={reportsError}
+        />
     </Box>
   );
 };

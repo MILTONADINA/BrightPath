@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { format } from "date-fns";
 import { useIsMobile } from "@/hooks/useMobile";
 import { PaymentCard } from "./PaymentCard";
 import { PaymentDetailsDialog } from "./PaymentDetailsDialog";
@@ -21,6 +20,7 @@ import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
 import { PAYMENT_METHODS } from "@/lib/constants/finance";
 import { formatCurrency } from "@/lib/utils";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface PaymentsTableProps {
   searchQuery: string;
@@ -123,7 +123,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
               {payments?.map((payment) => (
                 <TableRow key={payment.id}>
                   <TableCell>
-                    {payment.payment_date ? format(new Date(payment.payment_date), "PP") : "-"}
+                    {payment.payment_date ? formatDbDate(payment.payment_date, "PP") : "-"}
                   </TableCell>
                   <TableCell>
                     {payment.students?.first_name} {payment.students?.last_name}

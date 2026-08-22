@@ -69,6 +69,8 @@ async function findLogicalInvoice(
   },
 ): Promise<ExistingBulkInvoice | null> {
   let cursor: CreatedAtCursor | null = null;
+  // R121-20 / INV-TRUTH-006: candidates stay page-local and the scan returns
+  // immediately on the first identity match; it never materialises the sweep.
   for (;;) {
     const rows: ExistingBulkInvoice[] = await prisma.invoices.findMany({
       // INV-TRUTH-004: fee-set equality is evaluated in memory, so a full page

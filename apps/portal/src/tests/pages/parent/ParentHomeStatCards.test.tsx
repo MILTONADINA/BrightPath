@@ -30,12 +30,15 @@ const wrap = (ui: React.ReactElement) => render(
 
 const summary = { totalOwed: 310000, totalPaid: 0, balance: 310000, invoices: [] };
 
-const renderCards = (feeCurrency: FeeCurrencyResolution) =>
+const renderCards = (
+  feeCurrency: FeeCurrencyResolution,
+  academicPerformance: { average: number; grade: string | null; termName?: string } | null = null
+) =>
   wrap(
     <ParentHomeStatCards
       feeSummary={summary}
       feeCurrency={feeCurrency}
-      academicPerformance={null}
+      academicPerformance={academicPerformance}
       attendanceSummary={{ present: 1, absent: 0, late: 0, rate: 100 }}
       unreadCount={0}
       onNavigate={vi.fn()}
@@ -74,5 +77,22 @@ describe('ParentHomeStatCards', () => {
     const { getByText, queryByText } = renderCards({ kind: 'single', currency: 'KES' });
     expect(getByText('Unread messages loaded (100 maximum)')).toBeTruthy();
     expect(queryByText('Unread Messages')).toBeNull();
+  });
+
+  // INV-CONTRACT-006: the letter is the school's, or there is no letter.
+  it("prints the school's band label for the term average", () => {
+    const { getByText } = renderCards({ kind: 'single', currency: 'KES' }, { average: 82, grade: 'MERIT' });
+    expect(getByText('Grade: MERIT')).toBeTruthy();
+  });
+
+  it('prints an explicit absence, not a fabricated letter, when no scale is available', () => {
+    const { getByText, queryByText } = renderCards(
+      { kind: 'single', currency: 'KES' },
+      { average: 82, grade: null }
+    );
+    expect(getByText(/no school grading scale available/i)).toBeTruthy();
+    expect(queryByText(/^Grade: /)).toBeNull();
+    // The measured average still shows — only the invented band is withheld.
+    expect(getByText('82%')).toBeTruthy();
   });
 });

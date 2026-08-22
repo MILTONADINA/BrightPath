@@ -106,14 +106,15 @@ export async function fetchNetworkDashboardStats(): Promise<NetworkDashboardStat
     currency: metrics.currency ?? null,
     collection_rate: metrics.collection_rate,
     attendance_rate: metrics.attendance_rate,
-    active_subscriptions: stats.totalSchools,
-    schools_by_status: {
-      active: stats.totalSchools,
-      suspended: 0,
-      pending: 0,
-    },
-    recent_enrollments: 0,
-    monthly_revenue_trend: [],
+    // Nothing on either composed endpoint measures the four fields below. The
+    // school count is NOT a subscription count and NOT a per-status breakdown,
+    // and "0 recent enrolments" is not an observation — a stand-in constant may
+    // never be handed on as a measurement (INV-TRUTH-002). They are null so any
+    // consumer must render "not measured" instead of a plausible-looking figure.
+    active_subscriptions: null,
+    schools_by_status: null,
+    recent_enrollments: null,
+    monthly_revenue_trend: null,
   };
 }
 

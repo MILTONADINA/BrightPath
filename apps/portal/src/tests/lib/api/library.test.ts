@@ -181,24 +181,35 @@ describe('api/library', () => {
     // R21-06: no GET /library/overdue route; map GET /library/borrowings?status=overdue.
     it('calls GET /library/borrowings with status=overdue (not /library/overdue)', async () => {
       mockGet.mockResolvedValue({ data: [] });
-      await fetchOverdueBooksList();
+      await fetchOverdueBooksList('2026-06-01');
       expect(mockGet).toHaveBeenCalledWith('/library/borrowings', { params: { status: 'overdue' } });
       expect(mockGet).not.toHaveBeenCalledWith('/library/overdue');
     });
 
     it('maps borrowing rows to the overdue display shape with computed days_overdue', async () => {
-      const due = new Date(Date.now() - 3 * 86_400_000).toISOString();
       mockGet.mockResolvedValue({
         data: [
-          { id: 'br1', borrower_id: 'stu1', borrowed_date: '2026-05-01', due_date: due, library_books: { id: 'bk1', title: 'Algebra', isbn: '111' } },
+          { id: 'br1', borrower_id: 'stu1', borrowed_date: '2026-05-01', due_date: '2026-05-29T00:00:00.000Z', library_books: { id: 'bk1', title: 'Algebra', isbn: '111' } },
         ],
       });
-      const rows = await fetchOverdueBooksList();
+      const rows = await fetchOverdueBooksList('2026-06-01');
       expect(rows).toHaveLength(1);
       expect(rows[0].id).toBe('br1');
       expect(rows[0].library_books?.title).toBe('Algebra');
       expect(rows[0].student_name).toBe('stu1');
       expect(rows[0].days_overdue).toBe(3);
+    });
+
+    it('R121-35 / INV-TIME-001: uses the supplied tenant day rather than Date.now()', async () => {
+      mockGet.mockResolvedValue({
+        data: [{
+          id: 'br-zone', borrower_id: 'stu1', borrowed_date: '2026-08-01',
+          due_date: '2026-08-21T00:00:00.000Z',
+          library_books: { id: 'bk1', title: 'Algebra', isbn: '111' },
+        }],
+      });
+      const rows = await fetchOverdueBooksList('2026-08-22');
+      expect(rows[0].days_overdue).toBe(1);
     });
   });
 
@@ -206,7 +217,7 @@ describe('api/library', () => {
     // R21-04: no GET /library/transactions route; map GET /library/borrowings.
     it('calls GET /library/borrowings (not /library/transactions)', async () => {
       mockGet.mockResolvedValue({ data: [] });
-      await fetchLibraryTransactions();
+      await fetchLibraryTransactions('2026-06-01');
       expect(mockGet).toHaveBeenCalledWith('/library/borrowings');
       expect(mockGet).not.toHaveBeenCalledWith('/library/transactions');
     });
@@ -217,13 +228,30 @@ describe('api/library', () => {
           { id: 't1', borrower_id: 'stu9', borrower_type: 'student', borrowed_date: '2026-05-02', due_date: '2026-06-02', returned_date: '2026-05-20', library_books: { id: 'bk2', title: 'Physics', isbn: '222' } },
         ],
       });
-      const rows = await fetchLibraryTransactions();
+      const rows = await fetchLibraryTransactions('2026-06-01');
       expect(rows).toHaveLength(1);
       expect(rows[0].id).toBe('t1');
       expect(rows[0].issue_date).toBe('2026-05-02');
       expect(rows[0].return_date).toBe('2026-05-20');
       expect(rows[0].status).toBe('returned');
       expect(rows[0].library_books?.title).toBe('Physics');
+    });
+
+    it('does not derive overdue from the browser instant on the due day', async () => {
+      mockGet.mockResolvedValue({
+        data: [{
+          id: 'today-1',
+          borrower_id: 'stu1',
+          borrowed_date: '2026-08-01',
+          due_date: '2026-08-21T00:00:00.000Z',
+          returned_date: null,
+        }],
+      });
+
+      const rows = await fetchLibraryTransactions('2026-08-21');
+
+      // R121-37 — INV-TIME-001: a @db.Date is compared as a tenant day.
+      expect(rows[0].status).toBe('issued');
     });
   });
 

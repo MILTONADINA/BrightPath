@@ -1,6 +1,7 @@
-import 'dart:io' show HttpDate, SocketException;
+import 'dart:io' show HttpDate;
 import 'package:dio/dio.dart';
 
+import 'offline_error.dart';
 import 'sync_operation.dart';
 
 /// Retry/backoff policy for the offline sync drain. Extracted from SyncService
@@ -60,21 +61,9 @@ class SyncRetryPolicy {
 
   /// True for Dio errors caused by lack of connectivity (no server response).
   /// F-007: these are NOT per-op failures — the op never reached the server —
-  /// so they must not consume the op's retry budget.
-  static bool isConnectivityError(DioException e) {
-    if (e.response != null) return false; // got an HTTP response → real result
-    switch (e.type) {
-      case DioExceptionType.connectionError:
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.sendTimeout:
-      case DioExceptionType.receiveTimeout:
-        return true;
-      case DioExceptionType.unknown:
-        return e.error is SocketException;
-      default:
-        return false;
-    }
-  }
+  /// so they must not consume the op's retry budget. Shares one definition with
+  /// the offline READ fallbacks so replay and cache-serving cannot disagree.
+  static bool isConnectivityError(DioException e) => isOfflineDioException(e);
 
   /// A corrected backward wall clock must release a short connectivity delay,
   /// not wedge the queue behind a now-implausible future timestamp.

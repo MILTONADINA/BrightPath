@@ -7,6 +7,7 @@ import {
   toCursorPage,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 const ASSIGNMENT_PAGE_SIZE = 100;
 
@@ -57,6 +58,11 @@ async function assignments(
       }),
       ASSIGNMENT_PAGE_SIZE,
       0,
+    );
+    assertMaterializationWithinLimit(
+      rows.length,
+      page.data.length,
+      'driver assignment scope',
     );
     rows.push(...page.data);
     if (!page.meta.nextCursor) return rows;

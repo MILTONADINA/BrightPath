@@ -56,6 +56,8 @@ class _AuthEventHarness extends AuthNotifier {
         status: AuthStatus.authenticated,
         user: _session('user-a').user,
         tenantId: 'tenant-a',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
         roles: const ['teacher'],
       );
 
@@ -67,6 +69,8 @@ class _AuthEventHarness extends AuthNotifier {
       status: AuthStatus.authenticated,
       user: session.user,
       tenantId: 'tenant-${session.user.id}',
+      // tenantClockProvider fails closed for a signed-in tenant with no zone
+      tenantTimezone: 'Africa/Nairobi',
       roles: const ['teacher'],
     );
   }

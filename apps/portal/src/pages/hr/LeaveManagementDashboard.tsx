@@ -16,9 +16,9 @@ import { Badge } from "@/components/ui/badge";
 
 import { IconButton } from "@mui/material";
 import { useLeaveRequests, useApproveLeave, useRejectLeave } from "@/hooks/useLeave";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface LeaveRequest { id: string; staff_id: string; leave_type: string; start_date: string; end_date: string; days_requested: number; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } } }
 
@@ -97,7 +97,7 @@ export default function LeaveManagementDashboard() {
                   <TableRow key={r.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{r.staff?.profiles?.full_name || r.staff_id}</TableCell>
                     <TableCell><Badge variant={typeColors[r.leave_type] || "outline"}>{r.leave_type}</Badge></TableCell>
-                    <TableCell>{format(new Date(r.start_date), "MMM d")} - {format(new Date(r.end_date), "MMM d")}</TableCell>
+                    <TableCell>{formatDbDate(r.start_date, "MMM d")} - {formatDbDate(r.end_date, "MMM d")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{r.days_requested}</TableCell>
                     <TableCell>{r.reason.slice(0, 30)}{r.reason.length > 30 ? "..." : ""}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[r.status] || "outline"}>{r.status}</Badge></TableCell>

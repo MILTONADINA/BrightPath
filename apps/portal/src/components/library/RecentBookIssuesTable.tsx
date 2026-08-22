@@ -8,8 +8,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { format } from "date-fns";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { isPastDueDay } from "@/lib/date/tenant-day";
 
 interface Transaction {
   id: string;
@@ -43,36 +44,36 @@ function getStatusColor(status: string) {
 
 // Guard date parsing so a missing/invalid value never crashes the row.
 function fmtDate(value?: string | null): string {
-  if (!value) return "-";
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "-" : format(d, "PP");
-}
-
-function isPastDue(dueDate?: string | null): boolean {
-  if (!dueDate) return false;
-  const d = new Date(dueDate);
-  return !Number.isNaN(d.getTime()) && d < new Date();
+  return formatDbDate(value, "PP", "-");
 }
 
 // Derive a normalized status from whichever shape the row carries. A row is
 // "returned" if it has a returned_date or an explicit returned status; "overdue"
 // if it is still out and past due; otherwise "active" (currently issued).
-function deriveStatus(transaction: Transaction): "returned" | "overdue" | "active" {
+function deriveStatus(
+  transaction: Transaction,
+  today: string,
+): "returned" | "overdue" | "active" {
   const isReturned =
     !!transaction.returned_date || transaction.status === "returned";
   if (isReturned) return "returned";
-  if (isPastDue(transaction.due_date)) return "overdue";
+  // due_date is @db.Date. Resolve `today` once in the parent and carry it into
+  // every row so neither the device instant nor a second clock read can change
+  // the answer mid-render (INV-TIME-001, INV-TIME-003).
+  if (isPastDueDay(transaction.due_date, today)) return "overdue";
   return "active";
 }
 
 interface RecentBookIssuesTableProps {
   transactions: Transaction[];
+  today: string;
   onReturn?: (id: string) => void;
   isReturning?: boolean;
 }
 
 export function RecentBookIssuesTable({
   transactions,
+  today,
   onReturn,
   isReturning,
 }: RecentBookIssuesTableProps) {
@@ -97,7 +98,7 @@ export function RecentBookIssuesTable({
           </TableRow>
         ) : (
           transactions.map((transaction) => {
-            const status = deriveStatus(transaction);
+            const status = deriveStatus(transaction, today);
             const canReturn = status !== 'returned';
             const title =
               transaction.book?.title || transaction.library_books?.title || 'Unknown';

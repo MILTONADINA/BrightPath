@@ -53,6 +53,8 @@ class _FakeAuth extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: roles,
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
         user: userId == null
             ? null
             : User(

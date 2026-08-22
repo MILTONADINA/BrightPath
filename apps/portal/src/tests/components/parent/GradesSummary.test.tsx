@@ -53,10 +53,21 @@ vi.mock('date-fns', async (importOriginal) => {
 
 import { GradesSummary } from '@/components/parent/GradesSummary';
 import {
-  calculateLetterGrade,
+  letterFromScale,
   computeSubjectPerformance,
   type SubjectPerformance,
 } from '@/components/parent/GradesSummary.helpers';
+import * as gradesSummaryHelpers from '@/components/parent/GradesSummary.helpers';
+
+// The school's own bands (GET /grading/scale/effective) — the ladder the server
+// stamps stored letters with. Deliberately NOT the A/A-/B+ ladder this helper
+// used to hardcode.
+const BANDS = [
+  { grade: 'DIST', min_score: 80, max_score: 100, points: 3, description: '' },
+  { grade: 'MERIT', min_score: 60, max_score: 79, points: 2, description: '' },
+  { grade: 'PASS', min_score: 40, max_score: 59, points: 1, description: '' },
+  { grade: 'FAIL', min_score: 0, max_score: 39, points: 0, description: '' },
+];
 
 const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => (
@@ -100,14 +111,25 @@ const mockSubjectPerformance: SubjectPerformance[] = [
   },
 ];
 
-describe('calculateLetterGrade', () => {
-  it('returns A for >= 90', () => expect(calculateLetterGrade(92)).toBe('A'));
-  it('returns A- for >= 80', () => expect(calculateLetterGrade(82)).toBe('A-'));
-  it('returns B+ for >= 75', () => expect(calculateLetterGrade(77)).toBe('B+'));
-  it('returns B for >= 70', () => expect(calculateLetterGrade(70)).toBe('B'));
-  it('returns E for < 35', () => expect(calculateLetterGrade(30)).toBe('E'));
-  it('returns C+ for >= 60', () => expect(calculateLetterGrade(62)).toBe('C+'));
-  it('returns D for >= 40', () => expect(calculateLetterGrade(40)).toBe('D'));
+describe('subject-average letters (INV-CONTRACT-006)', () => {
+  it("uses the SCHOOL'S bands, not a ladder this file invented", () => {
+    expect(letterFromScale(92, BANDS)).toBe('DIST');
+    expect(letterFromScale(82, BANDS)).toBe('DIST');
+    expect(letterFromScale(62, BANDS)).toBe('MERIT');
+    expect(letterFromScale(40, BANDS)).toBe('PASS');
+    expect(letterFromScale(30, BANDS)).toBe('FAIL');
+  });
+
+  it('returns no letter when the tenant has no scale (or the read failed)', () => {
+    expect(letterFromScale(82, [])).toBeNull();
+    expect(letterFromScale(82, undefined)).toBeNull();
+  });
+
+  it('exports no hardcoded ladder', () => {
+    expect(
+      (gradesSummaryHelpers as Record<string, unknown>).calculateLetterGrade
+    ).toBeUndefined();
+  });
 });
 
 describe('computeSubjectPerformance', () => {
@@ -120,10 +142,19 @@ describe('computeSubjectPerformance', () => {
       { id: 'g1', marks_obtained: 80, grade: 'A', remarks: null, assessments: { id: 'a1', name: 'Q1', type: 'quiz', max_marks: 100, due_date: null, is_published: true }, subjects: { name: 'Math', code: 'M1' } },
       { id: 'g2', marks_obtained: 60, grade: 'C', remarks: null, assessments: { id: 'a2', name: 'Q2', type: 'quiz', max_marks: 100, due_date: null, is_published: true }, subjects: { name: 'Math', code: 'M1' } },
     ];
-    const result = computeSubjectPerformance(grades);
+    const result = computeSubjectPerformance(grades, BANDS);
     expect(result.length).toBe(1);
     expect(result[0].subjectName).toBe('Math');
     expect(result[0].average).toBe(70);
+    // 70% is MERIT on this school's ladder; the old private ladder said "B".
+    expect(result[0].grade).toBe('MERIT');
+  });
+
+  it('leaves the subject average unlettered when no school scale is available', () => {
+    const grades: any[] = [
+      { id: 'g1', marks_obtained: 80, grade: 'A', remarks: null, assessments: { id: 'a1', name: 'Q1', type: 'quiz', max_marks: 100, due_date: null, is_published: true }, subjects: { name: 'Math', code: 'M1' } },
+    ];
+    expect(computeSubjectPerformance(grades)[0].grade).toBeNull();
   });
 
   it('handles grades with no subject', () => {

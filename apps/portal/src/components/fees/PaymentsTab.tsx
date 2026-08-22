@@ -18,6 +18,7 @@ import { useNavigate } from "react-router-dom";
 import { PaymentExportDialog } from "./PaymentExportDialog";
 import { Box } from "@mui/material";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export function PaymentsTab() {
   const { data: payments, isLoading } = usePayments();
@@ -130,7 +131,7 @@ export function PaymentsTab() {
                   </TableCell>
                   <TableCell>
                     {payment.payment_date
-                      ? format(new Date(payment.payment_date), "MMM d, yyyy HH:mm")
+                      ? formatDbDate(payment.payment_date, "MMM d, yyyy")
                       : format(new Date(payment.created_at), "MMM d, yyyy HH:mm")}
                   </TableCell>
                 </TableRow>

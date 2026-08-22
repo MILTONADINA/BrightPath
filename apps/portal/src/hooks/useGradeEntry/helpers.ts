@@ -2,7 +2,8 @@
  * Grade entry - pure helpers (no React hooks)
  */
 
-import { calculateGrade } from "@/lib/grades/autoCalculate";
+import type { GradeScaleItem } from "@/lib/api/grades";
+import { letterFromScale } from "@/lib/grades/letter-from-scale";
 
 export interface GradeData {
   score: number | null;
@@ -237,18 +238,30 @@ export function buildGradeEntryEvent(
   };
 }
 
+/**
+ * INV-CONTRACT-006: the letter previewed beside a typed mark — and PERSISTED,
+ * since buildGradesToSave sends `letter_grade` and the backend treats an
+ * explicit caller letter as authoritative (grades-create-letter.helper) — must
+ * come from the SCHOOL'S bands. This used to call autoCalculate.calculateGrade,
+ * whose DEFAULT_PERCENTAGE_SCALE (A>=80/B>=70/C>=60/D>=50/F) is a hardcoded
+ * ladder no tenant configured, so a school on a Distinction/Merit/Pass scale
+ * had "B" written into grades.letter_grade over its own bands.
+ *
+ * With no bands (unset scale, or a failed read) NO letter is produced: the row
+ * then omits letter_grade and the server stamps it from the tenant's ranges.
+ */
 export function computeGradeOnScoreChange(
   studentId: string,
   score: string,
   assessmentTotalMarks: number | undefined,
-  current: GradeData
+  current: GradeData,
+  bands?: GradeScaleItem[] | null
 ): GradeData {
   const scoreValue = score === "" ? null : parseFloat(score);
 
   if (scoreValue !== null && assessmentTotalMarks) {
     const percentage = (scoreValue / assessmentTotalMarks) * 100;
-    const { grade } = calculateGrade(percentage);
-    return { ...current, score: scoreValue, grade };
+    return { ...current, score: scoreValue, grade: letterFromScale(percentage, bands) ?? "" };
   }
   return { ...current, score: scoreValue, grade: "" };
 }

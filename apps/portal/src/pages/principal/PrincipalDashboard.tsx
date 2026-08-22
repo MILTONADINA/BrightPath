@@ -33,6 +33,7 @@ import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { format } from "date-fns";
 import { usePrincipalDashboard } from "@/hooks/usePrincipalDashboard";
 import { PrincipalStatsGrid } from "@/components/principal/PrincipalStatsGrid";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export default function PrincipalDashboard() {
   const navigate = useNavigate();
@@ -43,7 +44,8 @@ export default function PrincipalDashboard() {
     totalStudents,
     totalStaff,
     attendanceRate,
-    attendanceStats,
+    attendancePresent,
+    attendanceAbsent,
     feeCollectionRate,
     pendingCount,
     assessments,
@@ -99,8 +101,8 @@ export default function PrincipalDashboard() {
         totalStaff={totalStaff}
         feeCollectionRate={feeCollectionRate}
         attendanceRate={attendanceRate}
-        attendancePresent={attendanceStats?.present || 0}
-        attendanceAbsent={attendanceStats?.absent || 0}
+        attendancePresent={attendancePresent}
+        attendanceAbsent={attendanceAbsent}
         pendingCount={pendingCount}
         onNavigate={navigate}
       />
@@ -155,7 +157,7 @@ export default function PrincipalDashboard() {
                 <Box key={event.id} sx={{ fontSize: '0.875rem' }}>
                   <Box component="p" sx={{ fontWeight: 500 }}>{event.title}</Box>
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                    {format(new Date(event.start_date), "MMM d, yyyy")}
+                    {formatDbDate(event.start_date, "MMM d, yyyy")}
                     {event.event_type && ` • ${event.event_type}`}
                   </Box>
                 </Box>
@@ -174,7 +176,7 @@ export default function PrincipalDashboard() {
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <NotificationsIcon sx={{ height: 20, width: 20 }} />
-              Alerts & Warnings
+              Alerts &amp; Warnings
             </CardTitle>
           </CardHeader>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -280,7 +282,7 @@ export default function PrincipalDashboard() {
                           <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
                           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{meta}</Box>
                         </div>
-                        <Button size="sm" onClick={() => navigate(`/grades/assessment/${assessment.id}`)}>Review & Release</Button>
+                        <Button size="sm" onClick={() => navigate(`/grades/assessment/${assessment.id}`)}>Review &amp; Release</Button>
                       </Box>
                     );
                   })}

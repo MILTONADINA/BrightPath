@@ -4,8 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface InvoiceWithDetails {
   id: string;
@@ -84,7 +84,7 @@ export function FeesInvoiceList({
                         </Badge>
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        Due: {format(new Date(invoice.due_date), "MMM d, yyyy")}
+                        Due: {formatDbDate(invoice.due_date, "MMM d, yyyy")}
                       </Box>
                       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, fontSize: '0.875rem' }}>
                         <div>

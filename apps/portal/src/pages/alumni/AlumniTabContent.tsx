@@ -6,7 +6,7 @@
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import Box from "@mui/material/Box";
 import { sanitizeUrl } from '@/lib/security';
 
@@ -130,7 +130,7 @@ export function DonationsTable({ donations }: { donations: DonationRecord[] }) {
                   {donation.currency} {donation.amount?.toLocaleString()}
                 </Box>
                 <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                  {donation.donation_date && format(new Date(donation.donation_date), 'MMM dd, yyyy')}
+                  {donation.donation_date && formatDbDate(donation.donation_date, 'MMM dd, yyyy')}
                 </Box>
               </Box>
             </Box>
@@ -157,7 +157,7 @@ export function AlumniEvents({ events }: { events: EventRecord[] }) {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
-                {event.event_date && format(new Date(event.event_date), 'MMM dd, yyyy')}
+                {event.event_date && formatDbDate(event.event_date, 'MMM dd, yyyy')}
               </Box>
               {event.location && (
                 <span>{event.location}</span>

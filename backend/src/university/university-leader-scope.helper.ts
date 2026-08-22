@@ -6,6 +6,7 @@ import {
   toCursorPage,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 const TENANT_WIDE_ROLES = new Set([
   'admin',
@@ -31,6 +32,11 @@ async function completeIdScan<
       await load(createdAtCursorArgs(cursor), LEADERSHIP_PAGE_SIZE + 1),
       LEADERSHIP_PAGE_SIZE,
       0,
+    );
+    assertMaterializationWithinLimit(
+      rows.length,
+      page.data.length,
+      'university leadership scope',
     );
     rows.push(...page.data);
     if (!page.meta.nextCursor) return rows;

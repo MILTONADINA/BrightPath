@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -18,6 +18,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 const wire = vi.hoisted(() => ({
   slots: [] as unknown[],
   records: [] as unknown[],
+}));
+const tenant = vi.hoisted(() => ({ timezone: 'Africa/Nairobi' }));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: tenant.timezone },
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/hooks/useTimetable', () => ({
@@ -72,7 +80,7 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ sx: _sx, ...props }: any) => <input data-testid="input" {...props} />
 }));
 
 import TeacherAttendance from '@/pages/teacher/TeacherAttendance';
@@ -87,6 +95,11 @@ const TODAY = new Date().toISOString().slice(0, 10);
 beforeEach(() => {
   wire.slots = [];
   wire.records = [];
+  tenant.timezone = 'Africa/Nairobi';
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('TeacherAttendance', () => {
@@ -112,5 +125,26 @@ describe('TeacherAttendance', () => {
   it('shows no summary when nothing has been marked', () => {
     const { queryByText } = wrap(<TeacherAttendance />);
     expect(queryByText("Today's Summary")).toBeNull();
+  });
+
+  it('seeds and renders the attendance @db.Date in the tenant calendar', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    tenant.timezone = 'Pacific/Kiritimati'; // Saturday Aug 22; UTC is Friday Aug 21.
+    wire.slots = [{
+      day_of_week: 6,
+      class_id: 'c-saturday',
+      start_time: '09:00',
+      end_time: '10:00',
+      classes: { name: 'Saturday Class' },
+      subjects: { name: 'Mathematics' },
+    }];
+
+    const { getByText, getByTestId } = wrap(<TeacherAttendance />);
+
+    // INV-TIME-001: neither UTC seeding nor viewer parsing may move this day.
+    expect(getByTestId('input')).toHaveAttribute('value', '2026-08-22');
+    expect(getByText('Classes for Saturday, August 22, 2026')).toBeTruthy();
+    expect(getByText('Saturday Class')).toBeTruthy();
   });
 });

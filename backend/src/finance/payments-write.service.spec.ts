@@ -126,9 +126,7 @@ describe('PaymentsWriteService', () => {
 
       it('REGRESSION: rejects a payment dated after the tenant calendar day', async () => {
         // CreatePaymentDto.payment_date is only @IsNotEmpty() @IsDateString(),
-        // so a mistyped year sailed through and payments.payment_date is
-        // @db.Date. The row was then counted in the finance dashboard's
-        // "Collected this month" tile every month until 2027 arrived.
+        // so a mistyped year sailed through into the @db.Date analytics.
         jest
           .useFakeTimers()
           .setSystemTime(new Date('2026-08-15T09:00:00.000Z'));
@@ -161,9 +159,51 @@ describe('PaymentsWriteService', () => {
 
         expect(mockPrisma.payments.create).toHaveBeenCalledWith(
           expect.objectContaining({
-            data: expect.objectContaining({ payment_date: '2026-09-21' }),
+            data: expect.objectContaining({
+              payment_date: new Date('2026-09-21T00:00:00.000Z'),
+            }),
           }),
         );
+      });
+
+      it('compares the exact UTC day Prisma will persist for a zoned ISO input', async () => {
+        jest
+          .useFakeTimers()
+          .setSystemTime(new Date('2026-08-22T09:00:00.000Z'));
+        okCreate();
+
+        await expect(
+          service.create(userId, {
+            amount: 5000,
+            // Prisma stores this instant in a DATE column as 2026-08-23.
+            payment_date: '2026-08-22T23:59:59-12:00',
+          } as any),
+        ).rejects.toThrow(/payment_date 2026-08-23 is in the future/);
+        expect(mockPrisma.payments.create).not.toHaveBeenCalled();
+      });
+
+      it('rejects an offset-less datetime instead of using the server timezone', async () => {
+        okCreate();
+
+        await expect(
+          service.create(userId, {
+            amount: 5000,
+            payment_date: '2026-08-22T23:59:59',
+          } as any),
+        ).rejects.toThrow(/timezone-qualified ISO date/);
+        expect(mockPrisma.payments.create).not.toHaveBeenCalled();
+      });
+
+      it('rejects an impossible calendar prefix instead of rolling it forward', async () => {
+        okCreate();
+
+        await expect(
+          service.create(userId, {
+            amount: 5000,
+            payment_date: '2026-02-31T00:00:00Z',
+          } as any),
+        ).rejects.toThrow(/valid calendar date/);
+        expect(mockPrisma.payments.create).not.toHaveBeenCalled();
       });
 
       it('has NO lower bound — a back-dated historical receipt still records', async () => {
@@ -584,11 +624,13 @@ describe('PaymentsWriteService', () => {
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
-      // payment_date is @db.Date: stamp the tenant-local YYYY-MM-DD string, NOT
-      // a raw UTC Date (which Postgres truncates a day early for UTC+ tenants).
+      // payment_date is @db.Date: stamp a Prisma-safe UTC-midnight Date whose
+      // calendar component came from the tenant-local day.
       const claimData = mockPrisma.payments.updateMany.mock.calls[0][0].data;
-      expect(typeof claimData.payment_date).toBe('string');
-      expect(claimData.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(claimData.payment_date).toBeInstanceOf(Date);
+      expect(claimData.payment_date.toISOString()).toMatch(
+        /^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/,
+      );
       // Atomic increment, then status from the post-increment re-read (partial).
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: {

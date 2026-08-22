@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTransportVehicles, useTransportDrivers, useTransportRoutes, useTransportStats } from "@/hooks/useTransport";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 
@@ -106,7 +106,7 @@ export default function TransportFleet() {
                         <TableCell>{v.make} {v.model}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{v.capacity}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[v.status] || "outline"}>{v.status}</Badge></TableCell>
-                        <TableCell>{v.insurance_expiry ? format(new Date(v.insurance_expiry), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{v.insurance_expiry ? formatDbDate(v.insurance_expiry, "MMM d, yyyy") : "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -135,7 +135,7 @@ export default function TransportFleet() {
                         <TableCell sx={{ fontWeight: 500 }}>{d.name}</TableCell>
                         <TableCell>{d.phone || "-"}</TableCell>
                         <TableCell sx={{ fontFamily: 'monospace' }}>{d.license_number || "-"}</TableCell>
-                        <TableCell>{d.license_expiry ? format(new Date(d.license_expiry), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{d.license_expiry ? formatDbDate(d.license_expiry, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[d.status] || "outline"}>{d.status}</Badge></TableCell>
                       </TableRow>
                     ))}

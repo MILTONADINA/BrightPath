@@ -47,7 +47,11 @@ export function LanguagesTabContent({
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <CardTitle>Supported Languages</CardTitle>
-            <CardDescription>Enable the languages this platform offers</CardDescription>
+            <CardDescription data-testid="languages-toggle-not-applied">
+              Recorded preference only — the enabled toggle is stored under platform
+              settings and read by nothing, so switching a language off here does not
+              remove it from any surface.
+            </CardDescription>
           </div>
           <Button onClick={onSave} disabled={isSaving}>
             {isSaving ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}

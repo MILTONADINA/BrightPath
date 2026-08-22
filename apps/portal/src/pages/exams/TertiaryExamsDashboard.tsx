@@ -15,9 +15,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useExamPeriods, useExamVenues } from "@/hooks/useTertiaryExams";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface ExamPeriod { id: string; name: string; semester_id?: string; start_date?: string; end_date?: string; status?: string }
 interface ExamVenue { id: string; venue_name: string; location?: string; capacity?: number; is_active?: boolean }
@@ -100,8 +100,8 @@ export default function TertiaryExamsDashboard() {
                     {typedPeriods.slice(0, 15).map((p) => (
                       <TableRow key={p.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{p.name}</TableCell>
-                        <TableCell>{p.start_date ? format(new Date(p.start_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell>{p.end_date ? format(new Date(p.end_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{p.start_date ? formatDbDate(p.start_date, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{p.end_date ? formatDbDate(p.end_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[p.status || "draft"] || "outline"}>{p.status || "draft"}</Badge></TableCell>
                       </TableRow>
                     ))}

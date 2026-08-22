@@ -53,6 +53,8 @@ async function findRecentPayloadReplay(
   // boundary; moving the cutoff per page can age out the marker before insert.
   const recentReplayCutoff = new Date(Date.now() - RECENT_REPLAY_WINDOW_MS);
   let cursor: CreatedAtCursor | null = null;
+  // R121-20 / INV-TRUTH-006: candidates stay page-local and the scan returns
+  // immediately on the first replay match; it never materialises the sweep.
   for (;;) {
     const candidates = (await tx.invoices.findMany({
       // INV-TRUTH-004: payload identity is narrower than the SQL natural key;

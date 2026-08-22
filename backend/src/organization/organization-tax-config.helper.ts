@@ -8,9 +8,12 @@ export interface TaxConfig {
 }
 
 export const DEFAULT_TAX_CONFIG: TaxConfig = {
-  enabled: true,
+  // INV-MONEY-005: absence is not consent to a statutory charge. The former
+  // enabled/16 fallback stamped Kenyan VAT onto invoices for unconfigured
+  // payers across 54 countries; only a stored configuration may enable tax.
+  enabled: false,
   type: 'vat',
-  rate: 16,
+  rate: 0,
   includedInPrice: false,
   taxNumber: '',
   displayOnInvoice: true,

@@ -84,6 +84,37 @@ describe('PrincipalStatsGrid', () => {
     expect(screen.getByText(/411 present, 39 absent/)).toBeTruthy();
   });
 
+  it('shows attendance as unavailable rather than a measured 0% when the read failed', () => {
+    wrap(
+      <PrincipalStatsGrid
+        {...defaultProps}
+        attendanceRate={null}
+        attendancePresent={null}
+        attendanceAbsent={null}
+      />,
+    );
+
+    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Unable to load')).toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.queryByText(/present, .* absent/)).not.toBeInTheDocument();
+  });
+
+  it('still renders a genuine 0% attendance day as a measurement', () => {
+    wrap(
+      <PrincipalStatsGrid
+        {...defaultProps}
+        attendanceRate={0}
+        attendancePresent={0}
+        attendanceAbsent={450}
+      />,
+    );
+
+    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.getByText(/0 present, 450 absent/)).toBeInTheDocument();
+    expect(screen.queryByText('Unable to load')).not.toBeInTheDocument();
+  });
+
   it('displays pending count', () => {
     wrap(<PrincipalStatsGrid {...defaultProps} />);
     expect(screen.getByText('3')).toBeTruthy();

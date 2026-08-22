@@ -160,6 +160,28 @@ function mergeSection<T>(defaults: T, raw: unknown): T {
   return isPlainObject(raw) ? { ...defaults, ...(raw as Partial<T>) } : defaults;
 }
 
+/**
+ * `GET /organization/config/detailed` emits timezone/language/date_format as
+ * FLAT canonical tenant columns, not under `locale`. The old nested-only merge
+ * therefore left every tenant on the Nairobi default and made calendar-day
+ * decisions disagree with the backend. Preserve any nested presentation keys,
+ * but let the canonical flat columns win field-by-field (INV-TIME-001).
+ */
+function normalizeLocale(
+  raw: unknown,
+  flat: Record<string, unknown>,
+): LocaleConfig {
+  const base = mergeSection(DEFAULT_CONFIG.locale, raw);
+  const stringValue = (value: unknown) =>
+    typeof value === "string" && value.trim() ? value.trim() : undefined;
+  return {
+    ...base,
+    timezone: stringValue(flat.timezone) ?? base.timezone,
+    language: stringValue(flat.language) ?? base.language,
+    date_format: stringValue(flat.date_format) ?? base.date_format,
+  };
+}
+
 export function useTenantConfig() {
   const { data: config, isLoading } = useQuery({
     queryKey: ["tenant-config"],
@@ -183,7 +205,7 @@ export function useTenantConfig() {
         return {
           currency: normalizeCurrency(tenantConfig.currency),
           phone: mergeSection(DEFAULT_CONFIG.phone, tenantConfig.phone),
-          locale: mergeSection(DEFAULT_CONFIG.locale, tenantConfig.locale),
+          locale: normalizeLocale(tenantConfig.locale, tenantConfig),
           grading: mergeSection(DEFAULT_CONFIG.grading, tenantConfig.grading),
         } satisfies TenantConfig;
       } catch {

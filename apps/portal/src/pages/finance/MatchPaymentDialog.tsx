@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { UnmatchedPayment } from "@/lib/api/finance";
-import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 
 interface MatchPaymentDialogProps {
@@ -29,7 +29,13 @@ interface MatchPaymentDialogProps {
     | Array<{
         id: string;
         invoice_number: string;
-        balance: number | null;
+        /** INV-TRUTH-002: the option label derives outstanding from these two
+         *  columns. The stored `balance` is NOT authoritative — it has no
+         *  DEFAULT, so untouched rows carry NULL — and is kept here only
+         *  because the wire still sends it. */
+        total_amount: number | string | null;
+        amount_paid?: number | string | null;
+        balance?: number | null;
         /** Each option states its own unit; matching across currencies must
          *  be visible, not hidden behind a shared "KSh". */
         currency?: string | null;
@@ -84,7 +90,8 @@ export function MatchPaymentDialog({
                 <SelectContent>
                   {studentInvoices?.map((invoice) => (
                     <SelectItem key={invoice.id} value={invoice.id}>
-                      {invoice.invoice_number} - Balance: {formatStoredFeeMoney(invoice.balance || 0, invoice.currency)}
+                      {/* INV-TRUTH-002: derive from the ledger; the stored `balance` has no DEFAULT and NULL || 0 offered a settled invoice for matching. */}
+                      {invoice.invoice_number} - Balance: {formatStoredFeeBalance(invoice.total_amount, invoice.amount_paid, invoice.currency)}
                     </SelectItem>
                   ))}
                 </SelectContent>

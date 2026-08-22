@@ -20,10 +20,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useIndustryAttachments, useCreateIndustryAttachment } from "@/hooks/useTvet";
 import { CreateAttachmentDialog } from "./CreateAttachmentDialog";
-import { format, differenceInDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { calendarDayDistance, tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
   pending: "warning",
@@ -36,6 +38,8 @@ const statusColors: Record<string, "default" | "secondary" | "destructive" | "ou
 
 export default function IndustryAttachments() {
   const navigate = useNavigate();
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -186,7 +190,7 @@ export default function IndustryAttachments() {
         {filteredAttachments && filteredAttachments.length > 0 ? (
           filteredAttachments.map((attachment) => {
             const daysRemaining = attachment.end_date
-              ? differenceInDays(new Date(attachment.end_date), new Date())
+              ? calendarDayDistance(today, attachment.end_date)
               : 0;
 
             return (
@@ -211,11 +215,11 @@ export default function IndustryAttachments() {
                     <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                     <span>
                       {attachment.start_date
-                        ? format(new Date(attachment.start_date), "MMM d")
+                        ? formatDbDate(attachment.start_date, "MMM d")
                         : "N/A"}{" "}
                       -{" "}
                       {attachment.end_date
-                        ? format(new Date(attachment.end_date), "MMM d, yyyy")
+                        ? formatDbDate(attachment.end_date, "MMM d, yyyy")
                         : "N/A"}
                     </span>
                   </Box>

@@ -90,7 +90,18 @@ export default function MatronDashboard() {
 
         <TabsContent value="schedule">
           <Card><CardHeader><CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><CalendarTodayIcon sx={{ height: 20, width: 20 }} />Daily Schedule</CardTitle><CardDescription>Boarding routine and activities</CardDescription></CardHeader>
-            <CardContent><Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{[{ time: "06:00", activity: "Wake Up Call", icon: "🌅" }, { time: "06:30", activity: "Morning Prep & Hygiene", icon: "🚿" }, { time: "07:00", activity: "Breakfast", icon: "🍳" }, { time: "07:45", activity: "Classes Begin", icon: "📚" }, { time: "13:00", activity: "Lunch Break", icon: "🍽️" }, { time: "16:30", activity: "End of Classes", icon: "🎒" }, { time: "17:00", activity: "Sports & Recreation", icon: "⚽" }, { time: "19:00", activity: "Dinner", icon: "🍛" }, { time: "20:00", activity: "Prep Time", icon: "📖" }, { time: "22:00", activity: "Lights Out", icon: "💤" }].map((item) => (<Box key={item.activity} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}><Box component="span" sx={{ fontSize: '1.5rem' }}>{item.icon}</Box><div><Box component="p" sx={{ fontWeight: 500 }}>{item.activity}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{item.time}</Box></div></Box>))}</Box></CardContent>
+            <CardContent>{/* R121-06 sweep / INV-TRUTH-002: this card used to map a ten-row
+                literal boarding routine (06:00 Wake Up Call … 22:00 Lights Out) that was
+                byte-identical for every school on the platform and read as this school's
+                own timetable. BrightPath stores no boarding-routine records, so the only
+                honest thing to render is that nothing is configured. Requires a backend
+                boarding-routine model + endpoint before real rows can be shown. */}
+              <Box data-testid="daily-routine-unconfigured" sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>
+                <CalendarTodayIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                <Box component="p">No boarding routine configured for this school.</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', mt: 0.5 }}>Daily routine scheduling is not available yet — BrightPath does not hold a routine for this school.</Box>
+              </Box>
+            </CardContent>
 
           </Card>
         </TabsContent>

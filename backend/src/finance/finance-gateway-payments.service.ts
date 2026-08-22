@@ -16,7 +16,7 @@ import {
   reserveInvoicePaymentAttempt,
 } from './pending-payment-idempotency.helper';
 import { raiseMpesaStkPush } from './mpesa-stk-push.helper';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { currentPaymentDateForWrite } from './payment-date-guard';
 
 type MpesaResult = {
   paymentId: string;
@@ -110,7 +110,7 @@ export class FinanceGatewayPaymentsService {
         // timestamp) truncates to the UTC calendar date — off-by-one for an
         // early-morning create in a UTC+ tenant (and payment_date is indexed +
         // surfaces on receipts). Store the tenant-LOCAL calendar date.
-        payment_date: await resolveTenantLocalDate(this.prisma, tenantId),
+        payment_date: await currentPaymentDateForWrite(this.prisma, tenantId),
         status: 'pending',
       },
       select: { id: true },

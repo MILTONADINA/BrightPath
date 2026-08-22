@@ -7,6 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Payment {
   id: string;
@@ -59,7 +60,7 @@ export function RecentReconciledTable({ payments }: RecentReconciledTableProps) 
                   <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
                   <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: 'success.main' }}>{mpesaRef}</TableCell>
                   <TableCell sx={{ fontSize: '0.875rem' }}>
-                    {payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : "N/A"}
+                    {formatDbDate(payment.payment_date, "PP", "N/A")}
                   </TableCell>
                 </TableRow>
               );

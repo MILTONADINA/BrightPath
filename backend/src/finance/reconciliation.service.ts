@@ -11,6 +11,7 @@ import { mapPrismaError } from '../common/filters/prisma-error.mapper';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { ReconciliationEngineService } from './reconciliation-engine.service';
+import { appendReconciliationError } from './reconciliation-error-collector.helper';
 
 @Injectable()
 export class ReconciliationService {
@@ -175,7 +176,8 @@ export class ReconciliationService {
             e instanceof Error ? e.stack : undefined,
           );
           const mapped = mapPrismaError(e);
-          errors.push(
+          appendReconciliationError(
+            errors,
             `Payment ${p.id}: ${mapped ? mapped.message : 'could not be reconciled'}`,
           );
         }

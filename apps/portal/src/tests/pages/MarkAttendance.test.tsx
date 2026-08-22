@@ -8,6 +8,7 @@ const attendanceFixture = vi.hoisted(() => ({
   classId: undefined as string | undefined,
   records: [] as any[],
   enrollments: [] as any[],
+  enrollmentsError: null as unknown,
   tableProps: null as any,
 }));
 
@@ -25,7 +26,12 @@ vi.mock('@/hooks/useAttendance', () => ({
 }));
 
 vi.mock('@/hooks/useEnrollments', () => ({
-  useClassEnrollments: () => ({ data: attendanceFixture.enrollments, isLoading: false, error: null })
+  useClassEnrollments: () => ({
+    data: attendanceFixture.enrollmentsError ? undefined : attendanceFixture.enrollments,
+    isLoading: false,
+    error: attendanceFixture.enrollmentsError,
+    refetch: vi.fn(),
+  })
 }));
 
 // Capture the options MarkAttendance passes into useAttendanceConflicts so we
@@ -92,6 +98,7 @@ describe('MarkAttendance', () => {
     attendanceFixture.classId = undefined;
     attendanceFixture.records = [];
     attendanceFixture.enrollments = [];
+    attendanceFixture.enrollmentsError = null;
     attendanceFixture.tableProps = null;
   });
 
@@ -113,6 +120,24 @@ describe('MarkAttendance', () => {
     // queueOperation — the old stub swallowed the op and persisted nothing.
     capturedConflictOptions.current.queueOperation({ type: 'create', table: 'attendance_records', data: [{ student_id: 's1' }] });
     expect(realQueueOperation).toHaveBeenCalledWith({ type: 'create', table: 'attendance_records', data: [{ student_id: 's1' }] });
+  });
+
+  // A roster read that FAILED (including the loader refusing a page whose
+  // completeness the server would not state) must never render as "no students
+  // enrolled": a teacher saving that register marks nobody, silently.
+  it('renders a distinct roster-failure state instead of an empty class', () => {
+    attendanceFixture.classId = 'class-1';
+    attendanceFixture.enrollmentsError = new Error('Paginated response omitted authoritative page metadata');
+
+    const { getByTestId, queryByText, getByText } = wrap(<MarkAttendance />);
+
+    expect(getByTestId('alert')).toBeTruthy();
+    expect(getByText(/roster could not be loaded/i)).toBeTruthy();
+    expect(getByText(/Do not mark attendance from it/i)).toBeTruthy();
+    expect(getByText(/Retry loading roster/i)).toBeTruthy();
+    expect(queryByText(/No students enrolled in this class/i)).toBeNull();
+    // No register to submit from.
+    expect(attendanceFixture.tableProps).toBeNull();
   });
 
   it('reuses and hydrates a canonical existing class/date attendance record', async () => {

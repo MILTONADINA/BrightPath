@@ -79,7 +79,7 @@ describe('FinancePaymentsExtraController', () => {
     expect(extra.findReceiptsByInvoice).toHaveBeenCalledWith('u-1', 'inv-1');
   });
 
-  it('updatePayment converts payment_date to a Date and forwards the rest', async () => {
+  it('updatePayment leaves payment_date for the shared normalizer', async () => {
     await controller.updatePayment(req, 'p-1', {
       amount: 100,
       status: 'completed',
@@ -90,7 +90,7 @@ describe('FinancePaymentsExtraController', () => {
     expect(id).toBe('p-1');
     expect(data.amount).toBe(100);
     expect(data.status).toBe('completed');
-    expect(data.payment_date).toBeInstanceOf(Date);
+    expect(data.payment_date).toBe('2026-06-05');
   });
 
   it('updatePayment omits payment_date when not provided', async () => {

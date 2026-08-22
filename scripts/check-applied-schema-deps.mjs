@@ -1,24 +1,19 @@
 #!/usr/bin/env node
 /**
- * INV-CONTRACT-008 — code must not depend on an unapplied migration.
+ * INV-CONTRACT-008 — shipped code must not depend on an unapplied migration.
  *
- * `supabase/migrations/` is a QUEUE, not the schema. The schema that exists in
- * production is `backend/prisma/migrations/0_baseline/migration.sql` plus
- * `backend/prisma/applied-ddl.sql`, which stops at a stated cutoff. A code path
- * that calls a database function defined only in a migration past that cutoff is
- * broken the moment it deploys, and it reviews as correct because the SQL is
- * right there in the tree.
+ * `supabase/migrations/` is a queue, not the production schema. Production is
+ * represented by the Prisma baseline plus the vendored applied DDL. Gate [43]
+ * therefore resolves shipped RPC, table, and column references against those
+ * two APPLIED files. Known pending names remain visible in the baseline; a new
+ * undeclared dependency fails immediately.
  *
- * R120 found five such RPCs behind the M-Pesa, Airtel, MTN and Stripe payment
- * handlers. A captured payment gets `function not found`, the invoice stays
- * uncredited, and the provider retries forever. Nothing was watching, because
- * "the migration exists" and "the migration ran" look identical in a diff.
- *
- * This scans every `.rpc("name")` call in supabase/functions and backend/src and
- * asserts the function is defined in the APPLIED schema. Names that are known to
- * be pending are declared in the baseline with the migration that will supply
- * them, so the list is a visible deployment blocker rather than a silent one —
- * and a NEW undeclared name fails immediately.
+ * R121 exposed why the original RPC-only implementation was unsafe: live
+ * NestJS routes compiled against desired Prisma models for tables and columns
+ * that production does not have. INV-VERIFY-011 requires every parser below to
+ * accept qualified/unqualified and quoted/unquoted DDL instead of assuming one
+ * house style. Tests are scanned separately for honest pending-migration
+ * markers; they never count as shipped dependencies.
  *
  * Usage:
  *   node scripts/check-applied-schema-deps.mjs
@@ -31,43 +26,1024 @@ import {
   existsSync,
   readdirSync,
   statSync,
-} from "node:fs";
-import { join } from "node:path";
+} from 'node:fs';
+import { join } from 'node:path';
+import { APPLIED_THROUGH } from './vendor-applied-ddl.mjs';
 
 const APPLIED = [
-  "backend/prisma/migrations/0_baseline/migration.sql",
-  "backend/prisma/applied-ddl.sql",
+  'backend/prisma/migrations/0_baseline/migration.sql',
+  'backend/prisma/applied-ddl.sql',
 ];
-const PENDING_DIR = "supabase/migrations";
+const PRISMA_SCHEMA = 'backend/prisma/schema.prisma';
+const PENDING_DIR = 'supabase/migrations';
 const SCAN_ROOTS = [
-  // First measurement: 211 shipped edge sources after excluding 227 Deno
-  // `*_test.ts` fixtures. Tests are not production RPC dependencies.
-  ["supabase/functions", 200],
-  ["backend/src", 2_000],
+  // First measurement: 211 shipped edge sources after excluding Deno tests.
+  ['supabase/functions', 200],
+  ['backend/src', 2_000],
 ];
-const BASELINE_FILE = "scripts/.applied-schema-deps-baseline";
+const BASELINE_FILE = 'scripts/.applied-schema-deps-baseline';
+const BASELINE_KEYS = ['rpcs', 'tables', 'columns'];
 
-/** A walk that finds nothing is not a pass (INV-VERIFY-002). */
+/** A walk or DDL parse that finds nothing is not a pass (INV-VERIFY-002/011). */
 const MIN_APPLIED_BYTES = 100_000;
+const MIN_APPLIED_TABLES = 100;
+const MIN_APPLIED_COLUMNS = 1_000;
+const MIN_BACKEND_SPECS = 1_000;
 
-/** `.rpc("name"` / `.rpc('name'` / `.rpc(`name`` — the only spelling that matters. */
+const IDENTIFIER = String.raw`(?:"[^"]+"|[A-Za-z_][A-Za-z0-9_]*)`;
+const QUALIFIED_IDENTIFIER = String.raw`${IDENTIFIER}(?:\s*\.\s*${IDENTIFIER})?`;
+const TABLE_CONSTRAINT_WORDS = new Set([
+  'constraint',
+  'primary',
+  'unique',
+  'foreign',
+  'check',
+  'exclude',
+  'like',
+]);
+const SQL_NON_TABLE_WORDS = new Set([
+  'select',
+  'set',
+  'values',
+  'where',
+  'returning',
+  'excluded',
+  'of',
+  'skip',
+]);
+
+function identifierParts(value) {
+  return [...value.matchAll(/"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*)/g)].map(
+    // PostgreSQL folds unquoted identifiers to lower-case; quoted identifiers
+    // retain their spelling. Treating both alike would create phantom drift.
+    (match) => match[1] ?? match[2].toLowerCase(),
+  );
+}
+
+function canonicalTableName(value) {
+  const parts = identifierParts(value);
+  if (parts.length === 1) return parts[0];
+  if (parts.length !== 2) return '';
+  return parts[0].toLowerCase() === 'public'
+    ? parts[1]
+    : `${parts[0]}.${parts[1]}`;
+}
+
+function canonicalColumnName(table, column) {
+  const [name] = identifierParts(column);
+  return name ? `${table}.${name}` : '';
+}
+
+/**
+ * Mask comments and SQL string/dollar-quoted bodies while preserving length.
+ * This stops a commented `CREATE TABLE` or a function body from manufacturing
+ * an applied definition. Double-quoted identifiers remain visible.
+ */
+function sqlCodeOnly(sql) {
+  const chars = [...sql];
+  let i = 0;
+  const blank = (start, end) => {
+    for (let j = start; j < end; j += 1) {
+      if (chars[j] !== '\n' && chars[j] !== '\r') chars[j] = ' ';
+    }
+  };
+  while (i < chars.length) {
+    if (chars[i] === '-' && chars[i + 1] === '-') {
+      const start = i;
+      i += 2;
+      while (i < chars.length && chars[i] !== '\n') i += 1;
+      blank(start, i);
+      continue;
+    }
+    if (chars[i] === '/' && chars[i + 1] === '*') {
+      const start = i;
+      i += 2;
+      while (i < chars.length && !(chars[i] === '*' && chars[i + 1] === '/'))
+        i += 1;
+      i = Math.min(chars.length, i + 2);
+      blank(start, i);
+      continue;
+    }
+    if (chars[i] === "'") {
+      const start = i;
+      i += 1;
+      while (i < chars.length) {
+        if (chars[i] === "'" && chars[i + 1] === "'") {
+          i += 2;
+          continue;
+        }
+        if (chars[i] === "'") {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      blank(start, i);
+      continue;
+    }
+    if (chars[i] === '$') {
+      const delimiter = sql.slice(i).match(/^\$[A-Za-z_0-9]*\$/)?.[0];
+      if (delimiter) {
+        const start = i;
+        const end = sql.indexOf(delimiter, i + delimiter.length);
+        i = end === -1 ? chars.length : end + delimiter.length;
+        blank(start, i);
+        continue;
+      }
+    }
+    if (chars[i] === '"') {
+      i += 1;
+      while (i < chars.length) {
+        if (chars[i] === '"' && chars[i + 1] === '"') {
+          i += 2;
+          continue;
+        }
+        if (chars[i] === '"') {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    i += 1;
+  }
+  return chars.join('');
+}
+
+/**
+ * A DO body executes when its migration is applied, unlike a stored function
+ * body. Re-scan direct DDL inside DO while leaving dynamic EXECUTE strings
+ * masked; this keeps the gate conservative without pretending to execute SQL.
+ */
+function executableDdlCode(sql) {
+  const code = [...sqlCodeOnly(sql)];
+  const doRegex = /\bDO\s+(\$[A-Za-z_0-9]*\$)([\s\S]*?)\1/gi;
+  for (const match of sql.matchAll(doRegex)) {
+    const bodyOffset = match[0].indexOf(match[2]);
+    const bodyStart = match.index + bodyOffset;
+    const body = sqlCodeOnly(match[2]);
+    for (let i = 0; i < body.length; i += 1) code[bodyStart + i] = body[i];
+  }
+  return code.join('');
+}
+
+function matchingParen(source, open) {
+  let depth = 0;
+  for (let i = open; i < source.length; i += 1) {
+    if (source[i] === '(') depth += 1;
+    if (source[i] === ')') {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function splitTopLevel(value) {
+  const out = [];
+  let start = 0;
+  let depth = 0;
+  let quoted = false;
+  for (let i = 0; i < value.length; i += 1) {
+    const char = value[i];
+    if (char === '"') {
+      if (quoted && value[i + 1] === '"') {
+        i += 1;
+      } else {
+        quoted = !quoted;
+      }
+      continue;
+    }
+    if (quoted) continue;
+    if (char === '(') depth += 1;
+    else if (char === ')') depth -= 1;
+    else if (char === ',' && depth === 0) {
+      out.push(value.slice(start, i));
+      start = i + 1;
+    }
+  }
+  out.push(value.slice(start));
+  return out;
+}
+
+function readStaticStringAt(src, start) {
+  let i = start;
+  while (/\s/.test(src[i] ?? '')) i += 1;
+  const quote = src[i];
+  if (quote !== "'" && quote !== '"' && quote !== '`') return null;
+  const contentStart = ++i;
+  let value = '';
+  while (i < src.length) {
+    if (src[i] === '\\') {
+      if (i + 1 >= src.length) return null;
+      value += src[i + 1];
+      i += 2;
+      continue;
+    }
+    if (quote === '`' && src[i] === '$' && src[i + 1] === '{') return null;
+    if (src[i] === quote)
+      return { value, start: contentStart, end: i + 1, quote };
+    value += src[i];
+    i += 1;
+  }
+  return null;
+}
+
+/** `.rpc("name"` / `.rpc('name'` / `.rpc(`name`)`, with call positions. */
+export function rpcRefsIn(src) {
+  const out = [];
+  const code = jsCodeOnly(src);
+  const regex = /\.rpc\s*\(/g;
+  for (const match of code.matchAll(regex)) {
+    const literal = readStaticStringAt(src, match.index + match[0].length);
+    if (!literal || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(literal.value)) continue;
+    out.push({ name: literal.value, index: match.index });
+  }
+  return out;
+}
+
 export function rpcNamesIn(src) {
-  return [...src.matchAll(/\.rpc\(\s*['"`]([A-Za-z_][A-Za-z0-9_]*)['"`]/g)].map(
-    (m) => m[1],
+  return rpcRefsIn(src).map(({ name }) => name);
+}
+
+/** Function names defined by DDL; schema qualification is optional. */
+export function definedFunctionsIn(sql) {
+  const code = sqlCodeOnly(sql);
+  const out = new Set();
+  const regex = new RegExp(
+    String.raw`\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(${QUALIFIED_IDENTIFIER})\s*\(`,
+    'gi',
+  );
+  for (const match of code.matchAll(regex)) {
+    const parts = identifierParts(match[1]);
+    if (parts.length) out.add(parts.at(-1));
+  }
+  return out;
+}
+
+/**
+ * Parse table/column DDL as ordered state transitions, including direct DDL in
+ * executable DO blocks. PostgreSQL's optional schemas, quotes, IF EXISTS and
+ * ONLY grammar are accepted instead of assuming one house style
+ * (INV-VERIFY-011).
+ */
+export function definedSchemaIn(
+  sql,
+  initialSchema = { tables: new Set(), columns: new Set() },
+) {
+  const code = executableDdlCode(sql);
+  const tables = new Set(initialSchema.tables);
+  const columns = new Set(initialSchema.columns);
+  const events = [];
+  const createRegex = new RegExp(
+    String.raw`\bCREATE\s+(?:(?:GLOBAL|LOCAL)\s+)?(?:TEMP(?:ORARY)?\s+|UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(${QUALIFIED_IDENTIFIER})`,
+    'gi',
+  );
+  for (const match of code.matchAll(createRegex)) {
+    const table = canonicalTableName(match[1]);
+    if (!table) continue;
+    const afterName = match.index + match[0].length;
+    const openOffset = code.slice(afterName).search(/\S/);
+    const open = openOffset === -1 ? -1 : afterName + openOffset;
+    let body = '';
+    if (open !== -1 && code[open] === '(') {
+      const close = matchingParen(code, open);
+      if (close !== -1) body = code.slice(open + 1, close);
+    }
+    events.push({ index: match.index, kind: 'create', table, body });
+  }
+
+  const alterRegex = new RegExp(
+    String.raw`\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(${QUALIFIED_IDENTIFIER})\s+([\s\S]*?);`,
+    'gi',
+  );
+  for (const match of code.matchAll(alterRegex)) {
+    const table = canonicalTableName(match[1]);
+    if (table)
+      events.push({
+        index: match.index,
+        kind: 'alter',
+        table,
+        actions: match[2],
+      });
+  }
+
+  const dropRegex = new RegExp(
+    String.raw`\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(${QUALIFIED_IDENTIFIER})`,
+    'gi',
+  );
+  for (const match of code.matchAll(dropRegex)) {
+    const table = canonicalTableName(match[1]);
+    if (table) events.push({ index: match.index, kind: 'drop', table });
+  }
+
+  for (const event of events.sort((a, b) => a.index - b.index)) {
+    if (event.kind === 'drop') {
+      tables.delete(event.table);
+      for (const column of [...columns])
+        if (column.startsWith(`${event.table}.`)) columns.delete(column);
+      continue;
+    }
+    if (event.kind === 'create') {
+      tables.add(event.table);
+      for (const part of splitTopLevel(event.body)) {
+        const first = part.match(
+          new RegExp(String.raw`^\s*(${IDENTIFIER})(?=\s|$)`, 'i'),
+        )?.[1];
+        if (!first) continue;
+        const [column] = identifierParts(first);
+        if (!column || TABLE_CONSTRAINT_WORDS.has(column.toLowerCase()))
+          continue;
+        columns.add(`${event.table}.${column}`);
+      }
+      continue;
+    }
+
+    // ALTER cannot manufacture a table for this gate: INV-CONTRACT-008 says a
+    // shipped table must resolve to CREATE TABLE in the applied contract.
+    if (!tables.has(event.table)) continue;
+    for (const action of splitTopLevel(event.actions)) {
+      const added = action.match(
+        new RegExp(
+          String.raw`^\s*ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(${IDENTIFIER})(?=\s|$)`,
+          'i',
+        ),
+      )?.[1];
+      const [addedColumn] = added ? identifierParts(added) : [];
+      if (addedColumn && !TABLE_CONSTRAINT_WORDS.has(addedColumn.toLowerCase()))
+        columns.add(`${event.table}.${addedColumn}`);
+
+      const dropped = action.match(
+        new RegExp(
+          String.raw`^\s*DROP\s+(?:COLUMN\s+)?(?:IF\s+EXISTS\s+)?(${IDENTIFIER})(?=\s|$)`,
+          'i',
+        ),
+      )?.[1];
+      const [droppedColumn] = dropped ? identifierParts(dropped) : [];
+      if (
+        droppedColumn &&
+        !TABLE_CONSTRAINT_WORDS.has(droppedColumn.toLowerCase())
+      )
+        columns.delete(`${event.table}.${droppedColumn}`);
+
+      const renamedColumn = action.match(
+        new RegExp(
+          String.raw`^\s*RENAME\s+COLUMN\s+(${IDENTIFIER})\s+TO\s+(${IDENTIFIER})(?=\s|$)`,
+          'i',
+        ),
+      );
+      if (renamedColumn) {
+        const [before] = identifierParts(renamedColumn[1]);
+        const [after] = identifierParts(renamedColumn[2]);
+        if (before) columns.delete(`${event.table}.${before}`);
+        if (after) columns.add(`${event.table}.${after}`);
+      }
+
+      const renamedTable = action.match(
+        new RegExp(String.raw`^\s*RENAME\s+TO\s+(${IDENTIFIER})(?=\s|$)`, 'i'),
+      )?.[1];
+      if (!renamedTable) continue;
+      const nextTable = canonicalTableName(renamedTable);
+      if (!nextTable) continue;
+      tables.delete(event.table);
+      tables.add(nextTable);
+      for (const column of [...columns]) {
+        if (!column.startsWith(`${event.table}.`)) continue;
+        columns.delete(column);
+        columns.add(`${nextTable}.${column.slice(event.table.length + 1)}`);
+      }
+    }
+  }
+  return { tables, columns };
+}
+
+export function definedTablesIn(sql) {
+  return definedSchemaIn(sql).tables;
+}
+
+export function definedColumnsIn(sql) {
+  return definedSchemaIn(sql).columns;
+}
+
+/**
+ * Delegate -> physical table/scalar-column catalog from desired Prisma schema.
+ * @@map/@@schema and scalar @map aliases are honored; relation fields are not
+ * database columns on the declaring model.
+ */
+export function prismaModelsIn(schema) {
+  const blocks = [
+    ...schema.matchAll(
+      /^\s*model\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{([\s\S]*?)^\s*\}/gm,
+    ),
+  ];
+  const modelNames = new Set(blocks.map((match) => match[1]));
+  const models = new Map();
+  for (const match of blocks) {
+    const [_, delegate, body] = match;
+    const mappedTable = body.match(/@@map\(\s*"([^"]+)"\s*\)/)?.[1];
+    const schemaName =
+      body.match(/@@schema\(\s*"([^"]+)"\s*\)/)?.[1] ?? 'public';
+    const table = canonicalTableName(
+      schemaName === 'public'
+        ? (mappedTable ?? delegate)
+        : `${schemaName}.${mappedTable ?? delegate}`,
+    );
+    const columns = new Set();
+    for (const line of body.split('\n')) {
+      if (/^\s*(?:\/\/|@@|$)/.test(line) || /@ignore\b/.test(line)) continue;
+      const field = line.match(
+        /^\s*([A-Za-z_][A-Za-z0-9_]*)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\?|\[\])?/,
+      );
+      if (!field || modelNames.has(field[2]) || /@relation\b/.test(line))
+        continue;
+      const mappedColumn = line.match(/@map\(\s*"([^"]+)"\s*\)/)?.[1];
+      columns.add(mappedColumn ?? field[1]);
+    }
+    models.set(delegate, { table, columns });
+  }
+  return models;
+}
+
+const PRISMA_DELEGATE_REGEX =
+  /\b(?:this\.)?(?:prisma|tx)\.([a-z_][a-z0-9_]*)\.((?:find|create|update|upsert|delete|count|aggregate|groupBy)[A-Za-z0-9_]*)\s*\(/g;
+
+/**
+ * Only known Prisma models survive catalog lookup. This excludes `$transaction`
+ * and `$queryRaw` syntactically (`$` cannot start the captured name), and also
+ * excludes non-model helpers such as generic `prisma.child.findMany` fakes.
+ */
+export function prismaTableRefsIn(src, models) {
+  const out = [];
+  const code = jsCodeOnly(src);
+  for (const match of code.matchAll(PRISMA_DELEGATE_REGEX)) {
+    const model = models.get(match[1]);
+    if (!model) continue;
+    out.push({
+      name: model.table,
+      model: match[1],
+      method: match[2],
+      index: match.index,
+      open: match.index + match[0].lastIndexOf('('),
+    });
+  }
+  return out;
+}
+
+function skipJsQuoted(src, open) {
+  const quote = src[open];
+  for (let i = open + 1; i < src.length; i += 1) {
+    if (src[i] === '\\') {
+      i += 1;
+      continue;
+    }
+    if (src[i] === quote) return i;
+  }
+  return src.length - 1;
+}
+
+function matchingJsBrace(src, open) {
+  let depth = 0;
+  for (let i = open; i < src.length; i += 1) {
+    if (src[i] === "'" || src[i] === '"' || src[i] === '`') {
+      i = skipJsQuoted(src, i);
+      continue;
+    }
+    if (src[i] === '/' && src[i + 1] === '/') {
+      i += 2;
+      while (i < src.length && src[i] !== '\n') i += 1;
+      continue;
+    }
+    if (src[i] === '/' && src[i + 1] === '*') {
+      i += 2;
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i += 1;
+      i += 1;
+      continue;
+    }
+    if (src[i] === '{') depth += 1;
+    if (src[i] === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+function templateBodyAt(src, open) {
+  let sql = '';
+  const interpolations = [];
+  for (let i = open + 1; i < src.length; i += 1) {
+    if (src[i] === '\\') {
+      sql += '  ';
+      i += 1;
+      continue;
+    }
+    if (src[i] === '`') return { sql, interpolations };
+    if (src[i] === '$' && src[i + 1] === '{') {
+      const close = matchingJsBrace(src, i + 1);
+      if (close === -1) return { sql, interpolations };
+      interpolations.push({
+        source: src.slice(i + 2, close),
+        index: i + 2,
+      });
+      sql += ' '.repeat(close - i + 1);
+      i = close;
+      continue;
+    }
+    sql += src[i];
+  }
+  return { sql, interpolations };
+}
+
+/** Extract SQL only from raw-query tags/calls, never from comments or prose. */
+export function rawSqlSnippetsIn(src) {
+  const out = [];
+  const seen = new Set();
+  const visit = (fragment, baseIndex = 0) => {
+    const structure = jsCodeOnly(fragment, true);
+    const tagged =
+      /(?:\b[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\.\$(?:queryRaw|executeRaw)(?:Unsafe)?|\bPrisma\.sql)\s*(?:<[\s\S]{0,1000}?>)?\s*`/g;
+    for (const match of structure.matchAll(tagged)) {
+      const open = match.index + match[0].lastIndexOf('`');
+      const parsed = templateBodyAt(fragment, open);
+      const index = baseIndex + open + 1;
+      const key = `${index}\0${parsed.sql}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push({ sql: parsed.sql, index });
+      }
+      for (const nested of parsed.interpolations)
+        visit(nested.source, baseIndex + nested.index);
+    }
+
+    const unsafe =
+      /\b[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\.\$(?:queryRawUnsafe|executeRawUnsafe)\s*\(/g;
+    for (const match of structure.matchAll(unsafe)) {
+      const literal = readStaticStringAt(
+        fragment,
+        match.index + match[0].length,
+      );
+      if (!literal) continue;
+      const index = baseIndex + literal.start;
+      const key = `${index}\0${literal.value}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ sql: literal.value, index });
+    }
+  };
+  visit(src);
+  return out;
+}
+
+/** SQL INSERT/UPDATE/DELETE/FROM/JOIN table references, qualifier optional. */
+export function rawSqlTableRefsIn(sql) {
+  const code = sqlCodeOnly(sql);
+  const ctes = new Set();
+  const cteRegex = new RegExp(
+    String.raw`(?:\bWITH\s+(?:RECURSIVE\s+)?|,)\s*(${IDENTIFIER})(?:\s*\([^)]*\))?\s+AS\s+(?:(?:NOT\s+)?MATERIALIZED\s+)?\(`,
+    'gi',
+  );
+  for (const match of code.matchAll(cteRegex)) {
+    ctes.add(canonicalTableName(match[1]));
+  }
+  const refs = [];
+  const tableRegex = new RegExp(
+    String.raw`\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|FROM|JOIN)\s+(?:ONLY\s+)?(${QUALIFIED_IDENTIFIER})`,
+    'gi',
+  );
+  for (const match of code.matchAll(tableRegex)) {
+    const name = canonicalTableName(match[2]);
+    const before = code.slice(Math.max(0, match.index - 32), match.index);
+    const whitespace = code
+      .slice(match.index + match[0].length)
+      .match(/^\s*/)?.[0].length;
+    const next = code[match.index + match[0].length + (whitespace ?? 0)];
+    if (
+      !name ||
+      ctes.has(name) ||
+      SQL_NON_TABLE_WORDS.has(name.toLowerCase()) ||
+      name.startsWith('information_schema.') ||
+      /^pg_(?:catalog\.)?/.test(name) ||
+      (/^UPDATE$/i.test(match[1]) && /\bFOR\s*$/i.test(before)) ||
+      (/^FROM$/i.test(match[1]) && /\bDISTINCT\s*$/i.test(before)) ||
+      (/^(?:FROM|JOIN)$/i.test(match[1]) && next === '(')
+    )
+      continue;
+    refs.push({ name, index: match.index });
+  }
+  return refs;
+}
+
+export function tableRefsIn(src, models) {
+  const refs = [...prismaTableRefsIn(src, models)];
+  for (const snippet of rawSqlSnippetsIn(src)) {
+    for (const ref of rawSqlTableRefsIn(snippet.sql)) {
+      refs.push({ ...ref, index: snippet.index + ref.index });
+    }
+  }
+  return refs;
+}
+
+/** Resolve the balanced Prisma call without letting comments close it early. */
+function callBodyAt(src, open) {
+  let depth = 0;
+  let quote = '';
+  let lineComment = false;
+  let blockComment = false;
+  for (let i = open; i < src.length; i += 1) {
+    const char = src[i];
+    const next = src[i + 1];
+    if (lineComment) {
+      if (char === '\n') lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      if (char === '*' && next === '/') {
+        blockComment = false;
+        i += 1;
+      }
+      continue;
+    }
+    if (quote) {
+      if (char === '\\') {
+        i += 1;
+        continue;
+      }
+      if (char === quote) quote = '';
+      continue;
+    }
+    if (char === '/' && next === '/') {
+      lineComment = true;
+      i += 1;
+      continue;
+    }
+    if (char === '/' && next === '*') {
+      blockComment = true;
+      i += 1;
+      continue;
+    }
+    if (char === "'" || char === '"' || char === '`') {
+      quote = char;
+      continue;
+    }
+    if (char === '(') depth += 1;
+    if (char === ')') {
+      depth -= 1;
+      if (depth === 0) return src.slice(open + 1, i);
+    }
+  }
+  return src.slice(open + 1);
+}
+
+/** Mask JS comments/literal bodies without moving syntactic offsets. */
+function jsCodeOnly(src, keepStringDelimiters = false) {
+  const chars = [...src];
+  let i = 0;
+  const blank = (start, end) => {
+    for (let j = start; j < end; j += 1) {
+      if (chars[j] !== '\n' && chars[j] !== '\r') chars[j] = ' ';
+    }
+  };
+  while (i < chars.length) {
+    if (chars[i] === '/' && chars[i + 1] === '/') {
+      const start = i;
+      i += 2;
+      while (i < chars.length && chars[i] !== '\n') i += 1;
+      blank(start, i);
+      continue;
+    }
+    if (chars[i] === '/' && chars[i + 1] === '*') {
+      const start = i;
+      i += 2;
+      while (i < chars.length && !(chars[i] === '*' && chars[i + 1] === '/'))
+        i += 1;
+      i = Math.min(chars.length, i + 2);
+      blank(start, i);
+      continue;
+    }
+    if (chars[i] === "'" || chars[i] === '"' || chars[i] === '`') {
+      const start = i;
+      const quote = chars[i];
+      i += 1;
+      while (i < chars.length) {
+        if (chars[i] === '\\') {
+          i += 2;
+          continue;
+        }
+        if (chars[i] === quote) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      blank(
+        keepStringDelimiters ? start + 1 : start,
+        i - (keepStringDelimiters ? 1 : 0),
+      );
+      continue;
+    }
+    i += 1;
+  }
+  return chars.join('');
+}
+
+/** Mask comments but retain real code and static-string assertions. */
+function jsCommentsOnly(src) {
+  const chars = [...src];
+  let i = 0;
+  const blank = (start, end) => {
+    for (let j = start; j < end; j += 1) {
+      if (chars[j] !== '\n' && chars[j] !== '\r') chars[j] = ' ';
+    }
+  };
+  while (i < chars.length) {
+    if (chars[i] === "'" || chars[i] === '"' || chars[i] === '`') {
+      i = skipJsQuoted(src, i) + 1;
+      continue;
+    }
+    if (chars[i] === '/' && chars[i + 1] === '/') {
+      const start = i;
+      i += 2;
+      while (i < chars.length && chars[i] !== '\n') i += 1;
+      blank(start, i);
+      continue;
+    }
+    if (chars[i] === '/' && chars[i + 1] === '*') {
+      const start = i;
+      i += 2;
+      while (i < chars.length && !(chars[i] === '*' && chars[i + 1] === '/'))
+        i += 1;
+      i = Math.min(chars.length, i + 2);
+      blank(start, i);
+      continue;
+    }
+    i += 1;
+  }
+  return chars.join('');
+}
+
+function escapedRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function objectPropertyRefsIn(value, columns, offset = 0) {
+  const code = jsCodeOnly(value);
+  const refs = [];
+  for (const column of columns) {
+    const escaped = escapedRegex(column);
+    const regex = new RegExp(
+      String.raw`(?:^|[,{}])\s*(${escaped})\s*(?=[:,}])`,
+      'g',
+    );
+    const match = regex.exec(code);
+    if (match)
+      refs.push({
+        column,
+        index: offset + match.index + match[0].indexOf(column),
+      });
+  }
+  return refs;
+}
+
+function topLevelObjectKeys(value) {
+  const code = jsCodeOnly(value);
+  const open = code.indexOf('{');
+  if (open === -1) return new Set();
+  const keys = new Set();
+  let depth = 0;
+  for (let i = open; i < code.length; i += 1) {
+    if (code[i] === '{') {
+      depth += 1;
+      continue;
+    }
+    if (code[i] === '}' && --depth === 0) break;
+    if (depth !== 1 || !/[A-Za-z_]/.test(code[i])) continue;
+    const match = code.slice(i).match(/^([A-Za-z_][A-Za-z0-9_]*)\s*:/);
+    if (!match) continue;
+    keys.add(match[1]);
+    i += match[0].length - 1;
+  }
+  return keys;
+}
+
+function scopedTypedInputRefsIn(src, models, activeModels) {
+  const code = jsCodeOnly(src);
+  const refs = [];
+  for (const delegate of activeModels) {
+    const model = models.get(delegate);
+    const typeRegex = new RegExp(
+      `\\bPrisma\\.${escapedRegex(delegate)}(?:Unchecked)?(?:Create|Update|Upsert|Where)Input\\b`,
+      'g',
+    );
+    for (const match of code.matchAll(typeRegex)) {
+      const tailStart = match.index + match[0].length;
+      const openOffset = code.slice(tailStart, tailStart + 1_000).indexOf('{');
+      if (openOffset === -1) continue;
+      const open = tailStart + openOffset;
+      const close = matchingJsBrace(code, open);
+      if (close === -1) continue;
+      refs.push(
+        ...objectPropertyRefsIn(
+          src.slice(open, close + 1),
+          model.columns,
+          open,
+        ).map(({ column, index }) => ({
+          name: canonicalColumnName(model.table, column),
+          index,
+        })),
+      );
+    }
+  }
+  return refs;
+}
+
+function returnsRowsByDefault(method) {
+  return (
+    method.startsWith('find') ||
+    /^(?:create|update|upsert|delete|createManyAndReturn|updateManyAndReturn)$/.test(
+      method,
+    )
   );
 }
 
 /**
- * Function names DEFINED by a chunk of SQL. Qualifiers are optional and the
- * schema prefix may be absent — INV-VERIFY-011: a parser that assumes one house
- * style silently drops everything written another way.
+ * Resolve physical scalar dependencies from Prisma calls, typed input builders
+ * and raw SQL. A row-returning Prisma call without select/omit reads every
+ * scalar field, so a newly generated desired-schema field can fail even when
+ * its name is absent from the call (INV-CONTRACT-008 / INV-VERIFY-011).
  */
-export function definedFunctionsIn(sql) {
-  const out = new Set();
-  const re =
-    /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:"?[A-Za-z_][A-Za-z0-9_]*"?)\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_]*)"?\s*\(/gi;
-  for (const m of sql.matchAll(re)) out.add(m[1]);
-  return out;
+export function columnRefsIn(src, models, tableRefs) {
+  const refs = [];
+  const seen = new Set();
+  const add = (name, index) => {
+    if (!name || seen.has(name)) return;
+    seen.add(name);
+    refs.push({ name, index });
+  };
+  const activeModels = new Set();
+  for (const ref of tableRefs) {
+    if (!ref.model) continue;
+    activeModels.add(ref.model);
+    const model = models.get(ref.model);
+    const rawBody = callBodyAt(src, ref.open);
+    const topKeys = topLevelObjectKeys(rawBody);
+    for (const field of objectPropertyRefsIn(
+      rawBody,
+      model.columns,
+      ref.open + 1,
+    ))
+      add(canonicalColumnName(model.table, field.column), field.index);
+    if (
+      returnsRowsByDefault(ref.method) &&
+      !topKeys.has('select') &&
+      !topKeys.has('omit')
+    ) {
+      for (const column of model.columns)
+        add(canonicalColumnName(model.table, column), ref.index);
+    }
+  }
+
+  for (const ref of scopedTypedInputRefsIn(src, models, activeModels))
+    add(ref.name, ref.index);
+
+  const modelsByTable = new Map(
+    [...models.values()].map((model) => [model.table, model]),
+  );
+  for (const snippet of rawSqlSnippetsIn(src)) {
+    const sqlTables = rawSqlTableRefsIn(snippet.sql);
+    for (const tableRef of sqlTables) {
+      const model = modelsByTable.get(tableRef.name);
+      if (!model) continue;
+      for (const columnRef of objectPropertyRefsIn(
+        snippet.sql.replace(/\bAS\b/gi, ','),
+        model.columns,
+        snippet.index,
+      ))
+        add(
+          canonicalColumnName(model.table, columnRef.column),
+          columnRef.index,
+        );
+      const code = sqlCodeOnly(snippet.sql);
+      for (const column of model.columns) {
+        const match = new RegExp(`\\b${escapedRegex(column)}\\b`).exec(code);
+        if (match)
+          add(
+            canonicalColumnName(model.table, column),
+            snippet.index + match.index,
+          );
+      }
+    }
+  }
+  return refs;
+}
+
+export function validateBaseline(value) {
+  if (!value || Array.isArray(value) || typeof value !== 'object') return false;
+  if (
+    Object.keys(value).sort().join('\0') !==
+    [...BASELINE_KEYS].sort().join('\0')
+  )
+    return false;
+  const formats = {
+    rpcs: /^[A-Za-z_][A-Za-z0-9_]*$/,
+    tables: /^(?:[A-Za-z_][A-Za-z0-9_]*\.)?[A-Za-z_][A-Za-z0-9_]*$/,
+    columns:
+      /^(?:(?:[A-Za-z_][A-Za-z0-9_]*)\.)?[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$/,
+  };
+  return BASELINE_KEYS.every((key) => {
+    const entries = value[key];
+    return (
+      Array.isArray(entries) &&
+      entries.every(
+        (entry) => typeof entry === 'string' && formats[key].test(entry),
+      ) &&
+      new Set(entries).size === entries.length &&
+      entries.every((entry, index) => index === 0 || entries[index - 1] < entry)
+    );
+  });
+}
+
+/**
+ * INV-VERIFY-023: a spec may model desired post-migration behavior, but it must
+ * say so in source and in an actual Jest title. Comments cannot spoof either
+ * the fixture reference or visible label; stale markers fail closed.
+ */
+function jestTitlesIn(src) {
+  const structure = jsCodeOnly(src, true);
+  const titles = [];
+  const patterns = [
+    /\b(?:describe|it|test)(?:\.(?:skip|only|todo))?\s*\(\s*['"`]/g,
+    /\b(?:it|test)\.each\s*\([\s\S]{0,2_000}?\)\s*\(\s*['"`]/g,
+  ];
+  for (const pattern of patterns) {
+    for (const match of structure.matchAll(pattern)) {
+      const quoteIndex = match.index + match[0].length - 1;
+      const literal = readStaticStringAt(src, quoteIndex);
+      if (literal) titles.push(literal.value);
+    }
+  }
+  return titles;
+}
+
+export function pendingFixtureIssues(src, missingTables) {
+  const issues = [];
+  const markers = new Map();
+  const markerRegex =
+    /PENDING-MIGRATION-COVERAGE:\s*((?:[a-z_][a-z0-9_]*\.)?[a-z_][a-z0-9_]*)\s*@\s*([0-9]{14}_[A-Za-z0-9_]+\.sql)/g;
+  for (const match of src.matchAll(markerRegex))
+    markers.set(match[1], match[2]);
+  const fixtureSource = src
+    .replace(/^.*PENDING-MIGRATION-COVERAGE:.*$/gm, '')
+    .replace(
+      /\[PENDING MIGRATION — NOT DEPLOYED: (?:[a-z_][a-z0-9_]*\.)?[a-z_][a-z0-9_]*\]/g,
+      '',
+    );
+  const fixtureCode = jsCodeOnly(fixtureSource);
+  const fixtureAssertions = jsCommentsOnly(fixtureSource);
+  const visibleTitles = new Set(jestTitlesIn(src));
+  for (const [table, migration] of missingTables) {
+    const tableRegex = new RegExp(
+      `(?:^|[^A-Za-z0-9_])${escapedRegex(table)}(?:$|[^A-Za-z0-9_])`,
+    );
+    const assertionRegex = new RegExp(
+      `\\.(?:toContain|includes)\\(\\s*['\"]${escapedRegex(table)}['\"]`,
+    );
+    const rawReference = rawSqlSnippetsIn(fixtureSource).some((snippet) =>
+      rawSqlTableRefsIn(snippet.sql).some((ref) => ref.name === table),
+    );
+    const actualReference =
+      tableRegex.test(fixtureCode) ||
+      assertionRegex.test(fixtureAssertions) ||
+      rawReference;
+    if (!actualReference) continue;
+    if (markers.get(table) !== migration) {
+      issues.push(
+        `missing marker PENDING-MIGRATION-COVERAGE: ${table} @ ${migration}`,
+      );
+    }
+    const label = `[PENDING MIGRATION — NOT DEPLOYED: ${table}]`;
+    if (![...visibleTitles].some((title) => title.includes(label))) {
+      issues.push(`missing Jest test/describe label for ${table}`);
+    }
+  }
+  for (const [table] of markers) {
+    const tableRegex = new RegExp(
+      `(?:^|[^A-Za-z0-9_])${escapedRegex(table)}(?:$|[^A-Za-z0-9_])`,
+    );
+    const assertionRegex = new RegExp(
+      `\\.(?:toContain|includes)\\(\\s*['\"]${escapedRegex(table)}['\"]`,
+    );
+    const rawReference = rawSqlSnippetsIn(fixtureSource).some((snippet) =>
+      rawSqlTableRefsIn(snippet.sql).some((ref) => ref.name === table),
+    );
+    if (!missingTables.has(table)) {
+      issues.push(`stale marker for applied table ${table}`);
+    } else if (
+      !tableRegex.test(fixtureCode) &&
+      !assertionRegex.test(fixtureAssertions) &&
+      !rawReference
+    ) {
+      issues.push(`stale marker with no fixture reference for ${table}`);
+    }
+  }
+  return issues;
 }
 
 export function isScannedSourceName(name) {
@@ -77,75 +1053,294 @@ export function isScannedSourceName(name) {
   );
 }
 
-function walk(dir, acc) {
+function walk(dir, acc, includeTests = false) {
   if (!existsSync(dir)) return acc;
   for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) {
-      if (name === "node_modules" || name === "dist") continue;
-      walk(p, acc);
-    } else if (isScannedSourceName(name)) {
-      acc.push(p);
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      if (name === 'node_modules' || name === 'dist') continue;
+      walk(path, acc, includeTests);
+    } else if (
+      includeTests
+        ? /\.(?:spec|test)\.[tj]sx?$/.test(name)
+        : isScannedSourceName(name)
+    ) {
+      acc.push(path);
     }
   }
   return acc;
 }
 
+function lineAt(source, index) {
+  return source.slice(0, index).split('\n').length;
+}
+
 const SELFTEST = [
   {
-    name: "rpc names are found in every quote style",
+    name: 'rpc names are found in every quote style at their own positions',
     run: () => {
-      const n = rpcNamesIn(`a.rpc("one", x); b.rpc('two'); c.rpc(\`three\`)`);
-      return n.length === 3 && n.includes("two") && n.includes("three");
-    },
-  },
-  {
-    name: "a non-literal rpc argument is not mistaken for a name",
-    run: () => rpcNamesIn("client.rpc(fnName, args)").length === 0,
-  },
-  {
-    name: "CREATE FUNCTION is parsed with and without a schema qualifier",
-    run: () => {
-      const d = definedFunctionsIn(
-        "CREATE FUNCTION public.alpha() RETURNS void;\nCREATE OR REPLACE FUNCTION beta(a int) RETURNS int;",
+      const refs = rpcRefsIn(`a.rpc("one", x); b.rpc('two'); c.rpc(\`three\`)`);
+      return (
+        refs.map(({ name }) => name).join(',') === 'one,two,three' &&
+        refs[1].index > refs[0].index
       );
-      return d.has("alpha") && d.has("beta");
     },
   },
   {
-    name: "quoted and mixed-case definitions are parsed",
-    run: () => {
-      const d = definedFunctionsIn(
-        'create or replace function "public"."Gamma" (x int)',
-      );
-      return d.has("Gamma");
-    },
-  },
-  {
-    name: "a call is not mistaken for a definition",
-    run: () => definedFunctionsIn("SELECT alpha();").size === 0,
-  },
-  {
-    name: "Deno, Jest, and Vitest tests are excluded from shipped call sites",
+    name: 'RPC scan ignores non-literals, comments, and string prose',
     run: () =>
-      isScannedSourceName("index.ts") &&
-      !isScannedSourceName("index_test.ts") &&
-      !isScannedSourceName("service.spec.ts") &&
-      !isScannedSourceName("widget.test.tsx"),
+      rpcNamesIn(
+        `client.rpc(fnName, args); // client.rpc('comment_only')\nconst note = "client.rpc('prose_only')"; client.rpc('real_call');`,
+      ).join(',') === 'real_call',
+  },
+  {
+    name: 'CREATE FUNCTION accepts optional schema and quoting',
+    run: () => {
+      const defined = definedFunctionsIn(
+        'CREATE FUNCTION public.alpha() RETURNS void;\nCREATE OR REPLACE FUNCTION "Gamma" (x int) RETURNS int;',
+      );
+      return defined.has('alpha') && defined.has('Gamma');
+    },
+  },
+  {
+    name: 'comments, calls, and dollar-quoted bodies are not DDL definitions',
+    run: () =>
+      definedFunctionsIn(
+        '-- CREATE FUNCTION fake()\nSELECT alpha(); DO $$ CREATE FUNCTION hidden() $$;',
+      ).size === 0,
+  },
+  {
+    name: 'CREATE TABLE parses qualified/unqualified quoted forms and columns',
+    run: () => {
+      const schema = definedSchemaIn(
+        'CREATE TABLE IF NOT EXISTS "public"."alpha" ("id" uuid, value text, CONSTRAINT alpha_pk PRIMARY KEY (id));\nCREATE TABLE beta (code text);',
+      );
+      return (
+        schema.tables.has('alpha') &&
+        schema.tables.has('beta') &&
+        schema.columns.has('alpha.id') &&
+        schema.columns.has('alpha.value') &&
+        !schema.columns.has('alpha.CONSTRAINT')
+      );
+    },
+  },
+  {
+    name: 'ALTER/DO/DROP parse grammar variants as ordered schema state',
+    run: () => {
+      const schema = definedSchemaIn(
+        'CREATE TABLE public.alpha (id uuid, second_col int);\nALTER TABLE IF EXISTS ONLY public.alpha ADD COLUMN IF NOT EXISTS first_col text, DROP second_col, ADD CONSTRAINT alpha_check CHECK (id IS NOT NULL);\nDO $$ BEGIN CREATE TABLE "beta" ("third_col" text); END $$;\nALTER TABLE beta RENAME COLUMN third_col TO final_col;\nCREATE TABLE gone (id uuid); DROP TABLE IF EXISTS gone;',
+      );
+      return (
+        schema.tables.has('alpha') &&
+        schema.tables.has('beta') &&
+        !schema.tables.has('gone') &&
+        schema.columns.has('alpha.first_col') &&
+        !schema.columns.has('alpha.second_col') &&
+        !schema.columns.has('beta.third_col') &&
+        schema.columns.has('beta.final_col') &&
+        !schema.columns.has('alpha.constraint')
+      );
+    },
+  },
+  {
+    name: 'Prisma aliases resolve while dollar and non-model helpers are excluded',
+    run: () => {
+      const models = prismaModelsIn(`
+        model auth_users { id String @id
+          @@map("users")
+          @@schema("auth")
+        }
+        model widgets { id String @id
+          label String @map("display_label")
+          @@schema("public")
+        }
+      `);
+      const refs = prismaTableRefsIn(
+        'this.prisma.auth_users.findFirst(); prisma.widgets.createMany(); tx.widgets.updateMany(); prisma.$transaction(); prisma.$queryRaw(); prisma.child.findMany(); // prisma.widgets.findMany();\nconst prose = "prisma.widgets.findMany()";',
+        models,
+      );
+      return (
+        refs.map(({ name }) => name).join(',') ===
+          'auth.users,widgets,widgets' &&
+        models.get('widgets').columns.has('display_label')
+      );
+    },
+  },
+  {
+    name: 'raw SQL finds INSERT/UPDATE/DELETE/FROM/JOIN with optional public',
+    run: () => {
+      const refs = rawSqlTableRefsIn(`
+        INSERT INTO public.alpha(id) VALUES (1);
+        UPDATE "beta" SET id = 2;
+        DELETE FROM public.gamma WHERE id = 3;
+        SELECT * FROM delta JOIN "public"."epsilon" ON true;
+      `).map(({ name }) => name);
+      return refs.join(',') === 'alpha,beta,gamma,delta,epsilon';
+    },
+  },
+  {
+    name: 'raw SQL follows aliased clients and nested Prisma.sql fragments',
+    run: () => {
+      const src =
+        'client.$queryRaw`SELECT * FROM public.alpha ${Prisma.sql`JOIN beta ON true`} JOIN gamma ON true`';
+      const refs = new Set(tableRefsIn(src, new Map()).map(({ name }) => name));
+      return refs.has('alpha') && refs.has('beta') && refs.has('gamma');
+    },
+  },
+  {
+    name: 'raw SQL ignores CTEs, functions, comments, and prose outside raw tags',
+    run: () => {
+      const src = `// SELECT * FROM invented\nconst note = "UPDATE prose";\nconst rows = await tx.$queryRaw\`WITH chosen AS (SELECT * FROM public.real_table) SELECT * FROM chosen JOIN jsonb_array_elements(data) item ON true\`;`;
+      const refs = tableRefsIn(src, new Map()).map(({ name }) => name);
+      return refs.join(',') === 'real_table';
+    },
+  },
+  {
+    name: 'Prisma column refs stay inside calls and typed input builders',
+    run: () => {
+      const models = prismaModelsIn(`
+        model widgets { id String @id
+          pending_value Int
+          comment_only Int
+          built_value Int
+          @@schema("public")
+        }
+      `);
+      const src = `
+        prisma.widgets.updateMany({ data: { pending_value: 1 } });
+        // comment_only is deliberately not queried.
+        const build = (): Prisma.widgetsUncheckedCreateInput => ({ built_value: 2, id: "x", pending_value: 1 });
+      `;
+      const tables = prismaTableRefsIn(src, models);
+      const columns = columnRefsIn(src, models, tables).map(({ name }) => name);
+      return (
+        columns.includes('widgets.pending_value') &&
+        columns.includes('widgets.built_value') &&
+        !columns.includes('widgets.comment_only')
+      );
+    },
+  },
+  {
+    name: 'classifier catches missing table, implicit projection, and no-migration column',
+    run: () => {
+      const models = prismaModelsIn(`
+        model widgets {
+          id String @id
+          pending_value Int
+          no_migration Int
+        }
+        model future_rows {
+          id String @id
+        }
+      `);
+      const source = `
+        client.rpc('future_rpc');
+        prisma.widgets.findMany();
+        prisma.future_rows.create({ data: { id: 'x' } });
+      `;
+      const missing = classifyDependencies({
+        sources: [{ file: 'fixture.ts', source }],
+        models,
+        appliedFunctions: new Set(),
+        appliedSchema: {
+          tables: new Set(['widgets']),
+          columns: new Set(['widgets.id']),
+        },
+      });
+      const names = dependencyNames(missing);
+      const declared = {
+        rpcs: ['future_rpc'],
+        tables: ['future_rows'],
+        columns: ['widgets.no_migration', 'widgets.pending_value'],
+      };
+      const declaredChanges = compareBaseline(names, declared);
+      const undeclaredChanges = compareBaseline(names, {
+        ...declared,
+        columns: ['widgets.pending_value'],
+      });
+      const resolved = classifyDependencies({
+        sources: [{ file: 'fixture.ts', source }],
+        models,
+        appliedFunctions: new Set(['future_rpc']),
+        appliedSchema: {
+          tables: new Set(['future_rows', 'widgets']),
+          columns: new Set([
+            'future_rows.id',
+            'widgets.id',
+            'widgets.no_migration',
+            'widgets.pending_value',
+          ]),
+        },
+      });
+      return (
+        names.rpcs.join(',') === 'future_rpc' &&
+        names.tables.join(',') === 'future_rows' &&
+        names.columns.join(',') ===
+          'widgets.no_migration,widgets.pending_value' &&
+        BASELINE_KEYS.every((key) => declaredChanges[key].added.length === 0) &&
+        undeclaredChanges.columns.added.join(',') === 'widgets.no_migration' &&
+        BASELINE_KEYS.every((key) => resolved[key].size === 0)
+      );
+    },
+  },
+  {
+    name: 'legacy, malformed, duplicate, and unsorted baselines are rejected',
+    run: () =>
+      !validateBaseline(['old_shape']) &&
+      !validateBaseline({ rpcs: [], tables: [] }) &&
+      !validateBaseline({ rpcs: ['b', 'a'], tables: [], columns: [] }) &&
+      !validateBaseline({ rpcs: ['a', 'a'], tables: [], columns: [] }) &&
+      validateBaseline({
+        rpcs: ['alpha'],
+        tables: ['widgets'],
+        columns: ['widgets.id'],
+      }),
+  },
+  {
+    name: 'pending fixtures require actual refs, markers, and real Jest labels',
+    run: () => {
+      const pending = new Map([['future_rows', '20260817000000_future.sql']]);
+      const actual = `const prisma = { future_rows: { findMany: fn() } };`;
+      const unmarked = `${actual}\ndescribe('works', () => {});`;
+      const commentSpoof = `${actual}\n// PENDING-MIGRATION-COVERAGE: future_rows @ 20260817000000_future.sql\n// describe('contract [PENDING MIGRATION — NOT DEPLOYED: future_rows]', () => {});`;
+      const marked = `// PENDING-MIGRATION-COVERAGE: future_rows @ 20260817000000_future.sql\n${actual}\nit('contract [PENDING MIGRATION — NOT DEPLOYED: future_rows]', () => {});`;
+      const markerOnly = `// PENDING-MIGRATION-COVERAGE: future_rows @ 20260817000000_future.sql\ndescribe('contract [PENDING MIGRATION — NOT DEPLOYED: future_rows]', () => {});`;
+      return (
+        pendingFixtureIssues(unmarked, pending).length === 2 &&
+        pendingFixtureIssues(commentSpoof, pending).some((issue) =>
+          issue.includes('Jest'),
+        ) &&
+        pendingFixtureIssues(marked, pending).length === 0 &&
+        pendingFixtureIssues(markerOnly, pending).some((issue) =>
+          issue.includes('no fixture reference'),
+        ) &&
+        pendingFixtureIssues(marked, new Map()).some((issue) =>
+          issue.includes('stale marker'),
+        )
+      );
+    },
+  },
+  {
+    name: 'Deno, Jest, and Vitest tests are excluded from shipped call sites',
+    run: () =>
+      isScannedSourceName('index.ts') &&
+      !isScannedSourceName('index_test.ts') &&
+      !isScannedSourceName('service.spec.ts') &&
+      !isScannedSourceName('widget.test.tsx'),
   },
 ];
 
 function selftest() {
   let bad = 0;
-  for (const t of SELFTEST) {
+  for (const test of SELFTEST) {
     let ok = false;
     try {
-      ok = t.run() === true;
+      ok = test.run() === true;
     } catch (error) {
-      console.error(`SELFTEST THREW: ${t.name}: ${error.message}`);
+      console.error(`SELFTEST THREW: ${test.name}: ${error.message}`);
     }
     if (!ok) {
-      console.error(`SELFTEST FAILED: ${t.name}`);
+      console.error(`SELFTEST FAILED: ${test.name}`);
       bad += 1;
     }
   }
@@ -153,18 +1348,99 @@ function selftest() {
   console.log(`PASS: ${SELFTEST.length} selftest cases`);
 }
 
-function main() {
-  if (process.argv.includes("--selftest")) return selftest();
+function addMissing(map, name, file, source, index) {
+  if (!map.has(name)) map.set(name, []);
+  const callSite = `${file}:${lineAt(source, index)}`;
+  if (!map.get(name).includes(callSite)) map.get(name).push(callSite);
+}
 
-  let appliedSql = "";
-  for (const f of APPLIED) {
-    if (!existsSync(f)) {
+/**
+ * Single classification path used by production and selftests. Keeping the
+ * wiring pure makes a disconnected table/column scanner mutation observable
+ * instead of letting helper-only tests pass (INV-VERIFY-013/014).
+ */
+export function classifyDependencies({
+  sources,
+  models,
+  appliedFunctions,
+  appliedSchema,
+}) {
+  const missing = {
+    rpcs: new Map(),
+    tables: new Map(),
+    columns: new Map(),
+  };
+  for (const { file, source } of sources) {
+    for (const ref of rpcRefsIn(source)) {
+      if (!appliedFunctions.has(ref.name))
+        addMissing(missing.rpcs, ref.name, file, source, ref.index);
+    }
+    const tableRefs = tableRefsIn(source, models);
+    for (const ref of tableRefs) {
+      if (!appliedSchema.tables.has(ref.name))
+        addMissing(missing.tables, ref.name, file, source, ref.index);
+    }
+    for (const ref of columnRefsIn(source, models, tableRefs)) {
+      const table = ref.name.slice(0, ref.name.lastIndexOf('.'));
+      if (
+        appliedSchema.tables.has(table) &&
+        !appliedSchema.columns.has(ref.name)
+      )
+        addMissing(missing.columns, ref.name, file, source, ref.index);
+    }
+  }
+  return missing;
+}
+
+function dependencyNames(missing) {
+  return Object.fromEntries(
+    BASELINE_KEYS.map((key) => [key, [...missing[key].keys()].sort()]),
+  );
+}
+
+export function compareBaseline(names, baseline) {
+  return Object.fromEntries(
+    BASELINE_KEYS.map((key) => [
+      key,
+      {
+        added: names[key].filter((name) => !baseline[key].includes(name)),
+        removed: baseline[key].filter((name) => !names[key].includes(name)),
+      },
+    ]),
+  );
+}
+
+function readBaseline() {
+  let baseline;
+  try {
+    baseline = JSON.parse(readFileSync(BASELINE_FILE, 'utf8'));
+  } catch {
+    console.error(
+      `FAIL: ${BASELINE_FILE} is missing or unparseable — seed it with --update.`,
+    );
+    process.exit(1);
+  }
+  if (!validateBaseline(baseline)) {
+    console.error(
+      `FAIL: ${BASELINE_FILE} must be a sorted, unique { rpcs, tables, columns } object.`,
+    );
+    process.exit(1);
+  }
+  return baseline;
+}
+
+function main() {
+  if (process.argv.includes('--selftest')) return selftest();
+
+  let appliedSql = '';
+  for (const file of APPLIED) {
+    if (!existsSync(file)) {
       console.error(
-        `FAIL: ${f} is missing — the applied schema IS this gate's subject.`,
+        `FAIL: ${file} is missing — the applied schema IS this gate's subject.`,
       );
       process.exit(1);
     }
-    appliedSql += readFileSync(f, "utf8");
+    appliedSql += readFileSync(file, 'utf8');
   }
   if (appliedSql.length < MIN_APPLIED_BYTES) {
     console.error(
@@ -172,26 +1448,68 @@ function main() {
     );
     process.exit(1);
   }
-  const applied = definedFunctionsIn(appliedSql);
+  if (!existsSync(PRISMA_SCHEMA)) {
+    console.error(`FAIL: ${PRISMA_SCHEMA} is missing.`);
+    process.exit(1);
+  }
 
-  // Where a pending name WILL come from, so the report names the migration.
-  const pendingSource = new Map();
+  const appliedFunctions = definedFunctionsIn(appliedSql);
+  const appliedSchema = definedSchemaIn(appliedSql);
+  if (
+    appliedSchema.tables.size < MIN_APPLIED_TABLES ||
+    appliedSchema.columns.size < MIN_APPLIED_COLUMNS
+  ) {
+    console.error(
+      `FAIL: parsed only ${appliedSchema.tables.size} applied tables / ${appliedSchema.columns.size} columns ` +
+        `(floors ${MIN_APPLIED_TABLES}/${MIN_APPLIED_COLUMNS}) — the DDL parser went vacuous.`,
+    );
+    process.exit(1);
+  }
+  const prismaModels = prismaModelsIn(readFileSync(PRISMA_SCHEMA, 'utf8'));
+  if (prismaModels.size < MIN_APPLIED_TABLES) {
+    console.error(
+      `FAIL: parsed only ${prismaModels.size} Prisma models — ${PRISMA_SCHEMA} was truncated or the parser broke.`,
+    );
+    process.exit(1);
+  }
+
+  const pendingSources = {
+    rpcs: new Map(),
+    tables: new Map(),
+    columns: new Map(),
+  };
+  let pendingSchema = {
+    tables: new Set(appliedSchema.tables),
+    columns: new Set(appliedSchema.columns),
+  };
   if (existsSync(PENDING_DIR)) {
-    for (const f of readdirSync(PENDING_DIR).sort()) {
-      if (!f.endsWith(".sql")) continue;
-      for (const fn of definedFunctionsIn(
-        readFileSync(join(PENDING_DIR, f), "utf8"),
-      )) {
-        if (!applied.has(fn) && !pendingSource.has(fn))
-          pendingSource.set(fn, f);
+    for (const file of readdirSync(PENDING_DIR).sort()) {
+      if (!file.endsWith('.sql')) continue;
+      if (file.slice(0, 14) <= APPLIED_THROUGH) continue;
+      const sql = readFileSync(join(PENDING_DIR, file), 'utf8');
+      for (const name of definedFunctionsIn(sql)) {
+        if (!appliedFunctions.has(name) && !pendingSources.rpcs.has(name))
+          pendingSources.rpcs.set(name, file);
       }
+      const schema = definedSchemaIn(sql, pendingSchema);
+      for (const name of schema.tables) {
+        if (!appliedSchema.tables.has(name) && !pendingSources.tables.has(name))
+          pendingSources.tables.set(name, file);
+      }
+      for (const name of schema.columns) {
+        if (
+          !appliedSchema.columns.has(name) &&
+          !pendingSources.columns.has(name)
+        )
+          pendingSources.columns.set(name, file);
+      }
+      pendingSchema = schema;
     }
   }
 
   const files = [];
-  // INV-VERIFY-002: floor EACH source tree before merging it. The old single
-  // aggregate floor let a healthy backend tree conceal a missing edge tree (or
-  // vice versa), which would certify RPC dependencies the gate never scanned.
+  // Floor EACH source tree. A healthy backend must not conceal a missing edge
+  // tree (or vice versa) and certify dependencies the gate never scanned.
   for (const [root, minFiles] of SCAN_ROOTS) {
     const rootFiles = walk(root, []);
     if (rootFiles.length < minFiles) {
@@ -204,69 +1522,100 @@ function main() {
     files.push(...rootFiles);
   }
 
-  /** name -> the call sites that need it */
-  const missing = new Map();
-  for (const f of files) {
-    const src = readFileSync(f, "utf8");
-    for (const name of rpcNamesIn(src)) {
-      if (applied.has(name)) continue;
-      const line = src.slice(0, src.indexOf(`.rpc`)).split("\n").length;
-      if (!missing.has(name)) missing.set(name, []);
-      if (!missing.get(name).some((x) => x.startsWith(f))) {
-        missing.get(name).push(`${f}:${line}`);
-      }
+  const sources = files.map((file) => ({
+    file,
+    source: readFileSync(file, 'utf8'),
+  }));
+  const missing = classifyDependencies({
+    sources,
+    models: prismaModels,
+    appliedFunctions,
+    appliedSchema,
+  });
+
+  const fixtureFiles = walk('backend/src', [], true);
+  if (fixtureFiles.length < MIN_BACKEND_SPECS) {
+    console.error(
+      `FAIL: scanned only ${fixtureFiles.length} backend specs (floor ${MIN_BACKEND_SPECS}) — fixture audit went vacuous.`,
+    );
+    process.exit(1);
+  }
+  const missingTableSources = new Map(
+    [...missing.tables.keys()].map((table) => [
+      table,
+      pendingSources.tables.get(table) ?? '00000000000000_no_migration.sql',
+    ]),
+  );
+  const fixtureIssues = [];
+  for (const file of fixtureFiles) {
+    const source = readFileSync(file, 'utf8');
+    for (const issue of pendingFixtureIssues(source, missingTableSources)) {
+      fixtureIssues.push(`${file}: ${issue}`);
     }
   }
 
-  const names = [...missing.keys()].sort();
-  if (process.argv.includes("--update")) {
+  const names = dependencyNames(missing);
+  if (process.argv.includes('--update')) {
     writeFileSync(BASELINE_FILE, `${JSON.stringify(names, null, 2)}\n`);
-    console.log(`baseline updated -> ${names.length} pending RPC dependencies`);
+    console.log(
+      `baseline updated -> ${names.rpcs.length} RPC / ${names.tables.length} table / ${names.columns.length} column dependencies`,
+    );
     return;
   }
 
-  let baseline = [];
-  try {
-    baseline = JSON.parse(readFileSync(BASELINE_FILE, "utf8"));
-  } catch {
+  const baseline = readBaseline();
+  const changes = compareBaseline(names, baseline);
+  console.log(
+    `applied-schema deps: ${names.rpcs.length} RPC / ${names.tables.length} table / ${names.columns.length} column unapplied ` +
+      `(baseline ${baseline.rpcs.length}/${baseline.tables.length}/${baseline.columns.length}) over ${files.length} files`,
+  );
+  for (const key of BASELINE_KEYS) {
+    for (const name of names[key]) {
+      const source = pendingSources[key].get(name);
+      console.log(
+        `  PENDING ${key.slice(0, -1).toUpperCase()} ${name} — ` +
+          `${source ? `defined in ${PENDING_DIR}/${source}` : 'defined in NO migration at all'} — ` +
+          `called from ${missing[key].get(name)[0]}`,
+      );
+    }
+  }
+
+  if (BASELINE_KEYS.some((key) => changes[key].added.length > 0)) {
     console.error(
-      `FAIL: ${BASELINE_FILE} is missing or unparseable — seed it with --update.`,
+      'FAIL: new code depends on applied-schema objects production does not have:',
     );
+    for (const key of BASELINE_KEYS) {
+      for (const name of changes[key].added) {
+        const source = pendingSources[key].get(name);
+        console.error(
+          `  ${key.slice(0, -1).toUpperCase()} ${name} — ` +
+            `${source ? `only in ${PENDING_DIR}/${source}` : 'defined in NO migration'} — ` +
+            `${missing[key].get(name).join(', ')}`,
+        );
+      }
+    }
+    console.error(
+      '  Either apply the migration, or gate the call path until it is applied.',
+    );
+    process.exit(1);
+  }
+  if (fixtureIssues.length) {
+    console.error(
+      'FAIL: specs simulate unapplied tables without truthful pending-migration coverage labels (INV-VERIFY-023):',
+    );
+    for (const issue of fixtureIssues) console.error(`  ${issue}`);
     process.exit(1);
   }
 
-  const added = names.filter((n) => !baseline.includes(n));
-  console.log(
-    `applied-schema RPC deps: ${names.length} unapplied (baseline ${baseline.length}) over ${files.length} files`,
-  );
-  for (const n of names) {
-    const src = pendingSource.get(n);
-    console.log(
-      `  PENDING ${n} — ${src ? `defined in ${PENDING_DIR}/${src}` : "defined in NO migration at all"} — called from ${missing.get(n)[0]}`,
-    );
-  }
-  if (added.length) {
-    console.error(
-      "FAIL: new code depends on a database function production does not have:",
-    );
-    for (const n of added) {
-      const src = pendingSource.get(n);
-      console.error(
-        `  ${n} — ${src ? `only in ${PENDING_DIR}/${src}` : "defined in NO migration"} — ${missing.get(n).join(", ")}`,
+  for (const key of BASELINE_KEYS) {
+    const removed = changes[key].removed;
+    if (removed.length) {
+      console.log(
+        `  RESOLVED ${key} since baseline: ${removed.join(', ')} — tighten with --update`,
       );
     }
-    console.error(
-      "  Either apply the migration, or gate the call path until it is applied.",
-    );
-    process.exit(1);
   }
-  const removed = baseline.filter((n) => !names.includes(n));
-  if (removed.length) {
-    console.log(
-      `  RESOLVED since baseline: ${removed.join(", ")} — tighten with --update`,
-    );
-  }
-  console.log("PASS");
+  console.log('PASS');
 }
 
 main();

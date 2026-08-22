@@ -8083,17 +8083,21 @@
           },
           {
             "name": "academic_year_id",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by academic year",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
             "name": "grade_level_id",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by grade level",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -12121,8 +12125,9 @@
           },
           {
             "name": "status",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by one status or a comma-separated status list",
             "schema": {
               "type": "string"
             }
@@ -14798,6 +14803,54 @@
         ]
       }
     },
+    "/api/v1/students/child-consent-policy": {
+      "get": {
+        "operationId": "ChildConsentPolicyController_getPolicy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Policy returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the tenant's child-consent policy",
+        "tags": [
+          "Students"
+        ]
+      },
+      "put": {
+        "operationId": "ChildConsentPolicyController_updatePolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChildConsentPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated policy returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update the tenant's child-consent policy",
+        "tags": [
+          "Students"
+        ]
+      }
+    },
     "/api/v1/students/create-with-profile": {
       "post": {
         "operationId": "StudentsCreateWithProfileController_create",
@@ -15615,54 +15668,6 @@
           }
         ],
         "summary": "A student's current class section id",
-        "tags": [
-          "Students"
-        ]
-      }
-    },
-    "/api/v1/students/child-consent-policy": {
-      "get": {
-        "operationId": "ChildConsentPolicyController_getPolicy",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Policy returned"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get the tenant's child-consent policy",
-        "tags": [
-          "Students"
-        ]
-      },
-      "put": {
-        "operationId": "ChildConsentPolicyController_updatePolicy",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateChildConsentPolicyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated policy returned"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update the tenant's child-consent policy",
         "tags": [
           "Students"
         ]
@@ -17062,17 +17067,21 @@
           },
           {
             "name": "academic_year_id",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by academic year",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
             "name": "class_teacher_id",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by class teacher",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -47564,6 +47573,1649 @@
         ]
       }
     },
+    "/api/v1/calendar/events/{eventId}/attendees": {
+      "get": {
+        "operationId": "MiscCalendarAttendeesController_listAttendees",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List attendees for a calendar event",
+        "tags": [
+          "Calendar"
+        ]
+      },
+      "post": {
+        "operationId": "MiscCalendarAttendeesController_addAttendees",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddEventAttendeesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Add attendees to a calendar event",
+        "tags": [
+          "Calendar"
+        ]
+      }
+    },
+    "/api/v1/events/attendees/{attendeeId}": {
+      "patch": {
+        "operationId": "MiscEventsController_updateAttendee",
+        "parameters": [
+          {
+            "name": "attendeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEventAttendeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update an event attendee (attendance / RSVP)",
+        "tags": [
+          "Events"
+        ]
+      }
+    },
+    "/api/v1/events/{eventId}/reminders": {
+      "post": {
+        "operationId": "MiscEventsController_createReminder",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEventReminderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a reminder for a calendar event",
+        "tags": [
+          "Events"
+        ]
+      }
+    },
+    "/api/v1/events/reminders/{reminderId}": {
+      "delete": {
+        "operationId": "MiscEventsController_deleteReminder",
+        "parameters": [
+          {
+            "name": "reminderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete a calendar event reminder",
+        "tags": [
+          "Events"
+        ]
+      }
+    },
+    "/api/v1/events/{eventId}/rsvp": {
+      "post": {
+        "operationId": "MiscEventsRsvpController_rsvp",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RsvpEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Set the caller's own RSVP status for an event",
+        "tags": [
+          "Events"
+        ]
+      }
+    },
+    "/api/v1/academic/enrollment/transfer": {
+      "post": {
+        "operationId": "MiscEnrollmentHistoryController_transfer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferEnrollmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Transfer a student to a new class",
+        "tags": [
+          "Academic Enrollment"
+        ]
+      }
+    },
+    "/api/v1/academic/enrollment/repeat": {
+      "post": {
+        "operationId": "MiscEnrollmentHistoryController_repeat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepeatEnrollmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a student as repeating their current class",
+        "tags": [
+          "Academic Enrollment"
+        ]
+      }
+    },
+    "/api/v1/academic/enrollment/exit": {
+      "post": {
+        "operationId": "MiscEnrollmentHistoryController_exit",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExitEnrollmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Exit / graduate a student from a class",
+        "tags": [
+          "Academic Enrollment"
+        ]
+      }
+    },
+    "/api/v1/academic/enrollment/history/student/{studentId}": {
+      "get": {
+        "operationId": "MiscEnrollmentHistoryController_historyForStudent",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get class-placement history for a student",
+        "tags": [
+          "Academic Enrollment"
+        ]
+      }
+    },
+    "/api/v1/academic/enrollment/history/class/{classId}": {
+      "get": {
+        "operationId": "MiscEnrollmentHistoryController_historyForClass",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get class-placement history for a class",
+        "tags": [
+          "Academic Enrollment"
+        ]
+      }
+    },
+    "/api/v1/academic/enrollment/current/{studentId}": {
+      "get": {
+        "operationId": "MiscEnrollmentHistoryController_currentForStudent",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the current open enrollment for a student",
+        "tags": [
+          "Academic Enrollment"
+        ]
+      }
+    },
+    "/api/v1/enrollments/batch-operations": {
+      "get": {
+        "operationId": "MiscBatchOperationsController_list",
+        "parameters": [
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "enrollment",
+                "promotion",
+                "transfer",
+                "withdrawal"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "processing",
+                "completed",
+                "failed",
+                "cancelled"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List bulk-enrollment batch operations",
+        "tags": [
+          "Enrollments"
+        ]
+      },
+      "post": {
+        "operationId": "MiscBatchOperationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBatchOperationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a bulk-enrollment batch operation",
+        "tags": [
+          "Enrollments"
+        ]
+      }
+    },
+    "/api/v1/enrollments/batch-operations/{operationId}/cancel": {
+      "post": {
+        "operationId": "MiscBatchOperationsController_cancel",
+        "parameters": [
+          {
+            "name": "operationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel a pending/processing batch operation",
+        "tags": [
+          "Enrollments"
+        ]
+      }
+    },
+    "/api/v1/guardians/verify": {
+      "post": {
+        "operationId": "MiscGuardianVerifyController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateParentVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a guardian<->student verification record",
+        "tags": [
+          "Guardians"
+        ]
+      }
+    },
+    "/api/v1/guardians/verify/otp": {
+      "post": {
+        "description": "Mints a 6-digit code, stores it, and delivers it to the guardian via email/SMS. The code is never returned in the response.",
+        "operationId": "MiscGuardianVerifyController_sendOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OTP generated and dispatched out-of-band",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Generate a guardian verification OTP and send it out-of-band",
+        "tags": [
+          "Guardians"
+        ]
+      }
+    },
+    "/api/v1/guardians/verify/otp/validate": {
+      "post": {
+        "operationId": "MiscGuardianVerifyController_validateOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Validate a guardian verification OTP",
+        "tags": [
+          "Guardians"
+        ]
+      }
+    },
+    "/api/v1/admin/email-whitelist": {
+      "get": {
+        "operationId": "MiscAdminController_listWhitelist",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List pre-approved institutional emails",
+        "tags": [
+          "Admin"
+        ]
+      },
+      "post": {
+        "operationId": "MiscAdminController_createWhitelist",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmailWhitelistDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Add a pre-approved institutional email",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/email-whitelist/{id}": {
+      "delete": {
+        "operationId": "MiscAdminController_removeWhitelist",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Remove a pre-approved institutional email",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/contract-overrides": {
+      "get": {
+        "operationId": "MiscAdminController_listOverrides",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List per-tenant contract overrides",
+        "tags": [
+          "Admin"
+        ]
+      },
+      "post": {
+        "operationId": "MiscAdminController_createOverride",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContractOverrideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a per-tenant contract override",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/contract-overrides/{id}": {
+      "patch": {
+        "operationId": "MiscAdminController_updateOverride",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContractOverrideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a per-tenant contract override",
+        "tags": [
+          "Admin"
+        ]
+      },
+      "delete": {
+        "operationId": "MiscAdminController_removeOverride",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete a per-tenant contract override",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/security/error-logs": {
+      "get": {
+        "operationId": "MiscSecurityController_listErrorLogs",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List captured security error logs",
+        "tags": [
+          "Security"
+        ]
+      },
+      "post": {
+        "operationId": "MiscSecurityController_createErrorLog",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateErrorLogDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a security error log entry",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/error-logs/{errorId}/resolve": {
+      "post": {
+        "operationId": "MiscSecurityController_resolveErrorLog",
+        "parameters": [
+          {
+            "name": "errorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a security error log as resolved",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/ip-whitelist": {
+      "get": {
+        "operationId": "MiscSecurityController_listIps",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List allowlisted IPs for the tenant",
+        "tags": [
+          "Security"
+        ]
+      },
+      "post": {
+        "operationId": "MiscSecurityController_createIp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIpWhitelistDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Add an IP to the tenant allowlist",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/ip-whitelist/check": {
+      "post": {
+        "operationId": "MiscSecurityController_checkIp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIpWhitelistDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check whether an IP is allowlisted",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/ip-whitelist/{id}": {
+      "delete": {
+        "operationId": "MiscSecurityController_removeIp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Remove an IP from the tenant allowlist",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/sms/templates": {
+      "get": {
+        "operationId": "MiscSmsTemplatesController_list",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List SMS templates for the tenant",
+        "tags": [
+          "SMS"
+        ]
+      },
+      "post": {
+        "operationId": "MiscSmsTemplatesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSmsTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create an SMS template",
+        "tags": [
+          "SMS"
+        ]
+      }
+    },
+    "/api/v1/sms/templates/{id}": {
+      "patch": {
+        "operationId": "MiscSmsTemplatesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSmsTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update an SMS template",
+        "tags": [
+          "SMS"
+        ]
+      },
+      "delete": {
+        "operationId": "MiscSmsTemplatesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete an SMS template",
+        "tags": [
+          "SMS"
+        ]
+      }
+    },
+    "/api/v1/finance/households/{householdId}/students": {
+      "post": {
+        "operationId": "MiscHouseholdStudentsController_linkStudent",
+        "parameters": [
+          {
+            "name": "householdId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkHouseholdStudentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Link a student to a fee household",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/tvet/equipment": {
+      "get": {
+        "operationId": "MiscTvetEquipmentController_list",
+        "parameters": [
+          {
+            "name": "workshopId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List TVET workshop equipment",
+        "tags": [
+          "TVET"
+        ]
+      },
+      "post": {
+        "operationId": "MiscTvetEquipmentController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTvetEquipmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register a piece of TVET workshop equipment",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/equipment/{equipmentId}/maintenance": {
+      "post": {
+        "operationId": "MiscTvetEquipmentController_logMaintenance",
+        "parameters": [
+          {
+            "name": "equipmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogEquipmentMaintenanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Log a maintenance event for TVET equipment",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/imports/course-units": {
+      "post": {
+        "operationId": "MiscImportsController_importCourseUnits",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCourseUnitsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bulk-import course units",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/context": {
+      "get": {
+        "operationId": "MiscStaffImportController_getContext",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Current user context for staff import",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/departments": {
+      "get": {
+        "operationId": "MiscStaffImportController_getDepartments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Departments for the import reference download",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/classes": {
+      "get": {
+        "operationId": "MiscStaffImportController_getClasses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Classes for the import reference download",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/imported-without-auth": {
+      "get": {
+        "operationId": "MiscStaffImportController_getImportedStaffWithoutAuth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Imported staff who have not yet activated their auth account",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/check-email": {
+      "get": {
+        "operationId": "MiscStaffImportController_checkEmail",
+        "parameters": [
+          {
+            "name": "email",
+            "required": true,
+            "in": "query",
+            "description": "Email to check for an existing profile",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check for a duplicate profile email in tenant",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/check-employee-number": {
+      "get": {
+        "operationId": "MiscStaffImportController_checkEmployeeNumber",
+        "parameters": [
+          {
+            "name": "employeeNumber",
+            "required": true,
+            "in": "query",
+            "description": "Employee/staff number to check for a duplicate",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check for a duplicate staff number in tenant",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/profile": {
+      "post": {
+        "operationId": "MiscStaffImportController_createProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffImportProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Provision a staff profile for import",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/staff-record": {
+      "post": {
+        "operationId": "MiscStaffImportController_createStaffRecord",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffImportStaffRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create the staff record for an import profile",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/assign-class-teacher": {
+      "post": {
+        "operationId": "MiscStaffImportController_assignClassTeacher",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffImportAssignClassTeacherDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a class teacher to an active class section",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/assign-hod": {
+      "post": {
+        "operationId": "MiscStaffImportController_assignHod",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffImportAssignHodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a HOD to a named department",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/send": {
+      "post": {
+        "operationId": "MiscAuthOtpController_send",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendPhoneOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Send an SMS OTP to the caller's own phone",
+        "tags": [
+          "Auth OTP"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/verify": {
+      "post": {
+        "operationId": "MiscAuthOtpController_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPhoneOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Verify an SMS OTP for the caller's own phone",
+        "tags": [
+          "Auth OTP"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/phone-verified": {
+      "get": {
+        "operationId": "MiscAuthOtpController_isPhoneVerified",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check whether the caller's own phone is verified",
+        "tags": [
+          "Auth OTP"
+        ]
+      }
+    },
     "/api/v1/enrollments": {
       "get": {
         "operationId": "EnrollmentsController_findAll",
@@ -47620,24 +49272,29 @@
           },
           {
             "name": "classSectionId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by class section",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
             "name": "academicYearId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by academic year",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
           {
             "name": "status",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by enrollment status",
             "schema": {
               "type": "string"
             }
@@ -53842,1649 +55499,6 @@
         ]
       }
     },
-    "/api/v1/calendar/events/{eventId}/attendees": {
-      "get": {
-        "operationId": "MiscCalendarAttendeesController_listAttendees",
-        "parameters": [
-          {
-            "name": "eventId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List attendees for a calendar event",
-        "tags": [
-          "Calendar"
-        ]
-      },
-      "post": {
-        "operationId": "MiscCalendarAttendeesController_addAttendees",
-        "parameters": [
-          {
-            "name": "eventId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddEventAttendeesDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Add attendees to a calendar event",
-        "tags": [
-          "Calendar"
-        ]
-      }
-    },
-    "/api/v1/events/attendees/{attendeeId}": {
-      "patch": {
-        "operationId": "MiscEventsController_updateAttendee",
-        "parameters": [
-          {
-            "name": "attendeeId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateEventAttendeeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update an event attendee (attendance / RSVP)",
-        "tags": [
-          "Events"
-        ]
-      }
-    },
-    "/api/v1/events/{eventId}/reminders": {
-      "post": {
-        "operationId": "MiscEventsController_createReminder",
-        "parameters": [
-          {
-            "name": "eventId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateEventReminderDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a reminder for a calendar event",
-        "tags": [
-          "Events"
-        ]
-      }
-    },
-    "/api/v1/events/reminders/{reminderId}": {
-      "delete": {
-        "operationId": "MiscEventsController_deleteReminder",
-        "parameters": [
-          {
-            "name": "reminderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Delete a calendar event reminder",
-        "tags": [
-          "Events"
-        ]
-      }
-    },
-    "/api/v1/events/{eventId}/rsvp": {
-      "post": {
-        "operationId": "MiscEventsRsvpController_rsvp",
-        "parameters": [
-          {
-            "name": "eventId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RsvpEventDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Set the caller's own RSVP status for an event",
-        "tags": [
-          "Events"
-        ]
-      }
-    },
-    "/api/v1/academic/enrollment/transfer": {
-      "post": {
-        "operationId": "MiscEnrollmentHistoryController_transfer",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TransferEnrollmentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Transfer a student to a new class",
-        "tags": [
-          "Academic Enrollment"
-        ]
-      }
-    },
-    "/api/v1/academic/enrollment/repeat": {
-      "post": {
-        "operationId": "MiscEnrollmentHistoryController_repeat",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RepeatEnrollmentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Mark a student as repeating their current class",
-        "tags": [
-          "Academic Enrollment"
-        ]
-      }
-    },
-    "/api/v1/academic/enrollment/exit": {
-      "post": {
-        "operationId": "MiscEnrollmentHistoryController_exit",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExitEnrollmentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Exit / graduate a student from a class",
-        "tags": [
-          "Academic Enrollment"
-        ]
-      }
-    },
-    "/api/v1/academic/enrollment/history/student/{studentId}": {
-      "get": {
-        "operationId": "MiscEnrollmentHistoryController_historyForStudent",
-        "parameters": [
-          {
-            "name": "studentId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get class-placement history for a student",
-        "tags": [
-          "Academic Enrollment"
-        ]
-      }
-    },
-    "/api/v1/academic/enrollment/history/class/{classId}": {
-      "get": {
-        "operationId": "MiscEnrollmentHistoryController_historyForClass",
-        "parameters": [
-          {
-            "name": "classId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get class-placement history for a class",
-        "tags": [
-          "Academic Enrollment"
-        ]
-      }
-    },
-    "/api/v1/academic/enrollment/current/{studentId}": {
-      "get": {
-        "operationId": "MiscEnrollmentHistoryController_currentForStudent",
-        "parameters": [
-          {
-            "name": "studentId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get the current open enrollment for a student",
-        "tags": [
-          "Academic Enrollment"
-        ]
-      }
-    },
-    "/api/v1/enrollments/batch-operations": {
-      "get": {
-        "operationId": "MiscBatchOperationsController_list",
-        "parameters": [
-          {
-            "name": "type",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "enrollment",
-                "promotion",
-                "transfer",
-                "withdrawal"
-              ]
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "pending",
-                "processing",
-                "completed",
-                "failed",
-                "cancelled"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List bulk-enrollment batch operations",
-        "tags": [
-          "Enrollments"
-        ]
-      },
-      "post": {
-        "operationId": "MiscBatchOperationsController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateBatchOperationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a bulk-enrollment batch operation",
-        "tags": [
-          "Enrollments"
-        ]
-      }
-    },
-    "/api/v1/enrollments/batch-operations/{operationId}/cancel": {
-      "post": {
-        "operationId": "MiscBatchOperationsController_cancel",
-        "parameters": [
-          {
-            "name": "operationId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Cancel a pending/processing batch operation",
-        "tags": [
-          "Enrollments"
-        ]
-      }
-    },
-    "/api/v1/guardians/verify": {
-      "post": {
-        "operationId": "MiscGuardianVerifyController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateParentVerificationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a guardian<->student verification record",
-        "tags": [
-          "Guardians"
-        ]
-      }
-    },
-    "/api/v1/guardians/verify/otp": {
-      "post": {
-        "description": "Mints a 6-digit code, stores it, and delivers it to the guardian via email/SMS. The code is never returned in the response.",
-        "operationId": "MiscGuardianVerifyController_sendOtp",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SendOtpDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OTP generated and dispatched out-of-band",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Generate a guardian verification OTP and send it out-of-band",
-        "tags": [
-          "Guardians"
-        ]
-      }
-    },
-    "/api/v1/guardians/verify/otp/validate": {
-      "post": {
-        "operationId": "MiscGuardianVerifyController_validateOtp",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ValidateOtpDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Validate a guardian verification OTP",
-        "tags": [
-          "Guardians"
-        ]
-      }
-    },
-    "/api/v1/admin/email-whitelist": {
-      "get": {
-        "operationId": "MiscAdminController_listWhitelist",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List pre-approved institutional emails",
-        "tags": [
-          "Admin"
-        ]
-      },
-      "post": {
-        "operationId": "MiscAdminController_createWhitelist",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateEmailWhitelistDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Add a pre-approved institutional email",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
-    "/api/v1/admin/email-whitelist/{id}": {
-      "delete": {
-        "operationId": "MiscAdminController_removeWhitelist",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Remove a pre-approved institutional email",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
-    "/api/v1/admin/contract-overrides": {
-      "get": {
-        "operationId": "MiscAdminController_listOverrides",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List per-tenant contract overrides",
-        "tags": [
-          "Admin"
-        ]
-      },
-      "post": {
-        "operationId": "MiscAdminController_createOverride",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateContractOverrideDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a per-tenant contract override",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
-    "/api/v1/admin/contract-overrides/{id}": {
-      "patch": {
-        "operationId": "MiscAdminController_updateOverride",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateContractOverrideDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update a per-tenant contract override",
-        "tags": [
-          "Admin"
-        ]
-      },
-      "delete": {
-        "operationId": "MiscAdminController_removeOverride",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Delete a per-tenant contract override",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
-    "/api/v1/security/error-logs": {
-      "get": {
-        "operationId": "MiscSecurityController_listErrorLogs",
-        "parameters": [
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": 100,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List captured security error logs",
-        "tags": [
-          "Security"
-        ]
-      },
-      "post": {
-        "operationId": "MiscSecurityController_createErrorLog",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateErrorLogDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a security error log entry",
-        "tags": [
-          "Security"
-        ]
-      }
-    },
-    "/api/v1/security/error-logs/{errorId}/resolve": {
-      "post": {
-        "operationId": "MiscSecurityController_resolveErrorLog",
-        "parameters": [
-          {
-            "name": "errorId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Mark a security error log as resolved",
-        "tags": [
-          "Security"
-        ]
-      }
-    },
-    "/api/v1/security/ip-whitelist": {
-      "get": {
-        "operationId": "MiscSecurityController_listIps",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List allowlisted IPs for the tenant",
-        "tags": [
-          "Security"
-        ]
-      },
-      "post": {
-        "operationId": "MiscSecurityController_createIp",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateIpWhitelistDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Add an IP to the tenant allowlist",
-        "tags": [
-          "Security"
-        ]
-      }
-    },
-    "/api/v1/security/ip-whitelist/check": {
-      "post": {
-        "operationId": "MiscSecurityController_checkIp",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CheckIpWhitelistDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Check whether an IP is allowlisted",
-        "tags": [
-          "Security"
-        ]
-      }
-    },
-    "/api/v1/security/ip-whitelist/{id}": {
-      "delete": {
-        "operationId": "MiscSecurityController_removeIp",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Remove an IP from the tenant allowlist",
-        "tags": [
-          "Security"
-        ]
-      }
-    },
-    "/api/v1/sms/templates": {
-      "get": {
-        "operationId": "MiscSmsTemplatesController_list",
-        "parameters": [
-          {
-            "name": "category",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List SMS templates for the tenant",
-        "tags": [
-          "SMS"
-        ]
-      },
-      "post": {
-        "operationId": "MiscSmsTemplatesController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateSmsTemplateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create an SMS template",
-        "tags": [
-          "SMS"
-        ]
-      }
-    },
-    "/api/v1/sms/templates/{id}": {
-      "patch": {
-        "operationId": "MiscSmsTemplatesController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSmsTemplateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update an SMS template",
-        "tags": [
-          "SMS"
-        ]
-      },
-      "delete": {
-        "operationId": "MiscSmsTemplatesController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Delete an SMS template",
-        "tags": [
-          "SMS"
-        ]
-      }
-    },
-    "/api/v1/finance/households/{householdId}/students": {
-      "post": {
-        "operationId": "MiscHouseholdStudentsController_linkStudent",
-        "parameters": [
-          {
-            "name": "householdId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkHouseholdStudentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Link a student to a fee household",
-        "tags": [
-          "Finance"
-        ]
-      }
-    },
-    "/api/v1/tvet/equipment": {
-      "get": {
-        "operationId": "MiscTvetEquipmentController_list",
-        "parameters": [
-          {
-            "name": "workshopId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List TVET workshop equipment",
-        "tags": [
-          "TVET"
-        ]
-      },
-      "post": {
-        "operationId": "MiscTvetEquipmentController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateTvetEquipmentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Register a piece of TVET workshop equipment",
-        "tags": [
-          "TVET"
-        ]
-      }
-    },
-    "/api/v1/tvet/equipment/{equipmentId}/maintenance": {
-      "post": {
-        "operationId": "MiscTvetEquipmentController_logMaintenance",
-        "parameters": [
-          {
-            "name": "equipmentId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LogEquipmentMaintenanceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Log a maintenance event for TVET equipment",
-        "tags": [
-          "TVET"
-        ]
-      }
-    },
-    "/api/v1/imports/course-units": {
-      "post": {
-        "operationId": "MiscImportsController_importCourseUnits",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ImportCourseUnitsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Bulk-import course units",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
-    "/api/v1/imports/staff/context": {
-      "get": {
-        "operationId": "MiscStaffImportController_getContext",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Current user context for staff import",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
-    "/api/v1/imports/staff/departments": {
-      "get": {
-        "operationId": "MiscStaffImportController_getDepartments",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Departments for the import reference download",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
-    "/api/v1/imports/staff/classes": {
-      "get": {
-        "operationId": "MiscStaffImportController_getClasses",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Classes for the import reference download",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
-    "/api/v1/imports/staff/imported-without-auth": {
-      "get": {
-        "operationId": "MiscStaffImportController_getImportedStaffWithoutAuth",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Imported staff who have not yet activated their auth account",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
-    "/api/v1/imports/staff/check-email": {
-      "get": {
-        "operationId": "MiscStaffImportController_checkEmail",
-        "parameters": [
-          {
-            "name": "email",
-            "required": true,
-            "in": "query",
-            "description": "Email to check for an existing profile",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Check for a duplicate profile email in tenant",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
-    "/api/v1/imports/staff/check-employee-number": {
-      "get": {
-        "operationId": "MiscStaffImportController_checkEmployeeNumber",
-        "parameters": [
-          {
-            "name": "employeeNumber",
-            "required": true,
-            "in": "query",
-            "description": "Employee/staff number to check for a duplicate",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Check for a duplicate staff number in tenant",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
-    "/api/v1/imports/staff/profile": {
-      "post": {
-        "operationId": "MiscStaffImportController_createProfile",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StaffImportProfileDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Provision a staff profile for import",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
-    "/api/v1/imports/staff/staff-record": {
-      "post": {
-        "operationId": "MiscStaffImportController_createStaffRecord",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StaffImportStaffRecordDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create the staff record for an import profile",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
-    "/api/v1/imports/staff/assign-class-teacher": {
-      "post": {
-        "operationId": "MiscStaffImportController_assignClassTeacher",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StaffImportAssignClassTeacherDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Assign a class teacher to an active class section",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
-    "/api/v1/imports/staff/assign-hod": {
-      "post": {
-        "operationId": "MiscStaffImportController_assignHod",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StaffImportAssignHodDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Assign a HOD to a named department",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
-    "/api/v1/auth/otp/send": {
-      "post": {
-        "operationId": "MiscAuthOtpController_send",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SendPhoneOtpDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Send an SMS OTP to the caller's own phone",
-        "tags": [
-          "Auth OTP"
-        ]
-      }
-    },
-    "/api/v1/auth/otp/verify": {
-      "post": {
-        "operationId": "MiscAuthOtpController_verify",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VerifyPhoneOtpDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Verify an SMS OTP for the caller's own phone",
-        "tags": [
-          "Auth OTP"
-        ]
-      }
-    },
-    "/api/v1/auth/otp/phone-verified": {
-      "get": {
-        "operationId": "MiscAuthOtpController_isPhoneVerified",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Check whether the caller's own phone is verified",
-        "tags": [
-          "Auth OTP"
-        ]
-      }
-    },
     "/api/v1/import/check-staff": {
       "get": {
         "operationId": "ImportIdempotencyController_checkStaff",
@@ -60953,6 +60967,32 @@
           "hod_id"
         ]
       },
+      "UpdateChildConsentPolicyDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Master switch — enforcement is off until enabled"
+          },
+          "minor_age_threshold": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 21,
+            "description": "A student younger than this (years) is treated as a minor"
+          },
+          "consent_basis": {
+            "type": "string",
+            "enum": [
+              "school_authorization",
+              "verifiable_parental_consent"
+            ]
+          },
+          "require_guardian_for_minor": {
+            "type": "boolean",
+            "description": "Require a named guardian + contact channel for a minor"
+          }
+        }
+      },
       "CreateStudentWithProfileDto": {
         "type": "object",
         "properties": {
@@ -61421,32 +61461,6 @@
         "required": [
           "class_id"
         ]
-      },
-      "UpdateChildConsentPolicyDto": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "description": "Master switch — enforcement is off until enabled"
-          },
-          "minor_age_threshold": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 21,
-            "description": "A student younger than this (years) is treated as a minor"
-          },
-          "consent_basis": {
-            "type": "string",
-            "enum": [
-              "school_authorization",
-              "verifiable_parental_consent"
-            ]
-          },
-          "require_guardian_for_minor": {
-            "type": "boolean",
-            "description": "Require a named guardian + contact channel for a minor"
-          }
-        }
       },
       "CreateGuardianDto": {
         "type": "object",
@@ -73275,6 +73289,783 @@
           "granted"
         ]
       },
+      "EventAttendeeItemDto": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "User id of the attendee",
+            "format": "uuid"
+          },
+          "attendee_type": {
+            "type": "string",
+            "description": "Attendee type",
+            "example": "staff"
+          },
+          "response_status": {
+            "type": "string",
+            "description": "RSVP response status",
+            "example": "pending"
+          },
+          "attended": {
+            "type": "boolean",
+            "description": "Whether the attendee attended"
+          }
+        },
+        "required": [
+          "attendee_type"
+        ]
+      },
+      "AddEventAttendeesDto": {
+        "type": "object",
+        "properties": {
+          "attendees": {
+            "description": "Attendees to add to the event (1..100)",
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventAttendeeItemDto"
+            }
+          }
+        },
+        "required": [
+          "attendees"
+        ]
+      },
+      "UpdateEventAttendeeDto": {
+        "type": "object",
+        "properties": {
+          "attended": {
+            "type": "boolean",
+            "description": "Mark attendee as attended"
+          },
+          "response_status": {
+            "type": "string",
+            "description": "Updated RSVP response status"
+          }
+        }
+      },
+      "CreateEventReminderDto": {
+        "type": "object",
+        "properties": {
+          "remindAt": {
+            "type": "string",
+            "description": "When to fire the reminder",
+            "example": "2026-04-10T08:00:00Z"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Delivery channel",
+            "enum": [
+              "email",
+              "sms",
+              "push"
+            ]
+          }
+        },
+        "required": [
+          "remindAt",
+          "channel"
+        ]
+      },
+      "RsvpEventDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "The caller's RSVP response for the event",
+            "enum": [
+              "going",
+              "not_going",
+              "maybe",
+              "pending"
+            ],
+            "example": "going"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "TransferEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exit_reason": {
+            "type": "string",
+            "description": "Reason the old placement is closed"
+          },
+          "transfer_date": {
+            "type": "string",
+            "description": "Transfer date",
+            "example": "2026-04-10"
+          }
+        },
+        "required": [
+          "student_id",
+          "from_class_id",
+          "to_class_id",
+          "exit_reason"
+        ]
+      },
+      "RepeatEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exit_reason": {
+            "type": "string",
+            "description": "Reason for repeating"
+          }
+        },
+        "required": [
+          "student_id",
+          "class_id",
+          "exit_reason"
+        ]
+      },
+      "ExitEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exit_reason": {
+            "type": "string",
+            "description": "Reason for exit / graduation"
+          },
+          "exit_date": {
+            "type": "string",
+            "description": "Exit date",
+            "example": "2026-11-30"
+          }
+        },
+        "required": [
+          "student_id",
+          "class_id",
+          "exit_reason"
+        ]
+      },
+      "CreateBatchOperationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "enrollment",
+              "promotion",
+              "transfer",
+              "withdrawal"
+            ]
+          },
+          "records": {
+            "description": "Records the batch operation will process",
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "records"
+        ]
+      },
+      "CreateParentVerificationDto": {
+        "type": "object",
+        "properties": {
+          "parent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "verification_method": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "email"
+            ]
+          }
+        },
+        "required": [
+          "parent_id",
+          "student_id",
+          "verification_method"
+        ]
+      },
+      "SendOtpDto": {
+        "type": "object",
+        "properties": {
+          "parent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "email"
+            ]
+          }
+        },
+        "required": [
+          "parent_id",
+          "method"
+        ]
+      },
+      "ValidateOtpDto": {
+        "type": "object",
+        "properties": {
+          "parent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "description": "OTP code to validate",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "parent_id",
+          "code"
+        ]
+      },
+      "CreateEmailWhitelistDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email address to pre-approve"
+          },
+          "user_type": {
+            "type": "string",
+            "description": "User type (staff, student, ...)"
+          },
+          "first_name": {
+            "type": "string",
+            "description": "First name"
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Last name"
+          },
+          "expires_at": {
+            "type": "object",
+            "description": "Optional expiry timestamp"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "CreateContractOverrideDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Target tenant (cross-tenant admin)"
+          },
+          "feature_key": {
+            "type": "string",
+            "description": "Feature / limit key being overridden"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "description": "Whether the override is enabled"
+          },
+          "override_value": {
+            "type": "object",
+            "description": "Numeric override value",
+            "nullable": true
+          },
+          "reason": {
+            "type": "object",
+            "description": "Reason for the override",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "object",
+            "description": "Expiry date",
+            "nullable": true
+          }
+        },
+        "required": [
+          "tenant_id",
+          "feature_key",
+          "is_enabled"
+        ]
+      },
+      "UpdateContractOverrideDto": {
+        "type": "object",
+        "properties": {
+          "feature_key": {
+            "type": "string"
+          },
+          "is_enabled": {
+            "type": "boolean"
+          },
+          "override_value": {
+            "type": "object",
+            "nullable": true
+          },
+          "reason": {
+            "type": "object",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "object",
+            "nullable": true
+          }
+        }
+      },
+      "CreateErrorLogDto": {
+        "type": "object",
+        "properties": {
+          "error_type": {
+            "type": "string",
+            "description": "Error category/type"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable error message"
+          },
+          "stack_trace": {
+            "type": "string",
+            "description": "Stack trace"
+          },
+          "context": {
+            "type": "object",
+            "description": "Arbitrary context"
+          }
+        },
+        "required": [
+          "error_type",
+          "severity",
+          "message"
+        ]
+      },
+      "CreateIpWhitelistDto": {
+        "type": "object",
+        "properties": {
+          "ip_address": {
+            "type": "string",
+            "description": "IP address or CIDR to allowlist"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Expiry timestamp"
+          }
+        },
+        "required": [
+          "ip_address"
+        ]
+      },
+      "CheckIpWhitelistDto": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string",
+            "description": "IP address to check"
+          }
+        },
+        "required": [
+          "ip"
+        ]
+      },
+      "CreateSmsTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Template name"
+          },
+          "category": {
+            "type": "string",
+            "description": "Template category"
+          },
+          "content": {
+            "type": "string",
+            "description": "Template body content"
+          },
+          "variables": {
+            "description": "Template variables",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "is_active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ]
+      },
+      "UpdateSmsTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "is_active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LinkHouseholdStudentDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Student to link to the household"
+          }
+        },
+        "required": [
+          "studentId"
+        ]
+      },
+      "CreateTvetEquipmentDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Equipment name"
+          },
+          "asset_code": {
+            "type": "string",
+            "description": "Asset code"
+          },
+          "workshop_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Workshop id"
+          },
+          "status": {
+            "type": "string",
+            "description": "Operational status"
+          }
+        },
+        "required": [
+          "name",
+          "asset_code"
+        ]
+      },
+      "LogEquipmentMaintenanceDto": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "string",
+            "description": "Maintenance notes"
+          }
+        },
+        "required": [
+          "notes"
+        ]
+      },
+      "CourseUnitImportRowDto": {
+        "type": "object",
+        "properties": {
+          "course_code": {
+            "type": "string",
+            "description": "Course code to resolve the unit against"
+          },
+          "unit_code": {
+            "type": "string",
+            "description": "Unit code"
+          },
+          "unit_name": {
+            "type": "string",
+            "description": "Unit name"
+          },
+          "credits": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "order_number": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "course_code",
+          "unit_code",
+          "unit_name"
+        ]
+      },
+      "ImportCourseUnitsDto": {
+        "type": "object",
+        "properties": {
+          "units": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseUnitImportRowDto"
+            }
+          }
+        },
+        "required": [
+          "units"
+        ]
+      },
+      "StaffImportProfileDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "principal",
+              "deputy_principal",
+              "deputy_academics",
+              "director_of_studies",
+              "senior_master",
+              "vice_chancellor",
+              "deputy_vice_chancellor",
+              "registrar",
+              "university_bursar",
+              "dean",
+              "associate_dean",
+              "tvet_principal",
+              "tvet_deputy",
+              "tvet_registrar",
+              "hod",
+              "hod_tvet",
+              "department_chair",
+              "program_coordinator",
+              "games_master",
+              "discipline_master",
+              "industrial_liaison",
+              "attachment_coordinator",
+              "admin",
+              "school_admin",
+              "bursar",
+              "finance",
+              "exam_officer",
+              "class_teacher",
+              "teacher",
+              "professor",
+              "associate_professor",
+              "senior_lecturer",
+              "lecturer",
+              "assistant_lecturer",
+              "tutorial_assistant",
+              "academic_advisor",
+              "research_assistant",
+              "chief_instructor",
+              "instructor",
+              "workshop_supervisor",
+              "technician",
+              "librarian",
+              "lab_technician",
+              "nurse",
+              "counselor",
+              "matron",
+              "patron",
+              "warden",
+              "security",
+              "driver",
+              "store_keeper",
+              "transport_officer",
+              "maintenance_officer",
+              "cook",
+              "cleaner"
+            ],
+            "default": "teacher"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "IGNORED — the server provisions the auth user and returns the real id."
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "IGNORED — tenant is derived from the authenticated caller."
+          },
+          "full_name": {
+            "type": "string",
+            "description": "Full name of the staff member"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Organization/school id"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number"
+          },
+          "date_of_birth": {
+            "type": "string",
+            "description": "Date of birth (ISO date)"
+          },
+          "gender": {
+            "type": "string",
+            "description": "Gender"
+          }
+        },
+        "required": [
+          "full_name"
+        ]
+      },
+      "StaffImportStaffRecordDto": {
+        "type": "object",
+        "properties": {
+          "profileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Server-provisioned profile/user id from the profile step"
+          },
+          "employeeNumber": {
+            "type": "string",
+            "description": "Employee/staff number"
+          },
+          "department": {
+            "type": "string",
+            "description": "Free-text department name"
+          },
+          "specialization": {
+            "type": "string",
+            "description": "Specialization / subject area"
+          },
+          "qualification": {
+            "type": "string",
+            "description": "Highest qualification"
+          },
+          "hireDate": {
+            "type": "string",
+            "description": "Date of hire (ISO date)"
+          }
+        },
+        "required": [
+          "profileId"
+        ]
+      },
+      "StaffImportAssignClassTeacherDto": {
+        "type": "object",
+        "properties": {
+          "classSectionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact class section id"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Teacher (profile/user) id"
+          }
+        },
+        "required": [
+          "classSectionId",
+          "teacherId"
+        ]
+      },
+      "StaffImportAssignHodDto": {
+        "type": "object",
+        "properties": {
+          "departmentName": {
+            "type": "string",
+            "description": "Department name to resolve"
+          },
+          "hodId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "HOD (profile/user) id"
+          }
+        },
+        "required": [
+          "departmentName",
+          "hodId"
+        ]
+      },
+      "SendPhoneOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "Phone number to send the OTP to (E.164)"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "VerifyPhoneOtpDto": {
+        "type": "object",
+        "properties": {
+          "verificationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Verification row id returned by /auth/otp/send. If omitted, the latest unexpired challenge for the caller is used."
+          },
+          "code": {
+            "type": "string",
+            "description": "6-digit numeric code received via SMS"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
       "BulkEnrollmentItemDto": {
         "type": "object",
         "properties": {
@@ -75995,783 +76786,6 @@
         },
         "required": [
           "enabled"
-        ]
-      },
-      "EventAttendeeItemDto": {
-        "type": "object",
-        "properties": {
-          "user_id": {
-            "type": "string",
-            "description": "User id of the attendee",
-            "format": "uuid"
-          },
-          "attendee_type": {
-            "type": "string",
-            "description": "Attendee type",
-            "example": "staff"
-          },
-          "response_status": {
-            "type": "string",
-            "description": "RSVP response status",
-            "example": "pending"
-          },
-          "attended": {
-            "type": "boolean",
-            "description": "Whether the attendee attended"
-          }
-        },
-        "required": [
-          "attendee_type"
-        ]
-      },
-      "AddEventAttendeesDto": {
-        "type": "object",
-        "properties": {
-          "attendees": {
-            "description": "Attendees to add to the event (1..100)",
-            "minItems": 1,
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EventAttendeeItemDto"
-            }
-          }
-        },
-        "required": [
-          "attendees"
-        ]
-      },
-      "UpdateEventAttendeeDto": {
-        "type": "object",
-        "properties": {
-          "attended": {
-            "type": "boolean",
-            "description": "Mark attendee as attended"
-          },
-          "response_status": {
-            "type": "string",
-            "description": "Updated RSVP response status"
-          }
-        }
-      },
-      "CreateEventReminderDto": {
-        "type": "object",
-        "properties": {
-          "remindAt": {
-            "type": "string",
-            "description": "When to fire the reminder",
-            "example": "2026-04-10T08:00:00Z"
-          },
-          "channel": {
-            "type": "string",
-            "description": "Delivery channel",
-            "enum": [
-              "email",
-              "sms",
-              "push"
-            ]
-          }
-        },
-        "required": [
-          "remindAt",
-          "channel"
-        ]
-      },
-      "RsvpEventDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "description": "The caller's RSVP response for the event",
-            "enum": [
-              "going",
-              "not_going",
-              "maybe",
-              "pending"
-            ],
-            "example": "going"
-          }
-        },
-        "required": [
-          "status"
-        ]
-      },
-      "TransferEnrollmentDto": {
-        "type": "object",
-        "properties": {
-          "student_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "from_class_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "to_class_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "exit_reason": {
-            "type": "string",
-            "description": "Reason the old placement is closed"
-          },
-          "transfer_date": {
-            "type": "string",
-            "description": "Transfer date",
-            "example": "2026-04-10"
-          }
-        },
-        "required": [
-          "student_id",
-          "from_class_id",
-          "to_class_id",
-          "exit_reason"
-        ]
-      },
-      "RepeatEnrollmentDto": {
-        "type": "object",
-        "properties": {
-          "student_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "class_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "exit_reason": {
-            "type": "string",
-            "description": "Reason for repeating"
-          }
-        },
-        "required": [
-          "student_id",
-          "class_id",
-          "exit_reason"
-        ]
-      },
-      "ExitEnrollmentDto": {
-        "type": "object",
-        "properties": {
-          "student_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "class_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "exit_reason": {
-            "type": "string",
-            "description": "Reason for exit / graduation"
-          },
-          "exit_date": {
-            "type": "string",
-            "description": "Exit date",
-            "example": "2026-11-30"
-          }
-        },
-        "required": [
-          "student_id",
-          "class_id",
-          "exit_reason"
-        ]
-      },
-      "CreateBatchOperationDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "enrollment",
-              "promotion",
-              "transfer",
-              "withdrawal"
-            ]
-          },
-          "records": {
-            "description": "Records the batch operation will process",
-            "maxItems": 1000,
-            "type": "array",
-            "items": {
-              "type": "object"
-            }
-          }
-        },
-        "required": [
-          "type",
-          "records"
-        ]
-      },
-      "CreateParentVerificationDto": {
-        "type": "object",
-        "properties": {
-          "parent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "student_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "verification_method": {
-            "type": "string",
-            "enum": [
-              "phone",
-              "email"
-            ]
-          }
-        },
-        "required": [
-          "parent_id",
-          "student_id",
-          "verification_method"
-        ]
-      },
-      "SendOtpDto": {
-        "type": "object",
-        "properties": {
-          "parent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "method": {
-            "type": "string",
-            "enum": [
-              "phone",
-              "email"
-            ]
-          }
-        },
-        "required": [
-          "parent_id",
-          "method"
-        ]
-      },
-      "ValidateOtpDto": {
-        "type": "object",
-        "properties": {
-          "parent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string",
-            "description": "OTP code to validate",
-            "example": "123456"
-          }
-        },
-        "required": [
-          "parent_id",
-          "code"
-        ]
-      },
-      "CreateEmailWhitelistDto": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "description": "Email address to pre-approve"
-          },
-          "user_type": {
-            "type": "string",
-            "description": "User type (staff, student, ...)"
-          },
-          "first_name": {
-            "type": "string",
-            "description": "First name"
-          },
-          "last_name": {
-            "type": "string",
-            "description": "Last name"
-          },
-          "expires_at": {
-            "type": "object",
-            "description": "Optional expiry timestamp"
-          }
-        },
-        "required": [
-          "email"
-        ]
-      },
-      "CreateContractOverrideDto": {
-        "type": "object",
-        "properties": {
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Target tenant (cross-tenant admin)"
-          },
-          "feature_key": {
-            "type": "string",
-            "description": "Feature / limit key being overridden"
-          },
-          "is_enabled": {
-            "type": "boolean",
-            "description": "Whether the override is enabled"
-          },
-          "override_value": {
-            "type": "object",
-            "description": "Numeric override value",
-            "nullable": true
-          },
-          "reason": {
-            "type": "object",
-            "description": "Reason for the override",
-            "nullable": true
-          },
-          "expires_at": {
-            "type": "object",
-            "description": "Expiry date",
-            "nullable": true
-          }
-        },
-        "required": [
-          "tenant_id",
-          "feature_key",
-          "is_enabled"
-        ]
-      },
-      "UpdateContractOverrideDto": {
-        "type": "object",
-        "properties": {
-          "feature_key": {
-            "type": "string"
-          },
-          "is_enabled": {
-            "type": "boolean"
-          },
-          "override_value": {
-            "type": "object",
-            "nullable": true
-          },
-          "reason": {
-            "type": "object",
-            "nullable": true
-          },
-          "expires_at": {
-            "type": "object",
-            "nullable": true
-          }
-        }
-      },
-      "CreateErrorLogDto": {
-        "type": "object",
-        "properties": {
-          "error_type": {
-            "type": "string",
-            "description": "Error category/type"
-          },
-          "severity": {
-            "type": "string",
-            "enum": [
-              "low",
-              "medium",
-              "high",
-              "critical"
-            ]
-          },
-          "message": {
-            "type": "string",
-            "description": "Human-readable error message"
-          },
-          "stack_trace": {
-            "type": "string",
-            "description": "Stack trace"
-          },
-          "context": {
-            "type": "object",
-            "description": "Arbitrary context"
-          }
-        },
-        "required": [
-          "error_type",
-          "severity",
-          "message"
-        ]
-      },
-      "CreateIpWhitelistDto": {
-        "type": "object",
-        "properties": {
-          "ip_address": {
-            "type": "string",
-            "description": "IP address or CIDR to allowlist"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description"
-          },
-          "is_active": {
-            "type": "boolean"
-          },
-          "expires_at": {
-            "type": "string",
-            "description": "Expiry timestamp"
-          }
-        },
-        "required": [
-          "ip_address"
-        ]
-      },
-      "CheckIpWhitelistDto": {
-        "type": "object",
-        "properties": {
-          "ip": {
-            "type": "string",
-            "description": "IP address to check"
-          }
-        },
-        "required": [
-          "ip"
-        ]
-      },
-      "CreateSmsTemplateDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Template name"
-          },
-          "category": {
-            "type": "string",
-            "description": "Template category"
-          },
-          "content": {
-            "type": "string",
-            "description": "Template body content"
-          },
-          "variables": {
-            "description": "Template variables",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "is_active": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "name",
-          "content"
-        ]
-      },
-      "UpdateSmsTemplateDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "category": {
-            "type": "string"
-          },
-          "content": {
-            "type": "string"
-          },
-          "is_active": {
-            "type": "boolean"
-          }
-        }
-      },
-      "LinkHouseholdStudentDto": {
-        "type": "object",
-        "properties": {
-          "studentId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Student to link to the household"
-          }
-        },
-        "required": [
-          "studentId"
-        ]
-      },
-      "CreateTvetEquipmentDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Equipment name"
-          },
-          "asset_code": {
-            "type": "string",
-            "description": "Asset code"
-          },
-          "workshop_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Workshop id"
-          },
-          "status": {
-            "type": "string",
-            "description": "Operational status"
-          }
-        },
-        "required": [
-          "name",
-          "asset_code"
-        ]
-      },
-      "LogEquipmentMaintenanceDto": {
-        "type": "object",
-        "properties": {
-          "notes": {
-            "type": "string",
-            "description": "Maintenance notes"
-          }
-        },
-        "required": [
-          "notes"
-        ]
-      },
-      "CourseUnitImportRowDto": {
-        "type": "object",
-        "properties": {
-          "course_code": {
-            "type": "string",
-            "description": "Course code to resolve the unit against"
-          },
-          "unit_code": {
-            "type": "string",
-            "description": "Unit code"
-          },
-          "unit_name": {
-            "type": "string",
-            "description": "Unit name"
-          },
-          "credits": {
-            "type": "number"
-          },
-          "description": {
-            "type": "string"
-          },
-          "order_number": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "course_code",
-          "unit_code",
-          "unit_name"
-        ]
-      },
-      "ImportCourseUnitsDto": {
-        "type": "object",
-        "properties": {
-          "units": {
-            "minItems": 1,
-            "maxItems": 500,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CourseUnitImportRowDto"
-            }
-          }
-        },
-        "required": [
-          "units"
-        ]
-      },
-      "StaffImportProfileDto": {
-        "type": "object",
-        "properties": {
-          "role": {
-            "type": "string",
-            "enum": [
-              "principal",
-              "deputy_principal",
-              "deputy_academics",
-              "director_of_studies",
-              "senior_master",
-              "vice_chancellor",
-              "deputy_vice_chancellor",
-              "registrar",
-              "university_bursar",
-              "dean",
-              "associate_dean",
-              "tvet_principal",
-              "tvet_deputy",
-              "tvet_registrar",
-              "hod",
-              "hod_tvet",
-              "department_chair",
-              "program_coordinator",
-              "games_master",
-              "discipline_master",
-              "industrial_liaison",
-              "attachment_coordinator",
-              "admin",
-              "school_admin",
-              "bursar",
-              "finance",
-              "exam_officer",
-              "class_teacher",
-              "teacher",
-              "professor",
-              "associate_professor",
-              "senior_lecturer",
-              "lecturer",
-              "assistant_lecturer",
-              "tutorial_assistant",
-              "academic_advisor",
-              "research_assistant",
-              "chief_instructor",
-              "instructor",
-              "workshop_supervisor",
-              "technician",
-              "librarian",
-              "lab_technician",
-              "nurse",
-              "counselor",
-              "matron",
-              "patron",
-              "warden",
-              "security",
-              "driver",
-              "store_keeper",
-              "transport_officer",
-              "maintenance_officer",
-              "cook",
-              "cleaner"
-            ],
-            "default": "teacher"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "IGNORED — the server provisions the auth user and returns the real id."
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "IGNORED — tenant is derived from the authenticated caller."
-          },
-          "full_name": {
-            "type": "string",
-            "description": "Full name of the staff member"
-          },
-          "school_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Organization/school id"
-          },
-          "email": {
-            "type": "string",
-            "description": "Email address"
-          },
-          "phone": {
-            "type": "string",
-            "description": "Phone number"
-          },
-          "date_of_birth": {
-            "type": "string",
-            "description": "Date of birth (ISO date)"
-          },
-          "gender": {
-            "type": "string",
-            "description": "Gender"
-          }
-        },
-        "required": [
-          "full_name"
-        ]
-      },
-      "StaffImportStaffRecordDto": {
-        "type": "object",
-        "properties": {
-          "profileId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Server-provisioned profile/user id from the profile step"
-          },
-          "employeeNumber": {
-            "type": "string",
-            "description": "Employee/staff number"
-          },
-          "department": {
-            "type": "string",
-            "description": "Free-text department name"
-          },
-          "specialization": {
-            "type": "string",
-            "description": "Specialization / subject area"
-          },
-          "qualification": {
-            "type": "string",
-            "description": "Highest qualification"
-          },
-          "hireDate": {
-            "type": "string",
-            "description": "Date of hire (ISO date)"
-          }
-        },
-        "required": [
-          "profileId"
-        ]
-      },
-      "StaffImportAssignClassTeacherDto": {
-        "type": "object",
-        "properties": {
-          "classSectionId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Exact class section id"
-          },
-          "teacherId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Teacher (profile/user) id"
-          }
-        },
-        "required": [
-          "classSectionId",
-          "teacherId"
-        ]
-      },
-      "StaffImportAssignHodDto": {
-        "type": "object",
-        "properties": {
-          "departmentName": {
-            "type": "string",
-            "description": "Department name to resolve"
-          },
-          "hodId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "HOD (profile/user) id"
-          }
-        },
-        "required": [
-          "departmentName",
-          "hodId"
-        ]
-      },
-      "SendPhoneOtpDto": {
-        "type": "object",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "description": "Phone number to send the OTP to (E.164)"
-          }
-        },
-        "required": [
-          "phone"
-        ]
-      },
-      "VerifyPhoneOtpDto": {
-        "type": "object",
-        "properties": {
-          "verificationId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Verification row id returned by /auth/otp/send. If omitted, the latest unexpired challenge for the caller is used."
-          },
-          "code": {
-            "type": "string",
-            "description": "6-digit numeric code received via SMS"
-          }
-        },
-        "required": [
-          "code"
         ]
       },
       "DedupStaffDto": {

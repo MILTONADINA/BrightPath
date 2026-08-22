@@ -6,7 +6,10 @@ import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { resolveJssScoreTenant, assertJssScoreWithinBounds } from './jss-tenant-guard'; // prettier-ignore
 import { duplicateAssessmentWhere } from './jss-assessment-dedup.helper';
 import { fetchCareerInterests } from './jss-career-interests.helper';
-import { writeJssScoreSerialized } from './jss-score-write.helper';
+import {
+  JSS_PRACTICAL_SCORE_DETAIL_SELECT,
+  writeJssScoreSerialized,
+} from './jss-score-write.helper';
 import {
   CreatePracticalAssessmentDto,
   RecordPracticalScoreDto,
@@ -85,12 +88,7 @@ export class JssAssessmentsService {
 
     return this.prisma.jss_practical_scores.findMany({
       where,
-      include: {
-        jss_practical_assessments: true,
-        students: { select: { id: true, first_name: true, last_name: true } },
-        // PII clamp (STUDENT/PARENT callers): grader profile = id + full_name only.
-        profiles: { select: { id: true, full_name: true } },
-      },
+      select: JSS_PRACTICAL_SCORE_DETAIL_SELECT,
       take: 100,
     });
   }

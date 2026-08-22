@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 // justified: `total*` here are attendance HEAD-COUNTS and a percentage, not
 // money — no Decimal column is involved anywhere in this file.
@@ -26,15 +27,22 @@ export async function computeWeeklySummary(
   prisma: PrismaService,
   tenantId: string,
 ): Promise<AttendanceWeeklySummary> {
-  const weekAgo = new Date();
-  weekAgo.setUTCHours(0, 0, 0, 0);
-  weekAgo.setUTCDate(weekAgo.getUTCDate() - 7);
+  // `attendance_records.date` is @db.Date: the seven-day window starts six
+  // calendar days before the tenant's today. Server UTC picked the adjacent
+  // school day near midnight and subtracting seven admitted eight dates
+  // (INV-TIME-001 / INV-VERIFY-013).
+  const endDay = await resolveTenantLocalDate(prisma, tenantId);
+  const weekStart = new Date(`${endDay}T00:00:00.000Z`);
+  weekStart.setUTCDate(weekStart.getUTCDate() - 6);
 
   const grouped = await prisma.attendance_entries.groupBy({
     by: ['status'],
     where: {
       tenant_id: tenantId,
-      attendance_records: { tenant_id: tenantId, date: { gte: weekAgo } },
+      attendance_records: {
+        tenant_id: tenantId,
+        date: { gte: weekStart, lte: new Date(`${endDay}T00:00:00.000Z`) },
+      },
     },
     _count: { status: true },
   });

@@ -1,8 +1,8 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { format } from 'date-fns';
 import { backendApi } from '@/lib/api/backendApi';
 import { addHeader, addFooter } from './layout';
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 /**
  * Generate invoice PDF
@@ -33,8 +33,8 @@ export async function generateInvoice(invoiceId: string): Promise<Blob> {
   // Invoice details
   doc.setFontSize(11);
   doc.text(`Invoice No: ${invoiceData.invoice.invoice_number}`, 140, 60);
-  doc.text(`Date: ${format(new Date(invoiceData.invoice.issue_date), 'dd/MM/yyyy')}`, 140, 70);
-  doc.text(`Due Date: ${format(new Date(invoiceData.invoice.due_date), 'dd/MM/yyyy')}`, 140, 80);
+  doc.text(`Date: ${formatDbDate(invoiceData.invoice.issue_date, 'dd/MM/yyyy')}`, 140, 70);
+  doc.text(`Due Date: ${formatDbDate(invoiceData.invoice.due_date, 'dd/MM/yyyy')}`, 140, 80);
 
   // Bill to
   doc.setFontSize(12);

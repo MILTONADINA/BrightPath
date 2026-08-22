@@ -116,6 +116,48 @@ describe('useTenantConfig', () => {
 });
 
 describe('useTenantConfig currency boundary (flat ISO code string)', () => {
+  it('maps the canonical flat locale columns into the locale section', async () => {
+    const result = await renderForTenantCurrency('NGN', {
+      timezone: 'Africa/Lagos',
+      language: 'yo',
+      date_format: 'YYYY-MM-DD',
+    });
+
+    // R121-3 — INV-TIME-001: these values are flat on the real wire payload.
+    expect(result.current.locale.timezone).toBe('Africa/Lagos');
+    expect(result.current.locale.language).toBe('yo');
+    expect(result.current.locale.date_format).toBe('YYYY-MM-DD');
+  });
+
+  it('keeps nested locale presentation keys while flat canonical columns win', async () => {
+    const result = await renderForTenantCurrency('NGN', {
+      timezone: 'Africa/Lagos',
+      locale: {
+        code: 'en-NG',
+        timezone: 'Africa/Accra',
+        first_day_of_week: 0,
+      },
+    });
+
+    expect(result.current.locale.code).toBe('en-NG');
+    expect(result.current.locale.first_day_of_week).toBe(0);
+    expect(result.current.locale.timezone).toBe('Africa/Lagos');
+  });
+
+  it('falls back to the default zone when the flat timezone is absent', async () => {
+    tenantApi.fetchTenantConfigTable.mockResolvedValue({
+      currency: 'KES',
+      locale: { code: 'fr-SN' },
+    });
+    const { result } = renderHook(() => useTenantConfig(), {
+      wrapper: makeWrapper(),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.locale.code).toBe('fr-SN');
+    expect(result.current.locale.timezone).toBe('Africa/Nairobi');
+  });
+
   it('labels a Nigerian tenant in naira, not Kenyan shillings', async () => {
     const result = await renderForTenantCurrency('NGN');
 

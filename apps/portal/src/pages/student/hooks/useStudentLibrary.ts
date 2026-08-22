@@ -7,8 +7,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLibraryBooks } from "@/hooks/useLibrary";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { studentPortalService } from "@/lib/api/student-portal";
-import { isPast, differenceInDays, format } from "date-fns";
 import { toast } from "sonner";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import {
+  calendarDayDistance,
+  isPastDueDay,
+  tenantToday,
+} from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 export type {
   LibraryBook,
@@ -25,6 +31,8 @@ import type { BookWithDetails, BorrowedBook, BorrowedStats, DueStatus, LibraryTa
 
 export function useStudentLibrary() {
   const { profile, user } = useAuth();
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
   const _queryClient = useQueryClient();
 
   // UI state
@@ -161,10 +169,10 @@ export function useStudentLibrary() {
     if (!borrowedBooks) return { total: 0, overdue: 0, totalFines: 0 };
     return {
       total: borrowedBooks.length,
-      overdue: borrowedBooks.filter((b) => isPast(new Date(b.due_date))).length,
+      overdue: borrowedBooks.filter((book) => isPastDueDay(book.due_date, today)).length,
       totalFines: borrowedBooks.reduce((sum, b) => sum + (b.fine_amount || 0), 0),
     };
-  }, [borrowedBooks]);
+  }, [borrowedBooks, today]);
 
   return {
     searchQuery, setSearchQuery,
@@ -175,17 +183,16 @@ export function useStudentLibrary() {
     activeTab, setActiveTab,
     filteredBooks, digitalResources, borrowedBooks, categories, borrowedStats,
     isLoading: loadingBooks || loadingBorrowed,
-    openBookDetail, openResource, getDueStatus,
+    openBookDetail, openResource,
+    getDueStatus: (dueDate: string) => getDueStatus(dueDate, today),
   };
 }
 
 /** Pure utility — compute due-date status for a borrowed book */
-export function getDueStatus(dueDate: string): DueStatus {
-  const due = new Date(dueDate);
-  const now = new Date();
-  const diff = differenceInDays(due, now);
+export function getDueStatus(dueDate: string, today: string): DueStatus {
+  const diff = calendarDayDistance(today, dueDate);
 
-  if (isPast(due)) {
+  if (isPastDueDay(dueDate, today)) {
     return { text: `Overdue by ${Math.abs(diff)} days`, variant: "destructive", urgent: true };
   }
   if (diff === 0) {
@@ -194,5 +201,5 @@ export function getDueStatus(dueDate: string): DueStatus {
   if (diff <= 3) {
     return { text: `Due in ${diff} days`, variant: "secondary", urgent: true };
   }
-  return { text: format(due, "MMM d, yyyy"), variant: "outline", urgent: false };
+  return { text: formatDbDate(dueDate, "MMM d, yyyy"), variant: "outline", urgent: false };
 }

@@ -24,6 +24,9 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
 
 const mockFetchFinanceSummary = vi.fn();
 const mockFetchRecentInvoices = vi.fn();
@@ -52,17 +55,13 @@ vi.mock('@/lib/api/bursar', () => ({
   reconcilePayment: (...args: unknown[]) => mockReconcilePaymentApi(...args),
 }));
 
-vi.mock('date-fns', () => ({
-  format: (_date: Date, fmt: string) => fmt === 'yyyy-MM-dd' ? '2026-01-01' : '2026-01-01',
-  subDays: (_date: Date, _days: number) => new Date('2025-12-02'),
-}));
-
 import {
   useFinanceStats,
   useRecentInvoices,
   useRecentPayments,
   useReconcilePayment,
   usePayments,
+  financeDateRange,
 } from '@/hooks/useFinance';
 
 function createWrapper() {
@@ -77,7 +76,6 @@ describe('useFinance hooks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
-
   describe('useFinanceStats', () => {
     it('fetches finance stats when tenantId is available', async () => {
       const stats = { totalRevenue: 100000, totalExpenses: 50000 };
@@ -88,6 +86,13 @@ describe('useFinance hooks', () => {
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(result.current.data).toEqual(stats);
       expect(mockFetchFinanceSummary).toHaveBeenCalledWith('tenant-1', expect.any(String), expect.any(String));
+    });
+
+    it('anchors DATE-backed finance ranges on the tenant day (INV-TIME-001)', () => {
+      expect(financeDateRange(
+        'Pacific/Kiritimati',
+        new Date('2026-08-21T12:30:00.000Z'),
+      )).toEqual({ startDate: '2026-07-23', endDate: '2026-08-22' });
     });
   });
 

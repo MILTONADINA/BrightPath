@@ -55,6 +55,11 @@ describe('BoardingCateringService (R5-03)', () => {
       lowStock: 2,
       pendingOrders: 1,
     });
+    const sql = queryRaw.mock.calls[0][0].sql as string;
+    // INV-CONTRACT-008: canonical applied DDL has reorder_level; the alternate
+    // CREATE TABLE IF NOT EXISTS never added desired-only min_stock_level.
+    expect(sql).toMatch(/COALESCE\(reorder_level, 0\)/);
+    expect(sql).not.toMatch(/\bmin_stock_level\b/);
   });
 
   it('getStats binds the tenant-LOCAL day, not SQL CURRENT_DATE', async () => {

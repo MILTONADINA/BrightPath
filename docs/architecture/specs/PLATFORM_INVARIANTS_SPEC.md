@@ -156,6 +156,23 @@ variables when the store was empty and persisted them on the first edit; the
 Email Templates manager did the same with four templates.
 **Enforced by:** `UNENFORCED` — detection only.
 
+### INV-TRUTH-006 — A completeness fix MUST NOT become an unbounded materialisation
+**Applies to:** backend, portal, flutter, edge
+**Normative:** Where a capped read is replaced to satisfy INV-TRUTH-004, the
+replacement MUST either aggregate inside the database (groupBy/count/sum/raw
+GROUP BY) or carry an explicit ceiling on the rows materialised that the request
+cannot exceed — and exceeding that ceiling MUST be reported as an error, never
+silently truncated. An exhaustive pager whose total is a function of a
+caller-supplied range or of tenant size, with no ceiling and no streaming, trades
+a wrong answer for an outage.
+**Falsified by:** a `for(;;)` cursor loop accumulating rows into memory with no
+ceiling, reachable from a caller-widened range.
+**Why:** R121 — R120's own INV-TRUTH-004 sweep replaced attendance-trends' 10,000
+row cap with an unbounded pager on a 365-day tenant-wide read with a nested
+include. The convention already existed: `EXPORT_MAX_ROWS` errors rather than
+truncating.
+**Enforced by:** `UNENFORCED` — detection only.
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units
@@ -205,6 +222,19 @@ provider's unit rule applied to `total_amount`/`amount_paid`.
 **Why:** M-Pesa rounded fractional KES and charged an amount the Decimal invoice
 never stated; the Flutter client applied the whole-KES rule to ledger balances
 and left completed payments stuck pending.
+**Enforced by:** `UNENFORCED` — detection only.
+
+### INV-MONEY-005 — A statutory rate MUST come from the payer's configuration
+**Applies to:** backend, edge
+**Normative:** A tax, levy or statutory rate applied to a money amount MUST be
+resolved from the payer's stored configuration. An absent, unreadable or
+never-configured tax configuration MUST resolve to NO tax (disabled, rate 0). It
+MUST NOT fall back to a jurisdiction-specific default.
+**Falsified by:** a hardcoded percentage used when a tenant's tax row is missing.
+**Why:** R121 — subscription invoices applied a hardcoded 16% Kenyan VAT to any
+tenant that had never configured tax, on a platform serving 54 countries. A
+default rate does not merely compute the wrong total; it stamps an invoice line
+asserting a tax the payer never configured and may not owe.
 **Enforced by:** `UNENFORCED` — detection only.
 
 ---
@@ -276,6 +306,20 @@ grant.
 followed by a check that only compares `tenant_id`.
 **Why:** a school-A principal could download every school-B student's
 submissions, and a school-A finance role could reach school B's billing.
+**Enforced by:** `UNENFORCED` — detection only.
+
+### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure
+**Applies to:** backend, portal, flutter
+**Normative:** A figure a surface labels with a school or organization scope MUST
+be filtered by that `organization_id`. On a tenant that can hold more than one
+organization, `tenant_id` alone MUST NOT stand in for school scope. A scope
+argument accepted by a client API function MUST be transmitted to the server or
+removed from the signature.
+**Falsified by:** a `schoolId` parameter accepted and never sent; a query filtered
+only by `tenant_id` behind a "school-wide" label.
+**Why:** R121 — "school-wide" attendance stats and trends were computed
+tenant-wide and the `schoolId` argument was silently dropped, so a two-school
+tenant saw the other school's attendance in its own figure.
 **Enforced by:** `UNENFORCED` — detection only.
 
 ---
@@ -409,6 +453,40 @@ migrations after the cutoff. A captured payment gets function-not-found, the
 invoice stays uncredited, and the provider retries forever.
 **Enforced by:** `scripts/check-applied-schema-deps.mjs` (gate `[43]`)
 
+### INV-CONTRACT-009 — Published query filters MUST survive runtime validation
+**Applies to:** backend
+**Normative:** Every query parameter a controller and OpenAPI document accept
+MUST be declared on the single validated DTO bound to the complete query object.
+With `forbidNonWhitelisted` enabled, pagination and filters MUST NOT be split
+between a keyless `@Query()` DTO and sibling named `@Query('key')` parameters,
+because each binding sees the whole Express query object and rejects the other
+binding's keys. Documented keys MUST reach the handler; genuinely unknown keys
+MUST still be rejected.
+**Falsified by:** a request using an OpenAPI-advertised filter returns
+`property <filter> should not exist` before the handler runs.
+**Why:** R121 — four list endpoints advertised filters that their own global
+validation pipe rejected, including the enrollment filters required by bulk
+report-card generation.
+**Enforced by:** `backend/src/common/controller-contract-invariants.spec.ts`;
+behavioral proofs in
+`backend/src/enrollments/enrollments-query-validation.spec.ts` and
+`backend/src/finance/list-filter-validation.spec.ts`
+
+### INV-CONTRACT-010 — A literal route MUST outrank a matching parameter route
+**Applies to:** backend
+**Normative:** Within the effective Nest/Express registration order, a literal
+route MUST be registered before a same-method parameter route that can match the
+literal segment, unless the parameter route is constrained so it cannot match.
+The production module order MUST be exercised through HTTP route resolution,
+not inferred from an isolated controller test.
+**Falsified by:** a documented literal path reaches `@Get(':id')` and is rejected
+by its parameter pipe instead of reaching the literal handler.
+**Why:** R121 — `GET /students/child-consent-policy` was permanently captured by
+`GET /students/:id`, making a writable policy unreadable over HTTP.
+**Enforced by:** `backend/src/common/controller-contract-invariants.spec.ts`;
+behavioral proof in
+`backend/src/students/students-route-order.spec.ts`
+
 ---
 
 ## INV-CONC — two writers, one truth
@@ -438,7 +516,12 @@ the provider stopped retrying and the record was gone.
 **Enforced by:** `UNENFORCED` — detection only.
 
 ### INV-CONC-003 — supabase-js resolves with an error; it never throws
-**Applies to:** supabase/functions
+**Applies to:** EVERY surface that uses supabase-js — `supabase/functions`,
+`backend/src`, and the clients. R121 widened this from edge-only: a backend
+storage rollback typed its delete as `Promise<unknown>`, so the orphaned object
+was silently kept and the warn branch was unreachable. A `try/catch` around a
+supabase-js call is not error handling, and a log line reachable only by a thrown
+exception is not an operator alert.
 **Normative:** Every `.insert()/.update()/.upsert()/.delete()/.rpc()` whose loss
 would leave money, auth, entitlement or notification state inconsistent MUST
 check `{ error }`. A `SELECT` whose error is unchecked and whose null data is
@@ -448,6 +531,22 @@ then read as "no rows" is the same defect.
 code reads a failure as a confident, wrong fact.
 **Enforced by:** gate `[12]` runs the Deno suite that covers these paths, but
 the invariant itself is `UNENFORCED` syntactically.
+
+### INV-CONC-004 — A write MUST delete only the child rows its request addresses
+**Applies to:** backend
+**Normative:** A write that replaces a child set MUST delete only the rows the
+caller's request actually addresses. A partial update MUST NOT erase authored
+child rows the request never mentioned, and MUST NOT overwrite surviving child
+attributes with hardcoded defaults. Where a parent's DELETE path refuses because
+a child set is unrecoverable, no UPDATE path on that parent may erase that set
+unguarded. A genuinely one-to-one relation MUST be enforced by a database unique
+index (INV-CONC-001), not an application-side delete-all.
+**Falsified by:** a `deleteMany` keyed only on the parent, followed by a `create`
+of a single row with literal defaults.
+**Why:** R121 — editing a course deleted every `program_courses` link for it and
+recreated ONE, hardcoded to year_level 1 / semester 1, destroying authored
+curriculum placement across every programme that used the course.
+**Enforced by:** `UNENFORCED` — detection only.
 
 ---
 

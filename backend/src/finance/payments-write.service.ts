@@ -11,10 +11,12 @@ import { creditRequired } from './required-invoice-credit.helper';
 import { assertNoOverCollection } from './payments-invoice-guards';
 import { AuditService } from '../audit/audit.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { Prisma } from '@prisma/client';
 import { resolvePaymentWriteCurrency } from './payment-write-currency.helper';
-import { assertPaymentDateNotFuture } from './payment-date-guard';
+import {
+  currentPaymentDateForWrite,
+  normalizePaymentDateFieldForWrite,
+} from './payment-date-guard';
 
 @Injectable()
 export class PaymentsWriteService {
@@ -22,7 +24,6 @@ export class PaymentsWriteService {
     private prisma: PrismaService,
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
   ) {}
-
   async create(userId: string, data: Prisma.paymentsUncheckedCreateInput) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -40,7 +41,7 @@ export class PaymentsWriteService {
     // payments→students join on later reads. Assert tenant membership (404 on
     // miss, uniform for missing/foreign) before the write.
     await assertStudentInTenant(this.prisma, tenantId, data.student_id);
-    await assertPaymentDateNotFuture(this.prisma, tenantId, data.payment_date);
+    await normalizePaymentDateFieldForWrite(this.prisma, tenantId, data);
 
     const payment = await this.prisma.$transaction(async (tx) => {
       const currency = await resolvePaymentWriteCurrency(tx, {
@@ -113,7 +114,6 @@ export class PaymentsWriteService {
 
     return payment;
   }
-
   async reconcile(userId: string, paymentId: string, receiptNumber: string) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -155,7 +155,7 @@ export class PaymentsWriteService {
           payment_reference: receiptNumber,
           status: 'completed',
           // @db.Date: stamp tenant-local date (new Date() UTC-truncates a day early).
-          payment_date: await resolveTenantLocalDate(this.prisma, tenantId),
+          payment_date: await currentPaymentDateForWrite(this.prisma, tenantId),
         },
       });
       if (claimed.count === 0)

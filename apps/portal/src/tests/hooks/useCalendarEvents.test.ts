@@ -123,8 +123,8 @@ describe('useCalendarEvents — mutation hooks', () => {
       await result.current.mutateAsync({
         title: 'PTA Meeting',
         event_type: 'meeting',
-        start_date: '2026-07-01T09:00:00Z',
-        end_date: '2026-07-01T10:00:00Z',
+        start_date: '2026-07-01',
+        end_date: '2026-07-01',
         recurrence_rule: JSON.stringify({ freq: 'WEEKLY' }),
       } as never);
     });
@@ -135,6 +135,10 @@ describe('useCalendarEvents — mutation hooks', () => {
     // recurrence must NOT be top-level; recurrence rides inside metadata.
     expect(body).not.toHaveProperty('tenantId');
     expect(body).not.toHaveProperty('recurrence');
+    // R121-35 / INV-TIME-001: Axios must receive calendar labels, not Date
+    // objects whose JSON serialization depends on a viewer-local instant.
+    expect(body.startDate).toBe('2026-07-01');
+    expect(body.endDate).toBe('2026-07-01');
     expect((body.metadata as Record<string, unknown>).recurrence).toEqual({ freq: 'WEEKLY' });
   });
 

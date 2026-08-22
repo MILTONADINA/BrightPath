@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -39,6 +39,7 @@ vi.mock('@/hooks/useAttendance', () => ({
 }));
 
 import { AttendanceHeatmap } from '@/components/attendance/AttendanceHeatmap';
+import { localDateLabel } from '@/lib/db-calendar-date';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -58,6 +59,10 @@ beforeEach(() => {
   wire.isLoading = false;
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('AttendanceHeatmap', () => {
   it('renders AttendanceHeatmap without crashing', () => {
     const { container } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
@@ -65,12 +70,16 @@ describe('AttendanceHeatmap', () => {
   });
 
   it('REGRESSION: plots the records the hook actually returns', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-22T12:00:00.000Z')); // Saturday
     const day = recentWeekday();
+    const dayLabel = localDateLabel(day)!;
     wire.records = [
       {
         id: 'ar-1',
         class_id: 'id1',
-        date: day.toISOString(),
+        // Prisma @db.Date wire form, not a viewer-local midnight instant.
+        date: `${dayLabel}T00:00:00.000Z`,
         created_at: day.toISOString(),
         updated_at: day.toISOString(),
         attendance_entries: [{ id: 'e1', student_id: 'id1', status: 'present' }],

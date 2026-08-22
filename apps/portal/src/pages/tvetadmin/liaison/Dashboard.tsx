@@ -20,11 +20,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
 import { AddPartnerDialog } from "./AddPartnerDialog";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export default function LiaisonDashboard() {
   const tenantId = useAuth().getCurrentTenantId() ?? undefined;
@@ -230,8 +230,8 @@ export default function LiaisonDashboard() {
                             {placement.industry_partners?.company_name || "N/A"}
                           </td>
                           <td sx={{ py: 1, px: 2, fontSize: '0.875rem' }}>
-                            {placement.start_date && format(new Date(placement.start_date), "PP")} -
-                            {placement.end_date && format(new Date(placement.end_date), "PP")}
+                            {placement.start_date && formatDbDate(placement.start_date, "PP")} -
+                            {placement.end_date && formatDbDate(placement.end_date, "PP")}
                           </td>
                           <td sx={{ py: 1, px: 2 }}>
                             <Badge

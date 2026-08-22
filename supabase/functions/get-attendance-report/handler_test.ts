@@ -12,13 +12,13 @@ const ORG_A = "org-A-tagged";
 const ORG_B = "org-B-tagged";
 
 function query(result: QueryResult) {
+  let currentResult = result;
   const chain: Record<string, unknown> = {};
   for (
     const method of [
       "select",
       "eq",
       "is",
-      "in",
       "gte",
       "lte",
       "order",
@@ -28,8 +28,24 @@ function query(result: QueryResult) {
   ) {
     chain[method] = () => chain;
   }
+  chain.in = (column: string, values: unknown[]) => {
+    if (
+      Array.isArray(currentResult.data) &&
+      currentResult.data.every((row) =>
+        typeof row === "object" && row !== null && column in row
+      )
+    ) {
+      currentResult = {
+        ...currentResult,
+        data: currentResult.data.filter((row) =>
+          values.includes((row as Record<string, unknown>)[column])
+        ),
+      };
+    }
+    return chain;
+  };
   chain.then = (resolve: (value: QueryResult) => unknown) =>
-    Promise.resolve(result).then(resolve);
+    Promise.resolve(currentResult).then(resolve);
   return chain;
 }
 
@@ -216,6 +232,58 @@ Deno.test("fully enriched attendance report preserves tagged identity and totals
   assertEquals(body.data.studentStats[0].studentName, "Tagged Learner");
 });
 
+Deno.test("REGRESSION: attendance roster excludes withdrawn and transferred enrolments", async () => {
+  const response = await handler({
+    student_enrollments: [{
+      data: [
+        {
+          student_id: "student-enrolled",
+          status: "enrolled",
+          students: { profile_id: "profile-enrolled" },
+        },
+        {
+          student_id: "student-legacy-active",
+          status: "active",
+          students: { profile_id: "profile-legacy-active" },
+        },
+        {
+          student_id: "student-withdrawn",
+          status: "withdrawn",
+          students: { profile_id: "profile-withdrawn" },
+        },
+        {
+          student_id: "student-transferred",
+          status: "transferred",
+          students: { profile_id: "profile-transferred" },
+        },
+      ],
+      error: null,
+    }],
+    profiles: [{
+      data: [
+        { id: "profile-enrolled", full_name: "Current Learner" },
+        { id: "profile-legacy-active", full_name: "Legacy Current Learner" },
+        { id: "profile-withdrawn", full_name: "Withdrawn Learner" },
+        { id: "profile-transferred", full_name: "Transferred Learner" },
+      ],
+      error: null,
+    }],
+    attendance_entries: [{ data: [], error: null }],
+  })(request());
+  const body = await response.json();
+
+  assertEquals(response.status, 200);
+  assertEquals(body.data.totalStudents, 2);
+  assertEquals(
+    body.data.studentStats.map((row: { studentId: string }) => row.studentId),
+    ["student-enrolled", "student-legacy-active"],
+  );
+  assertEquals(body.data.profileMap, {
+    "profile-enrolled": "Current Learner",
+    "profile-legacy-active": "Legacy Current Learner",
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Cross-organization read (R-edge HIGH). The role gate saw only the role string,
 // so an organization-A principal could POST an organization-B class_section_id in
@@ -380,7 +448,10 @@ Deno.test("REGRESSION: every high-ranked non-attendance role gets 403 with no st
 
 Deno.test("PRESERVATION: a tenant-wide dean still receives the full report", async () => {
   const response = await handler({
-    user_roles: [{ data: [{ role: "dean", organization_id: null }], error: null }],
+    user_roles: [{
+      data: [{ role: "dean", organization_id: null }],
+      error: null,
+    }],
     ...rosterFixtures(),
   })(request());
   const body = await response.json();

@@ -308,3 +308,68 @@ describe('offline grade sync-row mapping', () => {
     expect(q).not.toHaveBeenCalled();
   });
 });
+
+// ── (C) letters come from the SCHOOL'S bands, never a hardcoded ladder ───────
+
+/**
+ * INV-CONTRACT-006. handleScoreChange used to letter the typed mark with
+ * autoCalculate.calculateGrade — DEFAULT_PERCENTAGE_SCALE, an A>=80/B>=70/
+ * C>=60/D>=50/F ladder no tenant configured — and buildGradesToSave PERSISTS
+ * that letter as `letter_grade`, which grades-create-letter.helper treats as
+ * authoritative over the tenant's own bands. A Distinction/Merit/Pass school
+ * had "B" written over its own ladder.
+ */
+describe('useGradeEntry — letter grades come from the tenant scale (INV-CONTRACT-006)', () => {
+  const SCHOOL_BANDS = [
+    { grade: 'DIST', min_score: 80, max_score: 100, points: 3, description: '' },
+    { grade: 'MERIT', min_score: 60, max_score: 79, points: 2, description: '' },
+    { grade: 'PASS', min_score: 40, max_score: 59, points: 1, description: '' },
+    { grade: 'FAIL', min_score: 0, max_score: 39, points: 0, description: '' },
+  ];
+
+  beforeEach(() => {
+    hookState.isOnline = true;
+    hookState.enrollments = [{ student_id: 's1' }];
+    hookState.existingGrades = [];
+  });
+
+  it("previews and saves the SCHOOL'S band for a typed mark", async () => {
+    const { result } = renderHook(() => useGradeEntry('a1', SCHOOL_BANDS));
+    await waitFor(() => expect(result.current.grades.s1).toBeTruthy());
+
+    act(() => result.current.handleScoreChange('s1', '70'));
+    // 70% is MERIT here; the hardcoded ladder called it "B".
+    await waitFor(() => expect(result.current.grades.s1.grade).toBe('MERIT'));
+
+    await act(async () => {
+      await result.current.handleSaveGrades();
+    });
+    const rows = mutateAsync.mock.calls[0][0] as unknown as GradeUpsertRow[];
+    expect(rows[0].letter_grade).toBe('MERIT');
+  });
+
+  it('sends NO letter when the school has no scale — the server stamps it', async () => {
+    const { result } = renderHook(() => useGradeEntry('a1'));
+    await waitFor(() => expect(result.current.grades.s1).toBeTruthy());
+
+    act(() => result.current.handleScoreChange('s1', '70'));
+    await waitFor(() => expect(result.current.grades.s1.score).toBe(70));
+    expect(result.current.grades.s1.grade).toBe('');
+
+    await act(async () => {
+      await result.current.handleSaveGrades();
+    });
+    const rows = mutateAsync.mock.calls[0][0] as unknown as GradeUpsertRow[];
+    expect(rows[0]).not.toHaveProperty('letter_grade');
+  });
+
+  it("letters an imported row with the school's band (the old import threw: no such export)", async () => {
+    const { result } = renderHook(() => useGradeEntry('a1', SCHOOL_BANDS));
+    await waitFor(() => expect(result.current.grades.s1).toBeTruthy());
+
+    act(() =>
+      result.current.handleImportSuccess([{ student_id: 's1', score: 85, remarks: '' }])
+    );
+    await waitFor(() => expect(result.current.grades.s1.grade).toBe('DIST'));
+  });
+});

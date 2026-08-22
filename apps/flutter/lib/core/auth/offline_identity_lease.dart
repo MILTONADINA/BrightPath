@@ -101,12 +101,13 @@ OfflineIdentityLeaseDecision evaluateOfflineIdentityLease(
   final tenantId = decoded['tenant_id']?.toString();
   final hasTenantTimezone = decoded.containsKey('tenant_timezone');
   final tenantTimezone = decoded['tenant_timezone']?.toString().trim();
-  if (tenantId != null &&
-      hasTenantTimezone &&
-      (tenantTimezone == null || tenantTimezone.isEmpty)) {
-    // A present-but-empty field is corrupt. Absence is different: it is the
-    // exact schema written by the preceding app build, and rejecting it locks
-    // a still-valid offline teacher out merely for upgrading (INV-SEC-003).
+  if (tenantId != null && (tenantTimezone == null || tenantTimezone.isEmpty)) {
+    // R121-19 — INV-TIME-001: a tenant-scoped lease without its canonical zone
+    // cannot authorize calendar-day work; admitting the preceding writer's
+    // missing key let its null flow into TenantClock's bootstrap UTC fallback.
+    // Reject at the identity boundary so screens never inherit a throwing clock
+    // provider. Tenantless and correctly zoned leases remain admitted, which is
+    // the legitimate-path preservation required by INV-SEC-003.
     return const OfflineIdentityLeaseDecision.denied('no-tenant-timezone');
   }
   final at = now.toUtc();

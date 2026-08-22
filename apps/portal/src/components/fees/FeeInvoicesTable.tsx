@@ -16,6 +16,7 @@ import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
 import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Invoice {
   id: string;
@@ -115,7 +116,7 @@ export function FeeInvoicesTable({ invoices }: FeeInvoicesTableProps) {
                     </TableCell>
                     <TableCell>
                       {invoice.due_date
-                        ? format(new Date(invoice.due_date), "MMM d, yyyy")
+                        ? formatDbDate(invoice.due_date, "MMM d, yyyy")
                         : "N/A"}
                     </TableCell>
                   </TableRow>
@@ -168,8 +169,10 @@ export function FeeRecentPaymentsTable({ payments }: FeeRecentPaymentsTableProps
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {(payment.payment_date ?? payment.paid_at)
-                    ? format(new Date((payment.payment_date ?? payment.paid_at)!), "MMM d, yyyy")
+                  {payment.payment_date
+                    ? formatDbDate(payment.payment_date, "MMM d, yyyy")
+                    : payment.paid_at
+                      ? format(new Date(payment.paid_at), "MMM d, yyyy")
                     : format(new Date(payment.created_at), "MMM d, yyyy")}
                 </TableCell>
               </TableRow>

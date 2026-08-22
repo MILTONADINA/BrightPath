@@ -3,6 +3,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 const COURSE_MATERIAL_PAGE_SIZE = 1000;
@@ -29,6 +30,11 @@ export async function loadCompleteCourseMaterialIds(
       take: COURSE_MATERIAL_PAGE_SIZE,
       ...createdAtCursorArgs(cursor),
     });
+    assertMaterializationWithinLimit(
+      ids.length,
+      page.length,
+      'course material scope',
+    );
     ids.push(...page.map((material) => material.id));
     if (page.length < COURSE_MATERIAL_PAGE_SIZE) return ids;
     cursor = { id: page[page.length - 1].id };
@@ -70,6 +76,11 @@ export async function loadCompleteStudentProgress(
           take: MATERIAL_PROGRESS_PAGE_SIZE,
           ...createdAtCursorArgs(cursor),
         });
+      assertMaterializationWithinLimit(
+        complete.length,
+        page.length,
+        'student material-progress history',
+      );
       complete.push(...page);
       if (page.length < MATERIAL_PROGRESS_PAGE_SIZE) break;
       cursor = { id: page[page.length - 1].id };

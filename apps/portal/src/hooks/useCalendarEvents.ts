@@ -6,6 +6,7 @@ import { backendApi } from "@/lib/backend-api";
 import type { CalendarEvent, EventAttendee } from "@/types/calendar";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { dbDateLabel } from "@/lib/db-calendar-date";
 
 // Re-export for backwards compatibility
 export type { CalendarEvent, EventAttendee };
@@ -35,11 +36,11 @@ export function useCalendarEvents(startDate?: string, endDate?: string) {
       }>;
 
       return events.map((e) => {
-        const startDate = e.startDate instanceof Date ? e.startDate : new Date(e.startDate);
-        const endDate = e.endDate instanceof Date ? e.endDate : new Date(e.endDate);
+        const startDate = dbDateLabel(e.startDate);
+        const endDate = dbDateLabel(e.endDate);
         return {
           id: e.id, tenant_id: e.tenantId, title: e.title, description: e.description || null,
-          event_type: e.type, start_date: startDate.toISOString(), end_date: endDate.toISOString(),
+          event_type: e.type, start_date: startDate ?? "", end_date: endDate ?? "",
           is_all_day: e.allDay ?? false, location: e.location ?? null,
           is_recurring: false, recurrence_rule: null, color: null, is_public_holiday: false,
           country_code: null, class_id: null, created_by: "", created_at: new Date().toISOString(),
@@ -78,6 +79,9 @@ export function useCreateCalendarEvent() {
       const recurrence = event.recurrence_rule
         ? (() => { try { return JSON.parse(event.recurrence_rule!); } catch { return undefined; } })()
         : undefined;
+      const startDate = dbDateLabel(event.start_date);
+      const endDate = dbDateLabel(event.end_date);
+      if (!startDate || !endDate) throw new Error("Calendar event dates are invalid");
       // CreateCalendarEventDto whitelists only {title,description,startDate,
       // endDate,type,allDay,location,metadata} under forbidNonWhitelisted, so
       // tenantId (the backend derives it from the JWT) and recurrence must NOT
@@ -85,7 +89,10 @@ export function useCreateCalendarEvent() {
       // inside the free-form metadata (R26-02).
       const backendEvent = {
         title: event.title, description: event.description || undefined,
-        startDate: new Date(event.start_date), endDate: new Date(event.end_date),
+        // R121-35 / INV-TIME-001: these are @db.Date labels. Passing Date
+        // objects made Axios serialize a viewer-local instant and could shift
+        // the tenant's day; the DTO accepts the canonical YYYY-MM-DD label.
+        startDate, endDate,
         // R40-01: the backend CreateCalendarEventDto enum now accepts the full
         // set of event types the create dialog offers (incl. custom/term_start/
         // term_end/sports/cultural/assembly), so send the selected type as-is
@@ -108,7 +115,8 @@ export function useCreateCalendarEvent() {
       const createdEvent: CalendarEvent = {
         id: response.data.id, tenant_id: response.data.tenantId, title: response.data.title,
         description: response.data.description || null, event_type: response.data.type,
-        start_date: new Date(response.data.startDate).toISOString(), end_date: new Date(response.data.endDate).toISOString(),
+        start_date: dbDateLabel(response.data.startDate) ?? startDate,
+        end_date: dbDateLabel(response.data.endDate) ?? endDate,
         is_recurring: !!recurrence, recurrence_rule: recurrence ? JSON.stringify(recurrence) : null,
         color: null, is_public_holiday: false, country_code: null, class_id: null, created_by: profile.id,
         created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
@@ -140,8 +148,16 @@ export function useUpdateCalendarEvent() {
       if (updates.title) backendUpdates.title = updates.title;
       if (updates.description !== undefined) backendUpdates.description = updates.description;
       if (updates.event_type) backendUpdates.type = updates.event_type;
-      if (updates.start_date) backendUpdates.startDate = new Date(updates.start_date);
-      if (updates.end_date) backendUpdates.endDate = new Date(updates.end_date);
+      if (updates.start_date) {
+        const startDate = dbDateLabel(updates.start_date);
+        if (!startDate) throw new Error("Calendar event start date is invalid");
+        backendUpdates.startDate = startDate;
+      }
+      if (updates.end_date) {
+        const endDate = dbDateLabel(updates.end_date);
+        if (!endDate) throw new Error("Calendar event end date is invalid");
+        backendUpdates.endDate = endDate;
+      }
       if (updates.recurrence_rule) {
         try { backendUpdates.recurrence = JSON.parse(updates.recurrence_rule); } catch { /* skip invalid recurrence JSON */ }
       }

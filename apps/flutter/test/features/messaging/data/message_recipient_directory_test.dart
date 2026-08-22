@@ -26,6 +26,8 @@ class _DirectoryAuth extends AuthNotifier {
         ),
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 

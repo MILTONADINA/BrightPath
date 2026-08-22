@@ -20,6 +20,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import {
     Select,
     SelectContent,
@@ -110,10 +111,10 @@ export default function ExamManagementPage() {
                                         <Badge variant="outline">{period.exam_type}</Badge>
                                     </TableCell>
                                     <TableCell sx={{ fontSize: '0.875rem' }}>
-                                        {new Date(period.start_date).toLocaleDateString()} - {new Date(period.end_date).toLocaleDateString()}
+                                        {formatDbDate(period.start_date, "PP")} - {formatDbDate(period.end_date, "PP")}
                                     </TableCell>
                                     <TableCell sx={{ fontSize: '0.875rem' }}>
-                                        {new Date(period.registration_start).toLocaleDateString()} - {new Date(period.registration_end).toLocaleDateString()}
+                                        {formatDbDate(period.registration_start, "P")} - {formatDbDate(period.registration_end, "P")}
                                     </TableCell>
                                     <TableCell>
                                         <Badge>{period.status}</Badge>
@@ -186,7 +187,7 @@ export default function ExamManagementPage() {
                             ) : timetable && timetable.length > 0 ? (
                                 timetable.map((exam) => (
                                     <TableRow key={exam.id}>
-                                        <TableCell>{new Date(exam.exam_date).toLocaleDateString()}</TableCell>
+                                        <TableCell>{formatDbDate(exam.exam_date, "PP")}</TableCell>
                                         <TableCell>{exam.start_time} - {exam.end_time}</TableCell>
                                         <TableCell sx={{ fontWeight: 500 }}>Course Code</TableCell>
                                         <TableCell>{exam.duration_minutes} mins</TableCell>

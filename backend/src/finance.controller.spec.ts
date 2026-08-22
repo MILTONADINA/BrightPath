@@ -211,12 +211,10 @@ describe('FinanceController', () => {
   describe('findAllFeeStructures', () => {
     it('should call feeService.findAll with user sub and optional filters', () => {
       mockFeeService.findAll.mockResolvedValue([]);
-      const result = controller.findAllFeeStructures(
-        mockReq,
-        {} as any,
-        'ay-1',
-        'gl-1',
-      );
+      const result = controller.findAllFeeStructures(mockReq, {
+        academic_year_id: 'ay-1',
+        grade_level_id: 'gl-1',
+      } as any);
       expect(mockFeeService.findAll).toHaveBeenCalledWith(
         'user-1',
         'ay-1',
@@ -655,12 +653,8 @@ describe('FinanceController', () => {
   describe('findAllRefunds', () => {
     it('should call refundsService.findAll with tenant_id and pagination', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
-      const pagination = { page: 2, limit: 10 } as any;
-      const result = await controller.findAllRefunds(
-        mockReq,
-        pagination,
-        'pending',
-      );
+      const query = { page: 2, limit: 10, status: 'pending' } as any;
+      const result = await controller.findAllRefunds(mockReq, query);
       expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', {
         status: 'pending',
         skip: 10,
@@ -672,7 +666,7 @@ describe('FinanceController', () => {
     it('should use default pagination when not provided', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
       const pagination = {} as any;
-      await controller.findAllRefunds(mockReq, pagination, undefined);
+      await controller.findAllRefunds(mockReq, pagination);
       expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', {
         status: undefined,
         skip: 0,
@@ -1265,11 +1259,11 @@ describe('FinanceController', () => {
 
     it('findAllRefunds with pagination and status', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
-      await controller.findAllRefunds(
-        mockReq,
-        { page: 2, limit: 10 } as any,
-        'pending',
-      );
+      await controller.findAllRefunds(mockReq, {
+        page: 2,
+        limit: 10,
+        status: 'pending',
+      } as any);
       expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', {
         status: 'pending',
         skip: 10,
@@ -1525,7 +1519,10 @@ describe('FinanceController', () => {
   describe('branch coverage — additional CRUD truthy paths', () => {
     it('findAllFeeStructures should pass query params', async () => {
       mockFeeService.findAll.mockResolvedValue([]);
-      await controller.findAllFeeStructures(mockReq, {} as any, 'ay-1', 'gl-1');
+      await controller.findAllFeeStructures(mockReq, {
+        academic_year_id: 'ay-1',
+        grade_level_id: 'gl-1',
+      } as any);
       expect(mockFeeService.findAll).toHaveBeenCalledWith(
         'user-1',
         'ay-1',
@@ -1680,8 +1677,6 @@ describe('FinanceController', () => {
         controller.findAllFeeStructures(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           {} as any,
-          undefined as any,
-          undefined as any,
         ),
       );
     } catch (_) {}
@@ -1960,7 +1955,6 @@ describe('FinanceController', () => {
         controller.findAllRefunds(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           {} as any,
-          undefined as any,
         ),
       );
     } catch (_) {}

@@ -26,12 +26,12 @@ import {
 import { useAssessments, useDeleteAssessment, useUpdateAssessmentStatus } from "@/hooks/useGrades";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useTerms } from "@/hooks/useAcademicData";
-import { format } from "date-fns";
 import { CreateAssessmentDialog } from "./AssessmentDialog";
 import { useNavigate } from "react-router-dom";
 import { useVerifyAsHOD, useVerifyAsExamOfficer, useReleaseGrades, useRejectAssessment } from "@/hooks/useGradeVerification";
 import type { Assessment } from "@/types/database";
 import { RejectAssessmentDialog } from "./RejectAssessmentDialog";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export function AssessmentsTab() {
   const [selectedTerm, setSelectedTerm] = useState<string>("");
@@ -186,7 +186,7 @@ export function AssessmentsTab() {
                       {assessment.subjects?.code || "N/A"}
                     </TableCell>
                     <TableCell>
-                      {assessment.due_date ? format(new Date(assessment.due_date), "MMM d, yyyy") : "N/A"}
+                      {assessment.due_date ? formatDbDate(assessment.due_date, "MMM d, yyyy") : "N/A"}
                     </TableCell>
                     <TableCell>{assessment.max_marks}</TableCell>
                     <TableCell>{assessment._count?.grades || 0}</TableCell>

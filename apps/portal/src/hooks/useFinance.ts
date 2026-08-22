@@ -7,7 +7,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { format, subDays } from 'date-fns';
+import { subDays } from 'date-fns';
 import {
   fetchFinanceSummary,
   fetchRecentInvoices,
@@ -16,11 +16,20 @@ import {
   type RecentInvoice,
   type RecentPayment,
 } from '@/lib/api/finance';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { dbDateToLocalDate, localDateLabel } from '@/lib/db-calendar-date';
+import { tenantToday } from '@/lib/date/tenant-day';
 
 // Query keys
 const FINANCE_STATS_KEY = 'finance-stats';
 const RECENT_INVOICES_KEY = 'recent-invoices';
 const RECENT_PAYMENTS_KEY = 'recent-payments';
+
+export function financeDateRange(timezone: string, instant?: Date) {
+  const endDate = tenantToday(timezone, instant);
+  const endLocal = dbDateToLocalDate(endDate)!;
+  return { startDate: localDateLabel(subDays(endLocal, 30))!, endDate };
+}
 
 /**
  * Fetch finance statistics for dashboard
@@ -28,15 +37,18 @@ const RECENT_PAYMENTS_KEY = 'recent-payments';
 export function useFinanceStats() {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
+  const { locale, isLoading: configLoading } = useTenantConfig();
   
-  // Default to last 30 days
-  const endDate = format(new Date(), 'yyyy-MM-dd');
-  const startDate = format(subDays(new Date(), 30), 'yyyy-MM-dd');
+  // INV-TIME-001: finance summary ranges filter invoice/payment DATE columns;
+  // anchor the last-30-day window on the tenant calendar, never the device day.
+  const { startDate, endDate } = configLoading
+    ? { startDate: '', endDate: '' }
+    : financeDateRange(locale.timezone);
   
   return useQuery({
     queryKey: [FINANCE_STATS_KEY, tenantId, startDate, endDate],
     queryFn: () => fetchFinanceSummary(tenantId!, startDate, endDate),
-    enabled: !!tenantId,
+    enabled: !!tenantId && !!startDate && !!endDate,
   });
 }
 

@@ -5,6 +5,10 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const { tenantTodayMock } = vi.hoisted(() => ({
+  tenantTodayMock: vi.fn(() => '2026-08-21'),
+}));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -13,6 +17,12 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, isLoading: false, user: { id: 'u1' } }),
 }));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
+
+vi.mock('@/lib/date/tenant-day', () => ({ tenantToday: tenantTodayMock }));
 
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
@@ -105,19 +115,26 @@ describe('IssueBookDialog', () => {
       isLoading: false,
     });
     (toast.error as ReturnType<typeof vi.fn>).mockClear();
+    tenantTodayMock.mockClear();
   });
 
   it('rejects a due calendar date before the borrowing calendar date', () => {
     expect(isDueDateBeforeBorrowingDate(
       new Date(2026, 7, 17, 23, 59),
-      new Date(2026, 7, 18, 0, 1),
+      '2026-08-18',
     )).toBe(true);
   });
 
   it('allows the borrowing date itself and a future due date', () => {
-    const borrowed = new Date(2026, 7, 18, 15, 30);
+    const borrowed = '2026-08-18';
     expect(isDueDateBeforeBorrowingDate(new Date(2026, 7, 18, 0, 0), borrowed)).toBe(false);
     expect(isDueDateBeforeBorrowingDate(new Date(2026, 7, 19, 0, 0), borrowed)).toBe(false);
+  });
+
+  it('INV-TIME-001: anchors the borrowing guard to the tenant calendar day', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+
+    expect(tenantTodayMock).toHaveBeenCalledWith('Pacific/Kiritimati');
   });
 
   it('renders nothing when open=false', () => {

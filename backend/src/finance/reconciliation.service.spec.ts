@@ -859,6 +859,12 @@ describe('ReconciliationService', () => {
           invoice_id: 'inv-1',
           amount_applied: 80,
         }),
+        // The explicit projection is load-bearing, not incidental: without it
+        // Prisma returns every scalar, including `created_at`, which exists
+        // only in the desired schema and not in the applied one — so the write
+        // would fail in production while passing against schema.prisma
+        // (INV-CONTRACT-008). Pin it so removing it turns this test red.
+        select: { id: true },
       });
     });
   });

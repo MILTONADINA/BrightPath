@@ -13,7 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from "@/components/ui/badge";
 import { useStudents } from "@/hooks/useStudents";
 import { useClinicVisits, useCreateClinicVisit, CreateClinicVisitInput } from "@/hooks/useClinicVisits";
-import { format } from "date-fns";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
@@ -33,6 +34,7 @@ export default function ClinicVisits() {
         refetch: refetchVisits,
     } = useClinicVisits();
     const createMutation = useCreateClinicVisit();
+    const { locale } = useTenantConfig();
 
     const [newVisit, setNewVisit] = useState<Partial<CreateClinicVisitInput>>({
         status: "observation"
@@ -41,13 +43,26 @@ export default function ClinicVisits() {
     const handleAddVisit = () => {
         if (!newVisit.student_id || !newVisit.complaint) return;
 
+        // Resolve one instant through one tenant zone for BOTH @db.Date and
+        // @db.Time. The old UTC day + device wall-clock pair could describe two
+        // different school days and misfile a night visit (INV-TIME-001,
+        // INV-TIME-003).
+        const now = new Date();
+        const visitDate = tenantToday(locale.timezone, now);
+        const visitTime = new Intl.DateTimeFormat('en-GB', {
+            timeZone: locale.timezone,
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+        }).format(now);
+
         createMutation.mutate({
             student_id: newVisit.student_id,
             complaint: newVisit.complaint,
             treatment: newVisit.treatment,
             status: newVisit.status || "observation",
-            visit_date: new Date().toISOString().split('T')[0],
-            visit_time: format(new Date(), "HH:mm"),
+            visit_date: visitDate,
+            visit_time: visitTime,
             notes: newVisit.notes
         }, {
             onSuccess: () => {

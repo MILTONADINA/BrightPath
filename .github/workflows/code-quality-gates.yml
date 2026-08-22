@@ -38,8 +38,20 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Install backend deps (tsc build gate needs them)
         run: cd backend && npm ci --workspaces=false --include-workspace-root=false
+      # Gate [8] scans .claude/semgrep/brightpath-invariants.yml. Its script
+      # skips cleanly when semgrep is absent, and NO workflow installed it — so
+      # from the day the gate was written until R121, every CI run printed a
+      # passing gate [8] having scanned nothing. Installing it here, and
+      # exporting SEMGREP_REQUIRED so the skip branch is fatal, is what makes
+      # the gate real on the push path (INV-VERIFY-007).
+      - name: Install semgrep (gate [8] scans nothing without it)
+        run: pipx install semgrep
       - name: Run the gate script
-        run: bash scripts/ci-local-gates.sh
+        env:
+          SEMGREP_REQUIRED: '1'
+        run: |
+          semgrep --version
+          bash scripts/ci-local-gates.sh
 
   edge-function-tests:
     name: Edge functions (Deno)

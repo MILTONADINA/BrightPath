@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePendingPaymentDto } from './dto/create-pending-payment.dto';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { currentPaymentDateForWrite } from './payment-date-guard';
 
 /**
  * Reconciliation / receipt / pending-payment reads + the pending-payment
@@ -109,7 +109,7 @@ export class FinancePaymentsExtraService {
         payment_method: 'online',
         payment_reference: dto.paymentIntentId,
         receipt_number: dto.paymentIntentId,
-        payment_date: await resolveTenantLocalDate(this.prisma, t),
+        payment_date: await currentPaymentDateForWrite(this.prisma, t),
         status: 'pending',
       },
       select: { id: true },

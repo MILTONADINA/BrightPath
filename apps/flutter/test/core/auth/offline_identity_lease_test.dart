@@ -176,8 +176,8 @@ void main() {
     });
 
     test(
-        '[INV-SEC-003 preservation] the preceding build lease survives '
-        'multiple offline cold starts after upgrade', () async {
+        '[R121-19][INV-TIME-001] the preceding build tenant lease is refused '
+        'until its timezone can be refreshed', () async {
       final at = t0.subtract(const Duration(hours: 1));
       final storage = FakeSecureStorage()
         ..seed(
@@ -199,11 +199,14 @@ void main() {
         t0.add(const Duration(hours: 1)),
       ).fetch();
 
-      expect(first.roles, [_role]);
-      expect(first.tenantId, _tenant);
-      expect(first.tenantTimezone, isNull);
-      expect(second.roles, [_role]);
-      expect(second.tenantId, _tenant);
+      // The missing key must not mint an authenticated tenant identity whose
+      // null timezone would become UTC at tenantClockProvider.
+      expect(first.roles, isEmpty);
+      expect(first.tenantId, isNull);
+      expect(first.isAvailable, isFalse);
+      expect(second.roles, isEmpty);
+      expect(second.tenantId, isNull);
+      expect(second.isAvailable, isFalse);
       expect(_blob(storage).containsKey('tenant_timezone'), isFalse);
     });
 
@@ -292,14 +295,32 @@ void main() {
       );
     });
 
-    test('[INV-SEC-003 preservation] grants the preceding writer shape', () {
+    test('[R121-19][INV-TIME-001] denies a tenant lease with no timezone key',
+        () {
       final value = lease(savedAt: t0)..remove('tenant_timezone');
 
       final decision = evaluateOfflineIdentityLease(value, t0);
 
+      expect(decision.isGranted, isFalse);
+      expect(decision.reason, 'no-tenant-timezone');
+      expect(decision.roles, isEmpty);
+      expect(decision.renewal, isNull);
+    });
+
+    test(
+        '[INV-SEC-003 preservation] grants a tenantless lease without a '
+        'timezone', () {
+      final value = lease(savedAt: t0)
+        ..['tenant_id'] = null
+        ..remove('tenant_timezone');
+
+      final decision = evaluateOfflineIdentityLease(value, t0);
+
+      // Maximally rejecting every missing timezone would lock out legitimate
+      // platform identities that have no tenant calendar at all.
       expect(decision.isGranted, isTrue);
       expect(decision.roles, [_role]);
-      expect(decision.tenantId, _tenant);
+      expect(decision.tenantId, isNull);
       expect(decision.tenantTimezone, isNull);
       expect(decision.renewal!.containsKey('tenant_timezone'), isFalse);
     });

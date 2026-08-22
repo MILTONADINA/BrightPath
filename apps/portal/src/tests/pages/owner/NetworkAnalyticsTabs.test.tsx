@@ -4,6 +4,10 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const { formatDbDateMock } = vi.hoisted(() => ({
+  formatDbDateMock: vi.fn((value: string) => `calendar:${value}`),
+}));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -20,6 +24,8 @@ vi.mock('@/lib/utils', () => ({
   formatCurrency: (amount: number, _currency: string) => `KES ${amount.toLocaleString()}`,
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
 }));
+
+vi.mock('@/lib/db-calendar-date', () => ({ formatDbDate: formatDbDateMock }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...p }: any) => <div data-testid="card" {...p}>{children}</div>,
@@ -128,6 +134,15 @@ describe('AggregatedTab', () => {
   it('renders Network Summary card', () => {
     wrap(<AggregatedTab isLoading={false} aggregatedReport={mockAggregatedReport} dateRange={dateRange} onExport={vi.fn()} />);
     expect(screen.getByText('Network Summary')).toBeTruthy();
+  });
+
+  it('INV-TIME-001: renders the report range as calendar labels, never parsed instants', () => {
+    formatDbDateMock.mockClear();
+    wrap(<AggregatedTab isLoading={false} aggregatedReport={mockAggregatedReport} dateRange={dateRange} onExport={vi.fn()} />);
+
+    expect(screen.getByText('calendar:2026-01-01 - calendar:2026-04-11')).toBeTruthy();
+    expect(formatDbDateMock).toHaveBeenNthCalledWith(1, dateRange.start, 'MMM d', '');
+    expect(formatDbDateMock).toHaveBeenNthCalledWith(2, dateRange.end, 'MMM d, yyyy', '');
   });
 });
 

@@ -15,9 +15,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAcademicYears, useTerms, usePrograms, useCourses } from "@/hooks/useAcademicData";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Year { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
 interface Term { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
@@ -108,8 +108,8 @@ export default function AcademicDataManager() {
                     {typedYears.map((y) => (
                       <TableRow key={y.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{y.name}</TableCell>
-                        <TableCell>{y.start_date ? format(new Date(y.start_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell>{y.end_date ? format(new Date(y.end_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{y.start_date ? formatDbDate(y.start_date, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{y.end_date ? formatDbDate(y.end_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{y.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
                       </TableRow>
                     ))}
@@ -131,8 +131,8 @@ export default function AcademicDataManager() {
                     {typedTerms.map((t) => (
                       <TableRow key={t.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{t.name}</TableCell>
-                        <TableCell>{t.start_date ? format(new Date(t.start_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell>{t.end_date ? format(new Date(t.end_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{t.start_date ? formatDbDate(t.start_date, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{t.end_date ? formatDbDate(t.end_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{t.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
                       </TableRow>
                     ))}

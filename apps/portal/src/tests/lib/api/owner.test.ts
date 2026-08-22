@@ -301,16 +301,33 @@ describe('Owner API', () => {
       expect(mockGet).toHaveBeenCalledWith('/owner/analytics/school-comparison', {
         params: { start: '2026-01-01', end: '2026-03-31' },
       });
-      expect(res).toEqual([{ school_id: 's1' }]);
+      // Metrics the endpoint never computes arrive as null ("not measured"),
+      // never as a zero that would read as a measured figure (INV-TRUTH-002).
+      expect(res).toEqual([
+        {
+          school_id: 's1',
+          school_name: '',
+          student_count: 0,
+          staff_count: 0,
+          total_revenue: null,
+          currency: null,
+          collection_rate: null,
+          attendance_rate: null,
+          avg_gpa: null,
+          active_plan: null,
+        },
+      ]);
     });
   });
 
   describe('fetchAggregatedReport', () => {
     it('should get aggregated report', async () => {
-      const report = { total_schools: 5, total_students: 500, total_staff: 50, total_revenue: 100000, avg_collection_rate: 80, avg_attendance_rate: 95, avg_gpa: 3.5, enrollment_trend: [], revenue_trend: [] };
+      const report = { total_schools: 5, total_students: 500, total_staff: 50, total_revenue: 100000, avg_collection_rate: 80, avg_attendance_rate: 95, avg_gpa: 3.5, enrollment_trend: [], revenue_trend: [], measured_metrics: ['avg_attendance_rate', 'avg_gpa'] };
       mockGet.mockResolvedValue({ data: report });
       const res = await fetchAggregatedReport({ start: '2026-01-01', end: '2026-03-31' });
       expect(res.total_schools).toBe(5);
+      expect(res.avg_attendance_rate).toBe(95);
+      expect(res.avg_gpa).toBe(3.5);
     });
 
     it('should fallback on error', async () => {

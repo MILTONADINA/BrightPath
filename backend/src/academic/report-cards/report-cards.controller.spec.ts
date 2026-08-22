@@ -30,6 +30,9 @@ describe('ReportCardsController', () => {
     classes: { findFirst: jest.fn() },
     timetable_entries: { findFirst: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
+    student_enrollments: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
+    guardians: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -186,7 +189,10 @@ describe('ReportCardsController', () => {
       await ctrl.generateReportCard(
         'student-1',
         'term-1',
-        { user: { sub: 'u1', tenant_id: 'tenant-1' } } as any,
+        {
+          user: { sub: 'u1', tenant_id: 'tenant-1' },
+          authorizedRoles: [APP_ROLES.ADMIN],
+        } as any,
         res,
       );
       expect(mockSvc.generateReportCard).toHaveBeenCalledWith(
@@ -204,6 +210,62 @@ describe('ReportCardsController', () => {
         }),
       );
       expect(res.end).toHaveBeenCalledWith(buffer);
+    });
+
+    it('denies an unrelated teacher before rendering the PDF', async () => {
+      const mockSvc = { generateReportCard: jest.fn() };
+      const localPrisma = {
+        ...prisma,
+        student_enrollments: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ class_section_id: 'foreign-section' }),
+        },
+        class_sections: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'foreign-section',
+            class_id: 'foreign-class',
+            class_teacher_id: null,
+          }),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-u1' }) },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+        },
+        timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      };
+      const mod = await Test.createTestingModule({
+        controllers: [ReportCardsController],
+        providers: [
+          { provide: ReportCardsService, useValue: mockSvc },
+          { provide: QueueService, useValue: {} },
+          { provide: PrismaService, useValue: localPrisma },
+        ],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(ParentChildGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(FeatureEntitlementGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      const ctrl = mod.get(ReportCardsController);
+
+      await expect(
+        ctrl.generateReportCard(
+          'student-foreign',
+          'term-1',
+          {
+            user: { sub: 'teacher-u1', tenant_id: 'tenant-1' },
+            authorizedRoles: [APP_ROLES.TEACHER],
+          } as any,
+          { set: jest.fn(), end: jest.fn() } as any,
+        ),
+      ).rejects.toThrow(/classes you teach/);
+      expect(mockSvc.generateReportCard).not.toHaveBeenCalled();
     });
   });
 

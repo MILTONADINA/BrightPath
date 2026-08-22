@@ -10,10 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LibraryBorrowing } from "@/hooks/queries/useLibrary";
 import { formatCalendarDate } from "@/lib/format-calendar-date";
-import {
-  calendarDaysPast,
-  isCalendarDatePast,
-} from "@/lib/calendar-date-compare";
+import { calendarDayDistance, isPastDueDay, tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import Box from "@mui/material/Box";
 
 // Defensive date render: the backend only sends borrowed_date / due_date /
@@ -27,8 +25,8 @@ function fmtDate(value?: string | null): string {
 // Overdue matches the backend rule (`due_date: { lt: startOfToday }`): a book
 // due TODAY is not overdue. A missing/invalid due_date is treated as
 // not-overdue rather than producing an Invalid Date comparison.
-function isOverdue(dueDate?: string | null): boolean {
-  return isCalendarDatePast(dueDate);
+function isOverdue(dueDate: string | null | undefined, today: string): boolean {
+  return isPastDueDay(dueDate, today);
 }
 
 // The backend does not include a borrower/student record on borrowing rows, so
@@ -45,6 +43,8 @@ interface CirculationTabProps {
 }
 
 export function CirculationTab({ recentLoans, onReturn }: CirculationTabProps) {
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale?.timezone);
   return (
     <Card>
       <CardHeader>
@@ -72,7 +72,7 @@ export function CirculationTab({ recentLoans, onReturn }: CirculationTabProps) {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   {loan.returned_date || loan.status === 'returned' ? (
                     <Badge variant="secondary">Returned</Badge>
-                  ) : isOverdue(loan.due_date) ? (
+                  ) : isOverdue(loan.due_date, today) ? (
                     <>
                       <Badge variant="destructive">Overdue</Badge>
                       <Button size="sm" onClick={() => onReturn(loan.id)}>
@@ -109,10 +109,12 @@ interface OverdueTabProps {
 }
 
 export function OverdueTab({ overdueLoans, onReturn }: OverdueTabProps) {
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale?.timezone);
   // Whole calendar days past the @db.Date due date — counting elapsed
-  // milliseconds from its UTC midnight over-counted by a day west of UTC.
+  // milliseconds/browser-local midnights disagreed with the tenant (INV-TIME-001).
   const getOverdueStatus = (dueDate?: string | null) =>
-    Math.max(0, calendarDaysPast(dueDate));
+    Math.max(0, calendarDayDistance(dueDate, today));
 
   return (
     <Card>

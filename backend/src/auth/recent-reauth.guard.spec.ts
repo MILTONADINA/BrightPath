@@ -5,6 +5,11 @@ import {
   REAUTH_FRESHNESS_WINDOW_MS,
 } from './recent-reauth.guard';
 
+/**
+ * PENDING-MIGRATION-COVERAGE: session_reauth_proofs @ 20260817012200_session_bound_reauth_proofs.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma delegate models the desired
+ * post-migration contract; it does not prove the guard can query production.
+ */
 describe('RecentReauthGuard', () => {
   const now = new Date('2026-08-14T18:00:00.000Z');
   const findFirst = jest.fn();
@@ -63,14 +68,17 @@ describe('RecentReauthGuard', () => {
         method: 'password',
       },
     ],
-  ])('rejects %s', async (_label, proof) => {
-    findFirst.mockResolvedValue(proof);
-    await expect(guard.canActivate(context(actor))).rejects.toEqual(
-      new UnauthorizedException('Recent re-authentication required'),
-    );
-  });
+  ])(
+    'rejects %s [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]',
+    async (_label, proof) => {
+      findFirst.mockResolvedValue(proof);
+      await expect(guard.canActivate(context(actor))).rejects.toEqual(
+        new UnauthorizedException('Recent re-authentication required'),
+      );
+    },
+  );
 
-  it('accepts a recent proof and queries the exact session', async () => {
+  it('accepts a recent proof and queries the exact session [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
     findFirst.mockResolvedValue({
       authenticated_at: new Date(now.getTime() - 60_000),
       method: 'password',
@@ -87,7 +95,7 @@ describe('RecentReauthGuard', () => {
     });
   });
 
-  it('does not share session B freshness with a stolen session A token', async () => {
+  it('does not share session B freshness with a stolen session A token [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
     const stored = [
       {
         session_id: 'session-b-legitimate',

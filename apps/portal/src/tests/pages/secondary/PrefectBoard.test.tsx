@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -33,11 +33,16 @@ vi.mock('@/lib/api/institution', () => ({
 }));
 
 vi.mock('@/components/secondary/PrefectDialog', () => ({
-  default: ({ open }: any) => <div data-testid="prefectdialog" data-open={open} />,
+  default: ({ open, formData }: any) => <div data-testid="prefectdialog" data-open={open} data-appointed={formData.appointed_date} />,
   HOUSES: ['East', 'West', 'North', 'South'],
   EMPTY_PREFECT_FORM: {
     student_id: '', position: '', category: 'school', house_name: '', responsibilities: '', appointed_date: '',
   },
+}));
+
+const tenant = vi.hoisted(() => ({ timezone: 'Africa/Nairobi' }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: tenant.timezone }, isLoading: false }),
 }));
 
 vi.mock('./PrefectStatsCards', () => ({
@@ -118,13 +123,27 @@ describe('PrefectBoard', () => {
     vi.stubGlobal('Monitor', IconStub);
     vi.stubGlobal('Smartphone', IconStub);
     vi.stubGlobal('Tablet', IconStub);
+    tenant.timezone = 'Africa/Nairobi';
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
   it('renders without crashing', () => {
     const { container } = wrap(<PrefectBoard />);
     expect(container).toBeTruthy();
+  });
+
+  it('initializes appointed_date from the tenant day when the dialog opens', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    tenant.timezone = 'Pacific/Kiritimati';
+
+    const { getByText, getByTestId } = wrap(<PrefectBoard />);
+    fireEvent.click(getByText('Appoint Prefect'));
+
+    // INV-TIME-001: UTC is Aug 21; prefect_board.appointed_date is Aug 22.
+    expect(getByTestId('prefectdialog')).toHaveAttribute('data-appointed', '2026-08-22');
   });
 });

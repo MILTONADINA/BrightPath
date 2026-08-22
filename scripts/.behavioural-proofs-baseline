@@ -1,3 +1,7 @@
-# 2026-08-21 first measurement for INV-VERIFY-024.
-# This records observed debt, not a target or allowance; it may only decrease.
+# R121-8 DETECTOR-FIX PROVENANCE (INV-VERIFY-024): GROUP 1 remains 0;
+# GROUP 2=2 and GROUP 3=52 were already present but print-only INFO.
+# They are newly enforced detector debt, not product regressions. All three
+# counters may only decrease; never re-baseline a future increase.
 exported_injectable_text_only=0
+exported_hardwired_text_only=2
+unexported_text_only=52

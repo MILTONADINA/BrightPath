@@ -3,7 +3,6 @@ import {
   useAssessment,
   useAssessmentGrades,
   useBulkUpsertGrades,
-  calculateLetterGrade,
   useAssessmentStats,
   useUpdateAssessmentStatus,
 } from "@/hooks/useGrades";
@@ -12,6 +11,8 @@ import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { exportAssessmentGrades } from "@/lib/exportUtils";
 import { trackEvent } from "@/lib/posthog";
 import { toast } from "sonner";
+import type { GradeScaleItem } from "@/lib/api/grades";
+import { letterFromScale } from "@/lib/grades/letter-from-scale";
 import type { GradeData, StudentInfo } from "./helpers";
 import {
   buildGradeEntryEvent,
@@ -22,7 +23,19 @@ import {
   toGradeData,
 } from "./helpers";
 
-export function useGradeEntry(assessmentId: string | undefined) {
+/**
+ * @param gradeBands the SCHOOL'S grade scale (GET /grading/scale/effective),
+ * supplied by the page. Every letter this hook produces — the preview beside a
+ * typed mark and the letter attached to an imported row — is read off these
+ * bands, because buildGradesToSave PERSISTS `letter_grade` and the backend
+ * treats a caller-supplied letter as authoritative. Undefined (no scale
+ * configured, or the read failed) means NO letter is produced and the server
+ * stamps one from the tenant's own ranges (INV-CONTRACT-006).
+ */
+export function useGradeEntry(
+  assessmentId: string | undefined,
+  gradeBands?: GradeScaleItem[] | null
+) {
   const { data: assessment, isLoading: assessmentLoading } = useAssessment(
     assessmentId || ""
   );
@@ -65,7 +78,8 @@ export function useGradeEntry(assessmentId: string | undefined) {
         studentId,
         score,
         resolveMaxMarks(assessment),
-        prev[studentId]
+        prev[studentId],
+        gradeBands
       ),
     }));
   };
@@ -224,10 +238,14 @@ export function useGradeEntry(assessmentId: string | undefined) {
     const newGrades = { ...grades };
 
     importedGrades.forEach((grade) => {
-      const letterGrade = calculateLetterGrade(grade.score, resolveMaxMarks(assessment) ?? 100);
+      const maxMarks = resolveMaxMarks(assessment) ?? 100;
+      const percentage = maxMarks > 0 ? (grade.score / maxMarks) * 100 : 0;
       newGrades[grade.student_id] = {
         score: grade.score,
-        grade: letterGrade,
+        // `calculateLetterGrade` was imported from @/hooks/useGrades, which
+        // exports no such symbol — importing a CSV threw "not a function".
+        // The school's own band, or none.
+        grade: letterFromScale(percentage, gradeBands) ?? "",
         remarks: grade.remarks || "",
       };
     });

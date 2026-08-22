@@ -55,7 +55,7 @@ required even once the plist exists — are in
 
 ---
 
-## 4. 43 migrations are committed but not applied
+## 4. 42 migrations are committed but not applied
 
 Applied ledger head: `20260726140338`. Everything after it is pending.
 

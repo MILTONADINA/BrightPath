@@ -15,7 +15,9 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { format } from 'date-fns';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
+import { formatDbDate } from '@/lib/db-calendar-date';
 
 import {
   useEcdChildren,
@@ -31,7 +33,10 @@ import Box from "@mui/material/Box";
 import { NapLogSection } from "./NapLogSection";
 
 const MealsNaps: React.FC = () => {
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  // INV-TIME-001: feeding_logs.log_date and nap_logs.log_date are @db.Date;
+  // queries and writes must agree on the tenant's day, not the viewer's day.
+  const today = configLoading ? '' : tenantToday(locale.timezone);
   const [selectedChild, setSelectedChild] = useState<string>('');
   const [mealForm, setMealForm] = useState<MealFormData>({
     meal_type: '',
@@ -86,7 +91,7 @@ const MealsNaps: React.FC = () => {
             Meals & Naps
           </Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
-            Track feeding and rest times • {format(new Date(), 'EEEE, MMMM d, yyyy')}
+            Track feeding and rest times • {formatDbDate(today, 'EEEE, MMMM d, yyyy', '')}
           </Box>
         </div>
 
@@ -151,7 +156,11 @@ const MealsNaps: React.FC = () => {
                             <meal.icon sx={{ height: 20, width: 20, color: logged ? 'success.main' : 'text.disabled' }} />
                             <Box component="span" sx={{ fontWeight: 500 }}>{meal.label}</Box>
                           </Box>
-                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{meal.time}</Box>
+                          {/* A fixed slot label, not an observation: the tile sits
+                              under "Today's Meals" beside a real Logged/Not-logged
+                              badge, so a bare "12:00 PM" reads as when the child
+                              actually ate. Say which one it is. */}
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Scheduled {meal.time}</Box>
                           {logged ? (
                             <Badge sx={{ mt: 1 }} variant="outline">
                               {ateAmounts.find(a => a.value === logged.ate_amount)?.label || 'Logged'}
@@ -220,7 +229,7 @@ const MealsNaps: React.FC = () => {
                   </div>
                   <Button
                     onClick={() => logMealMutation.mutate(mealForm)}
-                    disabled={!mealForm.meal_type || !mealForm.ate_amount || logMealMutation.isPending}
+                    disabled={!mealForm.meal_type || !mealForm.ate_amount || logMealMutation.isPending || configLoading}
                   >
                     Log Meal
                   </Button>
@@ -235,7 +244,7 @@ const MealsNaps: React.FC = () => {
                 napForm={napForm}
                 setNapForm={setNapForm}
                 onLogNap={() => logNapMutation.mutate(napForm)}
-                isLoggingNap={logNapMutation.isPending}
+                isLoggingNap={logNapMutation.isPending || configLoading}
               />
             </TabsContent>
           </Tabs>

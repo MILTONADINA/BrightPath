@@ -9,34 +9,24 @@ import GavelIcon from "@mui/icons-material/Gavel";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-    useIncidents,
-    useCreateIncident,
-    useUpdateIncident,
-    useHearings,
-    useSanctions,
-    useDisciplinaryStats,
-} from '@/hooks/useDisciplinary';
+import { useIncidents, useCreateIncident, useUpdateIncident, useHearings, useSanctions, useDisciplinaryStats } from '@/hooks/useDisciplinary';
 import { useStudents } from '@/hooks/useStudents';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { format } from 'date-fns';
+import { formatWallClockTime } from '@/lib/format-wall-clock-time';
 import Box from "@mui/material/Box";
 import { DisciplinaryStats } from './disciplinary/DisciplinaryStats';
 import { IncidentTable } from './disciplinary/IncidentTable';
 import { IncidentForm } from './disciplinary/IncidentForm';
 import { IncidentViewDialog } from './disciplinary/IncidentViewDialog';
 import { type Incident, type IncidentFormData, getDefaultFormData } from './disciplinary/disciplinaryConstants';
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
 
 export default function DisciplinaryManagement() {
+    const { locale, isLoading: configLoading } = useTenantConfig();
 
     // Dialog / filter state
     const [incidentDialogOpen, setIncidentDialogOpen] = useState(false);
@@ -90,7 +80,8 @@ export default function DisciplinaryManagement() {
 
     const handleOpenCreateDialog = () => {
         setEditingIncidentId(null);
-        setFormData(getDefaultFormData());
+        // INV-TIME-001: incident_date persists as behavior_incidents DATE.
+        setFormData(getDefaultFormData(tenantToday(locale.timezone)));
         setIncidentDialogOpen(true);
     };
 
@@ -138,7 +129,7 @@ export default function DisciplinaryManagement() {
                 title="Disciplinary Management"
                 description="Manage student behavior incidents, hearings, and sanctions"
                 action={
-                    <Button onClick={handleOpenCreateDialog}>
+                    <Button onClick={handleOpenCreateDialog} disabled={configLoading}>
                         <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Report Incident
                     </Button>
@@ -200,7 +191,7 @@ export default function DisciplinaryManagement() {
                                         {hearings?.map((hearing) => (
                                             <TableRow key={hearing.id}>
                                                 <TableCell>
-                                                    {format(new Date(hearing.hearing_date), 'MMM dd, yyyy HH:mm')}
+                                                    {formatDbDate(hearing.hearing_date, 'MMM dd, yyyy')} {formatWallClockTime(hearing.hearing_time)}
                                                 </TableCell>
                                                 <TableCell>
                                                     {hearing.behavior_incidents?.students
@@ -257,11 +248,11 @@ export default function DisciplinaryManagement() {
                                                     <Badge variant="outline">{sanction.sanction_type}</Badge>
                                                 </TableCell>
                                                 <TableCell>
-                                                    {format(new Date(sanction.start_date), 'MMM dd, yyyy')}
+                                                    {formatDbDate(sanction.start_date, 'MMM dd, yyyy')}
                                                 </TableCell>
                                                 <TableCell>
                                                     {sanction.end_date
-                                                        ? format(new Date(sanction.end_date), 'MMM dd, yyyy')
+                                                        ? formatDbDate(sanction.end_date, 'MMM dd, yyyy')
                                                         : 'Indefinite'}
                                                 </TableCell>
                                                 <TableCell>

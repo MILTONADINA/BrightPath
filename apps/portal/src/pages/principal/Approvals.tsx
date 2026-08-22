@@ -28,8 +28,8 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 const Approvals = () => {
   const { profile } = useAuth();
@@ -197,7 +197,7 @@ const Approvals = () => {
                             <span>• {assessment.terms.name}</span>
                           )}
                           {assessment.due_date && (
-                            <span>• Due: {format(new Date(assessment.due_date), "MMM d, yyyy")}</span>
+                            <span>• Due: {formatDbDate(assessment.due_date, "MMM d, yyyy")}</span>
                           )}
                         </Box>
                       </div>
@@ -250,7 +250,7 @@ const Approvals = () => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                           <Badge variant="outline">{request.leave_type}</Badge>
                           <span>
-                            {format(new Date(request.start_date), "MMM d")} - {format(new Date(request.end_date), "MMM d, yyyy")}
+                            {formatDbDate(request.start_date, "MMM d")} - {formatDbDate(request.end_date, "MMM d, yyyy")}
                           </span>
                         </Box>
                         {request.reason && (

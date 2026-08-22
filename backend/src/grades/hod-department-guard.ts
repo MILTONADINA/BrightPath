@@ -8,6 +8,7 @@ import {
   toCursorPage,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import {
   isPrivilegedDeptRole,
   resolveCallerStaffId,
@@ -57,6 +58,11 @@ async function completeIdScan<
       await load(createdAtCursorArgs(cursor), AUTHZ_SCAN_PAGE_SIZE + 1),
       AUTHZ_SCAN_PAGE_SIZE,
       0,
+    );
+    assertMaterializationWithinLimit(
+      rows.length,
+      page.data.length,
+      'HOD authorization scope',
     );
     rows.push(...page.data);
     if (!page.meta.nextCursor) return rows;

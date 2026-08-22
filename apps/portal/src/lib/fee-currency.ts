@@ -50,15 +50,39 @@ export function formatStoredFeeMoney(
   return formatCurrency(numericAmount, resolvedCurrency);
 }
 
+/**
+ * Outstanding on one invoice, derived from the ledger.
+ *
+ * INV-TRUTH-002: the stored `invoices.balance` column is NOT authoritative.
+ * It has no DEFAULT and no generated expression, so any row that has not
+ * crossed an application write holds NULL, and the `/finance/*` endpoints
+ * return the raw Prisma row (only the `/financial` twins run the backend's
+ * `withRecomputedBalance`). Readers must therefore compute
+ * `total_amount - amount_paid` instead of trusting the column.
+ *
+ * Returns `null` — never 0 — when either amount is missing or unparseable, so
+ * an unreadable figure can be rendered as unavailable rather than as a
+ * settled invoice. A stored NULL `amount_paid` is a real zero (the column
+ * defaults to 0); an absent field is an incomplete wire contract.
+ */
+export function deriveStoredFeeBalance(
+  totalValue: number | string | null | undefined,
+  paidValue: number | string | null | undefined,
+): number | null {
+  const total = parseStoredFeeNumber(totalValue);
+  const paid = paidValue === null ? 0 : parseStoredFeeNumber(paidValue);
+  if (total === null || paid === null) return null;
+  return total - paid;
+}
+
 export function formatStoredFeeBalance(
   totalValue: number | string | null | undefined,
   paidValue: number | string | null | undefined,
   currency: unknown,
 ): string {
-  const total = parseStoredFeeNumber(totalValue);
-  const paid = paidValue === null ? 0 : parseStoredFeeNumber(paidValue);
-  if (total === null || paid === null) return "Amount unavailable";
-  return formatStoredFeeMoney(total - paid, currency);
+  const balance = deriveStoredFeeBalance(totalValue, paidValue);
+  if (balance === null) return "Amount unavailable";
+  return formatStoredFeeMoney(balance, currency);
 }
 
 export function resolveFeeAggregateCurrency(

@@ -20,6 +20,7 @@ import { CreateBehaviorRecordDialog } from "./BehaviorRecordDialog";
 import { useQuery } from "@tanstack/react-query";
 import { fetchBehaviorIncidents, type BehaviorIncident } from "@/lib/api/behavior";
 import { useAuth } from "@/contexts/AuthContext";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export function BehaviorTrackingTab() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -193,7 +194,7 @@ export function BehaviorTrackingTab() {
                      <Box component="span" sx={{ color: 'text.secondary' }}>-</Box>
                   </TableCell>
                   <TableCell>{record.reported_by.substring(0, 8)}...</TableCell>
-                  <TableCell>{new Date(record.incident_date).toLocaleDateString()}</TableCell>
+                  <TableCell>{formatDbDate(record.incident_date, "P")}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

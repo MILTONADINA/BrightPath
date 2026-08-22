@@ -63,6 +63,11 @@ function buildUploadUrlPayload(
 
 // ── Test suite ─────────────────────────────────────────────────────────────
 
+/**
+ * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma fixture models the desired
+ * post-migration contract; it does not prove either route works in production.
+ */
 describe('Files upload contract integration (POST /files/upload-url, POST /files/confirm)', () => {
   let app: INestApplication;
   let mockSupabaseStorage: {
@@ -218,7 +223,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
   // ── 1. Category enum validation ──────────────────────────────────────────
 
   describe('POST /api/v1/files/upload-url — category enum validation', () => {
-    it('accepts all valid category values defined in FileCategory enum', async () => {
+    it('accepts all valid category values defined in FileCategory enum [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       for (const category of Object.values(FileCategory)) {
         const mimeType =
           category === FileCategory.AVATAR
@@ -318,7 +323,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       expect(res.body.error.code).toBe('FILE.SIZE_EXCEEDED');
     });
 
-    it('accepts a file exactly at the category size limit (boundary condition)', async () => {
+    it('accepts a file exactly at the category size limit (boundary condition) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const exactLimit = FILE_SIZE_LIMITS[FileCategory.AVATAR]; // 5 MB exactly
 
       const res = await request(app.getHttpServer())
@@ -385,7 +390,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       expect(res.body.success).toBe(false);
     });
 
-    it('accepts image/jpeg for avatar category (explicitly allowed)', async () => {
+    it('accepts image/jpeg for avatar category (explicitly allowed) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/files/upload-url')
         .send(
@@ -400,7 +405,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       expect(res.body.success).toBe(true);
     });
 
-    it('accepts image/png for avatar category (explicitly allowed)', async () => {
+    it('accepts image/png for avatar category (explicitly allowed) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/files/upload-url')
         .send(
@@ -415,7 +420,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       expect(res.body.success).toBe(true);
     });
 
-    it('accepts image/gif for assignment category (concrete allow-list entry)', async () => {
+    it('accepts image/gif for assignment category (concrete allow-list entry) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/files/upload-url')
         .send(
@@ -477,7 +482,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       expect(res.body.error.code).toBe('OPERATION.NOT_PERMITTED');
     });
 
-    it('returns 404 when the file does not exist in storage after upload', async () => {
+    it('returns 404 when the file does not exist in storage after upload [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       // Simulate Supabase Storage returning an empty list (file not found)
       mockSupabaseStorage.list.mockResolvedValueOnce({
         data: [], // Empty — file was never uploaded
@@ -496,7 +501,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       expect(res.body.error.code).toBe('FILE.NOT_FOUND');
     });
 
-    it('returns 201 and file metadata when confirm succeeds', async () => {
+    it('returns 201 and file metadata when confirm succeeds [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const validPath = `${TEST_TENANT_ID}/avatar/2026/valid-file.jpg`;
 
       // Storage confirms the file exists, with real image metadata so the
@@ -554,7 +559,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
   // ── 5. Successful upload URL response shape ───────────────────────────────
 
   describe('upload URL response shape contract', () => {
-    it('response includes uploadUrl, path, and expiresIn fields', async () => {
+    it('response includes uploadUrl, path, and expiresIn fields [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/files/upload-url')
         .send(buildUploadUrlPayload())
@@ -568,7 +573,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       expect(data.expiresIn).toBeGreaterThan(0);
     });
 
-    it('returned path includes the tenant ID as prefix (tenant isolation)', async () => {
+    it('returned path includes the tenant ID as prefix (tenant isolation) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/files/upload-url')
         .send(buildUploadUrlPayload())

@@ -1,4 +1,4 @@
-import { ROLE_HIERARCHY, PERMISSIONS } from "@/lib/rbac-constants";
+import { PERMISSIONS } from "@/lib/rbac-constants";
 import type { UserRole } from "./auth-types";
 
 const ROLE_ALIASES: Record<string, UserRole["role"]> = {
@@ -46,14 +46,6 @@ export function checkHasPermission(roles: UserRole[], permission: string): boole
     const perms = rolePermissions[r.role] || [];
     return perms.includes(permission);
   });
-}
-
-/**
- * Get the highest role hierarchy level for the user's roles.
- */
-export function getRoleHierarchyLevel(roles: UserRole[]): number {
-  const hierarchyLevels = ROLE_HIERARCHY;
-  return Math.max(...roles.map((r) => hierarchyLevels[r.role] || 0));
 }
 
 /**

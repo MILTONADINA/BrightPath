@@ -4,6 +4,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 
 // Issued-and-owing invoices — the reminder target. Uses the canonical set
@@ -55,6 +56,11 @@ export class FinanceFeeReminderTriggerService {
           take: 100,
           ...createdAtCursorArgs(ruleCursor),
         });
+      assertMaterializationWithinLimit(
+        rules.length,
+        page.length,
+        'fee-reminder rule set',
+      );
       rules.push(...page);
       if (page.length < 100) break;
       ruleCursor = { id: page[page.length - 1].id };
@@ -85,6 +91,11 @@ export class FinanceFeeReminderTriggerService {
         ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       });
       if (!invoices.length) break;
+      assertMaterializationWithinLimit(
+        rules.length + invoices.length,
+        rules.length * invoices.length,
+        'fee-reminder dispatch batch',
+      );
       const data = rules.flatMap((rule) =>
         invoices.map((inv) => ({
           tenant_id: t,

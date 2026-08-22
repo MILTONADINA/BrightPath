@@ -13,12 +13,16 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useClinicVisits } from '@/hooks/queries/useAdvancedFeatures';
 import { useStudents } from '@/hooks/useStudents';
-import { format } from 'date-fns';
 import { Box } from "@mui/material";
 import { RecordClinicVisitDialog } from './RecordClinicVisitDialog';
 import { RecordImmunizationDialog } from './RecordImmunizationDialog';
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 export function ClinicManagementPage() {
+    const { locale } = useTenantConfig();
+    const today = tenantToday(locale.timezone);
     const [visitDialogOpen, setVisitDialogOpen] = useState(false);
     const [immunizationDialogOpen, setImmunizationDialogOpen] = useState(false);
 
@@ -65,7 +69,7 @@ export function ClinicManagementPage() {
                     </CardHeader>
                     <CardContent>
                         <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                            {visits?.filter(v => new Date(v.visit_date).toDateString() === new Date().toDateString()).length || 0}
+                            {visits?.filter((visit) => visit.visit_date.slice(0, 10) === today).length || 0}
                         </Box>
                     </CardContent>
                 </Card>
@@ -128,7 +132,7 @@ export function ClinicManagementPage() {
                                     )}
                                 </Box>
                                 <Box sx={{ textAlign: 'right', fontSize: '0.875rem', color: 'text.secondary' }}>
-                                    <div>{format(new Date(visit.visit_date), 'MMM dd, yyyy')}</div>
+                                    <div>{formatDbDate(visit.visit_date, 'MMM dd, yyyy')}</div>
                                     <div>{visit.visit_time}</div>
                                 </Box>
                             </Box>

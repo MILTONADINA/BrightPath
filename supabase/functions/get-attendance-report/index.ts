@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { CURRENT_ENROLLMENT_STATUSES } from "../_shared/enrollment-status.ts";
 import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import {
@@ -182,6 +183,7 @@ export function createAttendanceReportHandler(
         .select("student_id, students(id, profile_id)")
         .eq("class_section_id", classSectionId)
         .eq("tenant_id", tenantId)
+        .in("status", [...CURRENT_ENROLLMENT_STATUSES])
         .is("deleted_at", null);
 
       if (enrollError) throw enrollError;
@@ -217,17 +219,17 @@ export function createAttendanceReportHandler(
       const attendanceEntries = studentIds.length > 0 && section.class_id
         ? await fetchAllPaginatedRows((from, to) =>
           supabase
-            .from('attendance_entries')
+            .from("attendance_entries")
             .select(
               "student_id, status, attendance_records!inner(class_id, date, tenant_id)",
             )
             .in("student_id", studentIds)
             .eq("tenant_id", tenantId)
-            .eq('attendance_records.tenant_id', tenantId)
+            .eq("attendance_records.tenant_id", tenantId)
             .eq("attendance_records.class_id", section.class_id)
             .gte("attendance_records.date", startDate)
             .lte("attendance_records.date", endDate)
-            .order('id', { ascending: true })
+            .order("id", { ascending: true })
             .range(from, to)
         )
         : [];

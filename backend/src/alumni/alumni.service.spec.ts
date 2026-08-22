@@ -3,6 +3,7 @@ import { AlumniService } from './alumni.service';
 import { AlumniRecordsService } from './alumni-records.service';
 import { AlumniEventsService } from './alumni-events.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ALUMNI_EVENT_REGISTRATION_LIVE_SELECT } from './alumni-registration.helper';
 
 describe('AlumniService', () => {
   let service: AlumniService;
@@ -205,6 +206,14 @@ describe('AlumniService', () => {
       const result = await service.findAlumniById('alumni-1', 'tenant-1');
 
       expect(result).toEqual(mockAlumni);
+      const registrationSelect =
+        mockPrismaService.alumni.findFirst.mock.calls[0][0].include
+          .alumni_event_registrations.select;
+      expect(registrationSelect.created_at).toBeUndefined();
+      expect(registrationSelect).toEqual({
+        ...ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
+        alumni_events: true,
+      });
     });
 
     it('does NOT eager-include alumni_contributions (donor financial PII) — R55-01', async () => {
@@ -582,7 +591,9 @@ describe('AlumniService', () => {
       // current_phone / current_city (the detail route is TEACHER-reachable).
       const callArg =
         mockPrismaService.alumni_events.findFirst.mock.calls[0][0];
-      const reg = callArg.include.alumni_event_registrations.include.alumni;
+      const registrations = callArg.include.alumni_event_registrations;
+      const reg = registrations.select.alumni;
+      expect(registrations.select.created_at).toBeUndefined();
       expect(reg.select).toBeDefined();
       expect(reg.select.current_email).toBeUndefined();
       expect(reg.select.current_phone).toBeUndefined();
@@ -624,6 +635,23 @@ describe('AlumniService', () => {
       );
 
       expect(result.attendance_status).toBe('registered');
+      expect(
+        mockPrismaService.alumni_event_registrations.create,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
+        }),
+      );
+      const createArg =
+        mockPrismaService.alumni_event_registrations.create.mock.calls[0][0];
+      expect(createArg.select.created_at).toBeUndefined();
+      expect(
+        mockPrismaService.alumni_event_registrations.findFirst,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          select: { id: true, attendance_status: true },
+        }),
+      );
     });
 
     it('should throw NotFoundException when alumni not found', async () => {
@@ -707,7 +735,11 @@ describe('AlumniService', () => {
       ).toHaveBeenCalledWith({
         where: { id: 'reg-old' },
         data: { attendance_status: 'registered' },
+        select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
       });
+      const updateArg =
+        mockPrismaService.alumni_event_registrations.update.mock.calls[0][0];
+      expect(updateArg.select.created_at).toBeUndefined();
       expect(
         mockPrismaService.alumni_event_registrations.create,
       ).not.toHaveBeenCalled();
@@ -1052,6 +1084,20 @@ describe('AlumniService', () => {
       const result = await service.cancelEventRegistration('reg-1', 'tenant-1');
 
       expect(result.attendance_status).toBe('cancelled');
+      expect(
+        mockPrismaService.alumni_event_registrations.findFirst,
+      ).toHaveBeenCalledWith(expect.objectContaining({ select: { id: true } }));
+      expect(
+        mockPrismaService.alumni_event_registrations.update,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
+        }),
+      );
+      expect(
+        mockPrismaService.alumni_event_registrations.update.mock.calls[0][0]
+          .select.created_at,
+      ).toBeUndefined();
     });
 
     it('should throw NotFoundException when registration not found', async () => {
@@ -1081,6 +1127,16 @@ describe('AlumniService', () => {
       const result = await service.markAttendance('reg-1', 'tenant-1');
 
       expect(result.attendance_status).toBe('attended');
+      expect(
+        mockPrismaService.alumni_event_registrations.findFirst,
+      ).toHaveBeenCalledWith(expect.objectContaining({ select: { id: true } }));
+      expect(
+        mockPrismaService.alumni_event_registrations.update,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
+        }),
+      );
     });
 
     it('should throw NotFoundException when registration not found', async () => {

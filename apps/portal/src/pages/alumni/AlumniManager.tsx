@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAlumni, useAlumniEvents, useAlumniStats } from "@/hooks/useAlumni";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 import { formatCurrency } from "@/lib/utils";
@@ -159,7 +159,7 @@ export default function AlumniManager() {
                   <TableBody>
                     {typedEvents.slice(0, 20).map((event) => (
                       <TableRow key={event.id}>
-                        <TableCell>{format(new Date(event.event_date), "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(event.event_date, "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{event.title}</TableCell>
                         <TableCell><Badge variant="outline">{event.event_type || "General"}</Badge></TableCell>
                         <TableCell>{event.location || "-"}</TableCell>

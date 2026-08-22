@@ -9,6 +9,7 @@ import '../../../core/database/daos/grades_dao.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/sync_operation.dart';
 import '../../../core/offline/sync_service.dart';
+import 'grade_base_row_codec.dart';
 import 'grade_pending_overlay.dart';
 import '../models/grade_entry.dart';
 import '../providers/grade_base_versions.dart';
@@ -97,14 +98,7 @@ class GradeEntrySnapshotCache {
               },
           ],
           'sections': snapshot.sectionByStudent,
-          'base_versions': {
-            for (final item in snapshot.baseVersions.entries)
-              item.key: {
-                'updated_at': item.value.updatedAt,
-                'marks': item.value.marks,
-                'remarks': item.value.remarks,
-              },
-          },
+          'base_versions': encodeGradeBaseRows(snapshot.baseVersions),
         },
       );
 
@@ -134,16 +128,7 @@ class GradeEntrySnapshotCache {
         sections[item.key.toString()] = item.value as String;
       }
     }
-    final bases = <String, GradeBaseRow>{};
-    for (final item in rawBases.entries) {
-      final row = item.value;
-      if (row is! Map || row['updated_at'] is! String) continue;
-      bases[item.key.toString()] = GradeBaseRow(
-        updatedAt: row['updated_at'] as String,
-        marks: gradeEntryNum(row['marks'])?.toDouble(),
-        remarks: row['remarks'] as String?,
-      );
-    }
+    final bases = decodeGradeBaseRows(rawBases);
     return GradeEntrySnapshot(
       entries: overlayPendingGradeEntries(
         entries: entries,

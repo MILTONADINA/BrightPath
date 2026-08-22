@@ -3,7 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolvePlanInvoiceId } from './payment-plan-invoice-link.helper';
 import { toDateOnly } from '../counseling/counseling.helpers';
 import { reconcileCompletedPaymentPlans } from './payment-plan-status-reconciliation.helper';
-
 // Native setUTCMonth rolls Jan 31 straight into March. Clamp to the target
 // month's last day so a monthly installment never silently skips February.
 function addUtcMonthsClamped(source: Date, months: number): Date {
@@ -44,6 +43,8 @@ export class PaymentsPlansService {
       tenant_id: p.tenant_id,
       student_id: p.student_id,
       total_amount: Number(p.total_amount ?? 0),
+      // INV-MONEY-001: the unit is per plan; dropping it made every Decimal obligation unitless.
+      currency: p.currency,
       installments: p.installments_count,
       frequency: p.frequency,
       status: p.status,

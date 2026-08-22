@@ -40,11 +40,13 @@ import {
   useDeleteEvent,
   useUpcomingEvents,
 } from "@/hooks/queries/useEvents";
-import { format } from "date-fns";
 import { toast } from "sonner";
 import { CreateEventDialog } from "./CreateEventDialog";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 const eventTypeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
   academic: "secondary",
@@ -58,6 +60,8 @@ const EVENT_MONTH_WINDOW = 200;
 const UPCOMING_EVENT_WINDOW = 5;
 
 export default function EventManagement() {
+  const { locale } = useTenantConfig();
+  const currentMonth = tenantToday(locale.timezone).slice(0, 7);
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [deleteEventId, setDeleteEventId] = useState<string | null>(null);
@@ -170,12 +174,7 @@ export default function EventManagement() {
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {events?.filter((e: { start_date: string }) => {
-                const eventDate = new Date(e.start_date);
-                const now = new Date();
-                return (
-                  eventDate.getMonth() === now.getMonth() &&
-                  eventDate.getFullYear() === now.getFullYear()
-                );
+                return e.start_date.slice(0, 7) === currentMonth;
               }).length || 0}
             </Box>
           </CardContent>
@@ -227,11 +226,11 @@ export default function EventManagement() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {format(new Date(event.start_date), "MMM d, yyyy")}
+                      {formatDbDate(event.start_date, "MMM d, yyyy")}
                       {event.end_date && event.end_date !== event.start_date && (
                         <Box component="span" sx={{ color: 'text.secondary' }}>
                           {" - "}
-                          {format(new Date(event.end_date), "MMM d, yyyy")}
+                          {formatDbDate(event.end_date, "MMM d, yyyy")}
                         </Box>
                       )}
                     </TableCell>

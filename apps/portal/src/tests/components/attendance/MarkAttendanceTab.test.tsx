@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -15,6 +15,11 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/hooks/useAcademicData', () => ({
   useClassSections: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+const tenant = vi.hoisted(() => ({ timezone: 'Africa/Nairobi' }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: tenant.timezone }, isLoading: false }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -41,8 +46,24 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MarkAttendanceTab', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    tenant.timezone = 'Africa/Nairobi';
+  });
+
   it('renders MarkAttendanceTab without crashing', () => {
     const { container } = wrap(<MarkAttendanceTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('seeds the attendance @db.Date from the tenant day', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    tenant.timezone = 'Pacific/Kiritimati';
+
+    const { container } = wrap(<MarkAttendanceTab />);
+
+    // INV-TIME-001: UTC is Aug 21 while the tenant calendar is Aug 22.
+    expect(container.querySelector('input[type="date"]')).toHaveValue('2026-08-22');
   });
 });

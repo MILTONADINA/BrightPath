@@ -566,6 +566,27 @@ describe('AttendanceSessionsService', () => {
   });
 
   describe('weeklySummary', () => {
+    it('INV-TIME-001 uses an exact tenant-local seven-day @db.Date window', async () => {
+      prisma.attendance_entries.groupBy.mockResolvedValue([]);
+      // Nairobi is already Aug 11 while server UTC is still Aug 10. A seven-day
+      // inclusive range is Aug 5..11, not the old UTC-derived Aug 3..10.
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-10T21:30:00.000Z'));
+      prisma.tenants.findUnique.mockResolvedValueOnce({
+        timezone: 'Africa/Nairobi',
+      });
+      try {
+        await service.weeklySummary('user-1');
+
+        const date =
+          prisma.attendance_entries.groupBy.mock.calls[0][0].where
+            .attendance_records.date;
+        expect(date.gte.toISOString()).toBe('2026-08-05T00:00:00.000Z');
+        expect(date.lte.toISOString()).toBe('2026-08-11T00:00:00.000Z');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('aggregates the last 7 days of entries into AttendanceSummaryData', async () => {
       prisma.attendance_entries.groupBy.mockResolvedValue([
         { status: 'present', _count: { status: 8 } },

@@ -5,7 +5,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
 import {
   fetchEcdChildren,
   fetchTodaysReports,
@@ -20,6 +21,16 @@ import {
 export type { ChildInfo, DailyActivityReport, DailyReportFormData };
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
+
+/**
+ * INV-TIME-001: daily_activity_reports.report_date is @db.Date. The old hooks
+ * derived it from the browser's day, so remote staff could read/write/send a
+ * different report row than the tenant-local backend regarded as "today".
+ */
+export function useDailyReportDay() {
+  const { locale, isLoading } = useTenantConfig();
+  return { today: isLoading ? '' : tenantToday(locale.timezone), isReady: !isLoading };
+}
 
 /**
  * Hook to fetch ECD children for reports
@@ -39,11 +50,11 @@ export function useEcdChildrenForReports() {
  */
 export function useTodaysReports() {
   const { profile } = useAuth();
-  const today = format(new Date(), "yyyy-MM-dd");
+  const { today, isReady } = useDailyReportDay();
   return useQuery({
     queryKey: ["daily-reports", profile?.tenant_id, today],
     queryFn: () => fetchTodaysReports(profile!.tenant_id!, today),
-    enabled: !!profile?.tenant_id,
+    enabled: !!profile?.tenant_id && isReady,
     staleTime: 2 * 60 * 1000,
   });
 }
@@ -52,11 +63,11 @@ export function useTodaysReports() {
  * Hook to fetch existing report for selected child
  */
 export function useChildReport(studentId?: string) {
-  const today = format(new Date(), "yyyy-MM-dd");
+  const { today, isReady } = useDailyReportDay();
   return useQuery({
     queryKey: ["child-report", studentId, today],
     queryFn: () => fetchChildReport(studentId!, today),
-    enabled: !!studentId,
+    enabled: !!studentId && isReady,
     staleTime: 2 * 60 * 1000,
   });
 }
@@ -67,11 +78,12 @@ export function useChildReport(studentId?: string) {
 export function useSaveDailyReport(studentId: string) {
   const { user, profile } = useAuth();
   const queryClient = useQueryClient();
-  const today = format(new Date(), "yyyy-MM-dd");
+  const { today, isReady } = useDailyReportDay();
 
   return useMutation({
     mutationFn: async (data: DailyReportFormData) => {
       if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!isReady) throw new Error("School timezone is still loading");
 
       // Check permission for first item as proxy or general update
       await requirePermission(user.id, "create", "daily_report");
@@ -105,10 +117,11 @@ export function useSaveDailyReport(studentId: string) {
  */
 export function useSendReportToParent(studentId: string) {
   const queryClient = useQueryClient();
-  const today = format(new Date(), "yyyy-MM-dd");
+  const { today, isReady } = useDailyReportDay();
 
   return useMutation({
     mutationFn: async () => {
+      if (!isReady) throw new Error("School timezone is still loading");
       await logAuditEvent({
         userId: "system", // Or current user if available in context
         tenantId: "system",

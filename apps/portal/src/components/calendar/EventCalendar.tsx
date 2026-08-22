@@ -4,6 +4,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
+import { dbDateToLocalDate, formatDbDate } from "@/lib/db-calendar-date";
 
 interface EventCalendarProps {
   selectedDate: Date | undefined;
@@ -21,7 +22,10 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
     dateStr
   );
 
-  const eventDates = events?.map(e => new Date(e.start_date)) || [];
+  const eventDates = events?.flatMap((event) => {
+    const date = dbDateToLocalDate(event.start_date);
+    return date ? [date] : [];
+  }) || [];
 
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: { md: 2 } }}>
@@ -63,7 +67,7 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
                   <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>{event.description}</Box>
                 )}
                 <Box sx={{ fontSize: { xs: '0.75rem', sm: '0.625rem' }, color: 'text.secondary' }}>
-                  {format(new Date(event.start_date), "MMM d")} - {format(new Date(event.end_date), "MMM d")}
+                  {formatDbDate(event.start_date, "MMM d")} - {formatDbDate(event.end_date, "MMM d")}
                 </Box>
               </Box>
             ))}

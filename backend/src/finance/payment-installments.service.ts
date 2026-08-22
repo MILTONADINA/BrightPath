@@ -16,6 +16,8 @@ export interface DetailedPlan {
   // justified: read projection for the plan list — the stored column stays
   // @db.Decimal; this is the already-converted number the API emits.
   total_amount: number; // justified: read projection; the column stays @db.Decimal
+  /** INV-MONEY-001: installment amounts inherit the parent plan's per-row unit. */
+  currency: string;
   status: string;
   student: {
     first_name: string;
@@ -68,6 +70,8 @@ export class PaymentInstallmentsService {
     return rows.map((p) => ({
       id: p.id,
       total_amount: Number(p.total_amount ?? 0),
+      // payment_installments has no currency column; the plan owns the unit.
+      currency: p.currency,
       status: p.status,
       student: {
         first_name: p.students?.first_name ?? 'Unknown',

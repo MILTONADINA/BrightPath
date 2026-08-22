@@ -76,7 +76,10 @@ describe('InstitutionLevelManager', () => {
     const { getByTestId } = wrap(<InstitutionLevelManager />);
     expect(getByTestId('dashboardlayout')).toBeTruthy();
     expect(screen.getByText('Institution Levels')).toBeTruthy();
-    expect(screen.getByText('Control which institution types are available for new signups')).toBeTruthy();
+    // INV-TRUTH-003: with no server-stated enforcement the subtitle must not
+    // claim the switches control signup availability (nothing reads the key).
+    expect(screen.getByText('Recorded platform preference — signup forms are not gated by these switches yet')).toBeTruthy();
+    expect(screen.queryByText('Control which institution types are available for new signups')).toBeNull();
   });
 
   it('renders one row per institution level with its active tenant count', () => {

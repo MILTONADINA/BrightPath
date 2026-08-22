@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -18,6 +18,9 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
 
 vi.mock('@/lib/api/financial', () => ({
   verifyReceiptUniquenessViaBackend: vi.fn().mockResolvedValue(true),
@@ -126,6 +129,10 @@ describe('ManualPaymentDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsRecording = false;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('renders without crashing when open', () => {
@@ -263,6 +270,8 @@ describe('ManualPaymentDialog', () => {
   });
 
   it('submits a CreatePaymentDto-shaped payload (receipt_number + payment_date + student_id)', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
     const { container } = wrap(<ManualPaymentDialog {...defaultProps} />);
     // Fill the two required fields without defaults (receipt_number, payer_name).
     fireEvent.change(container.querySelector('#receipt_number')!, { target: { value: 'RCP-MANUAL-001' } });
@@ -277,7 +286,7 @@ describe('ManualPaymentDialog', () => {
       receipt_number: 'RCP-MANUAL-001',
       payment_reference: 'RCP-MANUAL-001',
     });
-    // transaction_date default is today's date-only ISO string.
-    expect(payload.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // INV-TIME-001: payments.payment_date uses the tenant day, already Aug 22.
+    expect(payload.payment_date).toBe('2026-08-22');
   });
 });

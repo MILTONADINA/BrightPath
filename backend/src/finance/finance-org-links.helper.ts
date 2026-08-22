@@ -2,6 +2,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 const PAGE_SIZE = 5000;
@@ -24,6 +25,11 @@ export async function loadAllOrganizationTenantLinks(
         orderBy: { id: 'asc' },
         take: PAGE_SIZE,
       });
+    assertMaterializationWithinLimit(
+      links.length,
+      page.length,
+      'organization tenant-link set',
+    );
     links.push(...page);
     if (page.length < PAGE_SIZE) {
       return links.map(({ tenant_id }) => ({ tenant_id }));

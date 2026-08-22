@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { isPastDueDay, tenantToday } from '@/lib/date/tenant-day';
+import { calendarDayDistance, isPastDueDay, tenantToday } from '@/lib/date/tenant-day';
 
 /**
  * `invoices.due_date` and `library_borrowings.due_date` are `@db.Date`, so they
@@ -53,6 +53,11 @@ describe('tenantToday', () => {
     expect(tenantToday('America/New_York')).toBe('2026-08-20');
   });
 
+  it('accepts the already-resolved instant used by the matching wall-clock write', () => {
+    const instant = new Date('2026-08-21T22:30:00.000Z');
+    expect(tenantToday('Africa/Nairobi', instant)).toBe('2026-08-22');
+  });
+
   it('falls back to UTC rather than throwing on an unknown zone', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-08-20T21:00:00.000Z'));
@@ -72,5 +77,23 @@ describe('tenantToday', () => {
     expect(new Date(due) < new Date()).toBe(true);
     // The calendar comparison they make now:
     expect(isPastDueDay(due, tenantToday('Africa/Nairobi'))).toBe(false);
+  });
+});
+
+describe('calendarDayDistance', () => {
+  it('R121-35 / INV-TIME-001: counts tenant calendar days, not elapsed browser milliseconds', () => {
+    expect(calendarDayDistance('2026-03-07T00:00:00.000Z', '2026-03-09')).toBe(2);
+    expect(calendarDayDistance('2026-08-20', '2026-08-21')).toBe(1);
+  });
+
+  it('crosses month, leap-day, and year boundaries', () => {
+    expect(calendarDayDistance('2024-02-28', '2024-03-01')).toBe(2);
+    expect(calendarDayDistance('2025-12-31', '2026-01-01')).toBe(1);
+  });
+
+  it('returns zero for malformed calendar-day wire values', () => {
+    expect(calendarDayDistance(null, '2026-08-21')).toBe(0);
+    expect(calendarDayDistance('2026-02-30', '2026-03-01')).toBe(0);
+    expect(calendarDayDistance('not-a-day', '2026-03-01')).toBe(0);
   });
 });

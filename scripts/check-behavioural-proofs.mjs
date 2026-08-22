@@ -10,12 +10,12 @@
  * This gate audits source-reading edge tests at the HANDLER level. Text is a
  * useful additional topology proof, so a handler is compliant when some test
  * imports and invokes its exported, dependency-seamed production entrypoint.
- * Existing exported-and-injectable handlers with text as their only proof are
- * ratcheted. Exported handlers with hard-wired boundaries and unexported
- * `serve(async (...) => ...)` closures are reported separately as seam debt;
- * they are not disguised as behaviour merely because an export exists
- * elsewhere in the module. Disk-enumeration tests remain legitimate class
- * checks and are explicitly classified rather than suppressed by filename.
+ * Every text-only handler bucket is independently ratcheted: exported and
+ * injectable, exported but hard-wired, and unexported `serve(async (...) =>
+ * ...)` closures. They are not disguised as behaviour merely because an export
+ * exists elsewhere in the module, and resolving one bucket cannot subsidize
+ * growth in another. Disk-enumeration tests remain legitimate class checks and
+ * are explicitly classified rather than suppressed by filename.
  *
  * Usage:
  *   node scripts/check-behavioural-proofs.mjs
@@ -1471,9 +1471,37 @@ export function hasBehaviouralInvocation(
   return callbacks.some(callbackObservesResponse);
 }
 
-function readBaseline(text) {
-  const match = text.match(/^exported_injectable_text_only=(\d+)\s*$/m);
-  return match ? Number(match[1]) : null;
+const DEBT_BUCKETS = [
+  ["exported_injectable_text_only", "exportedTextOnly"],
+  ["exported_hardwired_text_only", "exportedHardwired"],
+  ["unexported_text_only", "unexported"],
+];
+
+export function readBaseline(text) {
+  const baseline = {};
+  for (const [key] of DEBT_BUCKETS) {
+    const matches = [...text.matchAll(new RegExp(`^${key}=(\\d+)\\s*$`, "gm"))];
+    if (matches.length !== 1) return null;
+    baseline[key] = Number(matches[0][1]);
+  }
+  return baseline;
+}
+
+export function debtCounts(result) {
+  return Object.fromEntries(
+    DEBT_BUCKETS.map(([key, resultKey]) => [key, result[resultKey].length]),
+  );
+}
+
+export function ratchetRegressions(current, baseline) {
+  // INV-VERIFY-024 / R121-8: hard-wired and unexported text-only handlers are
+  // the same proof debt as GROUP 1. Ratcheting only the already-empty bucket
+  // let the motivating unexported serve-closure shape grow forever as INFO.
+  return DEBT_BUCKETS.flatMap(([key]) =>
+    current[key] > baseline[key]
+      ? [{ key, current: current[key], baseline: baseline[key] }]
+      : [],
+  );
 }
 
 function sourceFor(path, sources) {
@@ -1754,7 +1782,7 @@ const SELFTEST_CASES = [
       fixtureAudit({ seamName: "options" }).exportedTextOnly.length === 1,
   },
   {
-    name: "an export without a dependency seam stays informational debt",
+    name: "an export without a dependency seam stays ratcheted debt",
     run: () => {
       const result = fixtureAudit({ hardwired: true });
       return (
@@ -1787,13 +1815,62 @@ const SELFTEST_CASES = [
     },
   },
   {
-    name: "an inline serve closure stays informational unexported debt",
+    name: "an inline serve closure stays ratcheted unexported debt",
     run: () => {
       const result = fixtureAudit({ inline: true });
       return (
         result.unexported.length === 1 && result.exportedTextOnly.length === 0
       );
     },
+  },
+  {
+    name: "GROUP 2 growth fails its independent behavioural-proof ratchet",
+    run: () => {
+      const current = debtCounts(fixtureAudit({ hardwired: true }));
+      const baseline = { ...current, exported_hardwired_text_only: 0 };
+      const regressions = ratchetRegressions(current, baseline);
+      return (
+        regressions.length === 1 &&
+        regressions[0].key === "exported_hardwired_text_only"
+      );
+    },
+  },
+  {
+    name: "GROUP 3 growth fails its independent behavioural-proof ratchet",
+    run: () => {
+      const current = debtCounts(fixtureAudit({ inline: true }));
+      const baseline = { ...current, unexported_text_only: 0 };
+      const regressions = ratchetRegressions(current, baseline);
+      return (
+        regressions.length === 1 &&
+        regressions[0].key === "unexported_text_only"
+      );
+    },
+  },
+  {
+    name: "one bucket decreasing cannot subsidize another bucket increasing",
+    run: () => {
+      const regressions = ratchetRegressions(
+        {
+          exported_injectable_text_only: 0,
+          exported_hardwired_text_only: 0,
+          unexported_text_only: 1,
+        },
+        {
+          exported_injectable_text_only: 0,
+          exported_hardwired_text_only: 1,
+          unexported_text_only: 0,
+        },
+      );
+      return (
+        regressions.length === 1 &&
+        regressions[0].key === "unexported_text_only"
+      );
+    },
+  },
+  {
+    name: "a legacy one-counter baseline cannot disable GROUP 2 and GROUP 3",
+    run: () => readBaseline("exported_injectable_text_only=0\n") === null,
   },
   {
     name: "assertExists over source text is detected",
@@ -2206,32 +2283,51 @@ function main() {
     process.exit(1);
   }
 
-  const current = result.exportedTextOnly.length;
-  if (process.argv.includes("--update")) {
-    writeFileSync(
-      BASELINE_FILE,
-      [
-        "# 2026-08-21 first measurement for INV-VERIFY-024.",
-        "# This records observed debt, not a target or allowance; it may only decrease.",
-        `exported_injectable_text_only=${current}`,
-        "",
-      ].join("\n"),
-    );
-    console.log(
-      `baseline updated -> ${current} exported/injectable text-only handlers`,
-    );
-    return;
-  }
-
+  const current = debtCounts(result);
   let baseline;
   try {
     baseline = readBaseline(readFileSync(BASELINE_FILE, "utf8"));
   } catch {
     baseline = null;
   }
+
+  if (process.argv.includes("--update")) {
+    if (existsSync(BASELINE_FILE) && baseline === null) {
+      console.error(
+        `FAIL: ${BASELINE_FILE} is malformed — an unreadable ratchet must not be silently replaced.`,
+      );
+      process.exit(1);
+    }
+    const regressions = baseline
+      ? ratchetRegressions(current, baseline)
+      : [];
+    if (regressions.length > 0) {
+      console.error(
+        "FAIL: refusing to re-baseline increased behavioural-proof debt:",
+      );
+      regressions.forEach(({ key, current: value, baseline: floor }) =>
+        console.error(`  ${key}: ${value} > ${floor}`),
+      );
+      process.exit(1);
+    }
+    writeFileSync(
+      BASELINE_FILE,
+      [
+        "# INV-VERIFY-024 detector debt. These independent counters may only decrease.",
+        ...DEBT_BUCKETS.map(([key]) => `${key}=${current[key]}`),
+        "",
+      ].join("\n"),
+    );
+    console.log(
+      "baseline updated -> " +
+        DEBT_BUCKETS.map(([key]) => `${key}=${current[key]}`).join(", "),
+    );
+    return;
+  }
+
   if (baseline === null) {
     console.error(
-      `FAIL: ${BASELINE_FILE} is missing or malformed — seed the first measurement with --update.`,
+      `FAIL: ${BASELINE_FILE} is missing or malformed — all three debt counters are required.`,
     );
     process.exit(1);
   }
@@ -2242,8 +2338,9 @@ function main() {
       `${result.sourceReaderFiles.length} source-reading test files`,
   );
   console.log(
-    `  GROUP 1 exported + injectable, text-only: ${current} ` +
-      `(baseline ${baseline})`,
+    `  GROUP 1 exported + injectable, text-only: ` +
+      `${current.exported_injectable_text_only} ` +
+      `(baseline ${baseline.exported_injectable_text_only})`,
   );
   result.exportedTextOnly.forEach((entry) =>
     console.log(
@@ -2252,10 +2349,13 @@ function main() {
     ),
   );
   printEntries(
-    "INFO GROUP 2 exported but hard-wired",
+    `GROUP 2 exported but hard-wired (baseline ${baseline.exported_hardwired_text_only})`,
     result.exportedHardwired,
   );
-  printEntries("INFO GROUP 3 unexported handler", result.unexported);
+  printEntries(
+    `GROUP 3 unexported handler (baseline ${baseline.unexported_text_only})`,
+    result.unexported,
+  );
   console.log(
     `  INFO CLASS/TOPOLOGY source checks: ${result.topologyFiles.length}` +
       (result.topologyFiles.length > 0
@@ -2273,19 +2373,28 @@ function main() {
     );
   }
 
-  if (current > baseline) {
+  const regressions = ratchetRegressions(current, baseline);
+  if (regressions.length > 0) {
     console.error(
-      "FAIL: new exported/injectable handler(s) rely on source text as their " +
-        "only proof. Invoke the production handler and assert its response/effect " +
-        "(INV-VERIFY-024).",
+      "FAIL: behavioural-proof debt increased. Every handler bucket is " +
+        "independently ratcheted (INV-VERIFY-024):",
+    );
+    regressions.forEach(({ key, current: value, baseline: floor }) =>
+      console.error(`  ${key}: ${value} > ${floor}`),
+    );
+    console.error(
+      "  Invoke the production handler and assert its response/effect; do not " +
+        "settle for source text.",
     );
     process.exit(1);
   }
-  if (current < baseline) {
-    console.log(
-      `  RESOLVED since baseline: ${baseline - current}; tighten with ` +
-        "node scripts/check-behavioural-proofs.mjs --update",
-    );
+  for (const [key] of DEBT_BUCKETS) {
+    if (current[key] < baseline[key]) {
+      console.log(
+        `  RESOLVED ${key} since baseline: ${baseline[key] - current[key]}; ` +
+          "tighten with node scripts/check-behavioural-proofs.mjs --update",
+      );
+    }
   }
   console.log("PASS");
 }

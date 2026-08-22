@@ -16,6 +16,12 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { CalendarMonthEvents } from "./CalendarMonthEvents";
 import { Box } from "@mui/material";
+import {
+  dbDateLabel,
+  dbDateToLocalDate,
+  formatDbDate,
+  localDateLabel,
+} from "@/lib/db-calendar-date";
 
 const Calendar = () => {
   const { hasRole, profile } = useAuth();
@@ -49,9 +55,11 @@ const Calendar = () => {
   // Get events for selected date
   const selectedDateEvents = selectedDate
     ? events.filter((event) => {
-        const eventStart = new Date(event.start_date);
-        const eventEnd = new Date(event.end_date);
-        return selectedDate >= eventStart && selectedDate <= eventEnd;
+        const selectedDay = localDateLabel(selectedDate);
+        const eventStart = dbDateLabel(event.start_date);
+        const eventEnd = dbDateLabel(event.end_date);
+        return selectedDay !== null && eventStart !== null && eventEnd !== null &&
+          selectedDay >= eventStart && selectedDay <= eventEnd;
       })
     : [];
 
@@ -141,11 +149,17 @@ const Calendar = () => {
                 month={selectedMonth}
                 onMonthChange={setSelectedMonth}
                 modifiers={{
-                  hasEvent: events.map((e) => new Date(e.start_date)),
+                  hasEvent: events.flatMap((event) => {
+                    const date = dbDateToLocalDate(event.start_date);
+                    return date ? [date] : [];
+                  }),
                   weekend: (date) => isWeekendDay(date),
                   holiday: events
                     .filter((e) => e.is_public_holiday)
-                    .map((e) => new Date(e.start_date)),
+                    .flatMap((event) => {
+                      const date = dbDateToLocalDate(event.start_date);
+                      return date ? [date] : [];
+                    }),
                 }}
                 modifiersClassNames={{
                   hasEvent: "bg-primary/10 font-semibold",
@@ -203,7 +217,7 @@ const Calendar = () => {
                           )}
                           {event.start_date !== event.end_date && (
                             <Badge variant="secondary" sx={{ fontSize: { sm: '0.75rem' } }}>
-                              {format(new Date(event.start_date), "MMM d")} - {format(new Date(event.end_date), "MMM d")}
+                              {formatDbDate(event.start_date, "MMM d")} - {formatDbDate(event.end_date, "MMM d")}
                             </Badge>
                           )}
                         </Box>

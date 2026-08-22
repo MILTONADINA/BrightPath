@@ -26,6 +26,7 @@ import {
 
 import Box from "@mui/material/Box";
 import { ContractEditDialog } from "./ContractEditDialog";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Contract {
   id: string;
@@ -130,7 +131,7 @@ export default function LicenseContractManagement() {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Contracts & Licenses</Box>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Contracts &amp; Licenses</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
               Track enterprise contracts and renewals
             </Box>
@@ -215,8 +216,8 @@ export default function LicenseContractManagement() {
                       <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>{contract.type}</Badge>
                     </TableCell>
                     <TableCell sx={{ fontSize: '0.875rem' }}>
-                      <div>{format(new Date(contract.start_date), "MMM d, yyyy")}</div>
-                      <Box sx={{ color: 'text.secondary' }}>to {format(new Date(contract.end_date), "MMM d, yyyy")}</Box>
+                      <div>{formatDbDate(contract.start_date, "MMM d, yyyy")}</div>
+                      <Box sx={{ color: 'text.secondary' }}>to {formatDbDate(contract.end_date, "MMM d, yyyy")}</Box>
                     </TableCell>
                     <TableCell>KES {contract.value.toLocaleString()}</TableCell>
                     <TableCell>

@@ -2,6 +2,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 const PAGE_SIZE = 1000;
@@ -40,6 +41,11 @@ export async function loadAllNameDobCandidates(
       orderBy: { id: 'asc' },
       take: PAGE_SIZE,
     });
+    assertMaterializationWithinLimit(
+      candidates.length,
+      page.length,
+      'student import de-duplication candidates',
+    );
     candidates.push(...page);
     if (page.length < PAGE_SIZE) return candidates;
     cursor = { id: page[page.length - 1].id };

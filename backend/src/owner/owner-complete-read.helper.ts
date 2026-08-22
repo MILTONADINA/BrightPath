@@ -2,6 +2,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 const PAGE_SIZE = 100;
@@ -36,6 +37,11 @@ async function exhaustIdPages<T extends { id: string }>(
       take: PAGE_SIZE,
       orderBy: { id: 'asc' },
     });
+    assertMaterializationWithinLimit(
+      all.length,
+      page.length,
+      'owner completeness read',
+    );
     all.push(...page);
     if (page.length < PAGE_SIZE) return all;
     cursor = { id: page[page.length - 1].id };

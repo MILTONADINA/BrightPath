@@ -23,6 +23,10 @@ vi.mock('@/hooks/useEnrollments', () => ({
   useCreateEnrollment: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
+
 const academicYearsState: { data: any[] } = {
   data: [{ id: 'yr1', name: '2024/2025', is_current: true, start_date: '2024-01-01' }],
 };
@@ -92,7 +96,15 @@ describe('EnrollStudentDialog', () => {
       { id: 'yr1', name: '2024/2025', is_current: true, start_date: '2024-01-01' },
     ];
   });
-  afterEach(cleanup);
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  it('defaults enrollment @db.Date from the tenant calendar day', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T10:30:00.000Z'));
+    wrap(<EnrollStudentDialog {...defaultProps} />);
+    expect((screen.getByTestId('input-enrollment_date') as HTMLInputElement).value)
+      .toBe('2026-08-22');
+  });
 
   const getSubmitButton = () =>
     screen.getAllByText('Enroll Student').map((n) => n.closest('button')).find((b) => b?.type === 'submit') as HTMLButtonElement;

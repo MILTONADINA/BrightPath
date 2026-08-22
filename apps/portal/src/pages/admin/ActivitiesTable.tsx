@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import Box from "@mui/material/Box";
+import { formatDbDate } from '@/lib/db-calendar-date';
 
 const ACTIVITY_TYPE_LABELS: Record<string, string> = {
     sports: 'Sports',
@@ -243,7 +244,7 @@ export function ParticipantsPanel({
                                         )}
                                     </TableCell>
                                     <TableCell>
-                                        {new Date(p.joined_date).toLocaleDateString()}
+                                        {formatDbDate(p.joined_date, 'P')}
                                     </TableCell>
                                     <TableCell>
                                         <Badge variant={p.status === 'active' ? 'default' : 'secondary'}>

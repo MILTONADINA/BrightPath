@@ -11,6 +11,7 @@ import {
   toCursorPage,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 /**
  * Object-level authorization for HOD department/grade writes.
@@ -59,6 +60,11 @@ async function completeIdScan<
       ),
       AUTHORIZED_DEPARTMENT_PAGE_SIZE,
       0,
+    );
+    assertMaterializationWithinLimit(
+      rows.length,
+      page.data.length,
+      'HOD department scope',
     );
     rows.push(...page.data);
     if (!page.meta.nextCursor) return rows;

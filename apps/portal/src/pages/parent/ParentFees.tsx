@@ -24,10 +24,10 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { FeesSummaryStats } from "./FeesSummaryStats";
 import { FeesPaymentDialogs, type InvoiceWithDetails } from "./FeesPaymentDialogs";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export default function ParentFees() {
   const { profile } = useAuth();
@@ -184,7 +184,7 @@ export default function ParentFees() {
                             {invoice.status}
                           </Badge>
                         </Box>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Due: {format(new Date(invoice.due_date), "MMM d, yyyy")}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Due: {formatDbDate(invoice.due_date, "MMM d, yyyy")}</Box>
                         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, fontSize: '0.875rem' }}>
                           <div>
                             <Box component="p" sx={{ color: 'text.secondary' }}>Total</Box>

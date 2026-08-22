@@ -4,6 +4,11 @@ import {
   registerConfirmedFile,
 } from './file-confirmation.helper';
 
+/**
+ * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma delegate models the desired
+ * post-migration contract; it does not prove confirmation works in production.
+ */
 describe('registerConfirmedFile', () => {
   const freshInput = {
     tenantId: 'tenant-file-claim',
@@ -101,7 +106,7 @@ describe('registerConfirmedFile', () => {
     expect(tx.file_records.create).not.toHaveBeenCalled();
   });
 
-  it('consumes a non-empty caller-bound intent and creates the first live row', async () => {
+  it('consumes a non-empty caller-bound intent and creates the first live row [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
     const { prisma, tx, created } = harness();
 
     await expect(
@@ -125,7 +130,7 @@ describe('registerConfirmedFile', () => {
     });
   });
 
-  it('rejects a path that was never issued to this caller', async () => {
+  it('rejects a path that was never issued to this caller [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
     const { prisma, tx } = harness({ intent: null });
 
     await expect(
@@ -134,7 +139,7 @@ describe('registerConfirmedFile', () => {
     expect(tx.file_records.create).not.toHaveBeenCalled();
   });
 
-  it('rejects a lost intent-consumption race', async () => {
+  it('rejects a lost intent-consumption race [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
     const { prisma, tx } = harness({ claimCount: 0 });
 
     await expect(

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,9 +12,17 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, isLoading: false }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const getCurrentTermMock = vi.hoisted(() => vi.fn((..._args: unknown[]) => Promise.resolve(null)));
+const tenantTodayMock = vi.hoisted(() => vi.fn((_timezone?: string) => '2026-08-22'));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
+}));
+vi.mock('@/lib/date/tenant-day', () => ({ tenantToday: tenantTodayMock }));
+
 vi.mock('@/lib/api/principal-portal', () => ({
   principalPortalService: {
-    getCurrentTerm: vi.fn(() => Promise.resolve(null)),
+    getCurrentTerm: (...args: unknown[]) => getCurrentTermMock(...args),
     getTermAssessmentsForRelease: vi.fn(() => Promise.resolve([])),
     getGradeStats: vi.fn(() => Promise.resolve([])),
     getTotalActiveStudents: vi.fn(() => Promise.resolve(0)),
@@ -69,12 +77,28 @@ vi.mock('@/components/ui/progress', () => ({
 
 import GradeRelease from '@/pages/principal/GradeRelease';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return {
+    ...render(<QueryClientProvider client={queryClient}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>),
+    queryClient,
+  };
+};
 
 describe('GradeRelease', () => {
+  it('threads the tenant day through the current-term call and query identity', async () => {
+    getCurrentTermMock.mockClear();
+    tenantTodayMock.mockClear();
+
+    const { queryClient } = wrap(<GradeRelease />);
+
+    await waitFor(() => {
+      expect(getCurrentTermMock).toHaveBeenCalledWith('t1', '2026-08-22');
+    });
+    expect(tenantTodayMock).toHaveBeenCalledWith('Africa/Nairobi');
+    expect(queryClient.getQueryState(['current-term', 't1', '2026-08-22'])).toBeDefined();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<GradeRelease />);
     expect(container).toBeTruthy();

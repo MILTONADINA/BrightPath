@@ -16,18 +16,26 @@ import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { ConflictResolutionDialog } from "@/components/attendance/ConflictResolutionDialog";
 import { useAttendanceConflicts } from "@/hooks/useAttendanceConflicts";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { AttendanceTable, AttendanceStatsCards } from "./MarkAttendanceTable";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 const MarkAttendance = () => {
   const { classId } = useParams<{ classId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { locale } = useTenantConfig();
 
-  const date = searchParams.get("date") || new Date().toISOString().split("T")[0];
+  const date = searchParams.get("date") || tenantToday(locale.timezone);
 
-  const { data: enrollments, isLoading: enrollmentsLoading } = useClassEnrollments(classId || "");
+  const {
+    data: enrollments,
+    isLoading: enrollmentsLoading,
+    error: enrollmentsError,
+    refetch: refetchEnrollments,
+  } = useClassEnrollments(classId || "");
   const {
     attendanceRecords: existingSessions,
     createAttendanceSession,
@@ -146,6 +154,35 @@ const MarkAttendance = () => {
     );
   }
 
+  // A roster that failed to load (or whose completeness the server would not
+  // vouch for) must NOT fall through to "No students enrolled" — a teacher who
+  // saves an empty-looking register marks nobody, silently. Keep the failure
+  // visually and structurally distinct from a genuinely empty class.
+  if (enrollmentsError) {
+    return (
+      <DashboardLayout>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Button variant="outline" onClick={() => navigate("/attendance/tracker")}>
+            <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            Back
+          </Button>
+          <Alert variant="destructive">
+            <AlertDescription>
+              The class roster could not be loaded, so this register would be incomplete.
+              Do not mark attendance from it — retry, and if it keeps failing report the
+              class to your administrator.
+            </AlertDescription>
+          </Alert>
+          <Box>
+            <Button onClick={() => void refetchEnrollments()} sx={{ minHeight: '44px' }}>
+              Retry loading roster
+            </Button>
+          </Box>
+        </Box>
+      </DashboardLayout>
+    );
+  }
+
   if (!enrollments || enrollments.length === 0) {
     return (
       <DashboardLayout>
@@ -185,7 +222,7 @@ const MarkAttendance = () => {
             <div>
               <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Mark Attendance</Box>
               <Box component="p" sx={{ color: 'text.secondary' }}>
-                {enrollments[0]?.class_sections?.name} - {format(new Date(date), "EEEE, MMMM d, yyyy")}
+                {enrollments[0]?.class_sections?.name} - {formatDbDate(date, "EEEE, MMMM d, yyyy")}
               </Box>
             </div>
           </Box>

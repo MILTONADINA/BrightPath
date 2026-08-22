@@ -1,3 +1,5 @@
+import 'dart:io' show SocketException;
+
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
@@ -28,6 +30,8 @@ class _TeacherAuth extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
@@ -52,16 +56,21 @@ class _SwitchableRosterApi extends ApiClient {
   bool offline = false;
   Map<String, dynamic>? attendanceRecord;
 
+  /// How the unreachable network fails. Defaults to dio's typed connection
+  /// error; a test overrides it with the mid-response reset dio leaves as
+  /// [DioExceptionType.unknown].
+  DioException Function(String path) offlineFailure = (path) => DioException(
+        requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
+      );
+
   @override
   Future<Response<T>> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
   }) async {
     if (offline) {
-      throw DioException(
-        requestOptions: RequestOptions(path: path),
-        type: DioExceptionType.connectionError,
-      );
+      throw offlineFailure(path);
     }
     final data = path == '/students'
         ? <Map<String, dynamic>>[
@@ -121,6 +130,84 @@ void main() {
       calendarDay: _calendarDay,
     );
     expect(cached.students.single.admissionNumber, 'ADM-001');
+  });
+
+  test('a mid-response connection reset still serves the cached roster',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final api = _SwitchableRosterApi()
+      ..attendanceRecord = {
+        'updated_at': '2026-07-31T07:00:00.000Z',
+        'attendance_entries': const <Map<String, dynamic>>[],
+      };
+
+    await loadAttendanceRoster(
+      api: api,
+      dao: db.studentsDao,
+      attendanceDao: db.attendanceDao,
+      tenantId: 'tenant-1',
+      classId: 'class-1',
+      calendarDay: _calendarDay,
+    );
+
+    // A carrier RST / handover drop after the request headers go out escapes
+    // dio's SocketException handler, so dio hands the app a bare
+    // DioExceptionType.unknown. That is a 3G teacher, not a server answer:
+    // the cached roster must still open so the class can be marked offline.
+    api.offline = true;
+    api.offlineFailure = (path) => DioException(
+          requestOptions: RequestOptions(path: path),
+          type: DioExceptionType.unknown,
+          error: const SocketException('Connection reset by peer'),
+        );
+
+    final cached = await loadAttendanceRoster(
+      api: api,
+      dao: db.studentsDao,
+      attendanceDao: db.attendanceDao,
+      tenantId: 'tenant-1',
+      classId: 'class-1',
+      calendarDay: _calendarDay,
+    );
+
+    expect(cached.students.single.admissionNumber, 'ADM-001');
+    expect(cached.baseUpdatedAt, '2026-07-31T07:00:00.000Z');
+  });
+
+  test('an unknown Dio failure that is not a socket drop still surfaces',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final api = _SwitchableRosterApi();
+
+    await loadAttendanceRoster(
+      api: api,
+      dao: db.studentsDao,
+      attendanceDao: db.attendanceDao,
+      tenantId: 'tenant-1',
+      classId: 'class-1',
+      calendarDay: _calendarDay,
+    );
+
+    api.offline = true;
+    api.offlineFailure = (path) => DioException(
+          requestOptions: RequestOptions(path: path),
+          type: DioExceptionType.unknown,
+          error: const FormatException('bad payload'),
+        );
+
+    await expectLater(
+      loadAttendanceRoster(
+        api: api,
+        dao: db.studentsDao,
+        attendanceDao: db.attendanceDao,
+        tenantId: 'tenant-1',
+        classId: 'class-1',
+        calendarDay: _calendarDay,
+      ),
+      throwsA(isA<DioException>()),
+    );
   });
 
   test('cold-offline load retains the authoritative daily base version',

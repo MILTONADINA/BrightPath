@@ -83,7 +83,7 @@ describe('MatchPaymentDialog', () => {
             students: { first_name: 'Ada', last_name: 'O' },
           },
           studentInvoices: [
-            { id: 'i1', invoice_number: 'INV-1', balance: 4100, currency: 'KES' },
+            { id: 'i1', invoice_number: 'INV-1', total_amount: 8000, amount_paid: 3900, balance: 4100, currency: 'KES' },
           ],
         }) as any)}
       />,
@@ -91,5 +91,33 @@ describe('MatchPaymentDialog', () => {
     expect(getByText('UGX 4100')).toBeTruthy();
     expect(getByText(/INV-1 - Balance: KES 4100/)).toBeTruthy();
     expect(queryByText('KES 4100')).toBeNull();
+  });
+
+  /**
+   * INV-TRUTH-002: `/finance/students/:id/invoices/unpaid` returns the raw
+   * Prisma row and `invoices.balance` has no DEFAULT or generated expression,
+   * so an untouched row carries NULL. `balance || 0` printed "KES 0" — an
+   * invoice the endpoint itself calls OUTSTANDING was offered to the operator
+   * as fully settled, exactly the misreading this dialog exists to prevent.
+   */
+  it('REGRESSION: derives the option balance when the stored column is NULL', () => {
+    const { getByText, queryByText } = wrap(
+      <MatchPaymentDialog
+        {...(props({
+          selectedPayment: {
+            id: 'p1',
+            receipt_number: 'RCT-1',
+            amount: 4100,
+            currency: 'KES',
+            students: { first_name: 'Ada', last_name: 'O' },
+          },
+          studentInvoices: [
+            { id: 'i1', invoice_number: 'INV-1', total_amount: 8000, amount_paid: 3900, balance: null, currency: 'KES' },
+          ],
+        }) as any)}
+      />,
+    );
+    expect(getByText(/INV-1 - Balance: KES 4100/)).toBeTruthy();
+    expect(queryByText(/INV-1 - Balance: KES 0/)).toBeNull();
   });
 });

@@ -4,6 +4,7 @@
 
 import { DetailedGrade } from "@/lib/api/student-portal";
 import type { GradeScaleItem } from "@/lib/api/grades";
+import { letterFromScale } from "@/lib/grades/letter-from-scale";
 
 export interface SubjectPerformance {
   subjectId: string;
@@ -22,38 +23,13 @@ export interface OverallStats {
 }
 
 /**
- * Letter for a percentage, using the SCHOOL'S bands — or null.
- *
- * This file used to carry a private 12-band ladder ("A", "A-", "B+", "B", "B-",
- * "C+", "C", "C-", "D+", "D", "E") that no school configured and that no other
- * surface uses. The page then showed the backend-stamped letter on each
- * assessment badge and this invented letter on the subject average and the
- * overall card — two grading systems on one screen, from the same marks. A
- * tenant whose scale is Distinction/Merit/Pass saw "B+" for a subject average
- * and "MERIT" on the rows underneath it.
- *
- * Mirrors backend/src/grades/grades-scale.helper.ts calculateLetterGrade:
- * highest lower-bound first, the lowest band as the floor. Inactive bands are
- * excluded (a band a school retired must not be awarded). With NO scale it
- * returns null and the caller shows the percentage alone — inventing a ladder
- * is what caused the contradiction.
+ * Re-exported from the one shared implementation (@/lib/grades/letter-from-scale)
+ * so the student page and the parent dashboard cannot drift apart again. This
+ * file used to carry a private 12-band ladder ("A", "A-", "B+", "B", "B-",
+ * "C+", "C", "C-", "D+", "D", "E") that no school configured; the parent
+ * dashboard carried a second copy of the same ladder in useStudentStats.
  */
-export function letterFromScale(
-  percentage: number,
-  bands: GradeScaleItem[] | undefined | null
-): string | null {
-  const active = (bands ?? []).filter(
-    (b) => b.is_active !== false && (b.grade ?? "").trim() !== ""
-  );
-  if (active.length === 0) return null;
-  const sorted = [...active].sort(
-    (a, b) => Number(b.min_score ?? 0) - Number(a.min_score ?? 0)
-  );
-  for (const band of sorted) {
-    if (percentage >= Number(band.min_score ?? 0)) return band.grade;
-  }
-  return sorted[sorted.length - 1].grade;
-}
+export { letterFromScale };
 
 /** Group grades by subject and calculate per-subject performance */
 export function computeSubjectPerformance(

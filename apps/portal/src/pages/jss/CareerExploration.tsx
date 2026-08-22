@@ -9,7 +9,6 @@ import FavoriteIcon from "@mui/icons-material/Favorite";
 import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
 import PeopleIcon from "@mui/icons-material/People";
 import WorkIcon from "@mui/icons-material/Work";
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,13 +17,16 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateActivityDialog, type ActivityFormData } from './CreateActivityDialog';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
+import { dbDateLabel, formatDbDate } from '@/lib/db-calendar-date';
+import { tenantToday } from '@/lib/date/tenant-day';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { fetchCareerExplorationActivities, createCareerExplorationActivity, type CareerExplorationActivity } from '@/lib/api/institution';
-
 import Box from "@mui/material/Box";
 
 const CareerExploration: React.FC = () => {
   const { profile } = useAuth();
+  const { locale, isLoading: localeLoading } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -35,12 +37,12 @@ const CareerExploration: React.FC = () => {
     title: '',
     description: '',
     career_cluster: '',
-    date: new Date().toISOString().split('T')[0],
+    date: '',
     facilitator: '',
     max_participants: 30
   });
+  React.useEffect(() => { if (!localeLoading && !newActivity.date) setNewActivity(value => ({ ...value, date: today })); }, [localeLoading, newActivity.date, today]);
 
-  // Career clusters aligned with CBC
   const careerClusters = [
     { id: 'health', name: 'Health Sciences', icon: MedicalServicesIcon, color: 'bg-red-500' },
     { id: 'engineering', name: 'Engineering & Technology', icon: BuildIcon, color: 'bg-blue-500' },
@@ -68,13 +70,12 @@ const CareerExploration: React.FC = () => {
 
   // Derive upcoming activities client-side. The backend ignores the `upcoming`
   // flag, so a second request returned the full list (past events shown as
-  // upcoming). Filter to activities dated today or later (start-of-day normalized).
+  // upcoming). INV-TIME-001: compare @db.Date labels against the tenant's day;
+  // parsing them as instants made the viewer's zone decide which list they enter.
   const upcomingActivities = useMemo(() => {
     if (!activities) return undefined;
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    return activities.filter(a => new Date(a.date) >= startOfToday);
-  }, [activities]);
+    return activities.filter(a => (dbDateLabel(a.date) ?? '') >= today);
+  }, [activities, today]);
 
   // Create activity mutation
   const createMutation = useMutation({
@@ -98,7 +99,7 @@ const CareerExploration: React.FC = () => {
         title: '',
         description: '',
         career_cluster: '',
-        date: new Date().toISOString().split('T')[0],
+        date: today,
         facilitator: '',
         max_participants: 30
       });
@@ -225,7 +226,7 @@ const CareerExploration: React.FC = () => {
                       </Badge>
                     </Box>
                     <CardDescription>
-                      {format(new Date(activity.date), 'EEEE, MMMM d, yyyy')}
+                      {formatDbDate(activity.date, 'EEEE, MMMM d, yyyy')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -264,8 +265,8 @@ const CareerExploration: React.FC = () => {
                   <CardContent sx={{ py: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                       <Box sx={{ textAlign: 'center' }}>
-                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{format(new Date(activity.date), 'd')}</Box>
-                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{format(new Date(activity.date), 'MMM')}</Box>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatDbDate(activity.date, 'd')}</Box>
+                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{formatDbDate(activity.date, 'MMM')}</Box>
                       </Box>
                       <div>
                         <Box component="h4" sx={{ fontWeight: 500 }}>{activity.title}</Box>

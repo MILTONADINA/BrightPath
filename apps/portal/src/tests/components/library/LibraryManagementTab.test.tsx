@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,14 +13,19 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const { useLibraryBooksMock } = vi.hoisted(() => ({
+const { useLibraryBooksMock, useLibraryTransactionsMock } = vi.hoisted(() => ({
   useLibraryBooksMock: vi.fn(),
+  useLibraryTransactionsMock: vi.fn(),
 }));
 
 vi.mock('@/hooks/useLibrary', () => ({
   useLibraryBooks: (filters?: unknown) => useLibraryBooksMock(filters),
-  useLibraryTransactions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useLibraryTransactions: () => useLibraryTransactionsMock(),
   useReturnBook: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false })
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -76,7 +81,13 @@ describe('LibraryManagementTab', () => {
       }],
       isLoading: false,
     });
+    useLibraryTransactionsMock.mockReset().mockReturnValue({
+      data: [],
+      isLoading: false,
+    });
   });
+
+  afterEach(() => vi.useRealTimers());
 
   it('renders LibraryManagementTab without crashing', () => {
     const { container } = wrap(<LibraryManagementTab />);
@@ -93,5 +104,23 @@ describe('LibraryManagementTab', () => {
     expect(useLibraryBooksMock).toHaveBeenLastCalledWith({
       search: '978-1-later-title',
     });
+  });
+
+  it('does not count a loan due on the tenant day as overdue', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T06:00:00.000Z'));
+    useLibraryTransactionsMock.mockReturnValue({
+      data: [{
+        id: 'loan-due-today',
+        due_date: '2026-08-21T00:00:00.000Z',
+        returned_date: null,
+      }],
+      isLoading: false,
+    });
+
+    wrap(<LibraryManagementTab />);
+
+    // R121-15/R121-37 — INV-TIME-001: UTC midnight is not "past" at 09:00 EAT.
+    expect(screen.getByText('Overdue').parentElement).toHaveTextContent('Overdue0');
   });
 });

@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
-import { readCompleteGdprRows } from './gdpr-complete-read.helper';
+import {
+  newGdprMaterializationBudget,
+  readCompleteGdprRows,
+} from './gdpr-complete-read.helper';
 
 @Injectable()
 export class GdprDataService {
@@ -22,6 +25,7 @@ export class GdprDataService {
       // fan-out could silently omit a subject row and every record beneath it.
     });
     const studentIds = studentRecords.map((s) => s.id);
+    const materializationBudget = newGdprMaterializationBudget();
 
     const [
       profile,
@@ -39,71 +43,85 @@ export class GdprDataService {
       // INV-TRUTH-004: each category is returned and audited as complete, so a
       // fixed cap is a false portability result. Exhaust stable id pages while
       // retaining the subject + tenant predicate on every database call.
-      readCompleteGdprRows((page) =>
-        this.prisma.student_enrollments.findMany({
-          // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
-          where: {
-            deleted_at: null,
-            student_id: { in: studentIds },
-            tenant_id: tenantId,
-          },
-          ...page,
-        }),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.student_enrollments.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: {
+              deleted_at: null,
+              student_id: { in: studentIds },
+              tenant_id: tenantId,
+            },
+            ...page,
+          }),
+        materializationBudget,
       ),
-      readCompleteGdprRows((page) =>
-        this.prisma.grades.findMany({
-          // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
-          where: {
-            deleted_at: null,
-            student_id: { in: studentIds },
-            tenant_id: tenantId,
-          },
-          ...page,
-        }),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.grades.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: {
+              deleted_at: null,
+              student_id: { in: studentIds },
+              tenant_id: tenantId,
+            },
+            ...page,
+          }),
+        materializationBudget,
       ),
-      readCompleteGdprRows((page) =>
-        this.prisma.attendance_entries.findMany({
-          // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
-          where: { student_id: { in: studentIds }, tenant_id: tenantId },
-          ...page,
-        }),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.attendance_entries.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: { student_id: { in: studentIds }, tenant_id: tenantId },
+            ...page,
+          }),
+        materializationBudget,
       ),
       // Real child medical PII lives in student_medical_records (encrypted at
       // rest) — `medical_records` is a dead table that always returned null.
-      readCompleteGdprRows((page) =>
-        this.prisma.student_medical_records.findMany({
-          // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
-          where: { student_id: { in: studentIds }, tenant_id: tenantId },
-          ...page,
-        }),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.student_medical_records.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: { student_id: { in: studentIds }, tenant_id: tenantId },
+            ...page,
+          }),
+        materializationBudget,
       ),
-      readCompleteGdprRows((page) =>
-        this.prisma.notifications.findMany({
-          // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
-          where: {
-            recipient_id: userId,
-            tenant_id: tenantId,
-            deleted_at: null,
-          },
-          ...page,
-        }),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.notifications.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: {
+              recipient_id: userId,
+              tenant_id: tenantId,
+              deleted_at: null,
+            },
+            ...page,
+          }),
+        materializationBudget,
       ),
-      readCompleteGdprRows((page) =>
-        this.prisma.tenant_settings.findMany({
-          // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
-          where: {
-            tenant_id: tenantId,
-            setting_category: { startsWith: `user_consent_${userId}` },
-          },
-          ...page,
-        }),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.tenant_settings.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: {
+              tenant_id: tenantId,
+              setting_category: { startsWith: `user_consent_${userId}` },
+            },
+            ...page,
+          }),
+        materializationBudget,
       ),
-      readCompleteGdprRows((page) =>
-        this.prisma.parental_consents.findMany({
-          // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
-          where: { student_id: { in: studentIds }, tenant_id: tenantId },
-          ...page,
-        }),
+      readCompleteGdprRows(
+        (page) =>
+          this.prisma.parental_consents.findMany({
+            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
+            where: { student_id: { in: studentIds }, tenant_id: tenantId },
+            ...page,
+          }),
+        materializationBudget,
       ),
     ]);
 

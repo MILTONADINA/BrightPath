@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
 import { fetchAttendanceSessions, type AttendanceSession } from "@/lib/api/attendance";
 
@@ -69,7 +69,7 @@ export function AttendanceSessionsList() {
             return (
               <TableRow key={session.id}>
                 <TableCell sx={{ fontWeight: 500 }}>
-                  {format(new Date(session.date), "MMM dd, yyyy")}
+                  {formatDbDate(session.date, "MMM dd, yyyy")}
                 </TableCell>
                 <TableCell>{session.class_sections?.name || "—"}</TableCell>
                 <TableCell>{session.courses?.name || "General"}</TableCell>

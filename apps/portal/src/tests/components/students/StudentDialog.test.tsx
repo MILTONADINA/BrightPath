@@ -23,6 +23,10 @@ vi.mock('@/hooks/useStudents', () => ({
   useCreateStudent: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
+
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, onClick, disabled, type, ...props }: any) => (
     <button onClick={onClick} disabled={disabled} type={type} {...props}>{children}</button>
@@ -71,7 +75,15 @@ const wrap = (ui: React.ReactElement) =>
 
 describe('StudentDialog (AddStudentDialog)', () => {
   beforeEach(() => vi.clearAllMocks());
-  afterEach(cleanup);
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  it('defaults admission @db.Date from the tenant calendar day', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T10:30:00.000Z'));
+    wrap(<AddStudentDialog open onOpenChange={vi.fn()} />);
+    expect((screen.getByTestId('input-admission_date') as HTMLInputElement).value)
+      .toBe('2026-08-22');
+  });
 
   it('renders when open=true', () => {
     wrap(<AddStudentDialog open={true} onOpenChange={vi.fn()} />);

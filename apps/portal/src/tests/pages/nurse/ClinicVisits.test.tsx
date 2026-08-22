@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -14,7 +14,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useStudents', () => ({
-  useStudents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudents: () => ({ data: [{ id: 'student-1', first_name: 'Amina', last_name: 'Njeri', admission_number: 'ADM-1' }], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 const h = vi.hoisted(() => ({
@@ -24,12 +24,17 @@ const h = vi.hoisted(() => ({
     error: null as unknown,
     refetch: vi.fn(),
   },
+  createMutate: vi.fn(),
 }));
 
 vi.mock('@/hooks/useClinicVisits', () => ({
   useClinicVisits: () => h.visits,
-  useCreateClinicVisit: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useCreateClinicVisit: () => ({ data: [], isLoading: false, error: null, mutate: h.createMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   CreateClinicVisitInput: vi.fn()
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -44,11 +49,11 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -56,7 +61,7 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
+  Textarea: (props: any) => <textarea data-testid="textarea" {...props} />
 }));
 
 vi.mock('@/components/ui/table', () => ({
@@ -115,7 +120,10 @@ describe('ClinicVisits', () => {
     h.visits.isLoading = false;
     h.visits.error = null;
     h.visits.refetch = vi.fn();
+    h.createMutate.mockReset();
   });
+
+  afterEach(() => vi.useRealTimers());
 
   it('renders the empty-log row when there are genuinely no visits', () => {
     const { getByText, queryByTestId } = wrap(<ClinicVisits />);
@@ -143,5 +151,28 @@ describe('ClinicVisits', () => {
     const { getByText, queryByTestId } = wrap(<ClinicVisits />);
     expect(getByText(/No visits/i)).toBeTruthy();
     expect(queryByTestId('errorstate')).toBeNull();
+  });
+
+  it('stamps the visit day and wall clock from the same tenant-zone instant', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T22:30:00.000Z'));
+    const { container, getByPlaceholderText, getByRole } = wrap(<ClinicVisits />);
+
+    fireEvent.change(container.querySelector('select')!, {
+      target: { value: 'student-1' },
+    });
+    fireEvent.change(getByPlaceholderText('Symptoms or complaint'), {
+      target: { value: 'Headache' },
+    });
+    fireEvent.click(getByRole('button', { name: 'Log Visit' }));
+
+    // R121-34 — INV-TIME-001/003: 22:30Z is 01:30 on Aug 22 in Nairobi.
+    expect(h.createMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        visit_date: '2026-08-22',
+        visit_time: '01:30',
+      }),
+      expect.any(Object),
+    );
   });
 });

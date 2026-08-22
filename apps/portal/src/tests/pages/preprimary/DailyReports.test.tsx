@@ -4,6 +4,11 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const { tenantTodayMock, formatDbDateMock } = vi.hoisted(() => ({
+  tenantTodayMock: vi.fn(() => '2026-08-21'),
+  formatDbDateMock: vi.fn((value: string) => `tenant-label:${value}`),
+}));
+
 // Capture the order of save vs send so we can assert serialization.
 const callOrder: string[] = [];
 const saveMutateAsync = vi.fn(async () => {
@@ -15,6 +20,7 @@ const sendMutateAsync = vi.fn(async () => {
 });
 
 vi.mock('@/hooks/useDailyReports', () => ({
+  useDailyReportDay: () => ({ today: '2026-08-21', isReady: true }),
   useEcdChildrenForReports: () => ({
     data: [{ id: 'c1', first_name: 'Ada', last_name: 'Lovelace' }],
   }),
@@ -30,6 +36,11 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
+vi.mock('@/lib/date/tenant-day', () => ({ tenantToday: tenantTodayMock }));
+vi.mock('@/lib/db-calendar-date', () => ({ formatDbDate: formatDbDateMock }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -68,6 +79,13 @@ describe('DailyReports', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<DailyReports />);
     expect(container).toBeTruthy();
+  });
+
+  it('INV-TIME-001: labels the reporting day in the tenant timezone', () => {
+    const { getByText } = wrap(<DailyReports />);
+
+    expect(getByText(/tenant-label:2026-08-21/)).toBeTruthy();
+    expect(formatDbDateMock).toHaveBeenCalledWith('2026-08-21', 'EEEE, MMMM d, yyyy', '');
   });
 
   it('awaits the save before sending so the report row is persisted first', async () => {

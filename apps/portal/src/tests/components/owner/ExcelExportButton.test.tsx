@@ -38,6 +38,8 @@ import { createWorkbook, downloadWorkbook } from '@/lib/excel-utils';
 
 const mockSchoolComparison = [
   {
+    school_id: 'sch-a',
+    currency: 'KES',
     school_name: 'Test School A',
     student_count: 500,
     staff_count: 40,
@@ -48,6 +50,8 @@ const mockSchoolComparison = [
     active_plan: 'Professional',
   },
   {
+    school_id: 'sch-b',
+    currency: 'KES',
     school_name: 'Test School B',
     student_count: 300,
     staff_count: 25,

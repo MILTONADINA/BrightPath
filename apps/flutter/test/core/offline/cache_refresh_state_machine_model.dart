@@ -123,6 +123,8 @@ class _NurseAuth extends AuthNotifier {
         ),
         roles: ['nurse'],
         tenantId: stateMachineTenant,
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 

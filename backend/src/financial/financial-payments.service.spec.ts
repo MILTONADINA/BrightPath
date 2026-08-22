@@ -88,6 +88,30 @@ describe('FinancialPaymentsService', () => {
   // ===========================================================================
 
   describe('recordPayment', () => {
+    it('R121 rejects a future client payment_date before recording it', async () => {
+      const mockTx = {
+        payments: {
+          create: jest.fn().mockResolvedValue({ id: 'future-payment' }),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(withPaymentLock(mockTx)),
+      );
+
+      await expect(
+        service.recordPayment('t1', 'user-1', {
+          student_id: 'stu-1',
+          amount: 120000,
+          payment_method: 'cash',
+          payment_date: '2099-08-15',
+        }),
+      ).rejects.toThrow(/payment_date 2099-08-15 is in the future/);
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockTx.payments.create).not.toHaveBeenCalled();
+    });
+
     it('should create a payment without invoice linkage', async () => {
       const paymentResult = { id: 'pay-1', amount: 10000 };
       const mockTx = {
@@ -580,9 +604,8 @@ describe('FinancialPaymentsService', () => {
     });
 
     it('defaults payment_date to the tenant-local calendar date when the DTO omits it', async () => {
-      // Africa/Nairobi (UTC+3): resolveTenantLocalDate yields a YYYY-MM-DD string,
-      // NOT new Date() (which truncates to the UTC calendar date on @db.Date and
-      // can store the day early for an early-morning create in a UTC+ tenant).
+      // Africa/Nairobi (UTC+3): derive the tenant's day first, then normalize it
+      // to the UTC-midnight Date Prisma requires for an @db.Date write.
       mockPrismaService.tenants.findUnique.mockResolvedValue({
         timezone: 'Africa/Nairobi',
       });
@@ -605,8 +628,7 @@ describe('FinancialPaymentsService', () => {
       const expected = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Africa/Nairobi',
       }).format(new Date());
-      expect(arg.payment_date).toBe(expected);
-      expect(arg.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(arg.payment_date).toEqual(new Date(`${expected}T00:00:00.000Z`));
       expect(mockPrismaService.tenants.findUnique).toHaveBeenCalledWith({
         where: { id: 't1' },
         select: { timezone: true },

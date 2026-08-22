@@ -14,6 +14,7 @@ import { useSchoolStats } from '@/hooks/useSchoolStats';
 import { useGradeLevelOverview } from '@/hooks/useGradeLevelOverview';
 import { useAnnouncements } from '@/hooks/useAnnouncements';
 import { useCalendarEvents } from '@/hooks/useCalendarEvents';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 
@@ -21,24 +22,27 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Link } from 'react-router-dom';
-import { format, formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow } from 'date-fns';
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { isPastDueDay, tenantToday } from "@/lib/date/tenant-day";
 const PrimaryDashboard: React.FC = () => {
   useAuth();
+  const { locale } = useTenantConfig();
 
   // Use existing hook instead of inline queries
   const { data: schoolStats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useSchoolStats();
   const { data: gradeLevels = [], isLoading: gradeLevelsLoading } = useGradeLevelOverview();
   const { announcements, isLoading: announcementsLoading } = useAnnouncements();
 
-  // Upcoming events: pull this tenant's calendar from today onward, sort by
-  // start date and keep the nearest few — no more fabricated term-schedule rows.
-  const todayIso = new Date().toISOString();
-  const { data: calendarEvents = [], isLoading: eventsLoading } = useCalendarEvents(todayIso);
+  // R121-35 / INV-TIME-001: event dates are calendar days. Resolve the tenant's
+  // day once; a UTC/device instant could query and retain yesterday's school day.
+  const today = tenantToday(locale.timezone);
+  const { data: calendarEvents = [], isLoading: eventsLoading } = useCalendarEvents(today);
   const upcomingEvents = [...calendarEvents]
-    .filter((e) => new Date(e.start_date).getTime() >= Date.now() - 24 * 60 * 60 * 1000)
-    .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
+    .filter((event) => !isPastDueDay(event.start_date, today))
+    .sort((a, b) => a.start_date.localeCompare(b.start_date))
     .slice(0, 5);
   const recentAnnouncements = [...announcements]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
@@ -105,7 +109,7 @@ const PrimaryDashboard: React.FC = () => {
               Primary School Dashboard
             </Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Headteacher Overview • {format(new Date(), 'EEEE, MMMM d, yyyy')}
+              Headteacher Overview • {formatDbDate(today, 'EEEE, MMMM d, yyyy')}
             </Box>
           </div>
           <Box sx={{ mt: { xs: 2, md: 0 }, display: 'flex', gap: 1 }}>
@@ -258,7 +262,7 @@ const PrimaryDashboard: React.FC = () => {
                     <div>
                       <Box component="p" sx={{ fontWeight: 500 }}>{event.title}</Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {format(new Date(event.start_date), 'EEE, MMM d')}
+                        {formatDbDate(event.start_date, 'EEE, MMM d')}
                       </Box>
                     </div>
                     <Badge variant={

@@ -1,6 +1,11 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { announcementDepartmentScope } from './announcement-department-scope.helper';
 
+/**
+ * PENDING-MIGRATION-COVERAGE: announcement_department_recipients @ 20260817021000_w008_hod_authority_and_scoping.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this coverage models the desired W008
+ * audience contract; it is not evidence the recipient table is deployed.
+ */
 describe('announcementDepartmentScope', () => {
   const prisma = {
     user_roles: { findMany: jest.fn() },
@@ -19,7 +24,7 @@ describe('announcementDepartmentScope', () => {
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
   });
 
-  it('preserves department scope for a non-school-wide role', async () => {
+  it('preserves department scope for a non-school-wide role [PENDING MIGRATION — NOT DEPLOYED: announcement_department_recipients]', async () => {
     prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
 
     const result = await announcementDepartmentScope(

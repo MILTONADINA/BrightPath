@@ -1,4 +1,4 @@
-import { differenceInCalendarDays } from "date-fns";
+import { calendarDayDistance, isPastDueDay } from "@/lib/date/tenant-day";
 
 /**
  * Comparison counterpart to `format-calendar-date.ts` (which renders `@db.Date`
@@ -9,10 +9,8 @@ import { differenceInCalendarDays } from "date-fns";
  * BEFORE its due date west of UTC, and elapsed-millisecond division
  * over-counts the days-overdue figure by one for the same reason.
  *
- * These helpers anchor the value at LOCAL midnight and count whole calendar
- * days, matching the backend's rule that a book due TODAY is not yet overdue
- * (`due_date: { lt: startOfToday }` — library-borrowings.service.ts,
- * library-books.service.ts).
+ * INV-TIME-001: comparisons require a caller-supplied tenant day. Anchoring at
+ * browser-local midnight still disagrees with the backend for remote viewers.
  */
 
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
@@ -39,13 +37,12 @@ export function parseCalendarDate(value?: string | null): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-/** Whole calendar days the given date is in the past; 0 on the date itself. */
-export function calendarDaysPast(value?: string | null): number {
-  const date = parseCalendarDate(value);
-  return date ? differenceInCalendarDays(new Date(), date) : 0;
+/** Whole tenant calendar days the given date is in the past. */
+export function calendarDaysPast(value: string | null | undefined, today: string): number {
+  return Math.max(0, calendarDayDistance(value, today));
 }
 
 /** True only once the calendar day AFTER `value` has started. */
-export function isCalendarDatePast(value?: string | null): boolean {
-  return calendarDaysPast(value) > 0;
+export function isCalendarDatePast(value: string | null | undefined, today: string): boolean {
+  return isPastDueDay(value, today);
 }

@@ -1,9 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { format } from 'date-fns';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -28,6 +27,11 @@ const api = vi.hoisted(() => ({
   fetchScores: undefined as any,
   create: undefined as any,
 }));
+const tenant = vi.hoisted(() => ({ timezone: 'Africa/Nairobi' }));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: tenant.timezone }, isLoading: false }),
+}));
 
 vi.mock('@/lib/api/institution', () => ({
   fetchJSSPracticalAssessments: (...args: any[]) => api.fetchAssessments(...args),
@@ -44,6 +48,14 @@ const wrap = (ui: React.ReactElement) => render(
     <MemoryRouter>{ui}</MemoryRouter>
   </QueryClientProvider>
 );
+
+const originalTimezone = process.env.TZ;
+beforeAll(() => { process.env.TZ = 'Atlantic/Cape_Verde'; });
+afterAll(() => {
+  if (originalTimezone === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTimezone;
+});
+afterEach(() => { vi.useRealTimers(); });
 
 const ASSESSMENTS = [
   {
@@ -72,6 +84,7 @@ beforeEach(() => {
   api.fetchAssessments = vi.fn(async () => api.assessments);
   api.fetchScores = vi.fn(async () => api.scores);
   api.create = vi.fn(async () => ({ id: 'new' }));
+  tenant.timezone = 'Africa/Nairobi';
 });
 
 describe('PracticalAssessments', () => {
@@ -88,9 +101,8 @@ describe('PracticalAssessments', () => {
     wrap(<PracticalAssessments />);
     const row = (await screen.findByText('Soil Testing')).closest('tr') as HTMLElement;
     expect(within(row).getByText('Agriculture')).toBeTruthy();
-    // Computed the same way the page computes it, so the assertion is not
-    // pinned to the machine's timezone.
-    expect(within(row).getByText(format(new Date('2026-03-04'), 'MMM d, yyyy'))).toBeTruthy();
+    // INV-TIME-001: this @db.Date is Mar 4 in every viewer timezone.
+    expect(within(row).getByText('Mar 4, 2026')).toBeTruthy();
     expect(within(row).getByText('40')).toBeTruthy();
     // Only the first two skills are chips; the rest collapse into a +N badge.
     expect(within(row).getByText('sampling')).toBeTruthy();
@@ -123,6 +135,17 @@ describe('PracticalAssessments', () => {
     wrap(<PracticalAssessments />);
     expect(screen.getByText('Loading assessments...')).toBeTruthy();
     release([]);
+  });
+
+  it('seeds a new assessment from the tenant day rather than UTC', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    tenant.timezone = 'Pacific/Kiritimati';
+
+    wrap(<PracticalAssessments />);
+    fireEvent.click(await screen.findByText('Create Assessment'));
+
+    expect(screen.getByDisplayValue('2026-08-22')).toBeTruthy();
   });
 
   it('loads and shows student scores for the selected assessment', async () => {

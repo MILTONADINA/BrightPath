@@ -108,6 +108,8 @@ class _ColdStartBuildAuth extends AuthNotifier {
       user: session.user,
       roles: const ['teacher'],
       tenantId: 'tenant-1',
+      // tenantClockProvider fails closed for a signed-in tenant with no zone
+      tenantTimezone: 'Africa/Nairobi',
     );
     state = next;
     initialized.complete(next);
@@ -210,6 +212,8 @@ void main() {
       status: AuthStatus.authenticated,
       roles: identity.roles,
       tenantId: identity.tenantId,
+      // tenantClockProvider fails closed for a signed-in tenant with no zone
+      tenantTimezone: 'Africa/Nairobi',
     );
 
     expect(identity.tenantId, 'tenant-1');
@@ -248,6 +252,8 @@ void main() {
           status: AuthStatus.authenticated,
           roles: identity.roles,
           tenantId: identity.tenantId,
+          // tenantClockProvider fails closed for a signed-in tenant with no zone
+          tenantTimezone: 'Africa/Nairobi',
         ),
         '/attendance',
       ),

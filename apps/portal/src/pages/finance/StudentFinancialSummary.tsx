@@ -20,9 +20,9 @@ import { Label } from "@/components/ui/label";
 import { useStudentFinancialSummary, useStudentInvoices, useStudentPayments } from "@/hooks/queries/useFinancial";
 import type { Invoice } from "@/lib/api/financial";
 import { feeLedgerMatchesSummary, formatFeeAggregate, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface FinancialSummary { totalInvoiced: number; totalPaid: number; totalBalance: number; invoiceCount: number; paymentCount: number; }
 interface Payment { id: string; amount: number; currency?: string | null; payment_date: string; payment_method: string; reference?: string; }
@@ -125,7 +125,7 @@ export default function StudentFinancialSummary() {
                         <TableRow key={inv.id}>
                           <TableCell sx={{ fontWeight: 500 }}>{inv.invoice_number}</TableCell>
                           <TableCell>{formatStoredFeeMoney(inv.total_amount, inv.currency)}</TableCell>
-                          <TableCell>{format(new Date(inv.due_date), "MMM d, yyyy")}</TableCell>
+                          <TableCell>{formatDbDate(inv.due_date, "MMM d, yyyy")}</TableCell>
                           <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[inv.status] || "outline"}>{inv.status}</Badge></TableCell>
                         </TableRow>
                       ))}
@@ -144,7 +144,7 @@ export default function StudentFinancialSummary() {
                     <TableBody>
                       {typedPayments.map((pay) => (
                         <TableRow key={pay.id}>
-                          <TableCell>{format(new Date(pay.payment_date), "MMM d, yyyy")}</TableCell>
+                          <TableCell>{formatDbDate(pay.payment_date, "MMM d, yyyy")}</TableCell>
                           <TableCell sx={{ fontWeight: 500, color: 'success.main' }}>{formatStoredFeeMoney(pay.amount, pay.currency)}</TableCell>
                           <TableCell><Badge variant="outline">{pay.payment_method}</Badge></TableCell>
                         </TableRow>

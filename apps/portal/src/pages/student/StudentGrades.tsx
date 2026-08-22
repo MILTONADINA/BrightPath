@@ -15,7 +15,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { format } from "date-fns";
 import {
   Select,
   SelectContent,
@@ -30,6 +29,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 import { computeSubjectPerformance, computeOverallStats, letterFromScale } from "./gradeUtils";
 import { GradesSummaryCards } from "./GradesSummaryCards";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 const StudentGrades = () => {
 
@@ -189,7 +189,7 @@ const StudentGrades = () => {
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                             <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                             {grade.assessments?.due_date &&
-                              format(new Date(grade.assessments.due_date), "MMM d, yyyy")}
+                              formatDbDate(grade.assessments.due_date, "MMM d, yyyy")}
                             {grade.assessments?.terms?.name && (
                               <span>| {grade.assessments.terms.name}</span>
                             )}

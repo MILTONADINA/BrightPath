@@ -175,6 +175,9 @@ export class ReconciliationCreditService {
           invoice_id: invoiceId,
           amount_applied: amt,
         },
+        // created_at is desired-schema-only until the pending migration is
+        // applied. Avoid Prisma's implicit all-scalar RETURNING projection.
+        select: { id: true },
       });
 
       // Land the credit on the invoice or roll the WHOLE tx back. The old

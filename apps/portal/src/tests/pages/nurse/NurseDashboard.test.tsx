@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -17,8 +17,14 @@ vi.mock('@/hooks/useMedicalRecords', () => ({
   useMedicalRecords: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
+const state = vi.hoisted(() => ({ visits: [] as Array<Record<string, string>> }));
+
 vi.mock('@/hooks/useClinicVisits', () => ({
-  useClinicVisits: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useClinicVisits: () => ({ data: state.visits, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -44,8 +50,24 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('NurseDashboard', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('renders without crashing', () => {
     const { container } = wrap(<NurseDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('counts visits by the stored tenant calendar day, never a UTC prefix', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T22:30:00.000Z'));
+    state.visits = [
+      { id: 'tenant-today', visit_date: '2026-08-22', created_at: '2026-08-21T22:25:00Z' },
+      { id: 'tenant-yesterday', visit_date: '2026-08-21', created_at: '2026-08-21T10:00:00Z' },
+    ];
+
+    const { getByText } = wrap(<NurseDashboard />);
+
+    // R121-34 — INV-TIME-001: only the canonical visit_date is a school day.
+    expect(getByText('Visits Today').closest('[data-testid="card"]')).toHaveTextContent('1');
   });
 });

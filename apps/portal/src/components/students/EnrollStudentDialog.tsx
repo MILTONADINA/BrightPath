@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +21,8 @@ import { useCreateEnrollment } from "@/hooks/useEnrollments";
 import { useAcademicYears, useClassSections } from "@/hooks/useAcademicData";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 import { ClassSectionWithDetails } from "@/types/database";
 
 interface EnrollStudentDialogProps {
@@ -29,6 +31,10 @@ interface EnrollStudentDialogProps {
   studentId: string;
   studentName: string;
 }
+
+const enrollmentDefaults = (enrollmentDate = "") => ({
+  class_section_id: "", academic_year_id: "", enrollment_date: enrollmentDate,
+});
 
 export function EnrollStudentDialog({
   open,
@@ -40,12 +46,21 @@ export function EnrollStudentDialog({
   const { data: academicYears } = useAcademicYears();
   const { data: classSections } = useClassSections();
   useAuth();
+  const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
 
-  const [formData, setFormData] = useState({
-    class_section_id: "",
-    academic_year_id: "",
-    enrollment_date: new Date().toISOString().split("T")[0],
-  });
+  const [formData, setFormData] = useState(() => enrollmentDefaults(
+    isTenantConfigLoading ? "" : tenantToday(locale.timezone),
+  ));
+
+  useEffect(() => {
+    // `student_enrollments.enrollment_date` is @db.Date: wait for the tenant's
+    // IANA zone instead of deriving the default from UTC/device time (INV-TIME-001).
+    if (!isTenantConfigLoading) {
+      setFormData((current) => current.enrollment_date
+        ? current
+        : { ...current, enrollment_date: tenantToday(locale.timezone) });
+    }
+  }, [isTenantConfigLoading, locale.timezone]);
 
   // Get current academic year
   const currentYear = academicYears?.find((year) => year.is_current);
@@ -77,11 +92,9 @@ export function EnrollStudentDialog({
     });
 
     // Reset and close
-    setFormData({
-      class_section_id: "",
-      academic_year_id: "",
-      enrollment_date: new Date().toISOString().split("T")[0],
-    });
+    setFormData(enrollmentDefaults(
+      isTenantConfigLoading ? "" : tenantToday(locale.timezone),
+    ));
     onOpenChange(false);
   };
 

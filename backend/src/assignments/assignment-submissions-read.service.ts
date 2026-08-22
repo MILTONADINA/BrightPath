@@ -149,15 +149,22 @@ export class AssignmentSubmissionsReadService {
       tenantId,
     );
     if (callerStudent && callerStudent !== studentId) return [];
-    const rows = await exhaustAssignmentCursorPages((page) =>
-      this.prisma.assignment_submissions.findMany({
-        // prisma-scan-allow-unbounded: page supplies take:1000 + an id cursor.
-        // INV-TRUTH-004: authorize only after every stable page is exhausted.
-        where: { tenant_id: tenantId, student_id: studentId },
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        include: submissionInclude,
-        ...page,
-      }),
+    const rows = await exhaustAssignmentCursorPages(
+      (page) =>
+        this.prisma.assignment_submissions.findMany({
+          // prisma-scan-allow-unbounded: page supplies take:1000 + an id cursor.
+          // INV-TRUTH-004: authorize only after every stable page is exhausted.
+          where: { tenant_id: tenantId, student_id: studentId },
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          include: submissionInclude,
+          ...page,
+        }),
+      // R121-20 / INV-TRUTH-006: charge both eager relations and the nested
+      // student profile against the same fixed materialisation ceiling.
+      (row) =>
+        Number(Boolean(row.students)) +
+        Number(Boolean(row.students?.profiles)) +
+        Number(Boolean(row.lms_assignments)),
     );
     if (!rows.length) return [];
     const visibleRows = await filterSubmissionRowsForCaller(

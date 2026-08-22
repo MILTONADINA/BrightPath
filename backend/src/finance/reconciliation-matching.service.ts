@@ -8,7 +8,7 @@ import { applyPaymentToInvoiceRun } from './reconciliation-apply.helper';
 import { Prisma } from '@prisma/client';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { fetchReconciliationHistory } from './reconciliation-history-query.helper';
-
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 export interface ReconciliationResult {
   payment_id: string;
   matched_invoices: string[];
@@ -16,18 +16,15 @@ export interface ReconciliationResult {
   confidence: number;
   notes: string;
 }
-
 interface InvoiceCandidate {
   id: string;
   total_amount: Prisma.Decimal;
   amount_paid: Prisma.Decimal | null;
   currency: string | null;
 }
-
 @Injectable()
 export class ReconciliationMatchingService {
   constructor(private prisma: PrismaService) {}
-
   async findCandidateInvoicesTx(
     tx: Prisma.TransactionClient,
     payment: {
@@ -50,21 +47,25 @@ export class ReconciliationMatchingService {
     for (;;) {
       const page = await tx.invoices.findMany({
         where,
-        // A stable id tie-breaker is required for cursor pagination when several
-        // invoices share a due day; otherwise one can be skipped between pages.
+        // Stable tie-breaker: invoices sharing a due day must not be skipped.
         orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
         take: 500,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
+      // INV-TRUTH-006 / INV-VERIFY-013: multi-invoice matching retains every
+      // candidate, so bounded query pages still require a fixed total ceiling.
+      assertMaterializationWithinLimit(
+        candidates.length,
+        page.length,
+        'reconciliation invoice candidates',
+      );
       candidates.push(...page);
       if (page.length < 500) break;
       cursor = page[page.length - 1].id;
     }
-    // Multi-invoice matching sums this full set. Returning only the first page
-    // turns payment #501 into a false overpayment and leaves invoice #501 unpaid.
+    // Matching sums the full set; a first-page cap creates false overpayments.
     return candidates;
   }
-
   async tryMultipleInvoiceMatch(
     tx: Prisma.TransactionClient,
     payment: { id: string; amount: Prisma.Decimal; currency: string | null },

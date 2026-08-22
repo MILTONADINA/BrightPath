@@ -2,6 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import {
+  assertMaterializationWithinLimit,
+  materializedPageWeight,
+} from '../common/materialization-limit.helper';
 
 // Grade-completeness analysis extracted from ExamsReportsService for Q-10.
 // Both methods answer "for these assessments, which students/classes
@@ -112,6 +116,15 @@ export class ExamsCompletenessService {
         class_section_id: classSectionId,
       },
     });
+    // INV-TRUTH-006 / INV-VERIFY-013: groupBy avoids grade-row duplication but
+    // still returns one materialised key per student; share its ceiling with
+    // the exhaustive roster scan below.
+    assertMaterializationWithinLimit(
+      0,
+      graded.length,
+      'exam missing-grade roster',
+    );
+    let materializedRows = graded.length;
     const gradedStudentIds = new Set(graded.map((g) => g.student_id));
 
     // FULL enrolled roster via id-cursor pages — a class-section can exceed 100,
@@ -154,6 +167,18 @@ export class ExamsCompletenessService {
         ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       });
       if (!page.length) break;
+      const incomingRows = materializedPageWeight(
+        page,
+        (row) =>
+          Number(Boolean(row.students)) +
+          Number(Boolean(row.students?.profiles)),
+      );
+      assertMaterializationWithinLimit(
+        materializedRows,
+        incomingRows,
+        'exam missing-grade roster',
+      );
+      materializedRows += incomingRows;
       for (const e of page) {
         if (
           !gradedStudentIds.has(e.student_id) &&

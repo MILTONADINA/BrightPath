@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/useToast";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface AssessmentsTableProps {
   searchQuery: string;
@@ -103,7 +103,7 @@ export function AssessmentsTable({
               {assessment.courses?.code} - {assessment.courses?.name}
             </TableCell>
             <TableCell>
-              {assessment.date ? format(new Date(assessment.date), "PP") : "-"}
+              {assessment.date ? formatDbDate(assessment.date, "PP") : "-"}
             </TableCell>
             <TableCell>
               {getStatusBadge(

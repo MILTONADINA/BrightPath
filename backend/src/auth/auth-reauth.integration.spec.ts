@@ -10,6 +10,11 @@ type RawCall = [TemplateStringsArray, ...unknown[]];
 const sqlText = (call: RawCall): string => Array.from(call[0]).join(' ');
 const boundValues = (call: RawCall): unknown[] => call.slice(1);
 
+/**
+ * PENDING-MIGRATION-COVERAGE: session_reauth_proofs @ 20260817012200_session_bound_reauth_proofs.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: the raw-SQL double models the desired
+ * post-migration contract; it does not prove step-up works in production.
+ */
 describe('POST /auth/identity/:userId/reauth proof contract', () => {
   let app: INestApplication;
   const executeRaw = jest.fn();
@@ -85,7 +90,7 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
     expect(executeRaw).not.toHaveBeenCalled();
   });
 
-  it('accepts a genuine fresh password proof and stamps only its caller and tenant', async () => {
+  it('accepts a genuine fresh password proof and stamps only its caller and tenant [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
     const authenticatedAt = Math.floor(Date.now() / 1000);
     const res = await request(app.getHttpServer())
       .post('/auth/identity/ignored-path-target/reauth')
@@ -130,7 +135,7 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
     expect(executeRaw).not.toHaveBeenCalled();
   });
 
-  it('rejects replay of an already-consumed proof', async () => {
+  it('rejects replay of an already-consumed proof [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
     const authenticatedAt = Math.floor(Date.now() / 1000);
     let consumed = false;
     executeRaw.mockImplementation((...call: RawCall) => {

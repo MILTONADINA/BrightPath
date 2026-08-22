@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { useAlumniDonations, useAlumniDonationStats } from "@/hooks/queries/useDocumentsAlumni";
 import { useAlumniStats } from "@/hooks/useAlumni";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 import { formatCurrency } from "@/lib/utils";
@@ -161,7 +161,7 @@ export default function AlumniDonations() {
                         toLocaleString actually groups thousands. */}
                     <TableCell sx={{ fontWeight: 700, color: 'success.main' }}>{don.currency || "$"}{Number(don.amount ?? 0).toLocaleString()}</TableCell>
                     <TableCell><Badge variant="outline">{don.donation_type}</Badge></TableCell>
-                    <TableCell>{format(new Date(don.donation_date), "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(don.donation_date, "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={don.thank_you_sent ? "default" : "secondary"}>{don.thank_you_sent ? "Sent" : "Pending"}</Badge></TableCell>
                   </TableRow>
                 ))}

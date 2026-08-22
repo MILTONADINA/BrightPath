@@ -62,9 +62,11 @@ export function CurrenciesTabContent({
           <div>
             <CardTitle>Supported Currencies</CardTitle>
             <CardDescription>
-              Enable currencies and record the reference rate into{' '}
+              Record the reference rate into{' '}
               {quoteCurrency}. Rates are read from and written to the
-              platform rate table used to convert tenant revenue.
+              platform rate table used to convert tenant revenue. The Enabled
+              toggle is a recorded preference only — nothing reads it, so it does
+              not restrict where a currency can be used.
             </CardDescription>
           </div>
           <Button onClick={onSave} disabled={isSaving}>

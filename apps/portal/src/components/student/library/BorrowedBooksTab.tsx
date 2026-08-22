@@ -13,9 +13,15 @@ import {
   AccessTime as AccessTimeIcon,
   Error as ErrorIcon,
 } from "@mui/icons-material";
-import { format, isPast, parseISO, differenceInDays } from "date-fns";
 import { BorrowedBook } from "./types";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import {
+  calendarDayDistance,
+  isPastDueDay,
+  tenantToday,
+} from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 interface BorrowedStats {
   total: number;
@@ -29,12 +35,12 @@ interface BorrowedBooksTabProps {
 }
 
 export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooksTabProps) {
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
   const getDueStatus = (dueDate: string) => {
-    const due = new Date(dueDate);
-    const now = new Date();
-    const diff = differenceInDays(due, now);
+    const diff = calendarDayDistance(today, dueDate);
 
-    if (isPast(due)) {
+    if (isPastDueDay(dueDate, today)) {
       return {
         text: `Overdue by ${Math.abs(diff)} days`,
         variant: "destructive" as const,
@@ -52,7 +58,7 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
       };
     }
     return {
-      text: format(due, "MMM d, yyyy"),
+      text: formatDbDate(dueDate, "MMM d, yyyy"),
       variant: "outline" as const,
       urgent: false,
     };
@@ -111,7 +117,7 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
         <Box sx={{ display: 'grid', gap: 2 }}>
           {borrowedBooks.map((transaction) => {
             const dueStatus = getDueStatus(transaction.due_date);
-            const isOverdue = isPast(new Date(transaction.due_date));
+            const isOverdue = isPastDueDay(transaction.due_date, today);
 
             return (
               <Card
@@ -147,10 +153,7 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
                           <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                           <span>
                             Issued:{" "}
-                            {format(
-                              parseISO(transaction.issue_date),
-                              "MMM d, yyyy"
-                            )}
+                            {formatDbDate(transaction.issue_date, "MMM d, yyyy")}
                           </span>
                         </Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>

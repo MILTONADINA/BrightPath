@@ -15,9 +15,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentCertificates, useStudentAchievements, useCounselingSessions } from "@/hooks/useStudentServices";
-import { format } from "date-fns";
-
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Certificate { id: string; certificate_type?: string; issue_date?: string; student?: { first_name?: string; last_name?: string } }
 interface Achievement { id: string; title?: string; category?: string; achievement_date?: string; student?: { first_name?: string; last_name?: string } }
@@ -95,7 +94,7 @@ export default function StudentServicesPage() {
                       <TableRow key={c.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{c.student?.first_name} {c.student?.last_name}</TableCell>
                         <TableCell>{c.certificate_type || "-"}</TableCell>
-                        <TableCell>{c.issue_date ? format(new Date(c.issue_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{c.issue_date ? formatDbDate(c.issue_date, "MMM d, yyyy") : "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -118,7 +117,7 @@ export default function StudentServicesPage() {
                         <TableCell sx={{ fontWeight: 500 }}>{a.student?.first_name} {a.student?.last_name}</TableCell>
                         <TableCell>{a.title || "-"}</TableCell>
                         <TableCell><Badge>{a.category || "-"}</Badge></TableCell>
-                        <TableCell>{a.achievement_date ? format(new Date(a.achievement_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{a.achievement_date ? formatDbDate(a.achievement_date, "MMM d, yyyy") : "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -140,7 +139,7 @@ export default function StudentServicesPage() {
                       <TableRow key={s.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{s.student?.first_name} {s.student?.last_name}</TableCell>
                         <TableCell>{s.session_type || "-"}</TableCell>
-                        <TableCell>{s.session_date ? format(new Date(s.session_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{s.session_date ? formatDbDate(s.session_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[s.status || ""] || "outline"}>{s.status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}

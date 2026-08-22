@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 // HIGH-PII (offline parity): the offline-pack PULL must mirror the ONLINE LIST
 // projection — NOT SELECT *. SELECT * leaked national_id / date_of_birth /
@@ -25,8 +26,7 @@ const STAFF_SYNC_COLUMNS = Prisma.raw(
     'department, updated_at',
 );
 
-// Rows per internal page. The pull returns the FULL set (all pages stitched);
-// each query stays bounded so there is no unbounded scan.
+// Rows per internal page. The pull returns the FULL set (all pages stitched).
 const PAGE = 500;
 
 /**
@@ -47,6 +47,13 @@ async function pullAll(
   for (;;) {
     const page = await buildPage(cursor);
     if (!page.length) break;
+    // INV-TRUTH-006 / INV-VERIFY-013: page LIMIT bounded PostgreSQL work, not
+    // the stitched offline response; fail before tenant-sized rows enter memory.
+    assertMaterializationWithinLimit(
+      out.length,
+      page.length,
+      'offline sync table',
+    );
     out.push(...page);
     if (page.length < PAGE) break;
     cursor = page[page.length - 1].id;

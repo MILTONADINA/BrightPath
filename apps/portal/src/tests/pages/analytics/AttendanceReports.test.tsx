@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -27,10 +27,19 @@ const { dailyQuery, trendQuery } = vi.hoisted(() => ({
     refetch: vi.fn(),
   },
 }));
+let requestedDate: string | undefined;
 
 vi.mock('@/hooks/useAttendanceStats', () => ({
-  useSchoolAttendanceStats: () => dailyQuery,
+  useSchoolAttendanceStats: (date?: string) => {
+    requestedDate = date;
+    return dailyQuery;
+  },
   useAttendanceTrends: () => trendQuery,
+}));
+
+const tenant = vi.hoisted(() => ({ timezone: 'Africa/Nairobi' }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: tenant.timezone }, isLoading: false }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -92,7 +101,11 @@ describe('AttendanceReports', () => {
     trendQuery.isError = false;
     trendQuery.error = null;
     trendQuery.refetch.mockReset();
+    requestedDate = undefined;
+    tenant.timezone = 'Africa/Nairobi';
   });
+
+  afterEach(() => vi.useRealTimers());
 
   it('shows a retryable trend outage while preserving the successful daily summary', () => {
     trendQuery.data = undefined;
@@ -130,5 +143,16 @@ describe('AttendanceReports', () => {
     expect(queryByRole('alert')).toBeNull();
     expect(getByTestId('trend-chart').textContent).toContain('TAGGED THURSDAY');
     expect(getByText(/Average: 80%/)).toBeTruthy();
+  });
+
+  it('seeds the report filter from the tenant calendar day', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    tenant.timezone = 'Pacific/Kiritimati';
+
+    const { getByDisplayValue } = wrap(<AttendanceReports />);
+
+    expect(getByDisplayValue('2026-08-22')).toBeTruthy();
+    expect(requestedDate).toBe('2026-08-22');
   });
 });

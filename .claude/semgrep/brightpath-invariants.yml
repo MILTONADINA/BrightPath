@@ -185,3 +185,38 @@ rules:
       - pattern-not-inside: |
           // justified: ...
           ...
+
+  - id: brightpath-no-instant-conversion-of-db-calendar-day
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TIME-001 / R121-35: a Prisma @db.Date is a tenant calendar day, not
+      an instant. Render through formatDbDate and compare against a day resolved
+      by tenantToday; new Date(...) applies the viewer/device offset.
+    paths:
+      include: ["apps/portal/src"]
+      exclude:
+        - "*.test.*"
+        - "**/tests/**"
+        # These fields resolve to @db.Timestamptz(6), not @db.Date.
+        - "**/pages/hod/DepartmentDelegations.tsx"
+        - "**/pages/primary/HomeworkTracker.tsx"
+        - "**/pages/teacher/LMSDashboard.tsx"
+        - "**/pages/teacher/AssignmentCard.tsx"
+        - "**/pages/student/StudentAssignmentInfo.tsx"
+        - "**/pages/lms/AssignmentsDashboard.tsx"
+        # PlanInstance.end_date is mapped from plan_instances.expires_at,
+        # which is @db.Timestamptz(6), despite the portal alias.
+        - "**/components/settings/PlanSettings.tsx"
+        # These assignment objects are lms_assignments rows; due_date is
+        # @db.Timestamptz(6) because assignments carry a real closing time.
+        - "**/pages/parent/ChildAssignments.tsx"
+        - "**/pages/student/StudentAssignmentCard.helpers.tsx"
+        - "**/pages/student/StudentAssignments.tsx"
+        - "**/pages/student/hooks/useStudentAssignmentDetail.ts"
+        - "**/pages/teacher/hooks/useCreateAssignmentForm.ts"
+    patterns:
+      - pattern: new Date($X.$FIELD)
+      - metavariable-regex:
+          metavariable: $FIELD
+          regex: '^(exam_date|due_date|payment_date|visit_date|start_date|end_date|borrowed_date|returned_date|issue_date|admission_date)$'

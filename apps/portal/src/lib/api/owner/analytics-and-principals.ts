@@ -12,6 +12,10 @@ import type {
   AvailablePrincipal,
 } from './types-and-context';
 import { fetchNetworkMetrics, fetchNetworkStats } from './network-and-analytics';
+import {
+  normalizeAggregatedReport,
+  normalizeSchoolComparison,
+} from './analytics-measured-metrics';
 
 // ============================================================================
 // ANALYTICS - SCHOOL COMPARISON
@@ -24,11 +28,15 @@ import { fetchNetworkMetrics, fetchNetworkStats } from './network-and-analytics'
 export async function fetchSchoolComparison(
   dateRange: { start: string; end: string }
 ): Promise<SchoolComparisonData[]> {
-  const { data } = await backendApi.get<SchoolComparisonData[]>(
+  const { data } = await backendApi.get<unknown>(
     '/owner/analytics/school-comparison',
     { params: dateRange }
   );
-  return data;
+  // The endpoint measures only student_count/staff_count; every other column is
+  // a literal 0 placeholder. Normalize the placeholders to null so the table
+  // and the export say "Not measured" instead of reporting a fabricated zero
+  // as this network's revenue, collection rate, attendance and GPA.
+  return normalizeSchoolComparison(data);
 }
 
 // ============================================================================
@@ -43,11 +51,13 @@ export async function fetchAggregatedReport(
   dateRange: { start: string; end: string }
 ): Promise<AggregatedReportData> {
   try {
-    const { data } = await backendApi.get<AggregatedReportData>(
+    const { data } = await backendApi.get<unknown>(
       '/owner/analytics/aggregated-report',
       { params: dateRange }
     );
-    return data;
+    // avg_attendance_rate / avg_gpa are hardcoded 0 server-side — normalize
+    // them to "not measured" rather than reporting them as network averages.
+    return normalizeAggregatedReport(data);
   } catch (error) {
     prodConsole.warn('[OwnerAPI] Failed to fetch aggregated report, falling back:', error);
     // Fallback: compose from existing endpoints
@@ -61,8 +71,10 @@ export async function fetchAggregatedReport(
       total_staff: stats.totalStaff,
       total_revenue: metrics.total_revenue,
       avg_collection_rate: metrics.collection_rate,
+      currency: metrics.currency ?? null,
       avg_attendance_rate: metrics.attendance_rate,
-      avg_gpa: 0,
+      // Nothing measures a network GPA on this path — "not measured", not 0.0.
+      avg_gpa: null,
       enrollment_trend: [],
       revenue_trend: [],
     };

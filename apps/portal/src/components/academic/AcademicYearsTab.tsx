@@ -26,13 +26,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 // prettier-ignore
 import { useAcademicYears, useCreateAcademicYear, useUpdateAcademicYear, useDeleteAcademicYear, type AcademicYear } from "@/hooks/useAcademicData";
-import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
+import { dbDateLabel, formatDbDate } from "@/lib/db-calendar-date";
 export function AcademicYearsTab() {
   const { hasRole } = useAuth();
   if (!hasRole("admin")) {
@@ -69,8 +69,8 @@ function AcademicYearsManager() {
     setEditingYear(year);
     setFormData({
       name: year.name,
-      start_date: year.start_date,
-      end_date: year.end_date,
+      start_date: dbDateLabel(year.start_date) ?? "",
+      end_date: dbDateLabel(year.end_date) ?? "",
       is_current: year.is_current || false,
     });
     setIsDialogOpen(true);
@@ -78,9 +78,9 @@ function AcademicYearsManager() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.start_date && formData.end_date) {
-      const startDate = new Date(formData.start_date);
-      const endDate = new Date(formData.end_date);
-      if (endDate <= startDate) {
+      const startDate = dbDateLabel(formData.start_date);
+      const endDate = dbDateLabel(formData.end_date);
+      if (!startDate || !endDate || endDate <= startDate) {
         toast.error("End date must be after start date");
         return;
       }
@@ -155,8 +155,8 @@ function AcademicYearsManager() {
                 {academicYears?.map((year) => (
                   <TableRow key={year.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{year.name}</TableCell>
-                    <TableCell>{format(new Date(year.start_date), "MMM d, yyyy")}</TableCell>
-                    <TableCell>{format(new Date(year.end_date), "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(year.start_date, "MMM d, yyyy")}</TableCell>
+                    <TableCell>{formatDbDate(year.end_date, "MMM d, yyyy")}</TableCell>
                     <TableCell>
                       {year.is_current ? (
                         <Badge variant="default">Current</Badge>

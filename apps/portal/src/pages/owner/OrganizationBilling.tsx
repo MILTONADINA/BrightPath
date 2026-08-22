@@ -30,6 +30,7 @@ import { usePlanDefinitions, useTenantPlan } from "@/hooks/usePlanGating";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { downloadFile } from "@/lib/utils/download";
 import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 const INVOICE_KEY = ["owner-billing-invoices"] as const;
 const METHOD_KEY = ["owner-billing-payment-methods"] as const;
@@ -121,7 +122,7 @@ export default function OrganizationBilling() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <Box>
-        <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>Billing & Plans</Typography>
+        <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>Billing &amp; Plans</Typography>
         <Typography color="text.secondary">Manage your subscription, invoices, and payment methods</Typography>
       </Box>
 
@@ -151,7 +152,7 @@ export default function OrganizationBilling() {
 
       <Card variant="outlined">
         <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <Typography variant="h6">Invoices & history</Typography>
+          <Typography variant="h6">Invoices &amp; history</Typography>
           {invoices.length === 0 ? (
             <Typography color="text.secondary">No invoices yet</Typography>
           ) : invoices.map((invoice) => (
@@ -159,7 +160,7 @@ export default function OrganizationBilling() {
               <Box>
                 <Typography sx={{ fontWeight: 600 }}>{invoice.invoice_number}</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {formatMoney(invoice.amount, invoice.currency)} · Due {new Date(invoice.due_date).toLocaleDateString()}
+                  {formatMoney(invoice.amount, invoice.currency)} · Due {formatDbDate(invoice.due_date, "PP")}
                 </Typography>
               </Box>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>

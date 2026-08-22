@@ -98,13 +98,11 @@ describe('FinancePaymentsExtraService', () => {
       payment_reference: 'pi_1',
       receipt_number: 'pi_1',
     });
-    // payment_date is written as the tenant-local calendar date (YYYY-MM-DD),
-    // not a raw UTC `new Date()` — guards the @db.Date off-by-one.
-    expect(data.payment_date).toBe(
-      new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(
-        new Date(),
-      ),
-    );
+    // Prisma receives UTC midnight for the tenant-local calendar day.
+    const tenantDay = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Nairobi',
+    }).format(new Date());
+    expect(data.payment_date).toEqual(new Date(`${tenantDay}T00:00:00.000Z`));
     expect(prisma.tenants.findUnique).toHaveBeenCalled();
     expect(res).toEqual({ paymentId: 'pay-new' });
   });

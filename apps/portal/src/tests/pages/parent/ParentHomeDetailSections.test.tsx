@@ -38,12 +38,15 @@ const wrap = (ui: React.ReactElement) => render(
 
 const summary = { totalOwed: 310000, totalPaid: 10000, balance: 300000, invoices: [] };
 
-const renderSections = (feeCurrency: any) =>
+const renderSections = (
+  feeCurrency: any,
+  academicPerformance: { average: number; grade: string | null; termName?: string } | null = null
+) =>
   wrap(
     <ParentHomeDetailSections
       feeSummary={summary as any}
       feeCurrency={feeCurrency}
-      academicPerformance={null}
+      academicPerformance={academicPerformance}
       attendanceSummary={{ present: 1, absent: 0, late: 0, rate: 100 } as any}
       recentCommunications={[] as any}
       upcomingEvents={[] as any}
@@ -72,5 +75,20 @@ describe('ParentHomeDetailSections', () => {
     const { getAllByText, queryByText } = renderSections({ kind: 'unavailable' });
     expect(getAllByText('Currency unavailable').length).toBe(3);
     expect(queryByText(/KSh/)).toBeNull();
+  });
+
+  // INV-CONTRACT-006: the Grade panel shows the school's band, or says it has none.
+  it("shows the school's band label beside the term average", () => {
+    const { getByText } = renderSections({ kind: 'single', currency: 'KES' }, { average: 82, grade: 'MERIT' });
+    expect(getByText('MERIT')).toBeTruthy();
+  });
+
+  it('withholds the letter — and says so — when no school scale is available', () => {
+    const { getByText } = renderSections(
+      { kind: 'single', currency: 'KES' },
+      { average: 82, grade: null }
+    );
+    expect(getByText(/no school grading scale/i)).toBeTruthy();
+    expect(getByText('82%')).toBeTruthy();
   });
 });

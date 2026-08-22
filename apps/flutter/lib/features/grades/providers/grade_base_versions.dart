@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/api/api_client.dart';
+import '../domain/grade_letter_display.dart';
 import '../models/grade_entry.dart';
 import 'grade_page_decoder.dart';
 
@@ -15,7 +16,18 @@ class GradeBaseRow {
   final double? marks;
   final String? remarks;
 
-  const GradeBaseRow({required this.updatedAt, this.marks, this.remarks});
+  /// The letter the tenant's own grading scale assigned to [marks], exactly as
+  /// the server stored it. Tenant scales are configurable (A may start at 80,
+  /// and labels may read 'D1' or 'Dist'), so this letter can never be
+  /// reconstructed locally from a global A-F percentage ladder.
+  final String? letterGrade;
+
+  const GradeBaseRow({
+    required this.updatedAt,
+    this.marks,
+    this.remarks,
+    this.letterGrade,
+  });
 }
 
 /// F-023: fetches existing grade rows for [assessmentId] and returns a
@@ -53,6 +65,7 @@ Future<Map<String, GradeBaseRow>?> fetchGradeBaseVersions(
           // Prisma Decimal serializes as a string ("85.00"); accept both forms.
           marks: _asNum(row['marks_obtained'])?.toDouble(),
           remarks: row['remarks'] as String?,
+          letterGrade: authoritativeGradeLetter(row['letter_grade']),
         );
       }
       if (!paginatedGradeHasMore(res.data)) break;
@@ -75,7 +88,12 @@ void hydrateEntriesWithBaseRows(
   for (final e in entries) {
     final row = baseRows[e.studentId];
     if (row?.marks == null || e.marksObtained != null) continue;
-    e.updateMarks(row!.marks);
+    // Adopt the server row verbatim. Recomputing the letter here applied the
+    // global A-F ladder to grades the school's own scale had already labelled,
+    // so a row saved as 'A' under an A>=80 scale re-opened as 'B' — and that
+    // fabricated letter was then written into the offline snapshot.
+    e.marksObtained = row!.marks;
+    e.letterGrade = row.letterGrade;
     e.remarks ??= row.remarks;
   }
 }

@@ -8,7 +8,7 @@ import {
   assertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
 import { findRecentPendingPayment } from './pending-payment-idempotency.helper';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { currentPaymentDateForWrite } from './payment-date-guard';
 
 /**
  * Parent/student self-service bank-transfer recording. The payer declares a
@@ -144,7 +144,7 @@ export class BankTransferService {
         // bank reference may be absent or non-unique, so mint a stable
         // server-side receipt the admin reconciliation flow keys on.
         receipt_number: `BT-${nowMs}-${dto.invoice_id.slice(0, 8)}`,
-        payment_date: await resolveTenantLocalDate(this.prisma, t),
+        payment_date: await currentPaymentDateForWrite(this.prisma, t),
         status: 'pending',
         notes: dto.notes ?? null,
         metadata: dto.bank_account_id

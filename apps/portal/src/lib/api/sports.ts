@@ -34,6 +34,10 @@ export interface SportsEvent {
   tenant_id: string;
   team_id: string;
   event_type: string;
+  /** Event title as stored (sports_events.name) — the honest label for a row. */
+  name?: string | null;
+  /** Sport as stored (sports_events.sport); the API writes event_type=sport. */
+  sport?: string | null;
   opponent?: string | null;
   venue?: string | null;
   event_date: string;

@@ -36,20 +36,23 @@ export async function loadStudentStatsInputs(
     }),
     // INV-TRUTH-004: per-subject averages/counts claim the complete history, so
     // they consume every id-keyset page rather than the recent-window sample.
-    exhaustIdCursorPages((page) =>
-      prisma.grades.findMany({
-        // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
-        where,
-        select: {
-          id: true,
-          subject_id: true,
-          percentage: true,
-          marks_obtained: true,
-          max_marks: true,
-          subjects: { select: { name: true, code: true } },
-        },
-        ...page,
-      }),
+    exhaustIdCursorPages(
+      (page) =>
+        prisma.grades.findMany({
+          // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
+          where,
+          select: {
+            id: true,
+            subject_id: true,
+            percentage: true,
+            marks_obtained: true,
+            max_marks: true,
+            subjects: { select: { name: true, code: true } },
+          },
+          ...page,
+        }),
+      // R121-20 / INV-TRUTH-006: the eager subject row consumes the ceiling.
+      (row) => Number(Boolean(row.subjects)),
     ),
   ]);
 }

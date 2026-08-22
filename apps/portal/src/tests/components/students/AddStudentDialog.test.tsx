@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -42,6 +42,10 @@ vi.mock('@/hooks/useStudents', () => ({
   useCreateStudent: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
+
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
   DialogContent: ({ children, ...props }: any) => <div data-testid="dialog-content" {...props}>{children}</div>,
@@ -54,7 +58,9 @@ vi.mock('@/components/ui/form', () => ({
   Form: ({ children }: any) => <div data-testid="form">{children}</div>,
   FormControl: ({ children }: any) => <div>{children}</div>,
   FormDescription: ({ children }: any) => <div>{children}</div>,
-  FormField: ({ render, name }: any) => render({ field: { value: '', onChange: vi.fn(), name } }),
+  FormField: ({ render, name, control }: any) => render({ field: {
+    value: control?._formValues?.[name] ?? '', onChange: vi.fn(), name,
+  } }),
   FormItem: ({ children }: any) => <div>{children}</div>,
   FormLabel: ({ children }: any) => <label>{children}</label>,
   FormMessage: () => null,
@@ -97,6 +103,16 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('AddStudentDialog', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('defaults admission @db.Date from the tenant calendar day', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T10:30:00.000Z'));
+    const { container } = wrap(<AddStudentDialog open onOpenChange={vi.fn()} />);
+    const dates = container.querySelectorAll<HTMLInputElement>('input[type="date"]');
+    expect(dates[1]?.value).toBe('2026-08-22');
+  });
+
   it('renders nothing when open is false', () => {
     const { container } = wrap(<AddStudentDialog open={false} onOpenChange={vi.fn()} />);
     expect(container.querySelector('[data-testid="dialog"]')).toBeNull();

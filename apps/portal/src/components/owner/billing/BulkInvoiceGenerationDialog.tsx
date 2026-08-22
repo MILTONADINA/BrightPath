@@ -17,6 +17,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@mui/material";
 import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 import { localMonthDateRange } from "@/lib/local-date";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export function BulkInvoiceGenerationDialog({
   open,
@@ -123,7 +124,9 @@ export function BulkInvoiceGenerationDialog({
             <Box sx={{ fontSize: '0.875rem' }}>
               <Box sx={{ fontWeight: 500 }}>Billing Period</Box>
               <Box sx={{ color: 'text.secondary' }}>
-                {new Date(_billingPeriod.start).toLocaleDateString()} - {new Date(_billingPeriod.end).toLocaleDateString()}
+                {/* INV-TIME-001: these become subscription_invoices @db.Date
+                    fields; an instant conversion shifts their label west of UTC. */}
+                {formatDbDate(_billingPeriod.start, "P")} - {formatDbDate(_billingPeriod.end, "P")}
               </Box>
             </Box>
             <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>

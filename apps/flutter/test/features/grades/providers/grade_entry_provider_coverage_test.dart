@@ -648,11 +648,17 @@ void main() {
         () async {
       final ctx = await _makeContainer();
       addTearDown(ctx.container.dispose);
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {'id': 'a1', 'name': 'Midterm', 'max_marks': 100},
+      ];
       ctx.api.getResponses['/students'] = [
         {'student_id': 's1', 'student_name': 'Alice'},
       ];
 
       final n = _notifier(ctx.container);
+      // The tenant scale is the authority for the letter, so it must be loaded
+      // (as the real screen does) before marks are labelled at all.
+      await n.loadAssessments('class-1');
       await n.loadStudents('class-1', 100);
       n.updateMarks('s1', 85);
 

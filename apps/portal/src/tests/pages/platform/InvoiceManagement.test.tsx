@@ -76,8 +76,7 @@ vi.mock('@/pages/platform/InvoiceEditDialog', () => ({
   InvoiceEditDialog: (props: any) => <div data-testid="InvoiceEditDialog">InvoiceEditDialog</div>,
 }));
 
-// format is pinned for determinism; differenceInDays stays REAL so the page's
-// overdue derivation is genuinely exercised.
+// Paid-at instant rendering is pinned for determinism.
 vi.mock('date-fns', async () => {
   const actual = await vi.importActual<typeof import('date-fns')>('date-fns');
   return { ...actual, format: () => '2026-01-01' };
@@ -138,13 +137,13 @@ describe('InvoiceManagement', () => {
     expect(screen.queryByLabelText('Resend invoice INV-00001')).toBeNull();
   });
 
-  it('derives overdue from a past due date with no paid_date', () => {
+  it('R121-35 / INV-TIME-001: trusts backend overdue status across tenant zones', () => {
     billing.state = {
       data: [
         {
           id: 'inv-2', tenant_id: 't1', tenant_name: 'Valley High',
           invoice_number: 'INV-00002', amount: '200', currency: 'USD',
-          due_date: '2020-01-01T00:00:00.000Z', paid_date: null,
+          status: 'overdue', due_date: '2026-08-21T00:00:00.000Z', paid_date: null,
         },
       ],
       isLoading: false,
@@ -155,6 +154,22 @@ describe('InvoiceManagement', () => {
     expect(within(row as HTMLElement).getByText('Overdue')).toBeTruthy();
     // Unpaid invoices expose the resend action; paid ones do not.
     expect(screen.getByLabelText('Resend invoice INV-00002')).toBeTruthy();
+  });
+
+  it('does not invent overdue from a past date when the backend says pending', () => {
+    billing.state = {
+      data: [{
+        id: 'inv-3', tenant_id: 't2', tenant_name: 'Coastal School',
+        invoice_number: 'INV-00003', amount: '200', currency: 'USD',
+        status: 'pending', due_date: '2020-01-01T00:00:00.000Z', paid_date: null,
+      }],
+      isLoading: false,
+      error: null,
+    };
+    wrap(<InvoiceManagement />);
+    const row = screen.getByText('INV-00003').closest('[data-testid="tablerow"]')!;
+    expect(within(row as HTMLElement).getByText('Pending')).toBeTruthy();
+    expect(within(row as HTMLElement).queryByText('Overdue')).toBeNull();
   });
 
   it('shows the loading shell instead of the table while invoices load', () => {

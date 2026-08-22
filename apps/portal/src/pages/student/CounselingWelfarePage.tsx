@@ -16,10 +16,11 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCounselingSessions, useWelfareRecords } from "@/hooks/useCounseling";
 import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 
-interface CounselingSession { id: string; student_id: string; date: string; type: string; status: string; notes?: string; student?: { first_name: string; last_name: string }; }
+interface CounselingSession { id: string; student_id: string; date: string; session_date: string; type: string; status: string; notes?: string; student?: { first_name: string; last_name: string }; }
 interface WelfareRecord { id: string; student_id: string; category: string; severity: string; status: string; description: string; reported_at: string; student?: { first_name: string; last_name: string }; }
 
 export default function CounselingWelfarePage() {
@@ -84,7 +85,7 @@ export default function CounselingWelfarePage() {
                   <TableBody>
                     {typedSessions.slice(0, 30).map((session) => (
                       <TableRow key={session.id}>
-                        <TableCell>{format(new Date(session.date), "MMM d, yyyy")}</TableCell>
+                        <TableCell>{formatDbDate(session.session_date, "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{session.student ? `${session.student.first_name} ${session.student.last_name}` : "-"}</TableCell>
                         <TableCell><Badge variant="outline">{session.type}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={sessionStatusColors[session.status] || "outline"}>{session.status}</Badge></TableCell>

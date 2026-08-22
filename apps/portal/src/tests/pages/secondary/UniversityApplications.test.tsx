@@ -16,6 +16,9 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/hooks/queries/useStudents', () => ({
   useStudents: () => ({ data: [], isLoading: false }),
 }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+}));
 
 const { fetchUniversityApplications } = vi.hoisted(() => ({
   fetchUniversityApplications: vi.fn(),
@@ -26,11 +29,15 @@ vi.mock('@/lib/api/institution', () => ({
   createUniversityApplication: vi.fn().mockResolvedValue({}),
 }));
 
-vi.mock('@/components/secondary/ApplicationDialog', () => ({
-  default: ({ open }: any) => <div data-testid="applicationdialog" data-open={open} />,
-  EMPTY_APPLICATION_FORM: vi.fn((date: string) => ({
+vi.mock('@/components/secondary/ApplicationDialog.types', () => ({
+  EMPTY_APPLICATION_FORM: (date: string) => ({
     studentId: '', universityName: '', country: '', programApplied: '', applicationDate: date, applicationRef: '',
-  })),
+  }),
+}));
+vi.mock('@/components/secondary/ApplicationDialog', () => ({
+  default: ({ open, formData }: any) => (
+    <div data-testid="applicationdialog" data-open={open} data-application-date={formData.applicationDate} />
+  ),
 }));
 
 // Capture the props passed to the detail dialog so we can assert it is wired/opened.
@@ -127,6 +134,7 @@ describe('UniversityApplications', () => {
     fetchUniversityApplications.mockReset();
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.clearAllMocks();
   });
 
@@ -142,6 +150,15 @@ describe('UniversityApplications', () => {
     expect(getByTestId('applicationdetaildialog')).toBeTruthy();
     // last render of the detail dialog should be closed
     expect(detailDialogProps[detailDialogProps.length - 1].open).toBe(false);
+  });
+
+  it('opens with university_applications.application_date on the tenant day (INV-TIME-001)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    fetchUniversityApplications.mockResolvedValue([]);
+    const { getByText, getByTestId } = wrap(<UniversityApplications />);
+    fireEvent.click(getByText('New Application'));
+    expect(getByTestId('applicationdialog')).toHaveAttribute('data-application-date', '2026-08-22');
   });
 
   it('View application details button is wired: clicking it opens the detail dialog (R29-02 regression)', async () => {

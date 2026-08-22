@@ -19,6 +19,7 @@ import {
   updateAlumniEmployment,
   deleteAlumniEmployment,
 } from './alumni-employment.helper';
+import { ALUMNI_EVENT_REGISTRATION_LIVE_SELECT } from './alumni-registration.helper';
 
 @Injectable()
 export class AlumniRecordsService {
@@ -63,7 +64,12 @@ export class AlumniRecordsService {
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
         alumni_employment: { orderBy: ALUMNI_EMPLOYMENT_ORDER },
-        alumni_event_registrations: { include: { alumni_events: true } },
+        alumni_event_registrations: {
+          select: {
+            ...ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
+            alumni_events: true,
+          },
+        },
       },
     });
     if (!alumni) throw new NotFoundException('Alumni not found');

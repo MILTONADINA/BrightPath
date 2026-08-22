@@ -10,6 +10,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { DomainException } from '../common/errors/domain.exception';
+import { PrismaService } from '../prisma/prisma.service';
+import { APP_ROLES } from '../auth/app-roles';
 
 describe('GradesWorkflowController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -36,7 +38,20 @@ describe('GradesWorkflowController', () => {
     getAssessmentDetailWithStats: jest.fn(),
   };
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    authorizedRoles: [APP_ROLES.ADMIN],
+  } as any;
+  const mockPrisma = {
+    student_enrollments: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
+    guardians: { findFirst: jest.fn() },
+    class_sections: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn() },
+    timetable_entries: { findFirst: jest.fn() },
+    class_subjects: { findFirst: jest.fn() },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -58,6 +73,7 @@ describe('GradesWorkflowController', () => {
           provide: GradesAssessmentDetailService,
           useValue: mockAssessmentDetailService,
         },
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -157,9 +173,9 @@ describe('GradesWorkflowController', () => {
     );
   });
 
-  it('getReportCard should call service', () => {
+  it('getReportCard should call service', async () => {
     mockGradesService.generateReportCard.mockReturnValue({});
-    controller.getReportCard('s-1', 'term-1', mockReq);
+    await controller.getReportCard('s-1', 'term-1', mockReq);
     expect(mockGradesService.generateReportCard).toHaveBeenCalledWith(
       's-1',
       'term-1',
@@ -167,10 +183,33 @@ describe('GradesWorkflowController', () => {
     );
   });
 
-  it('getReportCard should throw when termId is missing', () => {
-    expect(() => controller.getReportCard('s-1', '', mockReq)).toThrow(
+  it('getReportCard should throw when termId is missing', async () => {
+    await expect(controller.getReportCard('s-1', '', mockReq)).rejects.toThrow(
       DomainException,
     );
+  });
+
+  it('getReportCard denies an unrelated teacher before reading grades', async () => {
+    mockPrisma.student_enrollments.findFirst.mockResolvedValue({
+      class_section_id: 'foreign-section',
+    });
+    mockPrisma.class_sections.findFirst.mockResolvedValue({
+      id: 'foreign-section',
+      class_id: 'foreign-class',
+      class_teacher_id: null,
+    });
+    mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    mockPrisma.classes.findFirst.mockResolvedValue({ class_teacher_id: null });
+    mockPrisma.timetable_entries.findFirst.mockResolvedValue(null);
+    mockPrisma.class_subjects.findFirst.mockResolvedValue(null);
+
+    await expect(
+      controller.getReportCard('student-foreign', 'term-1', {
+        user: { sub: 'teacher-1', tenant_id: 'tenant-1' },
+        authorizedRoles: [APP_ROLES.TEACHER],
+      } as any),
+    ).rejects.toThrow(/classes you teach/);
+    expect(mockGradesService.generateReportCard).not.toHaveBeenCalled();
   });
 
   it('getTranscript should call service', () => {

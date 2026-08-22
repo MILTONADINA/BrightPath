@@ -83,17 +83,19 @@ export const principalPortalService = {
     const { data } = await backendApi.get<OverdueFees>('/finance/overdue-fees'); return data ?? { count: 0, total: 0, currency: null };
   },
 
-  async getCurrentTerm(_tenantId: string): Promise<{ id: string; name: string; start_date: string; end_date: string } | null> {
+  async getCurrentTerm(_tenantId: string, today: string): Promise<{ id: string; name: string; start_date: string; end_date: string } | null> {
     // There is no `/academic/terms/current` route; `current` would be parsed as a
     // term :id (uuid) → 400. Fetch the tenant's terms (tenant-scoped from the JWT)
     // and pick the one flagged `is_current` (falling back to the date-spanning term).
     try {
       const { data } = await backendApi.get<{ id: string; name: string; start_date: string; end_date: string; is_current?: boolean }[]>('/academic/terms');
       const terms = data || [];
-      const now = Date.now();
+      // R121-35 / INV-TIME-001: term bounds are @db.Date calendar days. The
+      // caller must supply its tenant-resolved day; an API mapper has no zone
+      // context and must never substitute a browser/UTC instant.
       const current =
         terms.find((t) => t.is_current) ??
-        terms.find((t) => new Date(t.start_date).getTime() <= now && new Date(t.end_date).getTime() >= now) ??
+        terms.find((t) => t.start_date.slice(0, 10) <= today && t.end_date.slice(0, 10) >= today) ??
         null;
       return current ? { id: current.id, name: current.name, start_date: current.start_date, end_date: current.end_date } : null;
     } catch { return null; }

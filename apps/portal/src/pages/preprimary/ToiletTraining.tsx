@@ -17,7 +17,9 @@ import { Input } from '@/components/ui/input';
 
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
+import { tenantToday } from '@/lib/date/tenant-day';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { fetchToiletTrainingLogs, recordToiletTrainingLog } from '@/lib/api/institution';
 
 import Box from "@mui/material/Box";
@@ -33,10 +35,12 @@ function fmtTime(t?: string | null): string {
 
 const ToiletTraining: React.FC = () => {
   const { profile } = useAuth();
+  const { locale, isLoading: localeLoading } = useTenantConfig();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [selectedChild, setSelectedChild] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [selectedDate, setSelectedDate] = useState('');
+  React.useEffect(() => { if (!localeLoading && !selectedDate) setSelectedDate(tenantToday(locale.timezone)); }, [locale.timezone, localeLoading, selectedDate]);
 
   // Use existing hook instead of inline query
   // useStudents returns the Student[] array directly (not a { students } envelope).
@@ -244,7 +248,7 @@ const ToiletTraining: React.FC = () => {
                 <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                 Today's Log
               </CardTitle>
-              <CardDescription>{format(new Date(selectedDate), 'EEEE, MMMM d, yyyy')}</CardDescription>
+              <CardDescription>{formatDbDate(selectedDate, 'EEEE, MMMM d, yyyy')}</CardDescription>
             </CardHeader>
             <CardContent>
               {isLoading ? (

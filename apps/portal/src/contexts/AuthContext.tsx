@@ -29,7 +29,7 @@ import { prodConsole } from "@/lib/production-logger";
 import { useNavigate } from "react-router-dom";
 
 import type { Profile, UserRole, TenantSetupData, AuthContextType } from "./auth-types";
-import { checkHasRole, checkHasAnyRole, checkHasPermission, getRoleHierarchyLevel } from "./auth-utils";
+import { checkHasRole, checkHasAnyRole, checkHasPermission } from "./auth-utils";
 import { useProfileManager } from "./useProfileManager";
 import { useSessionManager } from "./useSessionManager";
 import { signUpUser, signInUser, signOutUser } from "./auth-helpers";
@@ -147,7 +147,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const hasRole = (role: string) => checkHasRole(roles, role);
   const hasAnyRole = (roleList: string[]) => checkHasAnyRole(roles, roleList);
   const hasPermission = (permission: string) => checkHasPermission(roles, permission);
-  const getRoleHierarchy = () => getRoleHierarchyLevel(roles);
   const getCurrentTenantId = () => profile?.tenant_id ?? null;
   // Prefer the canonical organization_id; fall back to school_id during
   // the Q-3 transition window (backend dual-writes both columns).
@@ -172,7 +171,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     hasRole,
     hasAnyRole,
     hasPermission,
-    getRoleHierarchy,
     getCurrentTenantId,
     getCurrentSchoolId,
     getCurrentOrganizationId,

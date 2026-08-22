@@ -1,5 +1,5 @@
 {
-  "round": 120,
+  "round": 121,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -107,6 +107,14 @@
       "fixed": 44,
       "refuted": 9,
       "note": "First spec-driven round: DETECT/CLASSIFY/SPECIFY/FIX/VERIFY/RECORD against PLATFORM_INVARIANTS_SPEC.md (63 clauses). Six clauses written because a finding had no home. Four new gates [41]-[44]. Caught my own R119 fail-open (attendance PATCH) and a lane's source-text-only money proof."
+    },
+    {
+      "round": 121,
+      "findings": 26,
+      "high": 9,
+      "fixed": 26,
+      "refuted": 2,
+      "note": "Six angles; self-review of R120 again the highest-yield (2 of the 3 worst were R120 regressions: the future-payment-date guard wired into 1 of 3 writers, and the principal-approval scope rewrite that deleted the profile fallback and emptied the approvals dashboard for normally-onboarded school_admins). FOUR dead checks: gate [8] semgrep never installed in ANY workflow so it scanned nothing on every CI run since it was written; four `node --test` gates with no count floor (an emptied proof file reports pass 1, exit 0); the edge shrink floor 162 tests below the real suite AND degrading to 0 when the baseline file is absent; ci-simple's TypeScript Check compiling zero files. New gate [45] scripts/scan-edge-unchecked-writes.mjs enforces INV-CONC-003 mechanically for the first time (113 write sites, 0 unchecked, baseline 0, mutation-proven); its four non-UNCHECKED verdicts each exist because a real site used it and an earlier draft flagged it. Gate [41] caught this round's own two new clauses citing *.integration.spec.ts proofs that `npm test:cov` excludes \u2014 proofs that existed and never ran; renamed. Harness: the machine slept mid-round, killing three Codex lanes with a network error and inflating a portal run to 8272s whose 9 'failures' were vitest worker-start timeouts; re-run alone it is 21,634 green in 115s."
     }
   ],
   "angle_yield": {
@@ -515,9 +523,9 @@
     "learned_round": 103
   },
   "next_round_plan": {
-    "round": 104,
-    "mode": "repeat_sweep",
-    "angles": "identical to R103 c1-c10",
+    "round": 122,
+    "mode": "repeat_sweep_plus_self_review",
+    "angles": "R121 c1-c6 plus a self-review of the R121 diff (be7589d0b, 565 files)",
     "gate": "launch only when writers==0 AND dirty==0"
   },
   "known_open": [
@@ -608,7 +616,9 @@
       "lesson": "a parallel write path must be diffed against its canonical sibling, not described",
       "detail": "Two sync defects this round came from a comment CLAIMING parity with the REST path ('the online DELETE enforces no per-record ownership', 'mirror ClassesService.remove'). Both claims were false and both were load-bearing. When an offline/alternate path exists, open the canonical one and compare call for call \u2014 the description is not evidence, and sync-upsert already showed what parity looks like.",
       "seen": 1
-    }
+    },
+    "A sleeping machine is a killed run: it dropped three codex lanes with a models-refresh network error and produced 9 vitest worker-start timeouts that read as test failures. Re-run alone before believing any failure (INV-VERIFY-015).",
+    "A source-text proof that hardcodes quote style breaks when a formatter runs. deno fmt turning 'attendance_entries' into \"attendance_entries\" reddened a pagination proof while the behaviour was unchanged \u2014 and the same brittleness would let a reformat mask a real removal."
   ],
   "round_104_result": {
     "commits": [
@@ -1236,5 +1246,40 @@
       "Communication/Broadcast tiles honestly relabelled rather than backed by an aggregate endpoint"
     ],
     "note": "First spec-driven round. 44 confirmed. The count is NOT converging; R119's 101 was a coverage artefact and R120's 44 is the first honest post-sweep number."
+  },
+  "round_121_result": {
+    "confirmed": 26,
+    "fixed": 26,
+    "by_angle": {
+      "self-review-r120": 3,
+      "portal-silent-failure": 6,
+      "portal-contract-drift": 3,
+      "flutter-offline-money-time": 4,
+      "cross-surface-parity": 4,
+      "dead-checks": 6
+    },
+    "spec_clauses_added": [
+      "INV-CONC-004",
+      "INV-MONEY-005",
+      "INV-TENANCY-003",
+      "INV-TRUTH-006",
+      "INV-CONTRACT-009",
+      "INV-CONTRACT-010"
+    ],
+    "gates_added": [
+      "[45] edge unchecked-write scanner (INV-CONC-003)"
+    ],
+    "clauses_total": 69,
+    "gates_total": 46,
+    "unenforced": 30,
+    "verification": {
+      "backend_docker": "1355 suites / 20879 tests, cov 99.36/99.07/99.06/83.04, receipt CURRENT",
+      "portal": "2312 files / 21634 tests",
+      "flutter": "2863 tests",
+      "edge": "1519 deno tests",
+      "gates": "46 ALL PASS"
+    },
+    "commit": "be7589d0b",
+    "implementers": "Codex gpt-5.6-sol @ ultra (backend+edge); parallel workflow lanes (portal, flutter); gates by me"
   }
 }

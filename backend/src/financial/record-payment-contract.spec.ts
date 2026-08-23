@@ -4,9 +4,13 @@ import { resolve } from 'node:path';
 import { CreatePaymentDto } from '../finance/dto/create-payment.dto';
 import { RecordPaymentDto } from './financial.controller';
 
+// `amount` is an exact decimal STRING on both payment DTOs (@IsExactMoney):
+// money must not be parsed through IEEE-754 on the way to a Decimal column, so
+// a JSON number is rejected at the pipe. Keep the contract payload in the wire
+// shape a generated client actually sends.
 const TRANSACTION_PAYLOAD = {
   student_id: '11111111-1111-4111-8111-111111111111',
-  amount: 1250.5,
+  amount: '1250.50',
   payment_method: 'mpesa',
   payment_date: '2026-08-15',
   transaction_reference: 'TXN-CONTRACT-1',

@@ -37,11 +37,12 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { feeCurrencyUnitLabel, formatFeeAggregate, type FeeCurrencyResolution } from "@/lib/fee-currency";
+import { isExactMoneyAtLeast } from "@/lib/exact-money";
 import Box from "@mui/material/Box";
 
 export interface FeeStructureForm {
   name: string;
-  amount: number;
+  amount: string; // INV-MONEY-002: exact decimal string on the wire, never a float
   category: string;
   billing_frequency: string;
   academic_year_id: string;
@@ -216,11 +217,11 @@ export function FeeStructureDialog({
                 min="0.01"
                 step="0.01"
                 value={formData.amount}
-                onChange={e => setFormData({ ...formData, amount: Number(e.target.value) })}
-                aria-invalid={!(formData.amount >= 0.01)}
+                onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                aria-invalid={!isExactMoneyAtLeast(formData.amount, "0.01")}
                 required
               />
-              {!(formData.amount >= 0.01) && (
+              {!isExactMoneyAtLeast(formData.amount, "0.01") && (
                 <Box component="p" sx={{ m: 0, fontSize: '0.75rem', color: 'error.main' }}>
                   Amount must be at least 0.01
                 </Box>

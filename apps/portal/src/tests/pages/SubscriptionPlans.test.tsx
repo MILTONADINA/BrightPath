@@ -85,7 +85,32 @@ describe('SubscriptionPlans (R9-28)', () => {
     const [url, body] = mockPost.mock.calls[0];
     expect(url).toBe('/platform/subscription-plans');
     expect(body).not.toHaveProperty('id');
-    expect(body).toMatchObject({ name: 'Pro', monthly_price: 25 });
+    // INV-MONEY-002: UpsertSubscriptionPlanDto guards both prices with
+    // @IsExactMoney, which rejects a JSON number outright. The typed text must
+    // leave as an exact decimal STRING — 25, not '25.00', is a 400.
+    expect(body).toMatchObject({ name: 'Pro', monthly_price: '25.00' });
+    expect(typeof body.monthly_price).toBe('string');
+    expect(typeof body.yearly_price).toBe('string');
+    expect(JSON.parse(JSON.stringify(body)).monthly_price).toBe('25.00');
+  });
+
+  it('refuses a sub-cent price instead of rounding it into a different plan price', async () => {
+    renderPage();
+    await waitFor(() =>
+      expect(screen.getAllByText('Create Plan', { selector: 'button' }).length).toBeGreaterThan(0)
+    );
+    fireEvent.click(screen.getAllByText('Create Plan', { selector: 'button' })[0]);
+    fireEvent.change(screen.getByLabelText('Display Name'), { target: { value: 'Pro' } });
+    fireEvent.change(screen.getByLabelText('Monthly Price'), { target: { value: '25.005' } });
+    const createButtons = screen.getAllByText('Create Plan', { selector: 'button' });
+    fireEvent.click(createButtons[createButtons.length - 1]);
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'destructive' })
+      )
+    );
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('Edit opens the dialog pre-filled and POSTs WITH the plan id', async () => {

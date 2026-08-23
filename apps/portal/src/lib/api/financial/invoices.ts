@@ -13,6 +13,10 @@ import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
 import { mapFeeStructureRow, mapFeeStructureRows, type RawFeeStructureListWireRow, type RawFeeStructureWireRow } from './fee-structure-row-mapper';
 import { fetchAllStudentInvoiceRows } from './student-invoice-pages';
 import { fetchInvoiceRows, type InvoiceListParams } from './invoice-list-pages';
+import {
+    toFeeStructureWirePayload, toFeeStructurePatchWirePayload,
+    toInvoiceWirePayload, toNestedInvoiceWirePayload,
+} from './money-wire';
 import { normalizeCurrencyCode } from '@/lib/fee-currency';
 export { fetchStudentStatement } from './student-statement';
 export { fetchStudentsForStatements } from './statement-students';
@@ -22,7 +26,8 @@ export { fetchStudentsForStatements } from './statement-students';
  * Create invoice for a student
  */
 export async function createInvoice(input: CreateInvoiceInput, _userId: string) {
-    const { data } = await backendApi.post<{ invoice: Invoice, items: InvoiceItem[] }>('/finance/invoices', input);
+    // INV-MONEY-002: money leaves as exact decimal strings; @IsExactMoney 400s a number.
+    const { data } = await backendApi.post<{ invoice: Invoice, items: InvoiceItem[] }>('/finance/invoices', toNestedInvoiceWirePayload(input));
     return data;
 }
 
@@ -70,7 +75,10 @@ export async function fetchFeeStructures(academicYearId?: string, gradeLevelId?:
  * Create fee structure
  */
 export async function createFeeStructure(input: CreateFeeStructureInput) {
-    const { data } = await backendApi.post<RawFeeStructureWireRow>('/finance/fee-structures', input);
+    // INV-MONEY-002: FinanceCreateFeeStructureDto.amount is @IsExactMoney — an exact
+    // decimal string. A JSON number is rejected outright (400), so normalise here,
+    // the single choke point every create path goes through.
+    const { data } = await backendApi.post<RawFeeStructureWireRow>('/finance/fee-structures', toFeeStructureWirePayload(input));
     return mapFeeStructureRow(data);
 }
 
@@ -81,7 +89,8 @@ export async function updateFeeStructure(
     id: string,
     input: Partial<CreateFeeStructureInput>
 ) {
-    const { data } = await backendApi.patch<RawFeeStructureWireRow>(`/finance/fee-structures/${id}`, input);
+    // FinanceUpdateFeeStructureDto.amount is @IsExactMoney (INV-MONEY-002).
+    const { data } = await backendApi.patch<RawFeeStructureWireRow>(`/finance/fee-structures/${id}`, toFeeStructurePatchWirePayload(input));
     return mapFeeStructureRow(data);
 }
 
@@ -156,7 +165,9 @@ export async function createInvoiceFromHook(
   // JWT, so it's accepted but unused here (kept for the hook's call signature).
   _userId?: string,
 ): Promise<{ id?: string } & Record<string, unknown>> {
-  const { data } = await backendApi.post('/finance/invoices', input);
+  // CreateInvoiceWithItemsDto: subtotal/discount_amount/total_amount and every
+  // line item's amount/unit_price are @IsExactMoney (INV-MONEY-002).
+  const { data } = await backendApi.post('/finance/invoices', toInvoiceWirePayload(input));
   return data;
 }
 

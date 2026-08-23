@@ -15,6 +15,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { toExactMoneyString } from "@/lib/exact-money";
 import { Box } from "@mui/material";
 
 interface BankTransferDialogProps {
@@ -72,9 +73,12 @@ export function BankTransferDialog({
       // this parent-facing flow; /finance/bank-transfer derives student_id from
       // the invoice and enforces per-charge ownership server-side, so the client
       // sends only the invoice, amount, reference and notes (never student_id).
+      // INV-MONEY-002: BankTransferDto.amount is @IsExactMoney — an exact
+      // decimal string. `toExactMoneyString` throws (surfacing the onError
+      // toast) rather than posting a rounded or non-finite figure.
       const paymentResponse = await backendApi.post('/finance/bank-transfer', {
         invoice_id: invoiceId,
-        amount: amount,
+        amount: toExactMoneyString(amount),
         payment_reference: transactionReference.trim(),
         notes: notes.trim() || undefined,
         bank_account_id: primaryAccount?.id || undefined,

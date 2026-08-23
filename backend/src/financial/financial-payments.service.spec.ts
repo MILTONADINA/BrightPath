@@ -512,7 +512,8 @@ describe('FinancialPaymentsService', () => {
     it('RecordPaymentDto keeps student_id, payment_date and transaction_reference through the whitelist pipe', async () => {
       const body = await pipe.transform(
         {
-          amount: 500,
+          // R122: money crosses JSON as an exact decimal STRING (@IsExactMoney).
+          amount: '500.00',
           payment_method: 'cash',
           student_id: '11111111-2222-4333-8444-555555555555',
           payment_date: '2026-04-01',
@@ -533,7 +534,7 @@ describe('FinancialPaymentsService', () => {
       await expect(
         pipe.transform(
           {
-            amount: 500,
+            amount: '500.00',
             payment_method: 'cash',
             student_id: '11111111-2222-4333-8444-555555555555',
             payment_reference: 'legacy-name', // old/undeclared name -> 400
@@ -546,7 +547,7 @@ describe('FinancialPaymentsService', () => {
     it('records a payment from the whitelisted DTO body (student_id + payment_date survive -> NOT-NULL columns set)', async () => {
       const validated = (await pipe.transform(
         {
-          amount: 500,
+          amount: '500.00',
           payment_method: 'cash',
           student_id: '11111111-2222-4333-8444-555555555555',
           payment_date: '2026-04-01',

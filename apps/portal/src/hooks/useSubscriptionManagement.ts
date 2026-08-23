@@ -27,7 +27,9 @@ export function useCreateSubscriptionPlan() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (plan: Partial<financialApi.SubscriptionPlan>) => {
+    // UpsertSubscriptionPlanInput, not a plan row: `monthly_price`/
+    // `yearly_price` are @IsExactMoney decimal STRINGS on the wire.
+    mutationFn: async (plan: financialApi.UpsertSubscriptionPlanInput) => {
       if (!profile?.id) throw new Error("Not authenticated");
 
       // Authorization check
@@ -41,8 +43,7 @@ export function useCreateSubscriptionPlan() {
         tenantId: profile.tenant_id,
         action: "subscription_plan.created",
         entityType: "subscription_plan",
-        entityId: result?.id,
-        details: { name: plan.name, price: plan.price },
+        details: { name: plan.name, monthly_price: plan.monthly_price },
       });
 
       return result;
@@ -63,7 +64,7 @@ export function useUpdateSubscriptionPlan() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, ...updates }: { id: string } & Partial<financialApi.SubscriptionPlan>) => {
+    mutationFn: async ({ id, ...updates }: { id: string } & financialApi.UpsertSubscriptionPlanInput) => {
       if (!profile?.id) throw new Error("Not authenticated");
 
       // Authorization check
@@ -229,7 +230,7 @@ export function useCreateAddon() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (addon: Partial<financialApi.SubscriptionAddon>) => {
+    mutationFn: async (addon: financialApi.CreateSubscriptionAddonInput) => {
       if (!profile?.id) throw new Error("Not authenticated");
 
       // Authorization check

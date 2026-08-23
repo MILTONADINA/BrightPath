@@ -129,14 +129,19 @@ export function RouteFormDialog({
           </Box>
           <Box sx={{ display: 'grid', gap: 1 }}>
             <Label htmlFor="fee">Monthly Fee (KES)</Label>
+            {/* INV-MONEY-002: keep the typed TEXT. `parseInt(...) || 0` both
+                truncated every cent an admin entered and sent a JSON number,
+                which CreateRouteDto/@IsExactMoney now rejects with a 400. */}
             <Input
               id="fee"
               type="number"
+              min={0}
+              step="0.01"
               value={routeForm.monthly_fee}
               onChange={(e) =>
                 setRouteForm({
                   ...routeForm,
-                  monthly_fee: parseInt(e.target.value) || 0,
+                  monthly_fee: e.target.value,
                 })
               }
             />

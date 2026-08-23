@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -104,7 +104,9 @@ const mockInvoice = {
 };
 
 const mockFormData = {
-  amount: 8000,
+  // formData.amount is the user's typed TEXT — CreatePaymentDto.amount is
+  // @IsExactMoney, so the field is never coerced to a float on the way out.
+  amount: '8000.00',
   method: 'cash' as const,
   payment_reference: '',
   phone_number: '',
@@ -212,7 +214,7 @@ describe('RecordPaymentForm', () => {
         invoice={mockInvoice}
         balance={8000}
         currency="KES"
-        formData={{ ...mockFormData, amount: 4000 }}
+        formData={{ ...mockFormData, amount: '4000.00' }}
         onFormDataChange={vi.fn()}
       />
     );
@@ -225,7 +227,7 @@ describe('RecordPaymentForm', () => {
         invoice={mockInvoice}
         balance={8000}
         currency="KES"
-        formData={{ ...mockFormData, amount: 8000 }}
+        formData={{ ...mockFormData, amount: '8000.00' }}
         onFormDataChange={vi.fn()}
       />
     );
@@ -295,5 +297,49 @@ describe('RecordPaymentForm', () => {
       />
     );
     expect(screen.queryByText('Phone Number')).not.toBeInTheDocument();
+  });
+  // INV-MONEY-002: the amount field must NOT be parseFloat'ed on its way out.
+  // CreatePaymentDto.amount is @IsExactMoney — an exact decimal string — and a
+  // float round-trip cannot carry every 2-decimal value.
+  it('propagates the typed amount as raw text, not a parsed number', () => {
+    const onFormDataChange = vi.fn();
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={mockFormData}
+        onFormDataChange={onFormDataChange}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/Payment Amount/), {
+      target: { value: '3200.55' },
+    });
+
+    expect(onFormDataChange).toHaveBeenCalledTimes(1);
+    const next = onFormDataChange.mock.calls[0][0];
+    expect(typeof next.amount).toBe('string');
+    expect(next.amount).toBe('3200.55');
+  });
+
+  it('keeps a trailing-zero amount intact instead of normalising it through a float', () => {
+    const onFormDataChange = vi.fn();
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={mockFormData}
+        onFormDataChange={onFormDataChange}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/Payment Amount/), {
+      target: { value: '1200.50' },
+    });
+
+    // parseFloat('1200.50') would have produced 1200.5 — a different wire value.
+    expect(onFormDataChange.mock.calls[0][0].amount).toBe('1200.50');
   });
 });

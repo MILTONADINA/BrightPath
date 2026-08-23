@@ -664,8 +664,8 @@ describe('PlatformService', () => {
         id: catalogId,
         name: 'Professional',
         tier: 'pro',
-        monthly_price: 50,
-        yearly_price: 500,
+        monthly_price: '50.00',
+        yearly_price: '500.00',
       });
 
       expect(result).toEqual({ success: true, id: catalogId });
@@ -686,8 +686,8 @@ describe('PlatformService', () => {
       const result = await service.upsertSubscriptionPlan({
         name: 'Starter',
         tier: 'starter',
-        monthly_price: 15,
-        yearly_price: 150,
+        monthly_price: '15.00',
+        yearly_price: '150.00',
       });
 
       expect(result).toEqual({ success: true, id: catalogId });
@@ -704,8 +704,8 @@ describe('PlatformService', () => {
         data: {
           name: 'Starter',
           tier: 'starter',
-          monthly_price: 15,
-          yearly_price: 150,
+          monthly_price: '15.00',
+          yearly_price: '150.00',
         },
       });
     });
@@ -727,8 +727,8 @@ describe('PlatformService', () => {
         id: 'plan-1',
         name: 'Pro',
         tier: 'pro',
-        monthly_price: 50,
-        yearly_price: 500,
+        monthly_price: '50.00',
+        yearly_price: '500.00',
         features: { messaging: true },
       });
 
@@ -738,8 +738,8 @@ describe('PlatformService', () => {
         data: {
           name: 'Pro',
           tier: 'pro',
-          monthly_price: 50,
-          yearly_price: 500,
+          monthly_price: '50.00',
+          yearly_price: '500.00',
         },
       });
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
@@ -760,8 +760,8 @@ describe('PlatformService', () => {
         data: {
           name: 'Starter',
           tier: 'basic',
-          monthly_price: 0,
-          yearly_price: 0,
+          monthly_price: '0',
+          yearly_price: '0',
         },
       });
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
@@ -783,7 +783,7 @@ describe('PlatformService', () => {
         id: 'plan-1',
         name: 'Pro',
         tier: 'pro',
-        monthly_price: 75,
+        monthly_price: '75.00',
       });
 
       expect(prisma.plan_definitions.update).toHaveBeenCalledWith({
@@ -791,7 +791,7 @@ describe('PlatformService', () => {
         data: {
           name: 'Pro',
           tier: 'pro',
-          monthly_price: 75,
+          monthly_price: '75.00',
         },
       });
     });
@@ -1590,8 +1590,8 @@ describe('PlatformService', () => {
         data: {
           name: 'Minimal',
           tier: 'minimal',
-          monthly_price: 0,
-          yearly_price: 0,
+          monthly_price: '0',
+          yearly_price: '0',
         },
       });
     });

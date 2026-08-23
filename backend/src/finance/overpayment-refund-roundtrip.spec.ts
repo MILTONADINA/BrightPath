@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { ReconciliationEngineService } from './reconciliation-engine.service';
 import { reverseRefundAcrossAllocations } from './refund-allocation-reversal.helper';
 
@@ -95,7 +96,13 @@ describe('overpayment refund round trip', () => {
             return { count: 0 };
           }
           const decrement = Number(data.remaining_balance?.decrement ?? 0);
-          if (decrement > 0) note.remaining_balance -= decrement;
+          // remaining_balance is @db.Decimal; debit it exactly, the way
+          // Postgres numeric would, not via float coercion.
+          if (decrement > 0) {
+            note.remaining_balance = new Prisma.Decimal(note.remaining_balance)
+              .minus(decrement)
+              .toNumber();
+          }
           if (data.status) note.status = data.status;
           return { count: 1 };
         }),
@@ -137,7 +144,13 @@ describe('overpayment refund round trip', () => {
       engine.reconcilePayment(payment.id, payment.tenant_id),
     ).resolves.toMatchObject({ status: 'overpayment' });
     expect(invoice.amount_paid).toBe(100);
-    expect(creditNotes.get('credit-over')?.remaining_balance).toBe(50);
+    // The surplus reaches credit_notes as an exact Decimal (amount is
+    // @db.Decimal), so assert its VALUE rather than a float identity.
+    expect(
+      new Prisma.Decimal(
+        creditNotes.get('credit-over')!.remaining_balance,
+      ).toFixed(2),
+    ).toBe('50.00');
 
     await expect(
       reverseRefundAcrossAllocations(tx, payment.tenant_id, payment, 150),

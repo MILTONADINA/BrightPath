@@ -939,6 +939,9 @@ describe('LibraryService', () => {
   // ========== cancelReservation ==========
   describe('cancelReservation', () => {
     it('should cancel an active reservation', async () => {
+      // The cancel path now includes the book's organization_id so the caller's
+      // privilege is resolved IN THAT SCHOOL (INV-TENANCY-002) — the row shape
+      // has to carry the included relation the helper reads.
       mockPrismaService.library_reservations.findFirst
         .mockReset()
         .mockResolvedValueOnce({
@@ -946,6 +949,7 @@ describe('LibraryService', () => {
           student_id: 's-1',
           book_id: 'b-1',
           status: 'active',
+          library_books: { organization_id: ORGANIZATION_ID },
         });
       mockPrismaService.library_reservations.updateMany.mockResolvedValue({
         count: 1,

@@ -51,15 +51,40 @@ describe('TeacherAssessmentsService.deleteAssessment — cascade race', () => {
       roles: ['teacher'],
     } as never);
 
+    // The 5th argument is the (class_section_id, subject_id) pair the caller
+    // was actually authorized against. The guard re-asserts it under the row
+    // lock, so an admin reassigning the assessment between the authorization
+    // read and the delete cannot have a stale-authorized delete land.
     expect(lockedDelete).toHaveBeenCalledWith(
       prisma,
       ASSESSMENT,
       TENANT,
       expect.any(Function),
+      { class_section_id: 'class-1', subject_id: 'subject-1' },
     );
     // The unlocked path is what allowed a concurrently saved grade to be
     // cascade-erased; it must not be reachable from this route any more.
     expect(prisma.assessments.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('binds the delete to the pair authorization SAW, not a re-read', async () => {
+    // Authorization runs on this snapshot...
+    (prisma.assessments.findFirst as jest.Mock).mockResolvedValue({
+      class_section_id: 'class-authorized',
+      subject_id: 'subject-authorized',
+    });
+
+    await service.deleteAssessment(ASSESSMENT, TENANT, {
+      userId: 'u1',
+      roles: ['teacher'],
+    } as never);
+
+    // ...so that exact pair — not a fresh read taken after the check — is what
+    // the locked guard is told to match.
+    expect(lockedDelete.mock.calls[0][4]).toEqual({
+      class_section_id: 'class-authorized',
+      subject_id: 'subject-authorized',
+    });
   });
 
   it('PRESERVATION: a legitimate delete of a grade-free assessment still succeeds', async () => {

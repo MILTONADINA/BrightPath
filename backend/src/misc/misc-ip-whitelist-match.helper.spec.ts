@@ -202,3 +202,107 @@ describe('IP_WHITELIST_ENFORCEMENT', () => {
     expect(IP_WHITELIST_ENFORCEMENT.notes.join(' ')).toContain('advisory');
   });
 });
+
+/**
+ * The canonicaliser and the exhaustive range scan carried the module's last
+ * uncovered statements. Both matter: a wrong canonical form makes two spellings
+ * of one address compare unequal, and a scan that stops early reports "not
+ * allowlisted" for an address whose rule simply sat on a later page.
+ */
+describe('IPv6 canonical rendering', () => {
+  it('compresses the longest run of zero groups, not the first', () => {
+    // 1:0:0:2:0:0:0:3 — the 3-group run must win over the 2-group run.
+    expect(canonicalIpText('1:0:0:2:0:0:0:3')).toBe('1:0:0:2::3');
+  });
+
+  it('leaves a single zero group uncompressed', () => {
+    // A '::' standing for one group saves nothing and is not canonical.
+    expect(canonicalIpText('1:2:3:4:5:0:7:8')).toBe('1:2:3:4:5:0:7:8');
+  });
+
+  it('renders the all-zero address as ::', () => {
+    expect(canonicalIpText('::')).toBe('::');
+  });
+
+  it('treats every spelling of one address as the same canonical text', () => {
+    const forms = ['2001:DB8::1', '2001:db8:0:0:0:0:0:1', '2001:0db8::0001'];
+    const canonical = forms.map(canonicalIpText);
+    expect(new Set(canonical).size).toBe(1);
+  });
+
+  it('folds an IPv4-mapped address down to its IPv4 form', () => {
+    expect(canonicalIpText('::ffff:203.0.113.5')).toBe('203.0.113.5');
+  });
+
+  it('REFUSES a malformed embedded IPv4 tail', () => {
+    expect(parseIpRule('::ffff:203.0.113.999')).toBeNull();
+    expect(parseIpRule('1.2.3.4:5')).toBeNull();
+  });
+
+  it('REFUSES more than one "::" run', () => {
+    expect(parseIpRule('1::2::3')).toBeNull();
+  });
+
+  it('REFUSES a "::" that stands for no omitted group', () => {
+    expect(parseIpRule('1:2:3:4:5:6:7::8')).toBeNull();
+  });
+});
+
+describe('anyRangeRuleMatches paging', () => {
+  const row = (id: string, ip: string): RangeRuleRow => ({
+    id,
+    ip_address: ip,
+  });
+
+  it('keeps paging until a match is found on a later page', async () => {
+    const first = Array.from({ length: RANGE_SCAN_BATCH }, (_, i) =>
+      row(`r${i}`, '198.51.100.0/24'),
+    );
+    const pages = [first, [row('last', '10.0.0.0/24')]];
+    const fetchPage = jest.fn(async () => pages.shift() ?? []);
+
+    await expect(anyRangeRuleMatches('10.0.0.7', fetchPage)).resolves.toBe(
+      true,
+    );
+    // A capped scan would have answered false after the first page.
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+    expect(fetchPage.mock.calls[1][0]).toBe(`r${RANGE_SCAN_BATCH - 1}`);
+  });
+
+  it('short-circuits on the first page when it already matches', async () => {
+    const fetchPage = jest.fn(async () => [row('a', '10.0.0.0/8')]);
+    await expect(anyRangeRuleMatches('10.1.2.3', fetchPage)).resolves.toBe(
+      true,
+    );
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats a null or undefined page as empty rather than throwing', async () => {
+    await expect(
+      anyRangeRuleMatches('10.0.0.7', async () => null),
+    ).resolves.toBe(false);
+    await expect(
+      anyRangeRuleMatches('10.0.0.7', async () => undefined),
+    ).resolves.toBe(false);
+  });
+
+  it('FAILS CLOSED on an unparseable address without reading any page', async () => {
+    const fetchPage = jest.fn(async () => [row('a', '0.0.0.0/0')]);
+    await expect(anyRangeRuleMatches('not-an-ip', fetchPage)).resolves.toBe(
+      false,
+    );
+    expect(fetchPage).not.toHaveBeenCalled();
+  });
+
+  it('reports no match when every page is exhausted', async () => {
+    const fetchPage = jest.fn(async () => [row('a', '192.0.2.0/24')]);
+    await expect(anyRangeRuleMatches('10.0.0.7', fetchPage)).resolves.toBe(
+      false,
+    );
+  });
+
+  it('isRangeRule distinguishes a range from a single host', () => {
+    expect(isRangeRule('10.0.0.0/24')).toBe(true);
+    expect(isRangeRule('10.0.0.7')).toBe(false);
+  });
+});

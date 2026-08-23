@@ -374,9 +374,11 @@ describe('InvoicesService', () => {
       } as any);
 
       const callData = mockPrismaService.invoices.create.mock.calls[0][0].data;
-      expect(callData.subtotal).toBe(30000);
-      expect(callData.discount_amount).toBe(5000);
-      expect(callData.total_amount).toBe(25000);
+      // Totals are derived with Decimal and written as EXACT 2-dp strings —
+      // a float would let 0.1+0.2-style drift reach a money column.
+      expect(callData.subtotal).toBe('30000.00');
+      expect(callData.discount_amount).toBe('5000.00');
+      expect(callData.total_amount).toBe('25000.00');
       // The live column is not generated; this explicit Decimal is what keeps
       // a fresh owing invoice visible to reminder processing.
       expect(callData.balance).toBeInstanceOf(Prisma.Decimal);
@@ -589,7 +591,9 @@ describe('InvoicesService', () => {
       expect(where).toMatchObject({
         tenant_id: tenantId,
         student_id: 'stu-1',
-        total_amount: 15000,
+        // The natural key is matched on the DERIVED exact-money total, so the
+        // replay probe and the row it would create agree to the cent.
+        total_amount: '15000.00',
         status: 'pending',
         deleted_at: null,
       });
@@ -1551,7 +1555,14 @@ describe('InvoicesService', () => {
         .fn()
         .mockImplementation((arg: any) => {
           const s = arg?.where?.status;
-          return Promise.resolve(s === 'paid' ? 10 : s === 'pending' ? 4 : 2);
+          // pendingCount covers the whole still-owing set — 'partial' is money
+          // still due, so it is counted with 'pending', not dropped.
+          if (s === 'paid') return Promise.resolve(10);
+          if (Array.isArray(s?.in) && s.in.includes('pending')) {
+            expect(s.in).toEqual(['pending', 'partial']);
+            return Promise.resolve(4);
+          }
+          return Promise.resolve(2);
         });
       const res = await service.getSummaryStats('u-1');
       expect(res).toEqual({

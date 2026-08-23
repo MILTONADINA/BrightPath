@@ -131,8 +131,30 @@ describe('assetSchema empty-optional normalization', () => {
     expect(parsed.purchase_price).toBeUndefined();
   });
 
-  it('coerces a numeric purchase_price string to a number', () => {
+  // INV-MONEY-002: CreateAssetDto/UpdateAssetDto guard purchase_price with
+  // @IsExactMoney, which rejects a JSON number outright. The schema must hand
+  // POST/PATCH /assets an exact decimal STRING, never a float.
+  it('keeps a typed purchase_price as an exact decimal string (never a number)', () => {
     const parsed = assetSchema.parse({ ...base, purchase_price: '1500.50' });
-    expect(parsed.purchase_price).toBe(1500.5);
+    expect(parsed.purchase_price).toBe('1500.50');
+    expect(typeof parsed.purchase_price).toBe('string');
+  });
+
+  it('normalises typed price text without routing it through a float', () => {
+    expect(assetSchema.parse({ ...base, purchase_price: '007.50' }).purchase_price).toBe('7.50');
+    expect(assetSchema.parse({ ...base, purchase_price: '1500' }).purchase_price).toBe('1500.00');
+    expect(assetSchema.parse({ ...base, purchase_price: '.5' }).purchase_price).toBe('0.50');
+  });
+
+  it('converts a numeric purchase_price to the exact wire string', () => {
+    const parsed = assetSchema.parse({ ...base, purchase_price: 1500.5 });
+    expect(parsed.purchase_price).toBe('1500.50');
+  });
+
+  it('rejects a price that cannot be stored exactly at 2dp instead of rounding it', () => {
+    expect(() => assetSchema.parse({ ...base, purchase_price: '10.005' })).toThrow();
+    expect(() => assetSchema.parse({ ...base, purchase_price: 0.1 + 0.2 })).toThrow();
+    expect(() => assetSchema.parse({ ...base, purchase_price: '-5' })).toThrow();
+    expect(() => assetSchema.parse({ ...base, purchase_price: 'abc' })).toThrow();
   });
 });

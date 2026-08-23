@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { FinancePaymentHistoryController } from './finance-payment-history.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -14,7 +15,9 @@ describe('FinancePaymentHistoryController', () => {
     tenant_id: 't1',
     student_id: 'stu-1',
     invoice_id: invoiceId,
-    amount: 1500,
+    // payments.amount is Decimal(15,2); Prisma hands back a Decimal, never a
+    // JS number. Model that here so the mapper is exercised on the real type.
+    amount: new Prisma.Decimal('1500.00'),
     payment_method: 'mpesa',
     payment_date: new Date('2026-01-02T00:00:00.000Z'),
     payment_reference: `ref-${id}`,
@@ -55,10 +58,13 @@ describe('FinancePaymentHistoryController', () => {
     );
 
     expect(result.data.length).toBeGreaterThan(0);
+    // R122 / INV-MONEY: the timeline transports money as an exact decimal
+    // string (PaymentHistoryItem.amount: string). A JSON number would have gone
+    // through IEEE-754 before the parent's device ever rendered it.
     expect(result.data[0]).toMatchObject({
       id: 'pay-1',
       transaction_id: 'ref-pay-1',
-      amount: 1500,
+      amount: '1500',
     });
     expect(result.meta).toEqual({
       total: 2,

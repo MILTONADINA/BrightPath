@@ -200,16 +200,28 @@ describe('UsageOverageManager', () => {
 
       const call = invoiceMock.mock.calls[0][0];
       expect(call.items.length).toBeGreaterThan(0);
+
+      // OverageInvoiceItemDto guards unit_price/amount with @IsExactMoney: the
+      // backend rejects a JSON number outright, so every money field on this
+      // wire must be an exact decimal string in the backend's own grammar.
+      const EXACT_MONEY = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
+      // Sum in integer cents so the invariant never relies on float addition.
+      const cents = (value: string): number => {
+        expect(typeof value).toBe('string');
+        expect(value).toMatch(EXACT_MONEY);
+        const [whole, fraction = ''] = value.split('.');
+        return Number(whole) * 100 + Number(fraction.padEnd(2, '0') || '0');
+      };
       const sumOfAmounts = call.items.reduce(
-        (s: number, it: { amount: number }) => s + it.amount,
+        (s: number, it: { amount: string }) => s + cents(it.amount),
         0,
       );
       // The exact money invariant: invoice total == displayed total (USD 1,750).
-      expect(sumOfAmounts).toBe(1750);
+      expect(sumOfAmounts).toBe(175000);
 
       // Each line's amount must equal quantity * unit_price (self-consistent).
       for (const item of call.items) {
-        expect(item.amount).toBeCloseTo(item.quantity * item.unit_price, 5);
+        expect(cents(item.amount)).toBeCloseTo(item.quantity * cents(item.unit_price), 5);
       }
 
       // Canonical subscription-ledger unit prices (USD 50 / student, USD 100 / GB).
@@ -219,8 +231,8 @@ describe('UsageOverageManager', () => {
       const storageLine = call.items.find((it: { description: string }) =>
         /Storage Overage/.test(it.description),
       );
-      expect(studentLine).toMatchObject({ quantity: 30, unit_price: 50, amount: 1500 });
-      expect(storageLine).toMatchObject({ quantity: 2.5, unit_price: 100, amount: 250 });
+      expect(studentLine).toMatchObject({ quantity: 30, unit_price: '50.00', amount: '1500.00' });
+      expect(storageLine).toMatchObject({ quantity: 2.5, unit_price: '100.00', amount: '250.00' });
     });
   });
 });

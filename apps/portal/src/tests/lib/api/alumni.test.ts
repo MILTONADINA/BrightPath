@@ -171,11 +171,11 @@ describe('api/alumni', () => {
   // ---- Donations ----
 
   it('recordAlumniDonation posts to POST /alumni/:alumniId/contributions (not /alumni/donations)', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'don1', amount: 5000 } });
+    mockPost.mockResolvedValue({ data: { id: 'don1', amount: '5000.00' } });
     const result = await recordAlumniDonation({
       tenant_id: 't1',
       alumni_id: '3f2a6c1e-9b4d-4e8a-9c2f-1a2b3c4d5e6f',
-      amount: 5000,
+      amount: '5000.00',
       currency: 'KES',
       donation_type: 'monetary',
       purpose: 'Library fund',
@@ -190,7 +190,7 @@ describe('api/alumni', () => {
     );
     // Must NOT hit the non-existent dead-write route.
     expect(mockPost).not.toHaveBeenCalledWith('/alumni/donations', expect.anything());
-    expect(result.amount).toBe(5000);
+    expect(result.amount).toBe('5000.00');
   });
 
   it('recordAlumniDonation maps the body to the CreateContributionDto whitelist only', async () => {
@@ -198,7 +198,7 @@ describe('api/alumni', () => {
     await recordAlumniDonation({
       tenant_id: 't1',
       alumni_id: '7c9e6b0a-1d2f-4a3b-8c5d-6e7f8a9b0c1d',
-      amount: 2500,
+      amount: '2500.00',
       currency: 'USD',
       donation_type: 'scholarship',
       purpose: 'STEM scholarship',
@@ -212,7 +212,7 @@ describe('api/alumni', () => {
     expect(body).toEqual({
       contribution_type: 'scholarship',
       description: 'STEM scholarship',
-      amount: 2500,
+      amount: '2500.00',
       contribution_date: '2026-02-15',
       currency: 'USD',
       purpose: 'STEM scholarship',
@@ -226,6 +226,44 @@ describe('api/alumni', () => {
     expect(body).not.toHaveProperty('receipt_number');
     expect(body).not.toHaveProperty('tenant_id');
     expect(body).not.toHaveProperty('alumni_id');
+  });
+
+  // INV-MONEY-002: CreateContributionDto.amount is @IsExactMoney — it accepts
+  // ONLY a string matching /^(0|[1-9]\d*)(\.\d{1,2})?$/. Sending the JSON
+  // number the form used to produce (parseFloat) is a hard 400 in production.
+  it('recordAlumniDonation sends amount as an exact decimal STRING, never a number', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'don1' } });
+    await recordAlumniDonation({
+      tenant_id: 't1',
+      alumni_id: '9a8b7c6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d',
+      // The exact text an officer types into the amount field.
+      amount: '1234.50',
+      currency: 'KES',
+      donation_type: 'monetary',
+      purpose: 'Bursary',
+      donation_date: '2026-03-01',
+      is_anonymous: false,
+    } as never);
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(typeof body.amount).toBe('string');
+    expect(body.amount).toBe('1234.50');
+    expect(body.amount).toMatch(/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/);
+  });
+
+  it('recordAlumniDonation refuses an amount that cannot be sent exactly', async () => {
+    await expect(
+      recordAlumniDonation({
+        tenant_id: 't1',
+        alumni_id: '9a8b7c6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d',
+        // A float sum the user never typed — 0.1 + 0.2 === 0.30000000000000004.
+        amount: 0.1 + 0.2,
+        currency: 'KES',
+        donation_type: 'monetary',
+        donation_date: '2026-03-01',
+        is_anonymous: false,
+      } as never)
+    ).rejects.toThrow(/amount/);
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('recordAlumniDonation derives a non-empty description when purpose is blank', async () => {

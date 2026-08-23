@@ -19,7 +19,10 @@ export interface InventoryItem {
   category?: string;
   quantity: number;
   unit?: string;
-  unit_price?: number;
+  // `inventory_items.unit_price` is `@db.Decimal`: Prisma serialises it OUT as
+  // a string, and Create/UpdateInventoryItemDto guard it with @IsExactMoney,
+  // which rejects a JSON number IN (INV-MONEY-002). String on both legs.
+  unit_price?: string;
   reorder_level?: number;
   location?: string;
   supplier?: string;
@@ -32,7 +35,8 @@ export interface NewInventoryItem {
   category?: string;
   quantity: number;
   unit?: string;
-  unit_price?: number;
+  // Exact decimal string — see InventoryItem.unit_price.
+  unit_price?: string;
   reorder_level?: number;
 }
 

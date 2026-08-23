@@ -172,9 +172,13 @@ export async function fetchPayments(
 
 /**
  * Create a payment.
+ *
+ * `amount` is deliberately re-typed to a string: CreatePaymentDto guards it with
+ * @IsExactMoney, which rejects a JSON number outright. The read-side `Payment`
+ * still models it as a number, so the request body cannot simply be `Payment`.
  */
 export async function createPayment(
-  input: Omit<Payment, 'id' | 'tenant_id' | 'created_at' | 'students'>
+  input: Omit<Payment, 'id' | 'tenant_id' | 'created_at' | 'students' | 'amount'> & { amount: string }
 ): Promise<Payment> {
   const { data } = await backendApi.post<Payment>('/finance/payments', input);
   return data;

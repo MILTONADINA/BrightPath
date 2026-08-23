@@ -39,46 +39,13 @@ interface CostMetrics {
   costBreakdown: { database: number; storage: number; api: number; realtime: number };
 }
 
-// Supabase pricing (as of 2025 - adjust based on actual plan)
-const PRICING = {
-  pro: {
-    base: 25,
-    database: { included: 8 * 1024, overage: 0.125 },
-    storage: { included: 100 * 1024, overage: 0.021 },
-    api: { included: 500000, overage: 0.0001 },
-    realtime: { included: 200, overage: 0.1 },
-  },
-  team: {
-    base: 599,
-    database: { included: 50 * 1024, overage: 0.125 },
-    storage: { included: 500 * 1024, overage: 0.021 },
-    api: { included: 5000000, overage: 0.0001 },
-    realtime: { included: 500, overage: 0.1 },
-  },
-};
-
-function _calculateCost(
-  plan: "pro" | "team",
-  metrics: Omit<CostMetrics, "estimatedMonthlyCost" | "costBreakdown">
-): { total: number; breakdown: CostMetrics["costBreakdown"] } {
-  const pricing = PRICING[plan];
-  const breakdown = { database: 0, storage: 0, api: 0, realtime: 0 };
-
-  const dbOverage = Math.max(0, metrics.databaseSize.estimated - pricing.database.included);
-  breakdown.database = dbOverage * pricing.database.overage;
-
-  const storageOverage = Math.max(0, metrics.storage.estimated - pricing.storage.included);
-  breakdown.storage = storageOverage * pricing.storage.overage;
-
-  const apiOverage = Math.max(0, metrics.apiRequests.estimated - pricing.api.included);
-  breakdown.api = apiOverage * pricing.api.overage;
-
-  const realtimeOverage = Math.max(0, metrics.realtimeConnections.estimated - pricing.realtime.included);
-  breakdown.realtime = realtimeOverage * pricing.realtime.overage;
-
-  const total = pricing.base + breakdown.database + breakdown.storage + breakdown.api + breakdown.realtime;
-  return { total, breakdown };
-}
+// A hard-coded Supabase price book ("as of 2025") and a `_calculateCost()`
+// that turned it into a monthly total used to live here. Nothing called it —
+// the panel renders `estimatedMonthlyCost` / `costBreakdown` off the
+// GET /admin/cost-metrics response (see CostMetrics above), so the cost
+// arithmetic belongs to the backend that owns the plan a tenant is on. Kept as
+// dead client-side code it was a second, silently-drifting source of truth for
+// provider pricing; removed rather than re-wired for that reason.
 
 export function CostMonitoringDashboard() {
   const { profile } = useAuth();

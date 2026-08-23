@@ -24,6 +24,7 @@ import { PaymentMethod } from "./PaymentMethodSelector";
 import type { PaymentMethod as DbPaymentMethod } from "@/types/supabase-helpers";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
+import { exactMoneyMinorUnits, normalizeExactMoney } from "@/lib/exact-money";
 import { Box } from "@mui/material";
 import { RecordPaymentForm } from "./RecordPaymentForm";
 import type { DuplicateVerificationState } from "./DuplicatePaymentDetector";
@@ -56,13 +57,16 @@ export function RecordPaymentDialog({
   // any school outside Kenya.
   const invoiceCurrency = invoice?.currency ?? "KES";
 
+  // `amount` is the user's typed text, not a float. CreatePaymentDto.amount is
+  // @IsExactMoney: the backend takes an exact decimal STRING and rejects a JSON
+  // number outright, so the field is never coerced on the way to the body.
   const [formData, setFormData] = useState<{
-    amount: number;
+    amount: string;
     method: PaymentMethod;
     payment_reference: string;
     phone_number?: string;
   }>({
-    amount: balance,
+    amount: normalizeExactMoney(balance) ?? "",
     method: "cash",
     payment_reference: "",
     phone_number: "",
@@ -83,12 +87,21 @@ export function RecordPaymentDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (formData.amount <= 0) {
+    // Refuse anything that cannot cross the wire exactly (a third decimal, an
+    // exponent, free text) instead of rounding it into the ledger.
+    const exactAmount = normalizeExactMoney(formData.amount);
+    if (exactAmount === null) {
+      toast.error("Enter a payment amount with at most 2 decimal places");
+      return;
+    }
+    const amountValue = Number(exactMoneyMinorUnits(exactAmount)) / 100;
+
+    if (amountValue <= 0) {
       toast.error("Payment amount must be greater than zero");
       return;
     }
 
-    if (formData.amount > balance) {
+    if (amountValue > balance) {
       toast.error(
         `Payment amount cannot exceed balance of ${formatCurrency(
           balance,
@@ -118,7 +131,7 @@ export function RecordPaymentDialog({
         invoice_id: invoice.id,
         student_id: invoice.student_id,
         receipt_number: `RCP-${Date.now()}`,
-        amount: formData.amount,
+        amount: exactAmount,
         payment_method: formData.method as DbPaymentMethod,
         payment_reference: paymentRef,
         status: "completed",
@@ -177,7 +190,7 @@ export function RecordPaymentDialog({
             message: `Payment Receipt: Invoice ${
               invoice.invoice_number
             }, Amount: ${formatCurrency(
-              formData.amount,
+              amountValue,
               invoiceCurrency
             )}, Reference: ${paymentRef}`,
           });
@@ -188,7 +201,7 @@ export function RecordPaymentDialog({
       }
 
       onOpenChange(false);
-      setFormData({ amount: balance, method: "cash", payment_reference: "", phone_number: "" });
+      setFormData({ amount: normalizeExactMoney(balance) ?? "", method: "cash", payment_reference: "", phone_number: "" });
       setGenerateReceipt(true);
       setSendEmailReceipt(false);
       setSendSMSReceipt(false);

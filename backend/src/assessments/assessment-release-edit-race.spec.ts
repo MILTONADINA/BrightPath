@@ -65,13 +65,40 @@ describe('assessment edit/release compare-and-set', () => {
         return [{ ...row }];
       }),
     };
+    // The edit now runs inside ONE transaction that first takes the parent-row
+    // lock (`SELECT ... FOR UPDATE`) shared with grade writers, then re-asserts
+    // the natural key, then does the compare-and-set. The fake therefore has to
+    // expose `$transaction` (running the callback against this same client, as
+    // an interactive transaction does) plus the raw channels the lock and the
+    // advisory-lock claim use — otherwise the race is never exercised at all.
     const prisma = {
       assessments,
       grades: { count: jest.fn().mockResolvedValue(0) },
       subjects: { findFirst: jest.fn() },
       class_sections: { findFirst: jest.fn() },
       terms: { findFirst: jest.fn() },
-    } as unknown as PrismaService;
+      // The locking read sees the row as it stands when the transaction opens.
+      $queryRaw: jest.fn(async () => {
+        const row = rows[0];
+        return row
+          ? [
+              {
+                id: row.id,
+                name: row.name,
+                subject_id: row.subject_id,
+                class_section_id: row.class_section_id,
+                term_id: row.term_id,
+                max_marks: row.max_marks,
+              },
+            ]
+          : [];
+      }),
+      // pg_advisory_xact_lock for the natural-key claim.
+      $executeRaw: jest.fn().mockResolvedValue(1),
+    } as unknown as PrismaService & { $transaction: jest.Mock };
+    (prisma as unknown as { $transaction: jest.Mock }).$transaction = jest.fn(
+      async (fn: (tx: PrismaService) => Promise<unknown>) => fn(prisma),
+    );
 
     const release = async () => {
       await editReadDraft.promise;

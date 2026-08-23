@@ -110,8 +110,37 @@ describe('Transport API', () => {
         route_name: 'Route D',
         organization_id: 'org-1',
         vehicle_registration: 'KAA 123B',
-        monthly_fee: 2500,
+        // INV-MONEY-002: the legacy numeric key is converted, not forwarded.
+        monthly_fee: '2500.00',
       });
+    });
+
+    // INV-MONEY-002: CreateRouteDto.monthly_fee is @IsExactMoney — it accepts
+    // ONLY a string matching /^(0|[1-9]\d*)(\.\d{1,2})?$/, so a JSON number
+    // is a hard 400. The admin's typed text must survive to the request body.
+    it('sends monthly_fee as an exact decimal STRING, never a number', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'r5' } });
+      await createTransportRoute({
+        route_name: 'Route E',
+        organization_id: 'org-1',
+        monthly_fee: '4500.75',
+      });
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(typeof body.monthly_fee).toBe('string');
+      expect(body.monthly_fee).toBe('4500.75');
+      expect(body.monthly_fee).toMatch(/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/);
+    });
+
+    it('refuses a monthly_fee that cannot be sent exactly', async () => {
+      await expect(
+        createTransportRoute({
+          route_name: 'Route F',
+          organization_id: 'org-1',
+          // Three decimals: Decimal(10,2) would silently drop the third.
+          monthly_fee: '4500.755',
+        })
+      ).rejects.toThrow(/monthly_fee/);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -122,6 +151,15 @@ describe('Transport API', () => {
       const result = await updateTransportRoute('r1', { is_active: false });
       expect(mockPatch).toHaveBeenCalledWith('/transport/routes/r1', { is_active: false });
       expect(result.is_active).toBe(false);
+    });
+
+    // UpdateRouteDto.monthly_fee carries the same @IsExactMoney contract.
+    it('sends monthly_fee as an exact decimal STRING on PATCH', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'r1' } });
+      await updateTransportRoute('r1', { monthly_fee: '600' });
+      const body = mockPatch.mock.calls[0][1] as Record<string, unknown>;
+      expect(typeof body.monthly_fee).toBe('string');
+      expect(body.monthly_fee).toBe('600.00');
     });
   });
 

@@ -32,6 +32,7 @@ import { toast } from 'sonner';
 import Box from "@mui/material/Box";
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { tenantToday } from '@/lib/date/tenant-day';
+import { isExactMoney, isExactMoneyAtLeast } from '@/lib/exact-money';
 
 type DonationType = 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
 type EventType = 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other';
@@ -46,8 +47,11 @@ interface AlumniOption {
   students?: { first_name?: string; last_name?: string } | null;
 }
 
+// INV-MONEY-002: `amount` is the TEXT the officer typed. CreateContributionDto
+// .amount is `@IsExactMoney` — it accepts only an exact decimal string and 400s
+// on a JSON number, and a float round-trip cannot represent every cent anyway.
 const emptyDonationForm = (donationDate = '') => ({
-  alumni_id: '', amount: 0, currency: 'KES',
+  alumni_id: '', amount: '', currency: 'KES',
   donation_type: 'monetary' as DonationType,
   purpose: '', payment_method: '', payment_reference: '',
   donation_date: donationDate, is_anonymous: false,
@@ -104,9 +108,16 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
               <Label>Amount *</Label>
               <Input
                 type="number"
+                min={0}
+                step="0.01"
                 value={formData.amount}
-                onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) })}
+                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
               />
+              {formData.amount !== '' && !isExactMoney(formData.amount) && (
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main' }}>
+                  Enter an amount with at most 2 decimal places.
+                </Box>
+              )}
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Currency</Label>
@@ -143,7 +154,7 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
         </Box>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={!formData.alumni_id || !formData.amount || configLoading}>Record Donation</Button>
+          <Button onClick={handleSubmit} disabled={!formData.alumni_id || !isExactMoneyAtLeast(formData.amount, '0.01') || configLoading}>Record Donation</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -3,6 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import {
   applyPaymentToInvoiceRun,
   completeClaimedPayment,
@@ -218,7 +219,9 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
       where: expect.objectContaining({ id: 'inv1', tenant_id: 't1' }),
-      data: { amount_paid: { increment: 100 } },
+      // R122: creditInvoice credits with a Prisma.Decimal, never a JS float —
+      // money must not round-trip through binary floating point (INV-MONEY).
+      data: { amount_paid: { increment: new Prisma.Decimal(100) } },
     });
   });
 

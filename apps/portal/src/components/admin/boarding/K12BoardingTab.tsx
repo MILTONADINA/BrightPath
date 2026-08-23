@@ -17,6 +17,7 @@ import {
     useApproveExeat,
     useRejectExeat,
     Dormitory,
+    ExeatRequest,
 } from '@/hooks/useBoarding';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -32,19 +33,11 @@ import { AddDormitoryDialog } from './AddDormitoryDialog';
 import { ExeatRequestsSection } from './ExeatRequestsSection';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 
-interface ExeatRequest {
-    id: string;
-    student_id: string;
-    start_date: string;
-    end_date: string;
-    reason: string;
-    status: string;
-    student?: {
-        first_name: string;
-        last_name: string;
-        admission_number: string;
-    };
-}
+// The exeat shape comes from the boarding hooks (`@/hooks/useBoarding/types`)
+// — the same type ExeatRequestsSection renders. A local re-declaration used to
+// stand here claiming `start_date`/`end_date`/`student`, none of which the API
+// returns (it returns `departure_date`/`expected_return_date`/`students`), so
+// the two structurally-different `ExeatRequest`s met at the props boundary.
 
 export function K12BoardingTab() {
     const { user } = useAuth();
@@ -85,9 +78,13 @@ export function K12BoardingTab() {
         setEditingDormitory(null);
     };
 
-    const handleApproveExeat = async (exeat: ExeatRequest) => {
+    // `mutate`, not `mutateAsync`: ExeatRequestsSection's `onApprove` is a void
+    // callback, so the promise from `mutateAsync` had no owner — a failed
+    // approval surfaced as an unhandled rejection. `mutate` never rejects; the
+    // hook's own onError raises the "Failed to approve exeat" toast.
+    const handleApproveExeat = (exeat: ExeatRequest) => {
         if (!user?.id) return;
-        await approveMutation.mutateAsync(exeat.id);
+        approveMutation.mutate(exeat.id);
     };
 
     const handleOpenRejectDialog = (exeat: ExeatRequest) => {
@@ -96,15 +93,20 @@ export function K12BoardingTab() {
         setRejectDialogOpen(true);
     };
 
-    const handleConfirmReject = async () => {
+    const handleConfirmReject = () => {
         if (!selectedExeat || !rejectionReason.trim()) return;
-        await rejectMutation.mutateAsync({
-            id: selectedExeat.id,
-            reason: rejectionReason.trim(),
-        });
-        setRejectDialogOpen(false);
-        setSelectedExeat(null);
-        setRejectionReason('');
+        rejectMutation.mutate(
+            { id: selectedExeat.id, reason: rejectionReason.trim() },
+            {
+                // Same reason as approve: the dialog's confirm handler is a
+                // void callback. Clearing stays on the success path only.
+                onSuccess: () => {
+                    setRejectDialogOpen(false);
+                    setSelectedExeat(null);
+                    setRejectionReason('');
+                },
+            },
+        );
     };
 
     return (

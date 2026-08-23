@@ -4,6 +4,7 @@ import {
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PaymentsService } from './payments.service';
 import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
@@ -234,13 +235,15 @@ describe('PaymentsService', () => {
       }),
     );
     // Atomic increment, then status from the post-increment re-read (partial).
+    // R122: creditInvoice credits an exact Prisma.Decimal — money never passes
+    // through a JS float on the way to the ledger (INV-MONEY).
     expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
       where: {
         id: 'inv-1',
         tenant_id: tenantId,
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
-      data: { amount_paid: { increment: 5000 } },
+      data: { amount_paid: { increment: new Prisma.Decimal(5000) } },
     });
     expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
       where: { id: 'inv-1', tenant_id: tenantId },
@@ -319,7 +322,7 @@ describe('PaymentsService', () => {
           tenant_id: tenantId,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 10000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal(10000) } },
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: tenantId },
@@ -350,7 +353,7 @@ describe('PaymentsService', () => {
           tenant_id: tenantId,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 3000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal(3000) } },
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: tenantId },
@@ -529,7 +532,7 @@ describe('PaymentsService', () => {
       expect(increments).toHaveLength(1);
       expect(increments[0]).toMatchObject({
         where: { id: 'inv-1', tenant_id: tenantId },
-        data: { amount_paid: { increment: -5000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal(-5000) } },
       });
     });
 
@@ -554,7 +557,10 @@ describe('PaymentsService', () => {
         .map((c: any) => c[0])
         .filter((a: any) => a.data?.amount_paid?.increment !== undefined)
         .map((a: any) => a.data.amount_paid.increment);
-      expect(increments).toEqual([-5000, 1]);
+      expect(increments).toEqual([
+        new Prisma.Decimal(-5000),
+        new Prisma.Decimal(1),
+      ]);
     });
 
     it('validates a re-pointed invoice belongs to the caller tenant (404 on miss)', async () => {
@@ -934,7 +940,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
-        totalAmount: 100,
+        totalAmount: '100.00',
         installmentsCount: 3,
         frequency: 'monthly',
         startDate: '2024-01-01',
@@ -943,12 +949,17 @@ describe('PaymentsService', () => {
 
       // 100 / 3 = 33.33... cents: base = 3333 cents, last = 10000 - 3333*2 = 3334 cents
       const amounts = installmentRows().map((c) => c.amount);
-      // base = 33.33, last = 33.34
-      expect(amounts[0]).toBeCloseTo(33.33, 2);
-      expect(amounts[2]).toBeCloseTo(33.34, 2);
-      // Sum should equal total
-      const sum = amounts.reduce((a: number, b: number) => a + b, 0);
-      expect(Math.round(sum * 100) / 100).toBe(100);
+      // R122: installment amounts are exact 2dp decimal STRINGS bound for
+      // @db.Decimal, not JS floats — so assert them exactly rather than with a
+      // float tolerance (toBeCloseTo would pass on a value that is one cent
+      // wrong at the third decimal).
+      expect(amounts).toEqual(['33.33', '33.33', '33.34']);
+      // Sum still reconciles to the plan total to the cent.
+      const sum = amounts.reduce(
+        (a: Prisma.Decimal, b: string) => a.plus(b),
+        new Prisma.Decimal(0),
+      );
+      expect(sum.toFixed(2)).toBe('100.00');
     });
 
     it('should create weekly installments', async () => {
@@ -1443,7 +1454,7 @@ describe('PaymentsService', () => {
           id: 'pp1',
           tenant_id: tenantId,
           student_id: 's1',
-          total_amount: 12000,
+          total_amount: new Prisma.Decimal('12000.00'),
           currency: 'GHS',
           installments_count: 4,
           frequency: 'monthly',
@@ -1456,7 +1467,9 @@ describe('PaymentsService', () => {
       ).toEqual({ tenant_id: tenantId, deleted_at: null, student_id: 's1' });
       expect(res[0]).toMatchObject({
         installments: 4,
-        total_amount: 12000,
+        // R122: the plan total is serialised as an exact 2dp decimal string;
+        // a JS number would round-trip @db.Decimal money through a float.
+        total_amount: '12000.00',
         currency: 'GHS',
         payment_schedule: [],
       });

@@ -40,10 +40,27 @@ export interface ExeatRequest {
   students?: { id: string; first_name: string; last_name: string };
 }
 
+/**
+ * The WIRE shape of `/boarding/mess-bills` — the real `mess_bills` columns.
+ *
+ * This declared `{ amount, status, paid_date }`: three names the table does not
+ * have, so `createMessBill` posted a body CreateMessBillDto rejects outright
+ * (whitelist + forbidNonWhitelisted). The money columns are
+ * `@db.Decimal(10,2)` — INV-MONEY-002 makes them exact decimal STRINGS in both
+ * directions (`@IsExactMoney` refuses a JSON number on the way in).
+ */
 export interface MessBill {
-  id: string; tenant_id: string; hostel_allocation_id: string; amount: number;
-  billing_period_start: string; billing_period_end: string; status: string;
-  due_date?: string; paid_date?: string; created_at: string; updated_at: string;
+  id: string; tenant_id: string; hostel_allocation_id: string;
+  /** @db.Date — a calendar day, not an instant. */
+  billing_period_start: string; billing_period_end: string;
+  meal_plan_type?: string | null;
+  /** @db.Decimal(10,2) — an exact decimal string. */
+  total_amount: string;
+  /** @db.Decimal(10,2), DEFAULT 0 — an exact decimal string. */
+  amount_paid: string;
+  payment_status: string; meals_consumed?: number | null;
+  due_date?: string | null; notes?: string | null;
+  created_at: string; updated_at: string;
 }
 
 export interface BoardingStats {

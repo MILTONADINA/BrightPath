@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PaymentInstallmentsService } from './payment-installments.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -228,7 +229,8 @@ describe('PaymentInstallmentsService', () => {
             id: 'invoice-1',
             tenant_id: tenantId,
           }),
-          data: { amount_paid: { increment: 500 } },
+          // R122: the credit is a Prisma.Decimal, not a JS float (INV-MONEY).
+          data: { amount_paid: { increment: new Prisma.Decimal(500) } },
         }),
       );
       expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);

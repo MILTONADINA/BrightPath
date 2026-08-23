@@ -19,13 +19,16 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { useAccessibility, AccessibilityPreferences } from "@/hooks/useAccessibility";
+import { useAccessibility, UiAccessibilityPreferences } from "@/hooks/useAccessibility";
 import { Box } from "@mui/material";
 
 export function AccessibilityMenu() {
   const { preferences, updatePreference, isUpdating } = useAccessibility();
 
-  const toggleSetting = (key: keyof AccessibilityPreferences) => {
+  // The two local-only affordances (focus_indicators, keyboard_navigation) live
+  // on UiAccessibilityPreferences, NOT on the server DTO type — keying off the
+  // DTO type made those two toggles untypable.
+  const toggleSetting = (key: keyof UiAccessibilityPreferences) => {
     if (!preferences) return;
     const currentValue = preferences[key];
     if (typeof currentValue === 'boolean') {
@@ -95,7 +98,7 @@ export function AccessibilityMenu() {
             </Box>
             <Switch
               id="focus-indicators"
-              checked={preferences?.focus_indicators || true}
+              checked={preferences?.focus_indicators ?? true}
               onCheckedChange={() => toggleSetting('focus_indicators')}
               disabled={isUpdating}
             />
@@ -108,7 +111,7 @@ export function AccessibilityMenu() {
             </Box>
             <Switch
               id="keyboard-nav"
-              checked={preferences?.keyboard_navigation || true}
+              checked={preferences?.keyboard_navigation ?? true}
               onCheckedChange={() => toggleSetting('keyboard_navigation')}
               disabled={isUpdating}
             />

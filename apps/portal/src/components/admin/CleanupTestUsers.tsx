@@ -76,7 +76,7 @@ export function CleanupTestUsers() {
           <AlertDialogAction
             onClick={handleCleanup}
             disabled={isLoading}
-            sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+            color="error"
           >
             {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
             Yes, Delete All Users

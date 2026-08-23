@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { applyPaymentUpdate } from './payment-recredit';
 
 describe('overpayment ledger correction', () => {
@@ -54,14 +55,21 @@ describe('overpayment ledger correction', () => {
           if (where.id !== 'invoice-1' || where.tenant_id !== 'tenant-1') {
             return { count: 0 };
           }
+          // amount_paid is @db.Decimal: the reversal arrives as a Prisma.Decimal
+          // and Postgres applies it as exact numeric arithmetic. Mirror that —
+          // `+=` on a Decimal would string-concatenate ("100" + "-100").
           if (
             where.amount_paid?.gte !== undefined &&
-            invoice.amount_paid < where.amount_paid.gte
+            new Prisma.Decimal(invoice.amount_paid).lessThan(
+              where.amount_paid.gte,
+            )
           ) {
             return { count: 0 };
           }
           if (data.amount_paid?.increment !== undefined) {
-            invoice.amount_paid += data.amount_paid.increment;
+            invoice.amount_paid = new Prisma.Decimal(invoice.amount_paid)
+              .plus(data.amount_paid.increment)
+              .toNumber();
           }
           if (data.status) invoice.status = data.status;
           return { count: 1 };

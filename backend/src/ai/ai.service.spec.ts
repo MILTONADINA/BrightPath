@@ -35,6 +35,13 @@ describe('AiService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    // The daily meter's window boundary is the TENANT-LOCAL calendar day
+    // (tenantAiDayKey -> resolveTenantLocalDate), which reads the tenant's
+    // configured IANA zone. INV-TIME-001: the util must fail loudly rather than
+    // silently fall back to a UTC day, so the mock has to carry a real zone.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     // updateSettings merges the settings JSONB atomically via a single
     // `$executeRaw` `||` UPDATE (no whole-column read-modify-write). The daily
     // AI meter uses the same raw channel: assertAllowed RESERVES a unit with a

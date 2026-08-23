@@ -158,7 +158,8 @@ describe('StripePaymentDialog', () => {
     await waitFor(() => {
       expect(mockMutateAsync).toHaveBeenCalledWith({
         invoiceId: 'inv-123',
-        amount: 50000,
+        // INV-MONEY-002: StripeIntentDto.amount is an exact decimal string.
+        amount: '50000.00',
       });
     });
   });

@@ -17,7 +17,8 @@ import {
  * free-text fields. The whole DTO is spread raw into
  * prisma.alumni_contributions.create, so a caller could submit a negative /
  * absurd amount or oversized strings. Bounds now match the underlying columns:
- *   - amount            -> Decimal(12,2): 0 .. 1_000_000_000, max 2 decimals
+ *   - amount            -> Decimal(12,2), carried as an exact decimal STRING
+ *                          (@IsExactMoney): 0 .. 1_000_000_000, max 2 decimals
  *   - contribution_type -> VarChar(50)
  *   - currency          -> VarChar(3)
  *   - purpose           -> VarChar(255)
@@ -39,25 +40,35 @@ describe('CreateContributionDto bounds', () => {
     return errors.filter((e) => e.property === field);
   }
 
+  // `amount` is `@IsExactMoney({ min: '0', max: '1000000000' })` over a
+  // `Decimal(12,2)` column: the transport value is an exact decimal STRING, so
+  // JSON.parse never rounds it through IEEE-754 first. The bounds below are
+  // therefore expressed as strings; a JSON number is rejected outright (see
+  // the float case), which is the point of the contract.
   describe('amount', () => {
     it('rejects a negative value', async () => {
-      expect(await errorsFor('amount', -1)).not.toHaveLength(0);
+      expect(await errorsFor('amount', '-1')).not.toHaveLength(0);
     });
 
     it('rejects a value over the 1B cap', async () => {
-      expect(await errorsFor('amount', 1_000_000_001)).not.toHaveLength(0);
+      expect(await errorsFor('amount', '1000000001')).not.toHaveLength(0);
     });
 
     it('rejects a value with more than 2 decimal places', async () => {
-      expect(await errorsFor('amount', 100.123)).not.toHaveLength(0);
+      expect(await errorsFor('amount', '100.123')).not.toHaveLength(0);
+    });
+
+    it('rejects a JSON number — money must not ride in as a float', async () => {
+      expect(await errorsFor('amount', 50000.5)).not.toHaveLength(0);
+      expect(await errorsFor('amount', 0)).not.toHaveLength(0);
     });
 
     it('accepts a normal in-bounds value', async () => {
-      expect(await errorsFor('amount', 50000.5)).toHaveLength(0);
+      expect(await errorsFor('amount', '50000.50')).toHaveLength(0);
     });
 
     it('accepts zero', async () => {
-      expect(await errorsFor('amount', 0)).toHaveLength(0);
+      expect(await errorsFor('amount', '0')).toHaveLength(0);
     });
 
     it('accepts an omitted (optional) value', async () => {

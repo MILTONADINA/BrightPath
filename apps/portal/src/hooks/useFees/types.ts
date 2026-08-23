@@ -25,7 +25,10 @@ export type { InvoiceCreatePayload as CreateInvoiceInput } from '@/lib/api/finan
 export interface RecordPaymentInput {
     invoice_id: string;
     student_id: string;
-    amount: number;
+    // CreatePaymentDto.amount is @IsExactMoney: an exact decimal STRING
+    // ("5000.00"). A JSON number is rejected outright (400), so the amount must
+    // reach here as text and never round-trip through a float on the way.
+    amount: string;
     payment_method: string;
     // CreatePaymentDto requires a unique receipt_number and a payment_date; the
     // data layer POSTs this payload verbatim to /finance/payments, so both must

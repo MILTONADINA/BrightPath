@@ -25,7 +25,10 @@ export interface LabEquipment {
   status: EquipmentStatus;
   condition?: string | null;
   purchase_date?: string | null;
-  purchase_price?: number | null;
+  // `lab_equipment.purchase_price` is `@db.Decimal(12,2)`: Prisma serialises it
+  // OUT as a string, and CreateEquipmentDto guards it with @IsExactMoney, which
+  // rejects a JSON number IN (INV-MONEY-002). String on both legs.
+  purchase_price?: string | null;
   warranty_expiry?: string | null;
   last_maintenance?: string | null;
   next_maintenance?: string | null;

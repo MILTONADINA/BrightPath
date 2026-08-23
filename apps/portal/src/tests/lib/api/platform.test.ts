@@ -218,8 +218,14 @@ describe('Platform API', () => {
   describe('upsertSubscriptionPlan', () => {
     it('should post plan', async () => {
       mockPost.mockResolvedValue({ data: undefined });
-      await upsertSubscriptionPlan({ name: 'Basic', price: 100 });
-      expect(mockPost).toHaveBeenCalledWith('/platform/subscription-plans', { name: 'Basic', price: 100 });
+      // UpsertSubscriptionPlanDto shape: monthly_price is an @IsExactMoney
+      // decimal string, and `price` is not a whitelisted property at all.
+      await upsertSubscriptionPlan({ name: 'Basic', tier: 'basic', monthly_price: '100.00' });
+      expect(mockPost).toHaveBeenCalledWith('/platform/subscription-plans', {
+        name: 'Basic',
+        tier: 'basic',
+        monthly_price: '100.00',
+      });
     });
   });
 

@@ -234,7 +234,9 @@ describe('CreatePaymentPlanDialog', () => {
     const [payload] = mockCreatePlan.mock.calls[0];
     expect(payload).toMatchObject({
       studentId: '11111111-1111-4111-8111-111111111111',
-      totalAmount: 150000,
+      // INV-MONEY-002: totalAmount is @IsExactMoney — the typed text leaves as
+      // an exact decimal string, never a float.
+      totalAmount: '150000.00',
       installmentsCount: 1,
       frequency: 'monthly',
       currency: 'KES',

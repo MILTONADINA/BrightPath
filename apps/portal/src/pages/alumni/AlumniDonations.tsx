@@ -22,9 +22,10 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 import { formatCurrency } from "@/lib/utils";
-import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatStoredFeeMoney, parseStoredFeeNumber } from "@/lib/fee-currency";
 
-interface Donation { id: string; donor_name: string; amount: number; currency: string; donation_type: string; donation_date: string; thank_you_sent: boolean; }
+// `amount` is @db.Decimal(12,2) — an exact decimal STRING on the wire.
+interface Donation { id: string; donor_name: string; amount: string; currency: string; donation_type: string; donation_date: string; thank_you_sent: boolean; }
 /**
  * The real /alumni/stats/donations payload (backend/src/alumni/
  * alumni-stats.service.ts). `totalAmount` is `null` ON PURPOSE when the gifts
@@ -36,11 +37,17 @@ interface Donation { id: string; donor_name: string; amount: number; currency: s
  */
 interface DonationStats {
   totalDonations: number;
-  totalAmount: number | null;
+  /**
+   * INV-MONEY-002: an exact decimal STRING (`Prisma.Decimal.toFixed(2)`), or
+   * `'0.00'` for an empty tenant — NOT a number. Declaring it `number` let
+   * `totalAmount / totalDonations` below rely on JS string coercion, and let
+   * `formatCurrency` receive a string it never declared.
+   */
+  totalAmount: string | null;
   currency?: string | null;
   mixedCurrency?: boolean;
   unknownCurrency?: boolean;
-  amountsByCurrency?: Array<{ currency: string | null; amount: number }>;
+  amountsByCurrency?: Array<{ currency: string | null; amount: string }>;
   byType?: Record<string, number>;
 }
 
@@ -70,7 +77,7 @@ export default function AlumniDonations() {
     );
   }
   const typedDonations = (donations || []) as unknown as Donation[];
-  const typedStats = (donationStats || { totalDonations: 0, totalAmount: 0 }) as DonationStats;
+  const typedStats = (donationStats || { totalDonations: 0, totalAmount: '0.00' }) as DonationStats;
   const activeAlumni = alumniStats?.activeAlumni ?? 0;
 
   // A `null` total is the server saying "there is no single number that means
@@ -84,21 +91,20 @@ export default function AlumniDonations() {
             .join(" + ")
         : "Amount unavailable";
     }
-    return formatCurrency(typedStats.totalAmount, typedStats.currency ?? "KES");
+    return formatStoredFeeMoney(typedStats.totalAmount, typedStats.currency ?? "KES");
   };
 
   const averageDonation = (): string => {
     // Dividing a coerced 0 by the count produced a confident "$0" average for a
     // tenant whose gifts simply span two currencies.
-    if (
-      typedStats.totalAmount === null ||
-      typedStats.totalAmount === undefined ||
-      !typedStats.totalDonations
-    ) {
+    // The total is a decimal STRING; parse it before dividing rather than
+    // leaning on `"6600.00" / 3` string coercion.
+    const total = parseStoredFeeNumber(typedStats.totalAmount);
+    if (total === null || !typedStats.totalDonations) {
       return "—";
     }
     return formatCurrency(
-      Math.round(typedStats.totalAmount / typedStats.totalDonations),
+      Math.round(total / typedStats.totalDonations),
       typedStats.currency ?? "KES",
     );
   };

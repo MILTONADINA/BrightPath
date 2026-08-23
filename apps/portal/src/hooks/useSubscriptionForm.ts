@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { toast } from "sonner";
+import { normalizeExactMoney } from "@/lib/exact-money";
 import {
   useSubscriptionPlans,
   useCreateSubscriptionPlan,
@@ -52,6 +54,13 @@ const DEFAULT_PLAN_FORM: PlanFormData = {
   pricing_tiers: "[]",
 };
 
+/**
+ * `monthly_price` is an @IsExactMoney string on UpsertSubscriptionPlanDto — a
+ * number (or the NaN that `parseFloat("")` used to send) is a 400. Refuse the
+ * value here with a message instead of coercing it into a different price.
+ */
+const PRICE_ERROR = "Enter a base price with at most 2 decimal places";
+
 const DEFAULT_ADDON_FORM: AddonFormData = {
   name: "",
   description: "",
@@ -90,10 +99,12 @@ export function useSubscriptionForm() {
     // UpsertSubscriptionPlanDto only accepts { name, tier, monthly_price,
     // yearly_price } — the other form fields (max_*, base_countries,
     // pricing_tiers, currency, billing_cycle) are not persisted and would 400.
+    const monthly_price = normalizeExactMoney(formData.base_price);
+    if (monthly_price === null) return void toast.error(PRICE_ERROR);
     const planData = {
       name: formData.name,
       tier: formData.tier,
-      monthly_price: parseFloat(formData.base_price),
+      monthly_price,
     };
 
     createPlan.mutate(planData, {
@@ -108,11 +119,13 @@ export function useSubscriptionForm() {
     if (!selectedPlan) return;
 
     // Same DTO whitelist as create; id makes /platform/subscription-plans upsert.
+    const monthly_price = normalizeExactMoney(formData.base_price);
+    if (monthly_price === null) return void toast.error(PRICE_ERROR);
     const planData = {
       id: selectedPlan.id,
       name: formData.name,
       tier: formData.tier,
-      monthly_price: parseFloat(formData.base_price),
+      monthly_price,
     };
 
     updatePlan.mutate(planData, {
@@ -136,15 +149,21 @@ export function useSubscriptionForm() {
   };
 
   const handleCreateAddon = () => {
-    // Map to the SubscriptionAddon shape the API/DTO accept (price from
-    // base_price; addon_type/description carried through). currency/billing_cycle/
-    // unit have no backing column and would 400 under forbidNonWhitelisted.
+    // Map to the CreateSubscriptionAddonDto shape (price from base_price;
+    // addon_type/description carried through). currency/billing_cycle/unit have
+    // no backing column and would 400 under forbidNonWhitelisted.
+    // INV-MONEY-002: `price` is @IsExactMoney. The form field is ALREADY a
+    // string — send that text, do not parseFloat it into the ledger.
+    const price = normalizeExactMoney(addonFormData.base_price);
+    if (price === null) {
+      toast.error('Enter an add-on price with at most 2 decimal places');
+      return;
+    }
     const addon = {
       name: addonFormData.name,
       description: addonFormData.description,
       addon_type: addonFormData.addon_type,
-      price: parseFloat(addonFormData.base_price),
-      billing_cycle: 'monthly' as const,
+      price,
     };
 
     createAddon.mutate(addon, {

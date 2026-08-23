@@ -44,7 +44,7 @@ describe('finance invoice idempotency helper (R72-13)', () => {
         findExistingFinanceInvoice(prisma, 'tenant-1', {
           clientRequestId: 'req-key-1',
           studentId: 'student-1',
-          totalAmount: 25000,
+          totalAmount: '25000.00',
           dueDate,
         }),
       ).resolves.toBe(replay);
@@ -57,7 +57,11 @@ describe('finance invoice idempotency helper (R72-13)', () => {
       });
     });
 
-    it.each([0, -5000, Number.NaN])(
+    // Money crosses this boundary as an EXACT decimal string (INV-MONEY): a
+    // zero/negative/non-numeric total is garbage, and 'NaN' is what a Decimal
+    // built from a bad computation stringifies to — none may be used as a
+    // natural key.
+    it.each(['0.00', '-5000.00', 'NaN', 'not-money'])(
       'refuses to treat a %p total as a keyless natural-key replay',
       async (totalAmount) => {
         await expect(
@@ -82,7 +86,7 @@ describe('finance invoice idempotency helper (R72-13)', () => {
       await expect(
         findExistingFinanceInvoice(prisma, 'tenant-1', {
           studentId: 'student-1',
-          totalAmount: 25000,
+          totalAmount: '25000.00',
           dueDate,
         }),
       ).resolves.toBe(existing);
@@ -91,7 +95,7 @@ describe('finance invoice idempotency helper (R72-13)', () => {
         where: {
           tenant_id: 'tenant-1',
           student_id: 'student-1',
-          total_amount: 25000,
+          total_amount: '25000.00',
           due_date: dueDate,
           // A settled/cancelled invoice must not absorb a fresh re-bill.
           status: 'pending',
@@ -111,7 +115,7 @@ describe('finance invoice idempotency helper (R72-13)', () => {
       await expect(
         findExistingFinanceInvoice(prisma, 'tenant-1', {
           studentId: 'student-1',
-          totalAmount: 25000,
+          totalAmount: '25000.00',
           dueDate,
         }),
       ).resolves.toBeNull();

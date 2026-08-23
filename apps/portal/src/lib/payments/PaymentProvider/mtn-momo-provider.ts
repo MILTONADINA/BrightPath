@@ -5,6 +5,7 @@
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
 import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "../errors";
+import { toExactMoneyString } from "@/lib/exact-money";
 import type {
   PaymentProvider,
   PaymentInitiateResponse,
@@ -38,7 +39,8 @@ export class MTNMoMoProvider implements PaymentProvider {
       const { data } = await backendApi.post('/finance/payments/mtn/initiate', {
         invoiceId: params.reference,
         phoneNumber: params.phoneNumber,
-        amount: params.amount,
+        // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney.
+        amount: toExactMoneyString(params.amount),
         currency: params.currency,
       }, {
         headers: { "idempotency-key": idempotencyKey },

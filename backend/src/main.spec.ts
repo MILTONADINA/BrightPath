@@ -34,7 +34,14 @@ jest.mock('@nestjs/swagger', () => ({
     build: jest.fn().mockReturnValue({}),
   }),
   SwaggerModule: {
-    createDocument: jest.fn().mockReturnValue({ openapi: '3.0.0' }),
+    // `paths` is REQUIRED by the OpenAPI object and always present on a real
+    // SwaggerModule.createDocument() result. app-setup now post-processes the
+    // document through createBrightPathOpenApiDocument(), which walks
+    // Object.values(document.paths) to describe the global response envelope —
+    // a `paths`-less stub made bootstrap throw "Cannot convert undefined or
+    // null to object", which the top-level catch turned into a real
+    // process.exit(1) that killed the jest worker before any assertion ran.
+    createDocument: jest.fn().mockReturnValue({ openapi: '3.0.0', paths: {} }),
     setup: jest.fn(),
   },
 }));

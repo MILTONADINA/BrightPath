@@ -25,7 +25,7 @@ export function refundStatusIsReversed(
 export function buildStripeRefundRequest(
   paymentId: string,
   intentId: string,
-  amount: string | null | undefined,
+  amount: string | number | { toString(): string } | null | undefined,
   currency: string | null | undefined,
   operationId: string,
 ): { body: string; idempotencyKey: string } | null {

@@ -142,7 +142,7 @@ describe('usePaymentPlans', () => {
       await act(async () => {
         result.current.createPlan({
           studentId: 'student-1',
-          totalAmount: 15000,
+          totalAmount: '15000.00',
           installmentsCount: 3,
           startDate: '2024-01-01',
           frequency: 'monthly',
@@ -157,7 +157,7 @@ describe('usePaymentPlans', () => {
       expect(mockCreatePaymentPlan).toHaveBeenCalledWith(
         expect.objectContaining({
           studentId: 'student-1',
-          totalAmount: 15000,
+          totalAmount: '15000.00',
           installmentsCount: 3,
           currency: 'USD',
         })
@@ -180,7 +180,7 @@ describe('usePaymentPlans', () => {
       await act(async () => {
         result.current.createPlan({
           studentId: 'student-1',
-          totalAmount: 5000,
+          totalAmount: '5000.00',
           installmentsCount: 2,
           startDate: '2024-01-01',
           frequency: 'monthly',

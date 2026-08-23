@@ -16,6 +16,8 @@ interface LibraryBook {
   available_copies: number;
   publisher?: string;
   publication_year?: number;
+  /** @db.Decimal + @IsExactMoney — exact decimal STRING, never a number. */
+  purchase_price?: string | null;
   location?: string;
   tenant_id: string;
   created_at: string;

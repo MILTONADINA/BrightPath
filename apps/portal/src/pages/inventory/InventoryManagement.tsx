@@ -4,6 +4,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchInventoryItems, createInventoryItem } from "@/lib/api/inventory";
+import { toOptionalExactMoneyString } from "@/lib/exact-money";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,8 @@ interface InventoryItem {
     category?: string;
     quantity: number;
     unit?: string;
-    unit_price?: number;
+    // @db.Decimal — arrives as an exact decimal string (INV-MONEY-002).
+    unit_price?: string;
     reorder_level?: number;
     location?: string;
     supplier?: string;
@@ -46,7 +48,10 @@ export default function InventoryManagement() {
     quantity: 0,
     unit: "",
     reorder_level: 10,
-    unit_price: 0,
+    // Held as the user's typed TEXT, not a float: CreateInventoryItemDto
+    // guards unit_price with @IsExactMoney, which rejects a JSON number
+    // outright (INV-MONEY-002).
+    unit_price: "",
   });
 
   const { data: items, isLoading, error, refetch } = useQuery({
@@ -60,7 +65,14 @@ export default function InventoryManagement() {
 
   const addItemMutation = useMutation({
     mutationFn: async (item: typeof newItem) => {
-      return createInventoryItem(item);
+      // An emptied price input emits '' — @IsOptional() only skips
+      // null/undefined, so drop the key rather than sending ''. A typed value
+      // leaves as an exact decimal string; one that cannot be stored exactly
+      // at 2dp throws here instead of being rounded into a wrong amount.
+      return createInventoryItem({
+        ...item,
+        unit_price: toOptionalExactMoneyString(item.unit_price.trim(), 'Unit price'),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["inventory-items"] });
@@ -72,7 +84,7 @@ export default function InventoryManagement() {
         quantity: 0,
         unit: "",
         reorder_level: 10,
-        unit_price: 0,
+        unit_price: "",
       });
     },
     onError: (error: Error) => {
@@ -148,7 +160,7 @@ export default function InventoryManagement() {
                   type="number"
                   step="0.01"
                   value={newItem.unit_price}
-                  onChange={(e) => setNewItem({ ...newItem, unit_price: parseFloat(e.target.value) })}
+                  onChange={(e) => setNewItem({ ...newItem, unit_price: e.target.value })}
                 />
               </div>
               <Button onClick={() => addItemMutation.mutate(newItem)} sx={{ width: '100%' }}>

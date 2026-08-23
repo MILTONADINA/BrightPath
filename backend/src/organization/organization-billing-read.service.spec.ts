@@ -54,9 +54,12 @@ describe('OrganizationBillingReadService', () => {
       expect(prisma.subscription_invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
       );
+      // subscription_invoices.total_amount is @db.Decimal, which Prisma hands
+      // back as a STRING. It is re-emitted as an exact 2dp decimal string, not
+      // Number(...) — a float carrier silently rounds cents on large invoices.
       expect(rows[0]).toMatchObject({
         id: 'i1',
-        amount: 11.5,
+        amount: '11.50',
         currency: 'USD',
         status: 'paid',
       });
@@ -82,7 +85,7 @@ describe('OrganizationBillingReadService', () => {
       ]);
       const rows = await service.listInvoices('user-1', 'tenant-1');
       expect(rows[0]).toMatchObject({
-        amount: 5,
+        amount: '5.00',
         currency: 'USD',
         status: 'draft',
         created_at: '',

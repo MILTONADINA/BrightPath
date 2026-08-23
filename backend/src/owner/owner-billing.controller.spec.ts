@@ -25,7 +25,7 @@ describe('OwnerBilling', () => {
     user_roles: { findFirst: jest.Mock };
     profiles: { findMany: jest.Mock };
     organizations: { findMany: jest.Mock };
-    tenants: { findFirst: jest.Mock };
+    tenants: { findFirst: jest.Mock; findUnique: jest.Mock };
     subscription_invoices: { create: jest.Mock; findFirst: jest.Mock };
     plan_instances: { findFirst: jest.Mock; findMany: jest.Mock };
     plan_definitions: {
@@ -60,7 +60,12 @@ describe('OwnerBilling', () => {
       },
       profiles: { findMany: jest.fn() },
       organizations: { findMany: jest.fn() },
-      tenants: { findFirst: jest.fn() },
+      // Billing periods are TENANT-LOCAL calendar months (INV-TIME-001), so the
+      // zone lookup must be mocked with a real IANA zone — never left absent.
+      tenants: {
+        findFirst: jest.fn(),
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
       plan_instances: { findFirst: jest.fn(), findMany: jest.fn() },
       plan_definitions: {

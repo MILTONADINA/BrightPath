@@ -1,12 +1,10 @@
-/**
- * Financial API — Payments, Gateways & Mobile Money
- */
+/** Financial API — Payments, Gateways & Mobile Money */
 
 import { backendApi } from '../backend-api-client';
 import { fetchAllRows } from '../pagination';
+import { toExactMoneyString } from '@/lib/exact-money';
 import type {
-  Payment, RecordPaymentInput, MpesaPaymentInput, MpesaPaymentResult,
-  StripePaymentIntentResult, MobileMoneyPaymentResult,
+  Payment, RecordPaymentInput,
   DuplicatePaymentResult, PaymentPlanWithDetails, PaymentHistoryItem,
   PaymentPlan,
 } from './types';
@@ -84,7 +82,9 @@ export async function fetchPaymentById(id: string) {
   return data;
 }
 
-export async function updatePayment(id: string, input: Partial<Payment>) {
+/** PATCH body for UpdatePaymentDto — `amount` is @IsExactMoney, so a STRING. */
+export type UpdatePaymentInput = Partial<Omit<Payment, 'amount'>> & { amount?: string };
+export async function updatePayment(id: string, input: UpdatePaymentInput) {
   const { data } = await backendApi.patch<Payment>(`/finance/payments/${id}`, input);
   return data;
 }
@@ -96,7 +96,8 @@ export async function getPaymentsByInvoice(invoiceId: string) {
 
 export async function createPendingPayment(input: {
   invoiceId: string;
-  amount: number;
+  /** CreatePendingPaymentDto.amount is @IsExactMoney — exact decimal string. */
+  amount: string;
   paymentIntentId: string;
 }): Promise<string> {
   const { data } = await backendApi.post<{ paymentId: string }>('/finance/payments/pending', input);
@@ -171,54 +172,10 @@ export async function checkDuplicatePayment(
   return data ?? null;
 }
 
-// M-Pesa
-export async function initiateMpesaPayment(input: MpesaPaymentInput): Promise<MpesaPaymentResult> {
-  const { data } = await backendApi.post<MpesaPaymentResult>('/finance/mpesa/initiate', input);
-  return data;
-}
-
-// Stripe
-export async function createStripePaymentIntent(
-  invoiceId: string,
-  amount: number
-): Promise<StripePaymentIntentResult> {
-  const { data } = await backendApi.post<StripePaymentIntentResult>('/finance/stripe/create-intent', {
-    invoiceId,
-    amount,
-  });
-  return data;
-}
-
-// MTN / Airtel
-// Body must match MobileMoneyInitiateDto exactly (invoiceId UUID, phone,
-// amount>=1, reference). The DTO has NO `currency` field, so the global
-// forbidNonWhitelisted ValidationPipe 400s any stray key — the caller maps
-// phoneNumber->phone and passes the invoice balance as amount + a reference.
-export async function initiateMTNPayment(
-  invoiceId: string,
-  phone: string,
-  amount: number,
-  reference: string
-): Promise<MobileMoneyPaymentResult> {
-  const { data } = await backendApi.post<MobileMoneyPaymentResult>(
-    '/finance/payments/mtn/initiate',
-    { invoiceId, phone, amount, reference }
-  );
-  return data;
-}
-
-export async function initiateAirtelPayment(
-  invoiceId: string,
-  phone: string,
-  amount: number,
-  reference: string
-): Promise<MobileMoneyPaymentResult> {
-  const { data } = await backendApi.post<MobileMoneyPaymentResult>(
-    '/finance/payments/airtel/initiate',
-    { invoiceId, phone, amount, reference }
-  );
-  return data;
-}
+// Gateway initiations (exact-decimal-string money) live in their own module
+// so this file stays under the 300-line portal cap; re-exported for callers
+// that import from `@/lib/api/financial`.
+export * from './payment-initiations';
 
 // Payment Plans
 export async function fetchPaymentPlansWithDetails(): Promise<PaymentPlanWithDetails[]> {
@@ -268,9 +225,12 @@ export async function fetchPaymentPlans(studentId?: string): Promise<PaymentPlan
 // Aligned to CreatePaymentPlanDto (backend/src/finance/dto/create-payment-plan.dto.ts):
 // camelCase keys only, no `status` (server-derived). tenant_id is resolved
 // server-side from req.user — never sent by the portal.
+// INV-MONEY-002: `totalAmount` is @IsExactMoney — an exact decimal STRING. It
+// feeds the backend's installment cents-math, so a float that cannot be carried
+// exactly must fail here, not be rounded into a schedule.
 export interface CreatePaymentPlanInput {
   studentId: string;
-  totalAmount: number;
+  totalAmount: string;
   installmentsCount: number;
   frequency: string;
   startDate: string;
@@ -280,7 +240,10 @@ export interface CreatePaymentPlanInput {
 export async function createPaymentPlan(
   plan: CreatePaymentPlanInput
 ): Promise<PaymentPlan> {
-  const { data } = await backendApi.post<PaymentPlan>('/finance/payment-plans', plan);
+  const { data } = await backendApi.post<PaymentPlan>('/finance/payment-plans', {
+    ...plan,
+    totalAmount: toExactMoneyString(plan.totalAmount, 'totalAmount'),
+  });
   return data;
 }
 

@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useInitiateStripePayment, useStripePaymentStatus } from "@/hooks/useStripe";
+import { normalizeExactMoney } from "@/lib/exact-money";
 import { StripeProvider } from "@/components/payments/StripeProvider";
 import { StripeCardForm } from "@/components/payments/StripeCardForm";
 
@@ -41,7 +42,11 @@ export default function StripePaymentsManager() {
 
   const handleInitiate = () => {
     if (!invoiceId || !amount) return;
-    initiatePayment.mutate({ invoiceId, amount: Number(amount) }, {
+    // INV-MONEY-002: send the operator's typed text as an exact decimal string;
+    // an amount that cannot be carried exactly is refused, not rounded.
+    const exactAmount = normalizeExactMoney(amount);
+    if (exactAmount === null) return;
+    initiatePayment.mutate({ invoiceId, amount: exactAmount }, {
       onSuccess: (data) => {
         // This used to read `data.paymentId` and `data.checkoutUrl`. Neither
         // has ever been on this response — a Stripe PaymentIntent has no

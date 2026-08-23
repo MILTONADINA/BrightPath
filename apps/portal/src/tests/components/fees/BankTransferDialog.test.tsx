@@ -211,7 +211,9 @@ describe('BankTransferDialog', () => {
       const body = call![1] as Record<string, unknown>;
       expect(body).toMatchObject({
         invoice_id: 'inv-1',
-        amount: 5000,
+        // INV-MONEY-002: BankTransferDto.amount is @IsExactMoney — the body
+        // must carry an exact decimal STRING; a JSON number is rejected 400.
+        amount: '5000.00',
         payment_reference: 'FT26ABC1234',
         bank_account_id: 'ba1',
       });

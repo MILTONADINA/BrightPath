@@ -16,9 +16,14 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { Invoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { exactMoneyMinorUnits, normalizeExactMoney } from "@/lib/exact-money";
 
 interface PaymentFormData {
-  amount: number;
+  // The amount stays as the user's TYPED TEXT all the way to the request body.
+  // CreatePaymentDto.amount is @IsExactMoney (exact decimal string) and a float
+  // round-trip cannot represent every 2dp value, so there is no parseFloat here
+  // — only a derived numeric view for the on-screen balance arithmetic.
+  amount: string;
   method: PaymentMethod;
   payment_reference: string;
   phone_number?: string;
@@ -41,8 +46,12 @@ export function RecordPaymentForm({
   onFormDataChange,
   onDuplicateVerificationChange,
 }: RecordPaymentFormProps) {
-  const isPartialPayment = formData.amount < balance;
-  const remainingAfterPayment = balance - formData.amount;
+  // Display-only numeric view. An unparseable/empty field reads as 0 here, the
+  // same as the old `parseFloat(...) || 0`, but it never reaches the wire.
+  const amountMinor = exactMoneyMinorUnits(formData.amount) ?? 0n;
+  const amountValue = Number(amountMinor) / 100;
+  const isPartialPayment = amountValue < balance;
+  const remainingAfterPayment = balance - amountValue;
   const shouldCheckDuplicate =
     formData.payment_reference.length > 0 &&
     (formData.method === "mpesa" ||
@@ -92,9 +101,9 @@ export function RecordPaymentForm({
           min="0.01"
           max={balance}
           step="0.01"
-          value={formData.amount || ""}
+          value={formData.amount}
           onChange={(e) =>
-            onFormDataChange({ ...formData, amount: parseFloat(e.target.value) || 0 })
+            onFormDataChange({ ...formData, amount: e.target.value })
           }
           required
           sx={{ minHeight: '44px' }}
@@ -109,12 +118,17 @@ export function RecordPaymentForm({
             </Badge>
           )}
         </Box>
-        {formData.amount > 0 && formData.amount < balance && (
+        {amountValue > 0 && amountValue < balance && (
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => onFormDataChange({ ...formData, amount: balance })}
+            onClick={() =>
+              onFormDataChange({
+                ...formData,
+                amount: normalizeExactMoney(balance) ?? formData.amount,
+              })
+            }
             sx={{ width: '100%' }}
           >
             Pay Full Amount

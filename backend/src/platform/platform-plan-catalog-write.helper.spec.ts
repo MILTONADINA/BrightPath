@@ -30,8 +30,8 @@ describe('upsertPlatformPlanAggregate', () => {
     const id = await upsertPlatformPlanAggregate(prisma, {
       name: 'Growth',
       tier: 'growth',
-      monthly_price: 29.99,
-      yearly_price: 299.9,
+      monthly_price: '29.99',
+      yearly_price: '299.90',
     });
 
     expect(id).toBe('catalog-1');
@@ -48,8 +48,8 @@ describe('upsertPlatformPlanAggregate', () => {
       data: {
         name: 'Growth',
         tier: 'growth',
-        monthly_price: 29.99,
-        yearly_price: 299.9,
+        monthly_price: '29.99',
+        yearly_price: '299.90',
       },
     });
   });
@@ -71,8 +71,8 @@ describe('upsertPlatformPlanAggregate', () => {
       data: {
         name: 'Free',
         tier: 'free',
-        monthly_price: 0,
-        yearly_price: 0,
+        monthly_price: '0',
+        yearly_price: '0',
       },
     });
   });
@@ -125,7 +125,7 @@ describe('upsertPlatformPlanAggregate', () => {
       id: 'definition-1',
       name: 'Growth',
       tier: 'growth',
-      monthly_price: 35,
+      monthly_price: '35.00',
     });
 
     expect(id).toBe('catalog-1');
@@ -211,8 +211,8 @@ describe('upsertPlatformPlanAggregate', () => {
       data: {
         name: 'Growth',
         tier: 'growth',
-        monthly_price: 29.99,
-        yearly_price: 359.88,
+        monthly_price: '29.99',
+        yearly_price: '359.88',
       },
     });
     expect(tx.plan_catalog.update.mock.calls[0][0].data).not.toHaveProperty(
@@ -232,16 +232,16 @@ describe('upsertPlatformPlanAggregate', () => {
       id: 'catalog-1',
       name: 'Growth',
       tier: 'growth',
-      monthly_price: 40,
-      yearly_price: 400,
+      monthly_price: '40.00',
+      yearly_price: '400.00',
     });
 
     expect(tx.plan_definitions.create).toHaveBeenCalledWith({
       data: {
         name: 'Growth',
         tier: 'growth',
-        monthly_price: 40,
-        yearly_price: 400,
+        monthly_price: '40.00',
+        yearly_price: '400.00',
       },
     });
   });

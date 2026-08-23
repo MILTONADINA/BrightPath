@@ -215,9 +215,12 @@ describe('AnnouncementsService', () => {
       ).where;
       expect(where.target_audience).toBeUndefined();
       expect(where.AND).toBeUndefined();
+      // The department scope reads organization_id alongside role: a school-wide
+      // role that is bound to ONE organization only clears announcements in that
+      // organization, so the row's organization_id is part of the decision.
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1', user_id: 'user-1' },
-        select: { role: true },
+        select: { role: true, organization_id: true },
       });
     });
 

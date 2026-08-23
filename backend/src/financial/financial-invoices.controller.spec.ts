@@ -305,19 +305,30 @@ describe('FinancialInvoicesController', () => {
     // `paid_amount` (the old, non-existent column) — assert the new field is
     // the one that survives onto the DTO instance.
     it('accepts amount_paid (the real invoices column)', async () => {
-      const dto = plainToInstance(UpdateInvoiceDto, { amount_paid: 5000 });
+      // R122: money crosses JSON as an exact decimal STRING (@IsExactMoney), so
+      // a transport parse can never round it through IEEE-754 before it reaches
+      // the @db.Decimal column.
+      const dto = plainToInstance(UpdateInvoiceDto, { amount_paid: '5000.00' });
       const errors = await validate(dto);
       expect(errors).toHaveLength(0);
-      expect(dto.amount_paid).toBe(5000);
+      expect(dto.amount_paid).toBe('5000.00');
       expect(dto).not.toHaveProperty('paid_amount');
+    });
+
+    it('rejects a numeric amount_paid (money is a decimal string)', async () => {
+      const errors = await validate(
+        plainToInstance(UpdateInvoiceDto, { amount_paid: 5000 }),
+      );
+      expect(errors).toHaveLength(1);
+      expect(errors[0].constraints).toHaveProperty('isExactMoney');
     });
 
     it('rejects a negative amount_paid', async () => {
       const errors = await validate(
-        plainToInstance(UpdateInvoiceDto, { amount_paid: -1 }),
+        plainToInstance(UpdateInvoiceDto, { amount_paid: '-1' }),
       );
       expect(errors).toHaveLength(1);
-      expect(errors[0].constraints).toHaveProperty('min');
+      expect(errors[0].constraints).toHaveProperty('isExactMoney');
     });
   });
 
@@ -342,7 +353,7 @@ describe('FinancialInvoicesController', () => {
       const body = (await pipe.transform(
         {
           student_id: '11111111-2222-4333-8444-555555555555',
-          amount: 5000,
+          amount: '5000.00',
           due_date: '2026-06-01',
           description: 'Term 2',
           fee_structure_id: '22222222-3333-4444-8555-666666666666',
@@ -351,7 +362,7 @@ describe('FinancialInvoicesController', () => {
       )) as Record<string, unknown>;
 
       // The monetary input the service must consume survives.
-      expect(body.amount).toBe(5000);
+      expect(body.amount).toBe('5000.00');
       expect(body.student_id).toBe('11111111-2222-4333-8444-555555555555');
       // The old service read these — none can ever arrive (proves the bug class).
       expect(body).not.toHaveProperty('items');
@@ -364,7 +375,7 @@ describe('FinancialInvoicesController', () => {
         pipe.transform(
           {
             student_id: '11111111-2222-4333-8444-555555555555',
-            amount: 5000,
+            amount: '5000.00',
             academic_year_id: '33333333-4444-4555-8666-777777777777', // undeclared
           },
           meta,
@@ -385,7 +396,7 @@ describe('FinancialInvoicesController', () => {
       const validated = (await pipe.transform(
         {
           student_id: '11111111-2222-4333-8444-555555555555',
-          amount: 5000,
+          amount: '5000.00',
         },
         meta,
       )) as Record<string, unknown>;

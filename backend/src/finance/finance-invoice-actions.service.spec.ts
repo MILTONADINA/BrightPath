@@ -8,6 +8,14 @@ import { FinanceInvoiceActionsService } from './finance-invoice-actions.service'
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { Prisma } from '@prisma/client';
+
+// R122 / INV-MONEY: creditInvoice normalises the credited amount to an exact
+// Prisma.Decimal (2dp) before it reaches `{ increment }` / `{ gte }`, so the
+// ledger write never carries an IEEE-754 float. Assert the Decimal, not a
+// number — a numeric expectation here would pass only while the float bug
+// existed.
+const money = (value: string) => new Prisma.Decimal(value);
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -596,7 +604,7 @@ describe('FinanceInvoiceActionsService', () => {
         tenant_id: T,
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
-      data: { amount_paid: { increment: 250 } },
+      data: { amount_paid: { increment: money('250') } },
     });
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
       where: { id: 'inv-1', tenant_id: T },
@@ -649,7 +657,7 @@ describe('FinanceInvoiceActionsService', () => {
         tenant_id: T,
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
-      data: { amount_paid: { increment: 250 } },
+      data: { amount_paid: { increment: money('250') } },
     });
   });
 
@@ -774,8 +782,8 @@ describe('FinanceInvoiceActionsService', () => {
     // creditInvoice ran with a NEGATIVE amount: amount_paid decremented by 250,
     // guarded (R73) so the decrement can't drive amount_paid below zero.
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T, amount_paid: { gte: 250 } },
-      data: { amount_paid: { increment: -250 } },
+      where: { id: 'inv-1', tenant_id: T, amount_paid: { gte: money('250') } },
+      data: { amount_paid: { increment: money('-250') } },
     });
     // ...and the invoice status was recomputed from the post-decrement total.
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
@@ -800,8 +808,8 @@ describe('FinanceInvoiceActionsService', () => {
       'paid',
     );
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T, amount_paid: { gte: 80 } },
-      data: { amount_paid: { increment: -80 } },
+      where: { id: 'inv-1', tenant_id: T, amount_paid: { gte: money('80') } },
+      data: { amount_paid: { increment: money('-80') } },
     });
   });
 

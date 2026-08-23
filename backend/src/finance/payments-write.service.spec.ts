@@ -4,6 +4,7 @@ import {
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PaymentsWriteService } from './payments-write.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -266,14 +267,15 @@ describe('PaymentsWriteService', () => {
         status: 'completed',
       } as any);
 
-      // Atomic increment without a status...
+      // Atomic increment without a status. R122: the credit is a
+      // Prisma.Decimal, never a JS float (INV-MONEY).
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'inv-1',
           tenant_id: tenantId,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 4000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal(4000) } },
       });
       // ...then status from the post-increment re-read (partial).
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
@@ -638,7 +640,7 @@ describe('PaymentsWriteService', () => {
           tenant_id: tenantId,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 5000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal(5000) } },
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: tenantId },
@@ -668,7 +670,7 @@ describe('PaymentsWriteService', () => {
           tenant_id: tenantId,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 10000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal(10000) } },
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: tenantId },
@@ -764,8 +766,12 @@ describe('PaymentsWriteService', () => {
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         // R73: the reversal/zero branch carries a >=|amount| underflow guard
         // ({ gte: 0 } here — always true, behaviourally identical).
-        where: { id: 'inv1', tenant_id: tenantId, amount_paid: { gte: 0 } },
-        data: { amount_paid: { increment: 0 } },
+        where: {
+          id: 'inv1',
+          tenant_id: tenantId,
+          amount_paid: { gte: new Prisma.Decimal(0) },
+        },
+        data: { amount_paid: { increment: new Prisma.Decimal(0) } },
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv1', tenant_id: tenantId },

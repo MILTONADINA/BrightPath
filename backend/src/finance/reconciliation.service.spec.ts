@@ -9,6 +9,7 @@ import { ReconciliationEngineService } from './reconciliation-engine.service';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 describe('ReconciliationService', () => {
   let service: ReconciliationService;
@@ -445,7 +446,9 @@ describe('ReconciliationService', () => {
       );
 
       expect(result.success).toBe(true);
-      expect(result.newBalance).toBe(20);
+      // R122: money is exact-Decimal end to end, so the remaining balance is
+      // reported as its 2dp decimal string rather than an IEEE-754 double.
+      expect(result.newBalance).toBe('20.00');
       expect(result.creditNoteStatus).toBe('active');
     });
 
@@ -647,7 +650,7 @@ describe('ReconciliationService', () => {
       );
 
       expect(result.success).toBe(true);
-      expect(result.newBalance).toBe(0);
+      expect(result.newBalance).toBe('0.00');
       expect(result.creditNoteStatus).toBe('used');
       // Status flips to 'used' via a second conditional update once depleted.
       expect(
@@ -738,7 +741,9 @@ describe('ReconciliationService', () => {
             tenant_id: 'tenant-1',
             status: { notIn: ['cancelled', 'void', 'refunded'] },
           },
-          data: expect.objectContaining({ amount_paid: { increment: 50 } }),
+          data: expect.objectContaining({
+            amount_paid: { increment: new Prisma.Decimal(50) },
+          }),
         }),
       );
       // ...then the status is derived from the post-increment re-read (100/100 → paid).
@@ -857,7 +862,7 @@ describe('ReconciliationService', () => {
           tenant_id: 'tenant-1',
           credit_note_id: 'cn-1',
           invoice_id: 'inv-1',
-          amount_applied: 80,
+          amount_applied: new Prisma.Decimal(80),
         }),
         // The explicit projection is load-bearing, not incidental: without it
         // Prisma returns every scalar, including `created_at`, which exists
@@ -1334,7 +1339,7 @@ describe('ReconciliationService', () => {
           tenant_id: 'tenant-1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 2000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal(2000) } },
       });
     });
 
@@ -1385,8 +1390,8 @@ describe('ReconciliationService', () => {
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            amount: 3000,
-            remaining_balance: 3000,
+            amount: new Prisma.Decimal(3000),
+            remaining_balance: new Prisma.Decimal(3000),
           }),
         }),
       );
@@ -1397,7 +1402,7 @@ describe('ReconciliationService', () => {
           tenant_id: 'tenant-1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 2000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal(2000) } },
       });
     });
   });
@@ -1546,7 +1551,7 @@ describe('ReconciliationService', () => {
           tenant_id: 'tenant-1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 50 } },
+        data: { amount_paid: { increment: new Prisma.Decimal(50) } },
       });
       // ...status derived from the post-increment re-read (100/100 → paid).
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({

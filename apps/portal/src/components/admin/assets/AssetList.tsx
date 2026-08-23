@@ -47,6 +47,18 @@ const conditionPalette: Record<string, (t: Theme) => string> = {
     disposed: (t) => t.palette.grey[500],
 };
 
+// assets.condition / assets.status are nullable VarChar columns (schema.prisma),
+// so a row can legitimately arrive with no value — resolve those (and any value
+// the palette doesn't know) to the neutral token instead of indexing on null.
+function paletteColor(
+    palette: Record<string, (t: Theme) => string>,
+    key: string | null,
+    theme: Theme,
+): string {
+    const token = key === null ? undefined : palette[key];
+    return (token ?? ((t: Theme) => t.palette.grey[500]))(theme);
+}
+
 export function AssetList({ assets, isLoading, currency, onView, onEdit, onDelete }: AssetListProps) {
     const theme = useTheme();
     if (isLoading) {
@@ -92,12 +104,12 @@ export function AssetList({ assets, isLoading, currency, onView, onEdit, onDelet
                         </TableCell>
                         <TableCell sx={{ fontSize: '0.875rem' }}>{asset.location || '-'}</TableCell>
                         <TableCell>
-                            <Badge style={{ backgroundColor: (conditionPalette[asset.condition] ?? ((t: Theme) => t.palette.grey[500]))(theme), color: theme.palette.common.white }}>
+                            <Badge style={{ backgroundColor: paletteColor(conditionPalette, asset.condition, theme), color: theme.palette.common.white }}>
                                 {asset.condition}
                             </Badge>
                         </TableCell>
                         <TableCell>
-                            <Badge style={{ backgroundColor: (statusPalette[asset.status] ?? ((t: Theme) => t.palette.grey[500]))(theme), color: theme.palette.common.white }}>
+                            <Badge style={{ backgroundColor: paletteColor(statusPalette, asset.status, theme), color: theme.palette.common.white }}>
                                 {asset.status?.replace('_', ' ')}
                             </Badge>
                         </TableCell>

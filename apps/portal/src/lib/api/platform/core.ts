@@ -11,6 +11,7 @@ import type {
   TenantAnalyticsComparisonRow,
   PlatformRevenueTotal,
 } from './types';
+import type { UpsertSubscriptionPlanInput } from '../financial/subscription-management';
 import { PlanTemplate } from "@/types/common";
 import { fetchBoundedRows } from '../bounded-rows';
 import { fetchAllPlatformTenantRows } from './tenant-pages';
@@ -56,7 +57,12 @@ export async function fetchSubscriptionPlans(): Promise<SubscriptionPlan[]> {
     return data;
 }
 
-export async function upsertSubscriptionPlan(plan: Partial<SubscriptionPlan>) {
+// UpsertSubscriptionPlanDto — NOT the SubscriptionPlan read row. It whitelists
+// { id?, name, tier, monthly_price, yearly_price } only, and both prices are
+// @IsExactMoney decimal STRINGS: a JSON number is rejected with 400
+// (INV-MONEY-002). The canonical input type lives with the other writer of this
+// route so the two cannot drift apart.
+export async function upsertSubscriptionPlan(plan: UpsertSubscriptionPlanInput) {
     await backendApi.post('/platform/subscription-plans', plan);
 }
 

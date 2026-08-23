@@ -20,7 +20,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useInitiateMTNPayment, useMTNPaymentStatus } from "@/hooks/useMTNMobileMoney";
 import { useInvoices } from "@/hooks/useFees";
 import type { Invoice } from "@/types/common";
-import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatStoredFeeMoney, deriveStoredFeeBalance } from "@/lib/fee-currency";
+import { normalizeExactMoney } from "@/lib/exact-money";
 
 import Box from "@mui/material/Box";
 
@@ -35,7 +36,7 @@ export default function MTNMobileMoneyPayments() {
 
   // Only invoices with an outstanding balance can be paid. The picker supplies a
   // real invoice UUID (satisfies @IsUUID) and its outstanding balance becomes the
-  // `amount` the backend DTO requires (@IsNumber @Min(1)).
+  // `amount` the backend DTO requires (@IsExactMoney, >= 1).
   const { data: invoices } = useInvoices();
   const payableInvoices = useMemo<Invoice[]>(
     () =>
@@ -45,17 +46,20 @@ export default function MTNMobileMoneyPayments() {
     [invoices],
   );
   const selectedInvoice = payableInvoices.find((inv) => inv.id === invoiceId) ?? null;
+  // INV-MONEY-002: derive the outstanding balance from the ledger and carry it
+  // as an exact decimal string — MobileMoneyInitiateDto rejects a JSON number.
   const amount = selectedInvoice
-    ? (selectedInvoice.total_amount ?? 0) - (selectedInvoice.paid_amount ?? 0)
-    : 0;
+    ? deriveStoredFeeBalance(selectedInvoice.total_amount, selectedInvoice.paid_amount)
+    : null;
+  const exactAmount = amount === null ? null : normalizeExactMoney(amount);
   // INV-MONEY-001: the payable invoice owns the denomination. A country-wide
   // MTN default cannot truthfully label every tenant's invoice.
   const currency = selectedInvoice?.currency ?? null;
   const displayedCurrency = paymentStatus?.currency ?? currency;
 
   const handleInitiate = () => {
-    if (!invoiceId || !phoneNumber || amount <= 0 || !currency) return;
-    initiatePayment.mutate({ invoiceId, phoneNumber, amount, currency }, {
+    if (!invoiceId || !phoneNumber || !exactAmount || exactAmount === "0.00" || !currency) return;
+    initiatePayment.mutate({ invoiceId, phoneNumber, amount: exactAmount, currency }, {
       onSuccess: (data) => {
         if (data?.paymentId) setPaymentId(data.paymentId);
       }
@@ -131,7 +135,7 @@ export default function MTNMobileMoneyPayments() {
               <Input value={selectedInvoice ? formatStoredFeeMoney(amount, selectedInvoice.currency) : ""} placeholder="Select an invoice" readOnly disabled />
             </Box>
           </Box>
-          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !invoiceId || !phoneNumber || amount <= 0 || !currency}>
+          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !invoiceId || !phoneNumber || !exactAmount || exactAmount === "0.00" || !currency}>
             {initiatePayment.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
             Initiate Payment
           </Button>

@@ -175,12 +175,39 @@ describe('Financial API — Payment Plans', () => {
     expect(result[0].total_amount).toBe(5000);
   });
 
-  it('createPaymentPlan calls POST', async () => {
-    const plan = { student_id: 's1', total_amount: 5000, installments: 3, payment_schedule: [], status: 'active' as const };
+  it('createPaymentPlan calls POST with a CreatePaymentPlanDto-shaped body', async () => {
+    // camelCase keys only, and INV-MONEY-002: totalAmount is @IsExactMoney, so
+    // it must leave as an exact decimal STRING (a JSON number 400s).
+    const plan = {
+      studentId: '11111111-1111-1111-1111-111111111111',
+      totalAmount: '5000',
+      installmentsCount: 3,
+      frequency: 'monthly',
+      startDate: '2026-01-15',
+      currency: 'KES',
+    };
     mockPost.mockResolvedValue({ data: { id: 'pp2', ...plan } });
     const result = await createPaymentPlan(plan);
-    expect(mockPost).toHaveBeenCalledWith('/finance/payment-plans', plan);
+    expect(mockPost).toHaveBeenCalledWith('/finance/payment-plans', {
+      ...plan,
+      totalAmount: '5000.00',
+    });
     expect(result.id).toBe('pp2');
+  });
+
+  it('createPaymentPlan refuses a totalAmount that cannot be sent exactly', async () => {
+    mockPost.mockClear();
+    await expect(
+      createPaymentPlan({
+        studentId: '11111111-1111-1111-1111-111111111111',
+        totalAmount: 0.1 + 0.2 as unknown as string,
+        installmentsCount: 3,
+        frequency: 'monthly',
+        startDate: '2026-01-15',
+        currency: 'KES',
+      }),
+    ).rejects.toThrow(/at most 2 decimal places/);
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('updatePaymentPlanProgress calls PATCH with installment index', async () => {

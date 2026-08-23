@@ -13,6 +13,7 @@ import { StripeProvider } from "@/components/payments/StripeProvider";
 import type { Invoice } from "@/types/common";
 import { formatCurrency } from "@/lib/utils";
 import { useInitiateStripePayment } from "@/hooks/useStripe";
+import { normalizeExactMoney } from "@/lib/exact-money";
 import { useToast } from "@/hooks/useToast";
 
 interface StripePaymentDialogProps {
@@ -48,10 +49,18 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
 
   const handleSubmit = async () => {
     setErrorMessage(null);
+    // INV-MONEY-002: StripeIntentDto.amount is an exact decimal string. A
+    // balance that cannot be carried exactly must stop here rather than be
+    // rounded onto a real card charge.
+    const exactAmount = normalizeExactMoney(balance);
+    if (exactAmount === null) {
+      setErrorMessage("Payment amount is unavailable");
+      return;
+    }
     try {
       const result = await initiateStripeMutation.mutateAsync({
         invoiceId: invoice.id,
-        amount: balance,
+        amount: exactAmount,
       });
       if (result?.clientSecret && result?.paymentIntentId && result?.publishableKey) {
         setIntent({

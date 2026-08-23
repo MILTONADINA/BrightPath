@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import {
   isMoneyReceived,
   writeNonMoneyReceiptStatus,
@@ -36,8 +37,14 @@ const makeTx = (
   _setClaimCount: (n: number) => void;
   _setCurrentStatus: (status: string | null) => void;
 } => {
-  const paid: Record<string, number> = Object.fromEntries(
-    Object.entries(invoices).map(([id, v]) => [id, v.amount_paid]),
+  // amount_paid is @db.Decimal: model the ledger in Prisma.Decimal so the
+  // post-(de)increment re-read hands creditInvoice the same type a real row
+  // does, and so applying an increment is exact Decimal addition, not JS `+`.
+  const paid: Record<string, Prisma.Decimal> = Object.fromEntries(
+    Object.entries(invoices).map(([id, v]) => [
+      id,
+      new Prisma.Decimal(v.amount_paid),
+    ]),
   );
   let claimCount = 1;
   let currentStatus: string | null = 'verified';
@@ -53,7 +60,7 @@ const makeTx = (
         if (invoices[id]) {
           return Promise.resolve({
             amount_paid: paid[id],
-            total_amount: invoices[id].total_amount,
+            total_amount: new Prisma.Decimal(invoices[id].total_amount),
           });
         }
         return Promise.resolve(null);
@@ -64,12 +71,14 @@ const makeTx = (
           data,
         }: {
           where: { id: string };
-          data: { amount_paid?: { increment: number } };
+          data: { amount_paid?: { increment: Prisma.Decimal } };
         }) => {
           const id = where.id;
           if (!invoices[id]) return Promise.resolve({ count: 0 });
           if (data.amount_paid?.increment !== undefined) {
-            paid[id] = (paid[id] ?? 0) + data.amount_paid.increment;
+            paid[id] = (paid[id] ?? new Prisma.Decimal(0)).plus(
+              data.amount_paid.increment,
+            );
           }
           return Promise.resolve({ count: 1 });
         },
@@ -132,12 +141,13 @@ describe('writeNonMoneyReceiptStatus (R62)', () => {
     });
     // the plain update path is NOT used when reversing.
     expect(tx.payments.update).not.toHaveBeenCalled();
-    // negative credit applied: amount_paid decremented by 250.
+    // negative credit applied: amount_paid decremented by 250. R122: the
+    // reversal is an exact Prisma.Decimal, never a JS float (INV-MONEY).
     const incs = incrementCalls(tx.invoices.updateMany);
     expect(incs).toHaveLength(1);
     expect(incs[0]).toMatchObject({
       where: { id: 'inv-1', tenant_id: T },
-      data: { amount_paid: { increment: -250 } },
+      data: { amount_paid: { increment: new Prisma.Decimal(-250) } },
     });
   });
 
@@ -153,7 +163,7 @@ describe('writeNonMoneyReceiptStatus (R62)', () => {
     );
     expect(tx.payments.updateMany.mock.calls[0][0].where.status).toBe('paid');
     expect(incrementCalls(tx.invoices.updateMany)[0]).toMatchObject({
-      data: { amount_paid: { increment: -100 } },
+      data: { amount_paid: { increment: new Prisma.Decimal(-100) } },
     });
   });
 
@@ -254,10 +264,11 @@ describe('writeNonMoneyReceiptStatus (R62)', () => {
       },
       {},
     );
-    // Number(null) || 0 === 0 → a 0-amount reversal (the sign of zero is
-    // irrelevant; toBe(-0) would fail Object.is against the produced +0).
+    // A null amount reverses zero. Assert the VALUE, not the representation:
+    // the negation yields Decimal(-0), whose sign is irrelevant to the ledger.
     const incs = incrementCalls(tx.invoices.updateMany);
     expect(incs).toHaveLength(1);
-    expect(incs[0].data.amount_paid.increment).toBe(0);
+    expect(incs[0].data.amount_paid.increment).toBeInstanceOf(Prisma.Decimal);
+    expect(incs[0].data.amount_paid.increment.toFixed(2)).toBe('0.00');
   });
 });

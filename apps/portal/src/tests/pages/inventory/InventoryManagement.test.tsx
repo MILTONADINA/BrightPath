@@ -101,4 +101,62 @@ describe('InventoryManagement', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(fetchInventoryItems).toHaveBeenCalledTimes(2));
   });
+
+  // INV-MONEY-002: CreateInventoryItemDto.unit_price is a @db.Decimal column
+  // guarded by @IsExactMoney — POST /assets/inventory rejects a JSON number
+  // outright, so the typed text must reach the request body as a string.
+  describe('unit_price wire contract', () => {
+    const renderWithRealInputs = async () => {
+      vi.resetModules();
+      vi.doMock('@/components/ui/input', () => ({
+        Input: (props: any) => <input {...props} />,
+      }));
+      const api = await import('@/lib/api/inventory');
+      vi.mocked(api.fetchInventoryItems).mockResolvedValue([]);
+      const Page = (await import('@/pages/inventory/InventoryManagement')).default;
+      const view = wrap(<Page />);
+      // The dialog form only mounts once the inventory read settles.
+      await waitFor(() =>
+        expect(view.container.querySelector('input[step="0.01"]')).toBeTruthy(),
+      );
+      return { view, api };
+    };
+
+    const submit = (view: ReturnType<typeof wrap>, price: string) => {
+      const priceInput = view.container.querySelector('input[step="0.01"]');
+      expect(priceInput).toBeTruthy();
+      fireEvent.change(priceInput!, { target: { value: price } });
+      const buttons = screen.getAllByText('Add Item');
+      fireEvent.click(buttons[buttons.length - 1]);
+    };
+
+    it('sends the typed price as an exact decimal string, never a float', async () => {
+      const { view, api } = await renderWithRealInputs();
+      vi.mocked(api.createInventoryItem).mockResolvedValue({} as never);
+
+      submit(view, '1234.05');
+
+      await waitFor(() => expect(api.createInventoryItem).toHaveBeenCalledTimes(1));
+      const payload = vi.mocked(api.createInventoryItem).mock.calls[0][0] as Record<string, unknown>;
+      expect(payload.unit_price).toBe('1234.05');
+      expect(typeof payload.unit_price).toBe('string');
+
+      vi.doUnmock('@/components/ui/input');
+      vi.resetModules();
+    });
+
+    it('omits unit_price when the field is left blank (@IsOptional does not skip "")', async () => {
+      const { view, api } = await renderWithRealInputs();
+      vi.mocked(api.createInventoryItem).mockResolvedValue({} as never);
+
+      submit(view, '');
+
+      await waitFor(() => expect(api.createInventoryItem).toHaveBeenCalledTimes(1));
+      const payload = vi.mocked(api.createInventoryItem).mock.calls[0][0] as Record<string, unknown>;
+      expect(payload.unit_price).toBeUndefined();
+
+      vi.doUnmock('@/components/ui/input');
+      vi.resetModules();
+    });
+  });
 });

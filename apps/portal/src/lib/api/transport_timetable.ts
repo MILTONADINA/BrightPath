@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 export interface TransportRoute {
   id: string;
@@ -18,7 +19,12 @@ export interface TransportRoute {
   driver_name?: string | null;
   driver_phone?: string | null;
   capacity?: number | null;
-  monthly_fee?: number | null;
+  /**
+   * INV-MONEY-002: `@db.Decimal(10,2)` — a STRING both ways. Prisma serialises
+   * it out as a string and CreateRouteDto/UpdateRouteDto (`@IsExactMoney`)
+   * reject a JSON number on the way in.
+   */
+  monthly_fee?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -87,7 +93,11 @@ export interface TimetableEntry {
 export async function createTransportRoute(
   input: Omit<TransportRoute, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>
 ): Promise<TransportRoute> {
-  const { data } = await backendApi.post<TransportRoute>('/transport/routes', input);
+  // monthly_fee must leave as an exact decimal string (@IsExactMoney).
+  const body = input.monthly_fee === undefined || input.monthly_fee === null
+    ? input
+    : { ...input, monthly_fee: toExactMoneyString(input.monthly_fee, 'monthly_fee') };
+  const { data } = await backendApi.post<TransportRoute>('/transport/routes', body);
   return data;
 }
 

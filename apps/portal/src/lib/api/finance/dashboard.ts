@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 // ============================================================================
 // TYPES
@@ -80,8 +81,20 @@ export async function fetchReconciliationHistory(_tenantId?: string, limit = 50)
   const { data } = await backendApi.get<ReconciliationRecord[]>('/finance/reconciliation/history', { params: { limit } }); return data;
 }
 
-export async function reconcilePayment(paymentId: string, invoiceId: string, amount: number): Promise<ReconciliationRecord> {
-  const { data } = await backendApi.post<ReconciliationRecord>('/finance/reconciliation', { paymentId, invoiceId, amount }); return data;
+/**
+ * POST /finance/reconciliation.
+ *
+ * `ReconcilePaymentDto.amount` is guarded by `@IsExactMoney`: the body must
+ * carry an exact decimal string, so `amount` is text end-to-end and an
+ * unrepresentable value throws here rather than reaching the ledger rounded.
+ */
+export async function reconcilePayment(paymentId: string, invoiceId: string, amount: string): Promise<ReconciliationRecord> {
+  const { data } = await backendApi.post<ReconciliationRecord>('/finance/reconciliation', {
+    paymentId,
+    invoiceId,
+    amount: toExactMoneyString(amount, 'Reconciliation amount'),
+  });
+  return data;
 }
 
 // ============================================================================

@@ -120,13 +120,25 @@ describe('Finance API Service', () => {
   });
 
   describe('reconcilePayment', () => {
-    it('calls POST /finance/reconciliation', async () => {
+    it('calls POST /finance/reconciliation with an exact decimal STRING amount', async () => {
       mockPost.mockResolvedValueOnce({ data: { id: 'r1', amount: 1000 } });
-      const result = await reconcilePayment('p1', 'i1', 1000);
+      const result = await reconcilePayment('p1', 'i1', '1000.00');
       expect(mockPost).toHaveBeenCalledWith('/finance/reconciliation', {
-        paymentId: 'p1', invoiceId: 'i1', amount: 1000,
+        paymentId: 'p1', invoiceId: 'i1', amount: '1000.00',
       });
+      // ReconcilePaymentDto.amount is @IsExactMoney: a JSON number is a 400.
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(typeof body.amount).toBe('string');
       expect(result.amount).toBe(1000);
+    });
+
+    it('canonicalises a typed amount and refuses one it cannot send exactly', async () => {
+      mockPost.mockResolvedValueOnce({ data: { id: 'r1' } });
+      await reconcilePayment('p1', 'i1', '1000.5');
+      expect(mockPost).toHaveBeenCalledWith('/finance/reconciliation', {
+        paymentId: 'p1', invoiceId: 'i1', amount: '1000.50',
+      });
+      await expect(reconcilePayment('p1', 'i1', '10.005')).rejects.toThrow();
     });
   });
 
@@ -303,12 +315,30 @@ describe('Finance API Service', () => {
   // ============ Refunds ============
 
   describe('processRefund', () => {
-    it('calls POST /finance/refunds', async () => {
-      const input = { payment_id: 'p1', amount: 1000, reason: 'Overpayment' };
+    it('calls POST /finance/refunds with an exact decimal STRING amount', async () => {
+      const input = { payment_id: 'p1', amount: '1000.00', reason: 'Overpayment' };
       mockPost.mockResolvedValueOnce({ data: { id: 'ref1', ...input } });
       const result = await processRefund(input);
       expect(mockPost).toHaveBeenCalledWith('/finance/refunds', input);
+      // CreateRefundDto.amount is @IsExactMoney: a JSON number is a 400.
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(typeof body.amount).toBe('string');
       expect(result.id).toBe('ref1');
+    });
+
+    it('normalises a number that slipped past the type and refuses an inexact one', async () => {
+      mockPost.mockResolvedValueOnce({ data: { id: 'ref2' } });
+      await processRefund({
+        payment_id: 'p1',
+        amount: 1000 as unknown as string,
+        reason: 'Overpayment',
+      });
+      expect(mockPost).toHaveBeenCalledWith('/finance/refunds', {
+        payment_id: 'p1', amount: '1000.00', reason: 'Overpayment',
+      });
+      await expect(
+        processRefund({ payment_id: 'p1', amount: '10.005', reason: 'Overpayment' })
+      ).rejects.toThrow();
     });
   });
 

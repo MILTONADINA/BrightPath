@@ -104,7 +104,8 @@ describe('MTNMobileMoneyPayments', () => {
 
     fireEvent.click(screen.getByTestId('button'));
     expect(initiateMutate).toHaveBeenCalledWith(
-      { invoiceId: 'inv-1', phoneNumber: '256700000000', amount: 800, currency: 'USD' },
+      // INV-MONEY-002: the outstanding balance leaves as an exact decimal string.
+      { invoiceId: 'inv-1', phoneNumber: '256700000000', amount: '800.00', currency: 'USD' },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
   });

@@ -348,9 +348,14 @@ describe('SecurityController', () => {
         event_type: 'login_failure',
         severity: 'high',
         description: 'Failed login',
+        // Spoofed: the DTO no longer accepts ip_address, and the audit row must
+        // record the CONNECTION address, never a client-asserted one.
         ip_address: '1.2.3.4',
       };
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = {
+        user: { tenant_id: 'tenant-1' },
+        ip: '203.0.113.9',
+      } as any;
       const result = await controller.logEvent(dto as any, req);
       expect(result).toEqual({ id: 'e-1' });
       expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith({
@@ -359,7 +364,7 @@ describe('SecurityController', () => {
         event_type: 'login_failure',
         severity: 'high',
         description: 'Failed login',
-        ip_address: '1.2.3.4',
+        ip_address: '203.0.113.9',
       });
     });
 

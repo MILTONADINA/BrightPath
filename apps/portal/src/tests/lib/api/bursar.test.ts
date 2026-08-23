@@ -103,18 +103,21 @@ describe('api/bursar', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('createPayment calls POST /finance/payments', async () => {
+  // CreatePaymentDto.amount is @IsExactMoney: the POST body carries an exact
+  // decimal STRING; a JSON number is rejected by the backend outright.
+  it('createPayment calls POST /finance/payments with an exact decimal string amount', async () => {
     mockPost.mockResolvedValue({ data: { id: 'p2', amount: 2000, student_id: 's1' } });
     const result = await createPayment({
       student_id: 's1',
-      amount: 2000,
+      amount: '2000.00',
       invoice_id: 'inv1',
       created_at: '2026-01-01T00:00:00Z',
-    });
+    } as Parameters<typeof createPayment>[0]);
     expect(mockPost).toHaveBeenCalledWith(
       '/finance/payments',
-      expect.objectContaining({ amount: 2000, student_id: 's1' })
+      expect.objectContaining({ amount: '2000.00', student_id: 's1' })
     );
+    expect(typeof mockPost.mock.calls[0][1].amount).toBe('string');
     expect(result.id).toBe('p2');
   });
 

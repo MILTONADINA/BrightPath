@@ -245,8 +245,10 @@ describe('CreateFeeProfileDialog', () => {
     expect(payload).toHaveProperty('category', 'tuition');
     expect(payload).toHaveProperty('billing_frequency', 'per_term');
     expect(payload).toHaveProperty('name', 'Lab Fee');
-    // amount is coerced to a real number >= 0.01 (backend @Min(0.01)).
-    expect(payload).toHaveProperty('amount', 2500);
+    // INV-MONEY-002: amount stays the typed decimal STRING (>= 0.01). The backend
+    // DTO is @IsExactMoney, which rejects a JSON number outright.
+    expect(payload).toHaveProperty('amount', '2500');
+    expect(typeof payload.amount).toBe('string');
     // ...and the unknown fields are gone.
     expect(payload).not.toHaveProperty('class_section_id');
     expect(payload).not.toHaveProperty('term_id');

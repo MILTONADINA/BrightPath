@@ -3,6 +3,7 @@
 
 import { backendApi } from './backendApi';
 import { mapAlumniRows, mapAlumnusRow, type Alumni } from './alumni-mapper';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 // ---- Types ----
 
@@ -28,7 +29,13 @@ export interface AlumniDonation {
   id: string;
   tenant_id: string;
   alumni_id: string;
-  amount: number;
+  /**
+   * INV-MONEY-002: alumni_contributions.amount is `@db.Decimal(12,2)`, so it
+   * is a STRING on the wire in both directions — Prisma serialises it as one,
+   * and CreateContributionDto.amount is `@IsExactMoney` and rejects a JSON
+   * number outright. Keep the donor's typed text; never round-trip a float.
+   */
+  amount: string;
   currency: string;
   donation_type: 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
   purpose?: string | null;
@@ -164,7 +171,9 @@ export async function recordAlumniDonation(
     description: input.purpose?.trim()
       ? input.purpose
       : `${input.donation_type} donation`,
-    amount: input.amount,
+    // The exactness gate for this route: an amount that cannot be sent
+    // exactly throws here instead of arriving as a rounded ledger entry.
+    amount: toExactMoneyString(input.amount, 'amount'),
     contribution_date: input.donation_date,
     currency: input.currency,
     purpose: input.purpose ?? undefined,
@@ -205,28 +214,12 @@ export async function fetchAlumniDonations(params: {
   });
 }
 
-export async function getAlumniDonationStats(year?: number): Promise<{
-  totalDonations: number;
-  totalAmount: number;
-  byType: {
-    monetary: number;
-    inKind: number;
-    scholarship: number;
-    infrastructure: number;
-  };
-}> {
-  const { data } = await backendApi.get<{
-    totalDonations: number;
-    totalAmount: number;
-    byType: {
-      monetary: number;
-      inKind: number;
-      scholarship: number;
-      infrastructure: number;
-    };
-  }>('/alumni/donations/stats', { params: { year } });
-  return data;
-}
+// GET /alumni/donations/stats lives in ./alumni-donation-stats (300-line cap);
+// re-exported so existing `from '@/lib/api/alumni'` imports keep working.
+export {
+  getAlumniDonationStats,
+  type AlumniDonationStats,
+} from './alumni-donation-stats';
 
 // ============================================
 // Events

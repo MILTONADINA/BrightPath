@@ -12,7 +12,9 @@ export function useInitiateAirtelPayment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ invoiceId, phoneNumber, amount, currency = "UGX" }: { invoiceId: string; phoneNumber: string; amount: number; currency?: string }) => {
+    // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney — an exact
+    // decimal string, never a JSON number.
+    mutationFn: async ({ invoiceId, phoneNumber, amount, currency = "UGX" }: { invoiceId: string; phoneNumber: string; amount: string; currency?: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "payments");
       // reference is the idempotency key the backend persists as

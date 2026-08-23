@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 // ============================================================================
 // TYPES
@@ -60,6 +61,12 @@ export async function verifyBankTransferRequest(
 
 /**
  * Log payment event for bank transfer
+ *
+ * `amount` maps to CreatePaymentEventDto.amount, which is `@IsExactMoney` —
+ * the backend rejects a JSON number, so the figure crosses the wire as an
+ * exact decimal string. It arrives here as a number on the read projection
+ * (the list endpoint returns Number(Decimal)), so it is converted through
+ * exact minor units rather than re-rounded.
  */
 export async function logBankTransferPaymentEvent(
   request: BankTransferRequest,
@@ -68,7 +75,7 @@ export async function logBankTransferPaymentEvent(
   await backendApi.post('/finance/payment-events', {
     payment_type: 'subscription',
     payment_method: 'bank_transfer',
-    amount: request.amount,
+    amount: toExactMoneyString(request.amount),
     currency: request.currency,
     status,
     transaction_id: request.reference_number,

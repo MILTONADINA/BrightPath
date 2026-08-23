@@ -10,6 +10,7 @@
 
 import { backendApi } from '../backend-api-client';
 import { fetchAllRows } from '../pagination';
+import { toExactMoneyString } from '@/lib/exact-money';
 import type { Payment } from './types';
 
 // ---------------------------------------------------------------------------
@@ -130,6 +131,13 @@ export async function fetchRefunds(
  * Request a full refund for a payment (POST /finance/refunds). The backend
  * derives requested_by from the JWT; the refundable amount is the payment's
  * outstanding amount, so we resolve it from the payment record.
+ *
+ * `CreateRefundDto.amount` is guarded by `@IsExactMoney`, so the body must
+ * carry an exact decimal STRING — a JSON number is rejected with 400.
+ * `payments.amount` is a `@db.Decimal` column and Prisma serialises it back out
+ * as a string already, so the fix is to stop coercing it to a float here: the
+ * server's own text is forwarded unchanged (canonicalised to 2dp) and an amount
+ * that cannot be carried exactly throws instead of being silently rounded.
  */
 export async function refundPayment(
   paymentId: string,
@@ -140,7 +148,7 @@ export async function refundPayment(
   );
   const { data } = await backendApi.post('/finance/refunds', {
     payment_id: paymentId,
-    amount: Number(payment.amount),
+    amount: toExactMoneyString(payment.amount, 'Refund amount'),
     reason,
   });
   return data;

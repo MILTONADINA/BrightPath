@@ -65,11 +65,15 @@ export async function writeNonMoneyReceiptStatus(
     );
   }
   if (isMoneyReceived(receipt.status) && receipt.invoice_id) {
+    // Negate in Decimal, not via -Number(): `amount` is a @db.Decimal value, and
+    // routing it through a JS float before reversing re-introduces exactly the
+    // binary-float cent drift creditInvoice's Decimal arithmetic exists to
+    // prevent (INV-MONEY). `?? 0` keeps a null amount a no-op reversal.
     await creditInvoice(
       tx,
       tenantId,
       receipt.invoice_id,
-      -Number(receipt.amount),
+      new Prisma.Decimal(receipt.amount ?? 0).negated(),
     );
   }
   return newStatus;

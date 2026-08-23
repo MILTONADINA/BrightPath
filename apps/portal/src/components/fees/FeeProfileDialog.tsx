@@ -28,6 +28,7 @@ import type { CreateFeeStructureInput } from "@/lib/api/financial/types";
 import { Box } from "@mui/material";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { FEE_PROFILE_CATEGORIES, FEE_PROFILE_FREQUENCIES } from "./fee-profile-dialog-options";
+import { isExactMoneyAtLeast, normalizeExactMoney } from "@/lib/exact-money";
 
 interface CreateFeeProfileDialogProps {
   open: boolean;
@@ -43,8 +44,10 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currenc
   const [formData, setFormData] = useState<{
     name: string;
     // Empty string means "not yet entered" so we never post the backend-rejected
-    // 0 default (CreateFeeStructureDto enforces @Min(0.01)).
-    amount: number | "";
+    // 0 default. INV-MONEY-002: the amount stays the user's typed decimal STRING
+    // — FinanceCreateFeeStructureDto.amount is @IsExactMoney and rejects a JSON
+    // number, and parseFloat here would round it before it ever left the form.
+    amount: string;
     academic_year_id: string;
     category: CreateFeeStructureInput["category"];
     billing_frequency: CreateFeeStructureInput["billing_frequency"];
@@ -62,7 +65,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currenc
     if (feeProfile) {
       setFormData({
         name: feeProfile.name,
-        amount: feeProfile.amount,
+        amount: normalizeExactMoney(feeProfile.amount) ?? "",
         academic_year_id: feeProfile.academic_year_id || "",
         category: feeProfile.category,
         billing_frequency: feeProfile.billing_frequency,
@@ -99,7 +102,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currenc
   // Mirror the backend DTO: amount must be >= 0.01 and academic_year_id a
   // non-empty UUID. Block submit client-side so admins get field-level
   // feedback instead of a raw 400.
-  const amountValid = typeof formData.amount === "number" && formData.amount >= 0.01;
+  const amountValid = isExactMoneyAtLeast(formData.amount, "0.01");
   const canSubmit =
     formData.name.trim().length > 0 &&
     formData.academic_year_id.length > 0 &&
@@ -113,7 +116,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currenc
       academic_year_id: formData.academic_year_id,
       name: formData.name,
       category: formData.category,
-      amount: formData.amount as number,
+      amount: formData.amount,
       billing_frequency: formData.billing_frequency,
       is_mandatory: formData.is_mandatory,
     };
@@ -199,9 +202,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currenc
                 min="0.01"
                 step="0.01"
                 value={formData.amount}
-                onChange={(e) =>
-                  setFormData({ ...formData, amount: e.target.value === "" ? "" : parseFloat(e.target.value) })
-                }
+                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                 required
               />
             </Box>

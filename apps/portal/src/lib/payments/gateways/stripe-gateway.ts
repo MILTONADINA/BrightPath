@@ -10,6 +10,7 @@ import {
     completeStripeRefundOperation,
     stripeRefundOperationId,
 } from '../stripe-refund-operation';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 /**
  * Stripe Payment Gateway Implementation
@@ -27,7 +28,10 @@ export class StripeGateway implements PaymentGateway {
                 client_secret: string;
                 simulation?: boolean;
             }>('/finance/stripe/create-intent', {
-                amount: request.amount,
+                // INV-MONEY-002: StripeIntentDto.amount is @IsExactMoney — an
+                // exact decimal string. A number 400s; a rounded float would
+                // charge the wrong money.
+                amount: toExactMoneyString(request.amount),
                 currency: request.currency || 'usd',
                 invoice_id: request.metadata?.invoiceId ? String(request.metadata.invoiceId) : undefined,
                 customer_email: request.email,
@@ -110,9 +114,11 @@ export class StripeGateway implements PaymentGateway {
      */
     async refund(transactionId: string, amount?: number): Promise<RefundResponse> {
         // Get the original payment
+        // payments.amount is Decimal(15,2) — it arrives as a JSON STRING on the
+        // wire; only a client that never floats it stays exact.
         const { data: payment } = await backendApi.get<{
             id: string;
-            amount: number;
+            amount: number | string;
             payment_reference: string | null;
             metadata: Record<string, unknown> | null;
             status: string;
@@ -127,8 +133,9 @@ export class StripeGateway implements PaymentGateway {
             };
         }
 
-        const refundAmount = amount || payment.amount;
-        const operationId = stripeRefundOperationId(transactionId, refundAmount);
+        // StripeRefundDto.amount is an optional @IsExactMoney string.
+        const refundAmount = toExactMoneyString(amount ?? payment.amount);
+        const operationId = stripeRefundOperationId(transactionId, Number(refundAmount));
 
         try {
             const { data } = await backendApi.post<{
@@ -146,16 +153,16 @@ export class StripeGateway implements PaymentGateway {
 
             if (data?.refund_id) {
                 if (data.status !== 'pending') {
-                    completeStripeRefundOperation(transactionId, refundAmount);
+                    completeStripeRefundOperation(transactionId, Number(refundAmount));
                 }
                 return {
                     success: data.success,
                     refundId: data.refund_id,
-                    amount: refundAmount,
+                    amount: Number(refundAmount),
                     status: data.status,
                 };
             }
-            completeStripeRefundOperation(transactionId, refundAmount);
+            completeStripeRefundOperation(transactionId, Number(refundAmount));
             return {
                 success: false,
                 refundId: '',
@@ -167,7 +174,7 @@ export class StripeGateway implements PaymentGateway {
                 error as { response?: { status?: number } }
             )?.response?.status;
             if (responseStatus !== undefined && responseStatus < 500) {
-                completeStripeRefundOperation(transactionId, refundAmount);
+                completeStripeRefundOperation(transactionId, Number(refundAmount));
                 return {
                     success: false,
                     refundId: '',
@@ -181,7 +188,7 @@ export class StripeGateway implements PaymentGateway {
             return {
                 success: false,
                 refundId: `refund_operation_${operationId}`,
-                amount: refundAmount,
+                amount: Number(refundAmount),
                 status: 'pending',
             };
         }

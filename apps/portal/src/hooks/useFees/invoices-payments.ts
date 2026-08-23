@@ -18,7 +18,9 @@ export function useReconcilePayment() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async ({ paymentId, invoiceId, amount }: { paymentId: string; invoiceId: string; amount: number }) => {
+        // `amount` stays TEXT: ReconcilePaymentDto.amount is @IsExactMoney, which
+        // rejects a JSON number (INV-MONEY-002).
+        mutationFn: async ({ paymentId, invoiceId, amount }: { paymentId: string; invoiceId: string; amount: string }) => {
             return reconcilePayment(paymentId, invoiceId, amount);
         },
         onSuccess: () => {

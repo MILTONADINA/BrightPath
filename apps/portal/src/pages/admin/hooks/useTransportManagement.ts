@@ -15,7 +15,12 @@ export interface RouteFormData {
   driver_name: string;
   driver_phone: string;
   capacity: number;
-  monthly_fee: number;
+  /**
+   * INV-MONEY-002: the fee is kept as the TEXT the admin typed. Coercing it to
+   * a float here and back was the whole defect — CreateRouteDto.monthly_fee is
+   * `@IsExactMoney` and 400s on a JSON number.
+   */
+  monthly_fee: string;
 }
 
 export const defaultRouteForm: RouteFormData = {
@@ -25,7 +30,7 @@ export const defaultRouteForm: RouteFormData = {
   driver_name: "",
   driver_phone: "",
   capacity: 40,
-  monthly_fee: 3000,
+  monthly_fee: "3000",
 };
 
 export interface TransportRoute {
@@ -36,7 +41,8 @@ export interface TransportRoute {
   driver_name?: string;
   driver_phone?: string;
   capacity?: number;
-  monthly_fee?: number;
+  /** @db.Decimal(10,2) — a STRING on the wire, both directions. */
+  monthly_fee?: string | null;
   is_active?: boolean;
   current_passengers?: number;
 }
@@ -70,7 +76,7 @@ export function useTransportManagement() {
       driver_name: route.driver_name || "",
       driver_phone: route.driver_phone || "",
       capacity: route.capacity || 40,
-      monthly_fee: route.monthly_fee || 3000,
+      monthly_fee: route.monthly_fee ?? "3000",
     });
     setIsAddDialogOpen(true);
   };

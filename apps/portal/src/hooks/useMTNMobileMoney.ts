@@ -12,7 +12,9 @@ export function useInitiateMTNPayment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ invoiceId, phoneNumber, amount, currency }: { invoiceId: string; phoneNumber: string; amount: number; currency: string }) => {
+    // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney — an exact
+    // decimal string, never a JSON number.
+    mutationFn: async ({ invoiceId, phoneNumber, amount, currency }: { invoiceId: string; phoneNumber: string; amount: string; currency: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       // INV-MONEY-001: missing invoice currency is a broken wire contract; it
       // must fail closed instead of silently relabeling the payment as UGX.

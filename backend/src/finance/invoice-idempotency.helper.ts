@@ -43,7 +43,13 @@ export async function findExistingFinanceInvoice(
   }
 
   try {
-    if (new Prisma.Decimal(args.totalAmount).lessThanOrEqualTo(0)) return null;
+    // `Prisma.Decimal` accepts NaN/Infinity (decimal.js semantics) and EVERY
+    // comparison against NaN answers false, so `lessThanOrEqualTo(0)` alone
+    // lets a garbage total fall through to the natural-key lookup — where
+    // Prisma would match on an unusable filter. Require a finite, positive
+    // total explicitly: only a real amount can identify a replay.
+    const total = new Prisma.Decimal(args.totalAmount);
+    if (!total.isFinite() || !total.greaterThan(0)) return null;
   } catch {
     return null;
   }

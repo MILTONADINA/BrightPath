@@ -160,15 +160,43 @@ describe('api/data-ops', () => {
       tenant_id: 't1',
       school_id: 'sc1',
       name: 'Tuition Fee',
-      amount: 5000,
+      amount: '5000',
       is_mandatory: true,
     });
     expect(mockPost).toHaveBeenCalledWith(
       '/finance/fee-profiles',
-      expect.objectContaining({ name: 'Tuition Fee', amount: 5000, school_id: 'sc1' })
+      expect.objectContaining({ name: 'Tuition Fee', amount: '5000.00', school_id: 'sc1' })
     );
     const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
     expect(body).not.toHaveProperty('tenant_id');
+  });
+
+  it('createFeeProfile sends amount as an exact decimal STRING (@IsExactMoney rejects a number)', async () => {
+    mockPost.mockResolvedValue({ data: {} });
+    await createFeeProfile({
+      tenant_id: 't1',
+      school_id: 'sc1',
+      name: 'Lab Fee',
+      amount: '1234.5',
+      is_mandatory: true,
+    });
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(typeof body.amount).toBe('string');
+    expect(body.amount).toBe('1234.50');
+  });
+
+  it('createFeeProfile refuses an amount it cannot send exactly', async () => {
+    mockPost.mockResolvedValue({ data: {} });
+    await expect(
+      createFeeProfile({
+        tenant_id: 't1',
+        school_id: 'sc1',
+        name: 'Odd Fee',
+        amount: '10.005',
+        is_mandatory: true,
+      })
+    ).rejects.toThrow();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   // ---- Create With Profile ----

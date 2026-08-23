@@ -66,14 +66,15 @@ describe('useInitiateAirtelPayment', () => {
       await result.current.mutateAsync({
         invoiceId: 'inv-2',
         phoneNumber: '256750000000',
-        amount: 4200,
+        // INV-MONEY-002: the hook carries an exact decimal string.
+        amount: '4200.00',
       });
     });
     await waitFor(() => expect(financialApi.initiateAirtelPayment).toHaveBeenCalled());
     const call = (financialApi.initiateAirtelPayment as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(call[0]).toBe('inv-2'); // invoiceId
     expect(call[1]).toBe('256750000000'); // phone
-    expect(call[2]).toBe(4200); // amount = invoice balance
+    expect(call[2]).toBe('4200.00'); // amount = invoice balance, exact decimal string
     expect(typeof call[3]).toBe('string'); // reference (idempotency key)
     expect(call[3]).toContain('airtel-inv-2-');
   });

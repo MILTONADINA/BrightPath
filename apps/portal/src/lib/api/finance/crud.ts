@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { toExactMoneyString } from '@/lib/exact-money';
 import { unwrapPage } from '../pagination';
 import type { UnpaidInvoice } from './dashboard';
 
@@ -57,8 +58,17 @@ export async function fetchPaymentById(id: string) {
 
 export interface RefundInput { payment_id: string; amount: string; reason: string; }
 
+/**
+ * POST /finance/refunds. `CreateRefundDto.amount` is @IsExactMoney, so the
+ * amount is normalised to an exact decimal string here — the declared type
+ * alone does not stop a JS number reaching the body at runtime.
+ */
 export async function processRefund(input: RefundInput) {
-  const { data } = await backendApi.post('/finance/refunds', input); return data;
+  const { data } = await backendApi.post('/finance/refunds', {
+    ...input,
+    amount: toExactMoneyString(input.amount, 'Refund amount'),
+  });
+  return data;
 }
 
 export async function fetchRefunds(params?: { status?: string; limit?: number }) {

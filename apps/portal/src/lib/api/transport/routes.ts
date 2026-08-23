@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { toExactMoneyString } from '@/lib/exact-money';
 import { mapRouteRow, mapRouteRows } from './route-row-mapper';
 import type { RawRouteWireRow, RouteRow } from './route-row-mapper';
 
@@ -14,7 +15,10 @@ export interface TransportRoute {
   id: string; tenant_id: string; organization_id: string; route_name: string;
   route_code?: string | null; description?: string | null; vehicle_registration?: string | null;
   driver_name?: string | null; driver_phone?: string | null; capacity?: number | null;
-  monthly_fee?: number | null; is_active: boolean; created_at: string; updated_at: string;
+  // INV-MONEY-002: transport_routes.monthly_fee is @db.Decimal(10,2). It leaves
+  // Prisma as a JSON string and CreateRouteDto/UpdateRouteDto now reject a JSON
+  // number outright (@IsExactMoney), so the wire type is a string BOTH ways.
+  monthly_fee?: string | null; is_active: boolean; created_at: string; updated_at: string;
   stops?: RouteStop[];
 }
 
@@ -31,7 +35,7 @@ export interface StudentTransport {
   end_date?: string | null; is_active?: boolean | null; created_at?: string | null; updated_at?: string | null;
 }
 
-export interface CreateRouteInput { route_name: string; route_code?: string; description?: string; vehicle_registration?: string; driver_name?: string; driver_phone?: string; capacity?: number; monthly_fee?: number; organization_id: string; }
+export interface CreateRouteInput { route_name: string; route_code?: string; description?: string; vehicle_registration?: string; driver_name?: string; driver_phone?: string; capacity?: number; monthly_fee?: string; organization_id: string; }
 export interface CreateStopInput { route_id: string; stop_name: string; location_description?: string; pickup_time?: string; dropoff_time?: string; stop_order: number; }
 
 export interface Vehicle {
@@ -79,25 +83,36 @@ export async function fetchTransportRoute(routeId: string): Promise<RouteRow> { 
  * 400) — map them onto the real `vehicle_registration` / `monthly_fee` fields
  * and drop the originals. organization_id is server-derived from the caller's
  * tenant, so it is optional and only forwarded when explicitly provided.
+ *
+ * INV-MONEY-002: `monthly_fee` leaves as an exact decimal STRING. Both writers
+ * funnel through here and through updateTransportRoute, so this is the single
+ * place the @IsExactMoney contract has to hold — a caller still holding a
+ * number (the legacy `fee_amount` key) is converted losslessly or refused.
  */
 export async function createTransportRoute(
-  input: CreateRouteInput & { vehicle_number?: string; fee_amount?: number },
+  input: CreateRouteInput & { vehicle_number?: string; fee_amount?: number | string },
   _tenantId?: string
 ): Promise<TransportRoute> {
   const { vehicle_number, fee_amount, vehicle_registration, monthly_fee, ...rest } = input;
+  const registration = vehicle_registration ?? vehicle_number;
+  const fee = monthly_fee ?? fee_amount;
   const payload: CreateRouteInput = {
     ...rest,
-    ...(vehicle_registration ?? vehicle_number
-      ? { vehicle_registration: vehicle_registration ?? vehicle_number }
-      : {}),
-    ...(monthly_fee ?? fee_amount
-      ? { monthly_fee: monthly_fee ?? fee_amount }
-      : {}),
+    ...(registration ? { vehicle_registration: registration } : {}),
+    ...(fee === undefined || fee === null || fee === ''
+      ? {}
+      : { monthly_fee: toExactMoneyString(fee, 'monthly_fee') }),
   };
   const { data } = await backendApi.post<TransportRoute>('/transport/routes', payload);
   return data;
 }
-export async function updateTransportRoute(id: string, updates: Partial<TransportRoute>): Promise<TransportRoute> { const { data } = await backendApi.patch<TransportRoute>(`/transport/routes/${id}`, updates); return data; }
+export async function updateTransportRoute(id: string, updates: Partial<TransportRoute>): Promise<TransportRoute> {
+  const body = updates.monthly_fee === undefined || updates.monthly_fee === null
+    ? updates
+    : { ...updates, monthly_fee: toExactMoneyString(updates.monthly_fee, 'monthly_fee') };
+  const { data } = await backendApi.patch<TransportRoute>(`/transport/routes/${id}`, body);
+  return data;
+}
 export async function deleteTransportRoute(routeId: string): Promise<void> { await backendApi.delete(`/transport/routes/${routeId}`); }
 
 // ============================================

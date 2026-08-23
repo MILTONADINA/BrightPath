@@ -24,7 +24,9 @@ export interface Asset {
     model?: string;
     manufacturer?: string;
     purchase_date?: string;
-    purchase_price?: number;
+    // @db.Decimal + @IsExactMoney: exact decimal STRING on the wire, both
+    // directions (INV-MONEY-002). Never a JSON number.
+    purchase_price?: string;
     warranty_expiry?: string;
     status: 'available' | 'assigned' | 'maintenance' | 'retired';
     condition: 'excellent' | 'good' | 'fair' | 'poor';
@@ -69,33 +71,59 @@ export interface AssetCategoryInsert {
     description?: string;
 }
 
+/**
+ * REQUEST bodies for POST/PATCH /assets.
+ *
+ * These mirror CreateAssetDto / UpdateAssetDto (backend/src/assets/dto/assets.dto.ts)
+ * field for field, because the backend validates them with the global
+ * whitelist + forbidNonWhitelisted pipe: any key the DTO does not declare 400s
+ * the whole request. `category_id`, `warranty_expiry` and `assignment_notes`
+ * were declared here but exist on no asset DTO, so anything that populated
+ * them was a guaranteed 400.
+ *
+ * `status` and `condition` are `VarChar(50)` columns (schema.prisma) guarded by
+ * plain @IsString/@MaxLength(50) — the DB default is `in_use`/`good` and the
+ * asset form offers in_use/in_storage/under_repair/disposed/missing and
+ * new/good/fair/poor/damaged/disposed. The narrower unions previously written
+ * here ('available' | 'assigned' | …) matched neither the DB nor any UI, so
+ * they described values the platform never sends.
+ */
 export interface AssetInsert {
     asset_name: string;
+    asset_code?: string;
+    asset_category_id?: string;
     description?: string;
     serial_number?: string;
     model?: string;
     manufacturer?: string;
     purchase_date?: string;
-    purchase_price?: number;
-    warranty_expiry?: string;
-    status?: 'available' | 'assigned' | 'maintenance' | 'retired';
-    condition?: 'excellent' | 'good' | 'fair' | 'poor';
+    // @db.Decimal + @IsExactMoney: exact decimal STRING on the wire, both
+    // directions (INV-MONEY-002). Never a JSON number.
+    purchase_price?: string;
+    current_value?: string;
+    supplier?: string;
+    status?: string;
+    condition?: string;
     location?: string;
-    category_id?: string;
+    organization_id?: string;
 }
 
 export interface AssetUpdate {
     asset_name?: string;
+    asset_code?: string;
+    asset_category_id?: string;
     description?: string;
     serial_number?: string;
     model?: string;
     manufacturer?: string;
     purchase_date?: string;
-    purchase_price?: number;
-    warranty_expiry?: string;
-    status?: 'available' | 'assigned' | 'maintenance' | 'retired';
-    condition?: 'excellent' | 'good' | 'fair' | 'poor';
+    // @db.Decimal + @IsExactMoney: exact decimal STRING on the wire, both
+    // directions (INV-MONEY-002). Never a JSON number.
+    purchase_price?: string;
+    current_value?: string;
+    supplier?: string;
+    status?: string;
+    condition?: string;
     location?: string;
-    category_id?: string;
-    assignment_notes?: string;
+    organization_id?: string;
 }

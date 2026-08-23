@@ -113,7 +113,10 @@ describe('FinanceInvoiceOpsService', () => {
     expect(res).toEqual({ created: 2, failed: 0, errors: [] });
     expect(invoices.create).toHaveBeenCalledTimes(2);
     const dto = invoices.create.mock.calls[0][1];
-    expect(dto.total_amount).toBe(10000);
+    // R122 / INV-MONEY: bulk totals are summed in Prisma.Decimal and handed to
+    // InvoicesService as an exact 2dp decimal STRING — a JS number would have
+    // gone through IEEE-754 before ever reaching the Decimal(15,2) column.
+    expect(dto.total_amount).toBe('10000.00');
     expect(dto.status).toBe('pending');
     expect(dto.items).toHaveLength(2);
     // Per-run entropy segment guards @@unique([tenant_id, invoice_number]).
@@ -297,9 +300,9 @@ describe('FinanceInvoiceOpsService', () => {
         total_amount: 8000,
       }),
       data: expect.objectContaining({
-        subtotal: 9000,
-        total_amount: 9000,
-        balance: 9000,
+        subtotal: '9000.00',
+        total_amount: '9000.00',
+        balance: '9000.00',
       }),
     });
     expect(prisma.invoice_items.createMany).toHaveBeenCalledWith({
@@ -308,7 +311,7 @@ describe('FinanceInvoiceOpsService', () => {
           invoice_id: 'existing-bulk',
           tenant_id: T,
           fee_structure_id: 'f1',
-          amount: 9000,
+          amount: '9000.00',
         }),
       ],
     });
@@ -345,9 +348,9 @@ describe('FinanceInvoiceOpsService', () => {
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          subtotal: 14000,
-          total_amount: 14000,
-          balance: 14000,
+          subtotal: '14000.00',
+          total_amount: '14000.00',
+          balance: '14000.00',
         }),
       }),
     );
@@ -473,7 +476,7 @@ describe('FinanceInvoiceOpsService', () => {
     });
     // Only the live structure was returned, so the invoice totals just it.
     const dto = invoices.create.mock.calls[0][1];
-    expect(dto.total_amount).toBe(8000);
+    expect(dto.total_amount).toBe('8000.00');
     expect(dto.items).toHaveLength(1);
     expect(dto.items[0].fee_profile_id).toBe('f1');
   });

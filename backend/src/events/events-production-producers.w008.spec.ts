@@ -152,9 +152,13 @@ describe('W008 production mutations publish to the SSE stream', () => {
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
       },
+      // commitBulkAttendance resolves { record, results, newlyAbsentStudentIds }
+      // — the third key drives the guardian absence fan-out and is always an
+      // array (empty for a non-'absent' status, as marked below).
       $transaction: jest.fn().mockResolvedValue({
         record: { id: 'attendance-W008' },
         results: [{ id: 'entry-W008' }],
+        newlyAbsentStudentIds: [],
       }),
     };
     const attendance = new AttendanceMarkService(

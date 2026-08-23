@@ -29,6 +29,7 @@ import { usePaymentPlans } from "@/hooks/usePaymentPlans";
 import { localDateLabel } from "@/lib/db-calendar-date";
 import { tenantToday } from "@/lib/date/tenant-day";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { isExactMoneyAtLeast, normalizeExactMoney } from "@/lib/exact-money";
 
 interface CreatePaymentPlanDialogProps {
   open: boolean;
@@ -96,19 +97,21 @@ export function CreatePaymentPlanDialog({
     return dates.reduce((earliest, d) => (d < earliest ? d : earliest), dates[0]);
   }, [installments]);
 
-  const totalAmountNum = Number(totalAmount);
+  // INV-MONEY-002: CreatePaymentPlanDto.totalAmount is @IsExactMoney. The user
+  // ALREADY typed a string — validate that text and send it, rather than
+  // round-tripping it through a float on the way to the ledger.
+  const exactTotalAmount = normalizeExactMoney(totalAmount);
   const isValid =
     !!studentId &&
-    Number.isFinite(totalAmountNum) &&
-    totalAmountNum > 0 &&
+    isExactMoneyAtLeast(totalAmount, "0.01") &&
     installments.length >= 1;
 
   const handleCreate = () => {
-    if (!isValid || isCreating || configLoading) return;
+    if (!isValid || !exactTotalAmount || isCreating || configLoading) return;
     createPlan(
       {
         studentId,
-        totalAmount: totalAmountNum,
+        totalAmount: exactTotalAmount,
         installmentsCount: installments.length,
         frequency,
         // INV-TIME-001: payment_plans.start_date is DATE. Preserve a selected

@@ -49,11 +49,50 @@ function acceptedLedgerFractionDigits(currency: string): 0 | 2 {
     : 2;
 }
 
+/**
+ * Money reaches this helper in three shapes and only one of them is a string:
+ * a JSON-decoded `@db.Decimal` (string), a Prisma `Decimal` instance (object
+ * with an exact toString), and a plain `number` from DTO bodies — which is how
+ * `PaymentsGatewayService.stripeRefund` calls it via `dto.amount`. The
+ * parameter was typed `string`, so a number reached `.trim()` and threw
+ * `TypeError: amount.trim is not a function` inside the refund path, failing 28
+ * tests across the finance suites.
+ *
+ * Normalising rather than widening the crash keeps the guarantee that matters:
+ * anything that is not an EXACT major-unit representation still returns null.
+ * A float that cannot represent its decimal exactly (0.30000000000000004)
+ * stringifies to more fraction digits than the currency accepts and is
+ * rejected here, so this stays fail-closed rather than silently rounding money.
+ */
+function normalizeAmountText(amount: unknown): string | null {
+  if (typeof amount === 'string') return amount.trim();
+  if (typeof amount === 'number') {
+    return Number.isFinite(amount) ? String(amount) : null;
+  }
+  if (amount !== null && typeof amount === 'object') {
+    // A Prisma Decimal carries its OWN toString that renders the exact value.
+    // A plain object inherits Object.prototype.toString and would stringify to
+    // '[object Object]', so exclude it by identity BEFORE calling rather than
+    // by inspecting the result afterwards.
+    const candidate = amount as { toString?: () => string };
+    if (
+      typeof candidate.toString === 'function' &&
+      candidate.toString !== Object.prototype.toString
+    ) {
+      const text = candidate.toString().trim();
+      return text.length > 0 ? text : null;
+    }
+  }
+  return null;
+}
+
 function exactMajorUnitParts(
-  amount: string,
+  amount: unknown,
   currency: string,
 ): { whole: string; fraction: string; majorUnit: string } | null {
-  const match = /^(\d+)(?:\.(\d+))?$/.exec(amount.trim());
+  const text = normalizeAmountText(amount);
+  if (text === null) return null;
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(text);
   if (!match) return null;
   const whole = match[1].replace(/^0+(?=\d)/, '');
   const fraction = (match[2] ?? '').replace(/0+$/, '');
@@ -67,7 +106,7 @@ function exactMajorUnitParts(
 
 /** Convert an exact major-unit Decimal to Stripe's integer API representation. */
 export function toStripeMinorUnit(
-  amount: string,
+  amount: string | number | { toString(): string },
   currency: string,
 ): number | null {
   const parts = exactMajorUnitParts(amount, currency);
@@ -87,7 +126,7 @@ export function toStripeMinorUnit(
  * Decimal string; the provider side is an integer in Stripe's API exponent.
  */
 export function exactStripeChargeAmount(
-  amount: string,
+  amount: string | number | { toString(): string },
   currency: string,
 ): { minorUnit: number; majorUnit: string } | null {
   const parts = exactMajorUnitParts(amount, currency);

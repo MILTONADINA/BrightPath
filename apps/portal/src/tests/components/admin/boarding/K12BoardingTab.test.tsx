@@ -22,8 +22,8 @@ const boardingState = vi.hoisted(() => ({
 vi.mock('@/hooks/useBoarding', () => ({
   useDormitories: () => ({ data: boardingState.dormitories, isLoading: false }),
   useExeatRequests: () => ({ data: [], isLoading: false }),
-  useApproveExeat: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useRejectExeat: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useApproveExeat: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+  useRejectExeat: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));

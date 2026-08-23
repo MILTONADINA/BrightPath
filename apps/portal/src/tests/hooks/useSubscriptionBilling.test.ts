@@ -112,12 +112,12 @@ describe('useSubscriptionBilling', () => {
     const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
     await result.current.generateInvoice.mutateAsync({
       tenantId: 't1', getCurrentTenantId: () => 't1',
-      amount: 500,
+      amount: '500.00',
       description: 'June subscription',
       due_date: '2026-07-15',
     });
     expect(financialMocks.generateSubscriptionInvoice).toHaveBeenCalledWith('t1', {
-      amount: 500,
+      amount: '500.00',
       description: 'June subscription',
       due_date: '2026-07-15',
     });
@@ -127,15 +127,52 @@ describe('useSubscriptionBilling', () => {
     const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
     await result.current.recordPayment.mutateAsync({
       invoiceId: 'inv1',
-      amount: 250,
+      amount: '250.00',
       method: 'bank_transfer',
       transactionId: 'TXN-9',
     });
     expect(financialMocks.recordSubscriptionPayment).toHaveBeenCalledWith('inv1', {
-      amount: 250,
+      amount: '250.00',
       method: 'bank_transfer',
       transactionId: 'TXN-9',
     });
+    // RecordSubscriptionPaymentDto.amount is @IsExactMoney: the hook must not
+    // hand the API client a JSON number.
+    const [, body] = financialMocks.recordSubscriptionPayment.mock.calls[0] as [
+      string,
+      { amount: unknown },
+    ];
+    expect(typeof body.amount).toBe('string');
+  });
+
+  it('recordPayment forwards the typed text canonicalised, never a float', async () => {
+    financialMocks.recordSubscriptionPayment.mockClear();
+    const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
+    await result.current.recordPayment.mutateAsync({
+      invoiceId: 'inv1',
+      amount: '250.5',
+      method: 'cash',
+    });
+    expect(financialMocks.recordSubscriptionPayment).toHaveBeenCalledWith('inv1', {
+      amount: '250.50',
+      method: 'cash',
+      transactionId: undefined,
+    });
+  });
+
+  it('recordPayment rejects an amount it cannot send exactly', async () => {
+    financialMocks.recordSubscriptionPayment.mockClear();
+    const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
+    await expect(
+      result.current.recordPayment.mutateAsync({
+        invoiceId: 'inv1',
+        amount: '10.005',
+        method: 'cash',
+      })
+    ).rejects.toThrow();
+    await waitFor(() =>
+      expect(financialMocks.recordSubscriptionPayment).not.toHaveBeenCalled()
+    );
   });
 
   it('updateInvoice forwards only whitelisted DTO fields (status/due_date/notes)', async () => {
@@ -157,7 +194,7 @@ describe('useSubscriptionBilling', () => {
     await expect(
       result.current.recordPayment.mutateAsync({
         invoiceId: 'inv1',
-        amount: 0,
+        amount: '0.00',
         method: 'cash',
       })
     ).rejects.toThrow();

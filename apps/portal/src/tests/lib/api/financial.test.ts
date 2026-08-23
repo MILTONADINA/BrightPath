@@ -110,7 +110,9 @@ describe('Financial API Service', () => {
         student_id: 's1',
         academic_year_id: 'ay1',
         due_date: '2026-05-01',
-        items: [{ description: 'Tuition', quantity: 1, unit_price: 1000 }],
+        // INV-MONEY-002: InvoiceItemDto.unit_price is @IsExactMoney — an exact
+        // decimal string. A JSON number is rejected outright by the backend.
+        items: [{ description: 'Tuition', quantity: 1, unit_price: '1000.00' }],
       };
       const mockResponse = { invoice: { id: 'inv1' }, items: [] };
       mockPost.mockResolvedValue({ data: mockResponse });
@@ -215,7 +217,8 @@ describe('Financial API Service', () => {
         student_id: 's1',
         academic_year_id: 'ay1',
         due_date: '2026-05-01',
-        items: [{ description: 'Books', quantity: 1, unit_price: 50 }],
+        // amount + unit_price are @IsExactMoney: exact decimal strings.
+        items: [{ description: 'Books', quantity: 1, amount: '50.00', unit_price: '50.00' }],
       };
       mockPost.mockResolvedValue({ data: { id: 'inv2' } });
       const result = await createInvoiceFromHook(input);
@@ -287,16 +290,19 @@ describe('Financial API Service', () => {
   // ========== PAYMENTS ==========
 
   describe('recordPayment', () => {
+    // CreatePaymentDto.amount is @IsExactMoney: an exact decimal STRING. A JSON
+    // number is rejected by the backend outright, so the body carries text.
     it('should post to /finance/payments', async () => {
       const input = {
         student_id: 's1',
-        amount: 500,
+        amount: '500.00',
         payment_method: 'cash' as const,
         payment_date: '2026-04-01',
       };
       mockPost.mockResolvedValue({ data: { id: 'pay1' } });
       const result = await recordPayment(input, 'user1');
       expect(mockPost).toHaveBeenCalledWith('/finance/payments', input);
+      expect(typeof mockPost.mock.calls[0][1].amount).toBe('string');
       expect(result).toEqual({ id: 'pay1' });
     });
   });
@@ -358,13 +364,14 @@ describe('Financial API Service', () => {
     it('should post to /finance/payments', async () => {
       const input = {
         student_id: 's1',
-        amount: 200,
+        amount: '200.00',
         payment_method: 'mpesa' as const,
         payment_date: '2026-04-01',
       };
       mockPost.mockResolvedValue({ data: { id: 'pay2' } });
       const result = await recordPaymentFromHook(input);
       expect(mockPost).toHaveBeenCalledWith('/finance/payments', input);
+      expect(typeof mockPost.mock.calls[0][1].amount).toBe('string');
       expect(result).toEqual({ id: 'pay2' });
     });
   });
@@ -433,6 +440,15 @@ describe('Financial API Service', () => {
       const result = await updatePayment('pay1', { status: 'completed' });
       expect(mockPatch).toHaveBeenCalledWith('/finance/payments/pay1', { status: 'completed' });
       expect(result).toEqual({ id: 'pay1', status: 'completed' });
+    });
+
+    // UpdatePaymentDto.amount is @IsExactMoney — a corrected amount crosses the
+    // wire as a decimal string, never as a JSON number.
+    it('sends a corrected amount as an exact decimal string', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'pay1' } });
+      await updatePayment('pay1', { amount: '1250.75' });
+      expect(mockPatch).toHaveBeenCalledWith('/finance/payments/pay1', { amount: '1250.75' });
+      expect(typeof mockPatch.mock.calls[0][1].amount).toBe('string');
     });
   });
 
@@ -634,7 +650,8 @@ describe('Financial API Service', () => {
         academic_year_id: 'ay1',
         name: 'Tuition',
         category: 'tuition' as const,
-        amount: 5000,
+        // FinanceCreateFeeStructureDto.amount is @IsExactMoney: exact decimal string.
+        amount: '5000.00',
         billing_frequency: 'per_term' as const,
       };
       mockPost.mockResolvedValue({ data: { id: 'f1', ...input } });
@@ -646,9 +663,11 @@ describe('Financial API Service', () => {
 
   describe('updateFeeStructure', () => {
     it('should patch fee structure by id', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'f1', amount: 6000 } });
-      const result = await updateFeeStructure('f1', { amount: 6000 });
-      expect(mockPatch).toHaveBeenCalledWith('/finance/fee-structures/f1', { amount: 6000 });
+      mockPatch.mockResolvedValue({ data: { id: 'f1', amount: '6000.00' } });
+      const result = await updateFeeStructure('f1', { amount: '6000.00' });
+      // FinanceUpdateFeeStructureDto.amount is @IsExactMoney: the string goes out
+      // untouched; the Decimal string comes back and is mapped for display math.
+      expect(mockPatch).toHaveBeenCalledWith('/finance/fee-structures/f1', { amount: '6000.00' });
       expect(result.amount).toBe(6000);
     });
   });
@@ -832,10 +851,12 @@ describe('Financial API Service', () => {
           publishableKey: 'pk_test_tenant',
         },
       });
+      // INV-MONEY-002: StripeIntentDto.amount is @IsExactMoney — the request
+      // body must carry an exact decimal STRING, never a JSON number.
       const result = await createStripePaymentIntent('inv1', 5000);
       expect(mockPost).toHaveBeenCalledWith('/finance/stripe/create-intent', {
         invoiceId: 'inv1',
-        amount: 5000,
+        amount: '5000.00',
       });
       expect(result.clientSecret).toBe('cs_test');
       expect(result.publishableKey).toBe('pk_test_tenant');
@@ -861,9 +882,16 @@ describe('Financial API Service', () => {
       mockPost.mockResolvedValue({ data: { paymentId: 'pay1' } });
       const result = await createPendingPayment({
         invoiceId: 'inv1',
-        amount: 1000,
+        // CreatePendingPaymentDto.amount is @IsExactMoney — an exact string.
+        amount: '1000.00',
         paymentIntentId: 'pi_test',
       });
+      expect(mockPost).toHaveBeenCalledWith('/finance/payments/pending', {
+        invoiceId: 'inv1',
+        amount: '1000.00',
+        paymentIntentId: 'pi_test',
+      });
+      expect(typeof mockPost.mock.calls[0][1].amount).toBe('string');
       expect(result).toBe('pay1');
     });
   });
@@ -1021,16 +1049,31 @@ describe('Financial API Service', () => {
     it('should generate subscription invoice for tenant', async () => {
       mockPost.mockResolvedValue({ data: { invoiceId: 'sinv1' } });
       const result = await generateSubscriptionInvoice('t1', {
-        amount: 500,
+        amount: '500.00',
         description: 'Monthly plan',
         due_date: '2026-05-01',
       });
       expect(mockPost).toHaveBeenCalledWith('/finance/tenants/t1/invoices', {
-        amount: 500,
+        amount: '500.00',
         description: 'Monthly plan',
         due_date: '2026-05-01',
       });
+      // CreateTenantInvoiceDto.amount is @IsExactMoney: a number is a 400.
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(typeof body.amount).toBe('string');
       expect(result.invoiceId).toBe('sinv1');
+    });
+
+    it('refuses an amount it cannot send exactly', async () => {
+      mockPost.mockResolvedValue({ data: { invoiceId: 'sinv1' } });
+      await expect(
+        generateSubscriptionInvoice('t1', {
+          amount: '500.005',
+          description: 'Monthly plan',
+          due_date: '2026-05-01',
+        })
+      ).rejects.toThrow();
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -1038,14 +1081,26 @@ describe('Financial API Service', () => {
     it('should record payment for invoice', async () => {
       mockPost.mockResolvedValue({ data: { paymentId: 'sp1' } });
       const result = await recordSubscriptionPayment('sinv1', {
-        amount: 500,
+        amount: '500.00',
         method: 'card',
       });
       expect(mockPost).toHaveBeenCalledWith('/finance/invoices/sinv1/payments', {
-        amount: 500,
+        amount: '500.00',
         method: 'card',
       });
+      // RecordSubscriptionPaymentDto.amount is @IsExactMoney.
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(typeof body.amount).toBe('string');
       expect(result.paymentId).toBe('sp1');
+    });
+
+    it('canonicalises the typed amount to two decimals', async () => {
+      mockPost.mockResolvedValue({ data: { paymentId: 'sp1' } });
+      await recordSubscriptionPayment('sinv1', { amount: '500.5', method: 'card' });
+      expect(mockPost).toHaveBeenCalledWith('/finance/invoices/sinv1/payments', {
+        amount: '500.50',
+        method: 'card',
+      });
     });
   });
 
@@ -1265,7 +1320,8 @@ describe('Financial API Service', () => {
       expect(mockPost).toHaveBeenCalledWith('/finance/payments/mtn/initiate', {
         invoiceId: '11111111-1111-1111-1111-111111111111',
         phone: '256700000000',
-        amount: 1000,
+        // @IsExactMoney: exact decimal string on the wire, never a number.
+        amount: '1000.00',
         reference: 'ref1',
       });
       expect(result.success).toBe(true);
@@ -1279,7 +1335,8 @@ describe('Financial API Service', () => {
       expect(mockPost).toHaveBeenCalledWith('/finance/payments/airtel/initiate', {
         invoiceId: '22222222-2222-2222-2222-222222222222',
         phone: '256750000000',
-        amount: 500,
+        // @IsExactMoney: exact decimal string on the wire, never a number.
+        amount: '500.00',
         reference: 'ref2',
       });
       expect(result.success).toBe(true);

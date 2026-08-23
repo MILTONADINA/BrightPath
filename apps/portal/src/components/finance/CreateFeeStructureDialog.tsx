@@ -30,11 +30,20 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateFeeStructure, useAcademicYearsDirect } from "@/hooks/useFees";
 import { Box } from "@mui/material";
 import { feeCurrencyUnitLabel, type FeeCurrencyResolution } from "@/lib/fee-currency";
+import { isExactMoneyInRange } from "@/lib/exact-money";
 import { ErrorState } from "@/components/shared/ErrorState";
 
 const feeStructureSchema = z.object({
   name: z.string().min(2, "Name is required"),
-  amount: z.string().min(1, "Amount is required"),
+  // INV-MONEY-002: the typed text IS the wire value. FinanceCreateFeeStructureDto
+  // .amount is @IsExactMoney, so validate the string here instead of coercing it
+  // through a float — Number("0.005") would post a silently-rounded amount.
+  amount: z
+    .string()
+    .min(1, "Amount is required")
+    .refine((value) => isExactMoneyInRange(value, "0.01", "10000000"), {
+      message: "Enter an amount between 0.01 and 10,000,000 with at most 2 decimal places",
+    }),
   category: z.enum(["tuition", "boarding", "transport", "activity", "exam", "uniform", "books", "lunch", "miscellaneous"]),
   frequency: z.enum(["one_time", "per_term", "per_semester", "annual", "monthly"]),
   is_active: z.boolean().default(true),
@@ -76,7 +85,7 @@ export function CreateFeeStructureDialog({
     await createFeeStructure.mutateAsync({
       academic_year_id: academicYearId,
       name: data.name,
-      amount: Number(data.amount),
+      amount: data.amount,
       category: data.category,
       billing_frequency: data.frequency,
       is_mandatory: true,

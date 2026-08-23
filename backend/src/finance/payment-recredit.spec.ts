@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { applyPaymentUpdate } from './payment-recredit';
 
 const T = 'tenant-1';
@@ -37,8 +38,15 @@ const makeTx = (overrides: {
   invoices: { findFirst: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
 } => {
   const present = overrides.invoices ?? {};
-  const paid: Record<string, number> = Object.fromEntries(
-    Object.entries(present).map(([id, v]) => [id, v.amount_paid]),
+  // amount_paid is @db.Decimal, and R122 made creditInvoice credit an exact
+  // Prisma.Decimal. Model the ledger in Decimal so the post-increment re-read
+  // returns the same type a real row does and applying an increment is exact
+  // Decimal addition rather than JS `+` (which would concatenate).
+  const paid: Record<string, Prisma.Decimal> = Object.fromEntries(
+    Object.entries(present).map(([id, v]) => [
+      id,
+      new Prisma.Decimal(v.amount_paid),
+    ]),
   );
   return {
     $queryRaw: jest.fn().mockResolvedValue([]),
@@ -57,7 +65,7 @@ const makeTx = (overrides: {
         if (present[id]) {
           return Promise.resolve({
             amount_paid: paid[id],
-            total_amount: present[id].total_amount,
+            total_amount: new Prisma.Decimal(present[id].total_amount),
           });
         }
         // default re-pointed-target lookup falls back to the explicit override
@@ -70,12 +78,14 @@ const makeTx = (overrides: {
           data,
         }: {
           where: { id: string };
-          data: { amount_paid?: { increment: number } };
+          data: { amount_paid?: { increment: Prisma.Decimal } };
         }) => {
           const id = where.id;
           if (!present[id]) return Promise.resolve({ count: 0 });
           if (data.amount_paid?.increment !== undefined) {
-            paid[id] = (paid[id] ?? 0) + data.amount_paid.increment;
+            paid[id] = (paid[id] ?? new Prisma.Decimal(0)).plus(
+              data.amount_paid.increment,
+            );
           }
           return Promise.resolve({ count: 1 });
         },
@@ -111,7 +121,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
         metadata: null,
         currency: 'KES',
       },
-      invoicePaid: 100,
+      invoicePaid: new Prisma.Decimal(100),
     };
     let lockHeld = false;
     const waiters: Array<() => void> = [];
@@ -152,7 +162,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
         invoices: {
           findFirst: jest.fn(async () => ({
             amount_paid: shared.invoicePaid,
-            total_amount: 1000,
+            total_amount: new Prisma.Decimal(1000),
           })),
           update: jest.fn(),
           updateMany: jest.fn(
@@ -160,17 +170,19 @@ describe('applyPaymentUpdate (R6-20)', () => {
               where,
               data,
             }: {
-              where: { amount_paid?: { gte: number } };
-              data: { amount_paid?: { increment: number } };
+              where: { amount_paid?: { gte: Prisma.Decimal } };
+              data: { amount_paid?: { increment: Prisma.Decimal } };
             }) => {
               if (
                 where.amount_paid?.gte !== undefined &&
-                shared.invoicePaid < where.amount_paid.gte
+                shared.invoicePaid.lessThan(where.amount_paid.gte)
               ) {
                 return { count: 0 };
               }
               if (data.amount_paid?.increment !== undefined) {
-                shared.invoicePaid += data.amount_paid.increment;
+                shared.invoicePaid = shared.invoicePaid.plus(
+                  data.amount_paid.increment,
+                );
               }
               return { count: 1 };
             },
@@ -195,7 +207,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
 
     await Promise.all([run(first, 80), run(second, 70)]);
 
-    expect(shared.invoicePaid).toBe(shared.payment.amount);
+    expect(shared.invoicePaid.toNumber()).toBe(shared.payment.amount);
     expect(first.$queryRaw).toHaveBeenCalledTimes(1);
     expect(second.$queryRaw).toHaveBeenCalledTimes(1);
     const lockSql = first.$queryRaw.mock.calls[0][0];
@@ -373,7 +385,8 @@ describe('applyPaymentUpdate (R6-20)', () => {
         tenant_id: T,
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
-      data: { amount_paid: { increment: 1000 } },
+      // R122: an exact Prisma.Decimal reaches the ledger, not a JS float.
+      data: { amount_paid: { increment: new Prisma.Decimal(1000) } },
     });
   });
 
@@ -393,7 +406,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(incs).toHaveLength(1);
     expect(incs[0]).toMatchObject({
       where: { id: 'inv-1', tenant_id: T },
-      data: { amount_paid: { increment: -300 } },
+      data: { amount_paid: { increment: new Prisma.Decimal(-300) } },
     });
   });
 
@@ -484,8 +497,8 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // atomic increment serializes, so our +800 pushes the row to 1300 > 1000.
     // Only the post-increment backstop (re-reading the serialized total) catches
     // it; without the backstop this PATCH silently over-credits past total.
-    const total = 1000;
-    let paid = 0;
+    const total = new Prisma.Decimal(1000);
+    let paid = new Prisma.Decimal(0);
     let concurrentApplied = false;
     const tx = {
       $queryRaw: jest.fn().mockResolvedValue([]),
@@ -506,15 +519,19 @@ describe('applyPaymentUpdate (R6-20)', () => {
           // pre-check reads the stale total (before our increment serializes).
           if (!concurrentApplied) {
             concurrentApplied = true;
-            paid += 500;
+            paid = paid.plus(500);
           }
           return Promise.resolve(snapshot);
         }),
         update: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn(
-          ({ data }: { data: { amount_paid?: { increment: number } } }) => {
+          ({
+            data,
+          }: {
+            data: { amount_paid?: { increment: Prisma.Decimal } };
+          }) => {
             if (data.amount_paid?.increment !== undefined) {
-              paid += data.amount_paid.increment;
+              paid = paid.plus(data.amount_paid.increment);
             }
             return Promise.resolve({ count: 1 });
           },
@@ -578,12 +595,15 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // Exactly two reversals: A -3000 and B -2000, each returning to 0.
     expect(byId).toEqual(
       expect.arrayContaining([
-        { id: 'A', inc: -3000 },
-        { id: 'B', inc: -2000 },
+        { id: 'A', inc: new Prisma.Decimal(-3000) },
+        { id: 'B', inc: new Prisma.Decimal(-2000) },
       ]),
     );
     // NOT a -5000 reversal against A (the pre-fix over-reversal bug).
-    expect(byId).not.toContainEqual({ id: 'A', inc: -5000 });
+    expect(byId).not.toContainEqual({
+      id: 'A',
+      inc: new Prisma.Decimal(-5000),
+    });
   });
 
   // R79: an amount change invalidates the recorded split (step 3 re-credits ONE
@@ -971,6 +991,9 @@ describe('applyPaymentUpdate (R6-20)', () => {
       id: a.where.id,
       inc: a.data.amount_paid.increment,
     }));
-    expect(incs).toContainEqual({ id: 'inv-1', inc: -1000 });
+    expect(incs).toContainEqual({
+      id: 'inv-1',
+      inc: new Prisma.Decimal(-1000),
+    });
   });
 });

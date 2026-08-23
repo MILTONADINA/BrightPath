@@ -26,6 +26,14 @@ import {
  * negative / >10M / sub-cent amount flowed straight into invoices.service.ts and
  * corrupted the ledger. Every monetary field must now be bounded
  * (0.01/0 .. 10,000,000, max 2 decimal places), mirroring create-payment.dto.ts.
+ *
+ * R122: those bounds are now enforced by `@IsExactMoney` (common/exact-money
+ * .decorator.ts), which additionally requires money to arrive as an EXACT
+ * DECIMAL STRING. A JSON number has already been through IEEE-754 by the time
+ * class-validator sees it, so the fixtures below are decimal strings — passing
+ * a bare number here would assert the pre-R122 contract and would also make
+ * every `rejects …` case pass for the wrong reason (rejected as a non-string
+ * rather than as out-of-bounds).
  */
 describe('finance DTO money bounds (F-018)', () => {
   const UUID = '11111111-2222-4333-8444-555555555555';
@@ -41,41 +49,41 @@ describe('finance DTO money bounds (F-018)', () => {
 
   describe('InvoiceItemDto.amount', () => {
     it('rejects a negative amount', async () => {
-      expect(await itemErrors('amount', -500)).toBe(true);
+      expect(await itemErrors('amount', '-500')).toBe(true);
     });
 
     it('rejects a zero amount (must be at least 0.01)', async () => {
-      expect(await itemErrors('amount', 0)).toBe(true);
+      expect(await itemErrors('amount', '0')).toBe(true);
     });
 
     it('rejects an amount above the 10M cap', async () => {
-      expect(await itemErrors('amount', 10_000_001)).toBe(true);
+      expect(await itemErrors('amount', '10000001')).toBe(true);
     });
 
     it('rejects 3-decimal-place precision', async () => {
-      expect(await itemErrors('amount', 100.123)).toBe(true);
+      expect(await itemErrors('amount', '100.123')).toBe(true);
     });
 
     it('accepts a normal 2dp amount', async () => {
-      expect(await itemErrors('amount', 15000.5)).toBe(false);
+      expect(await itemErrors('amount', '15000.50')).toBe(false);
     });
   });
 
   describe('InvoiceItemDto.unit_price', () => {
     it('rejects a negative unit_price', async () => {
-      expect(await itemErrors('unit_price', -1)).toBe(true);
+      expect(await itemErrors('unit_price', '-1')).toBe(true);
     });
 
     it('rejects a unit_price above the cap', async () => {
-      expect(await itemErrors('unit_price', 10_000_001)).toBe(true);
+      expect(await itemErrors('unit_price', '10000001')).toBe(true);
     });
 
     it('rejects 3-decimal unit_price', async () => {
-      expect(await itemErrors('unit_price', 1.005)).toBe(true);
+      expect(await itemErrors('unit_price', '1.005')).toBe(true);
     });
 
     it('accepts a valid unit_price', async () => {
-      expect(await itemErrors('unit_price', 450)).toBe(false);
+      expect(await itemErrors('unit_price', '450.00')).toBe(false);
     });
   });
 
@@ -95,19 +103,19 @@ describe('finance DTO money bounds (F-018)', () => {
 
     for (const field of ['subtotal', 'discount_amount', 'total_amount']) {
       it(`rejects a negative ${field}`, async () => {
-        expect(await invoiceErrors(field, -1)).toBe(true);
+        expect(await invoiceErrors(field, '-1')).toBe(true);
       });
 
       it(`rejects ${field} above the 10M cap`, async () => {
-        expect(await invoiceErrors(field, 10_000_001)).toBe(true);
+        expect(await invoiceErrors(field, '10000001')).toBe(true);
       });
 
       it(`rejects 3-decimal ${field}`, async () => {
-        expect(await invoiceErrors(field, 1.234)).toBe(true);
+        expect(await invoiceErrors(field, '1.234')).toBe(true);
       });
 
       it(`accepts a valid ${field}`, async () => {
-        expect(await invoiceErrors(field, 28000)).toBe(false);
+        expect(await invoiceErrors(field, '28000.00')).toBe(false);
       });
     }
   });
@@ -125,23 +133,23 @@ describe('finance DTO money bounds (F-018)', () => {
     }
 
     it('rejects a negative amount', async () => {
-      expect(await feeErrors(-500)).toBe(true);
+      expect(await feeErrors('-500')).toBe(true);
     });
 
     it('rejects a zero amount (must be at least 0.01)', async () => {
-      expect(await feeErrors(0)).toBe(true);
+      expect(await feeErrors('0')).toBe(true);
     });
 
     it('rejects an amount above the 10M cap', async () => {
-      expect(await feeErrors(10_000_001)).toBe(true);
+      expect(await feeErrors('10000001')).toBe(true);
     });
 
     it('rejects 3-decimal-place precision', async () => {
-      expect(await feeErrors(100.123)).toBe(true);
+      expect(await feeErrors('100.123')).toBe(true);
     });
 
     it('accepts a normal amount', async () => {
-      expect(await feeErrors(25000)).toBe(false);
+      expect(await feeErrors('25000.00')).toBe(false);
     });
   });
 
@@ -159,19 +167,19 @@ describe('finance DTO money bounds (F-018)', () => {
     }
 
     it('rejects a negative amount', async () => {
-      expect(await profileErrors(-1)).toBe(true);
+      expect(await profileErrors('-1')).toBe(true);
     });
 
     it('rejects an amount above the 10M cap', async () => {
-      expect(await profileErrors(10_000_001)).toBe(true);
+      expect(await profileErrors('10000001')).toBe(true);
     });
 
     it('rejects 3-decimal-place precision', async () => {
-      expect(await profileErrors(100.123)).toBe(true);
+      expect(await profileErrors('100.123')).toBe(true);
     });
 
     it('accepts a normal 2dp amount', async () => {
-      expect(await profileErrors(15000.5)).toBe(false);
+      expect(await profileErrors('15000.50')).toBe(false);
     });
   });
 
@@ -187,19 +195,19 @@ describe('finance DTO money bounds (F-018)', () => {
     }
 
     it('rejects a negative amount', async () => {
-      expect(await invoiceErrors(-1)).toBe(true);
+      expect(await invoiceErrors('-1')).toBe(true);
     });
 
     it('rejects an amount above the 10M cap', async () => {
-      expect(await invoiceErrors(10_000_001)).toBe(true);
+      expect(await invoiceErrors('10000001')).toBe(true);
     });
 
     it('rejects 3-decimal-place precision', async () => {
-      expect(await invoiceErrors(99.999)).toBe(true);
+      expect(await invoiceErrors('99.999')).toBe(true);
     });
 
     it('accepts a normal amount', async () => {
-      expect(await invoiceErrors(100)).toBe(false);
+      expect(await invoiceErrors('100.00')).toBe(false);
     });
   });
 
@@ -221,15 +229,15 @@ describe('finance DTO money bounds (F-018)', () => {
     }
 
     it('rejects an amount above the 10M cap', async () => {
-      expect(await planErrors(10_000_001)).toBe(true);
+      expect(await planErrors('10000001')).toBe(true);
     });
 
     it('rejects 3-decimal-place precision', async () => {
-      expect(await planErrors(100.123)).toBe(true);
+      expect(await planErrors('100.123')).toBe(true);
     });
 
     it('accepts a normal 2dp amount', async () => {
-      expect(await planErrors(30000.5)).toBe(false);
+      expect(await planErrors('30000.50')).toBe(false);
     });
   });
 
@@ -244,15 +252,15 @@ describe('finance DTO money bounds (F-018)', () => {
     }
 
     it('rejects an amount above the 10M cap', async () => {
-      expect(await feeErrors(10_000_001)).toBe(true);
+      expect(await feeErrors('10000001')).toBe(true);
     });
 
     it('rejects 3-decimal-place precision', async () => {
-      expect(await feeErrors(100.123)).toBe(true);
+      expect(await feeErrors('100.123')).toBe(true);
     });
 
     it('accepts a normal 2dp amount', async () => {
-      expect(await feeErrors(25000)).toBe(false);
+      expect(await feeErrors('25000.00')).toBe(false);
     });
   });
 
@@ -330,11 +338,11 @@ describe('finance DTO money bounds (F-018)', () => {
     }
 
     it('rejects 3-decimal-place precision', async () => {
-      expect(await amtErrors(100.123)).toBe(true);
+      expect(await amtErrors('100.123')).toBe(true);
     });
 
     it('accepts a normal 2dp amount', async () => {
-      expect(await amtErrors(5000.5)).toBe(false);
+      expect(await amtErrors('5000.50')).toBe(false);
     });
   });
 
@@ -346,11 +354,11 @@ describe('finance DTO money bounds (F-018)', () => {
     }
 
     it('rejects 3-decimal-place precision', async () => {
-      expect(await amtErrors(100.123)).toBe(true);
+      expect(await amtErrors('100.123')).toBe(true);
     });
 
     it('accepts a normal 2dp amount', async () => {
-      expect(await amtErrors(5000.5)).toBe(false);
+      expect(await amtErrors('5000.50')).toBe(false);
     });
   });
 
@@ -362,11 +370,11 @@ describe('finance DTO money bounds (F-018)', () => {
     }
 
     it('rejects 3-decimal-place precision', async () => {
-      expect(await amtErrors(100.123)).toBe(true);
+      expect(await amtErrors('100.123')).toBe(true);
     });
 
     it('accepts a normal 2dp amount', async () => {
-      expect(await amtErrors(5000.5)).toBe(false);
+      expect(await amtErrors('5000.50')).toBe(false);
     });
   });
 
@@ -389,6 +397,60 @@ describe('finance DTO money bounds (F-018)', () => {
       const list = Array.from({ length: 25 }, (_, i) => `p${i}@example.com`);
       expect(await emailsErrors(list)).toBe(false);
     });
+  });
+
+  // R122 / INV-MONEY: money is a transport STRING. A JSON number cannot express
+  // every 2dp value exactly (0.1 + 0.2, 725.55, …), so accepting one would let a
+  // rounded amount reach a Decimal(15,2) column. Each money DTO must reject it.
+  describe('money must arrive as an exact decimal string, never a JSON number', () => {
+    const numeric: Array<[string, () => object]> = [
+      [
+        'InvoiceItemDto.amount',
+        () =>
+          plainToInstance(InvoiceItemDto, {
+            description: 'Tuition',
+            amount: 15000.5,
+          }),
+      ],
+      [
+        'FinanceCreateFeeStructureDto.amount',
+        () =>
+          plainToInstance(FinanceCreateFeeStructureDto, {
+            name: 'Tuition Fee - Term 1',
+            category: 'tuition',
+            academic_year_id: UUID,
+            amount: 25000,
+          }),
+      ],
+      [
+        'CreatePaymentDto.amount',
+        () => plainToInstance(CreatePaymentDto, { amount: 5000.5 }),
+      ],
+      [
+        'CreateRefundDto.amount',
+        () => plainToInstance(CreateRefundDto, { amount: 5000.5 }),
+      ],
+      [
+        'CreatePaymentPlanDto.totalAmount',
+        () =>
+          plainToInstance(CreatePaymentPlanDto, {
+            studentId: UUID,
+            totalAmount: 30000.5,
+            installmentsCount: 3,
+            frequency: 'monthly',
+            startDate: '2026-03-01',
+            currency: 'KES',
+          }),
+      ],
+    ];
+
+    for (const [label, build] of numeric) {
+      it(`rejects a JSON number for ${label}`, async () => {
+        const property = label.split('.')[1];
+        const errors = await validate(build());
+        expect(errors.some((e) => e.property === property)).toBe(true);
+      });
+    }
   });
 
   describe('fee reminder delivery-channel contracts', () => {

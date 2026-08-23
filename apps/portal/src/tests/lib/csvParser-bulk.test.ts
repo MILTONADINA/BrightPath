@@ -379,15 +379,39 @@ describe('bulkImportFeeStructures', () => {
 
     const result = await bulkImportFeeStructures(data, context);
     expect(result.success).toBe(1);
+    // CreateFeeProfileDto.amount is @IsExactMoney: the CSV cell reaches the
+    // request body as an exact decimal STRING, never a JS number.
     expect(dataOps.createFeeProfile).toHaveBeenCalledWith(
       expect.objectContaining({
         tenant_id: 'tenant-1',
         school_id: 'school-1',
         name: 'Tuition Fee',
-        amount: 5000,
+        amount: '5000.00',
         is_mandatory: true,
       })
     );
+    const { amount } = (dataOps.createFeeProfile as unknown as {
+      mock: { calls: Array<[{ amount: unknown }]> };
+    }).mock.calls[0][0];
+    expect(typeof amount).toBe('string');
+  });
+
+  it('carries a fractional cell exactly and fails a row it cannot represent', async () => {
+    const ok = await bulkImportFeeStructures(
+      [{ name: 'Lab Fee', amount: '1234.5', _rowNumber: 2 }],
+      context
+    );
+    expect(ok.success).toBe(1);
+    expect(dataOps.createFeeProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: '1234.50' })
+    );
+
+    const bad = await bulkImportFeeStructures(
+      [{ name: 'Odd Fee', amount: '10.005', _rowNumber: 3 }],
+      context
+    );
+    expect(bad.failed).toBe(1);
+    expect(bad.errors[0].error).toContain('Invalid amount');
   });
 
   it('rejects missing required fields', async () => {
@@ -418,7 +442,7 @@ describe('bulkImportFeeStructures', () => {
     const result = await bulkImportFeeStructures(data, context);
     expect(result.success).toBe(1);
     expect(dataOps.createFeeProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Boarding Fee', amount: 3000, is_mandatory: true })
+      expect.objectContaining({ name: 'Boarding Fee', amount: '3000.00', is_mandatory: true })
     );
   });
 

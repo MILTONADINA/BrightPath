@@ -84,14 +84,30 @@ describe('api/financial/refunds', () => {
   });
 
   it('refundPayment resolves the payment amount then posts a full refund', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'pay1', amount: 200 } });
+    // payments.amount is @db.Decimal: Prisma serialises it out as a string.
+    mockGet.mockResolvedValue({ data: { id: 'pay1', amount: '200.00' } });
     await refundPayment('pay1', 'Cancelled enrolment');
     expect(mockGet).toHaveBeenCalledWith('/finance/payments/pay1');
     expect(mockPost).toHaveBeenCalledWith('/finance/refunds', {
       payment_id: 'pay1',
-      amount: 200,
+      amount: '200.00',
       reason: 'Cancelled enrolment',
     });
+  });
+
+  it('refundPayment sends amount as an exact decimal STRING, never a number', async () => {
+    // CreateRefundDto.amount is @IsExactMoney — a JSON number is a 400.
+    mockGet.mockResolvedValue({ data: { id: 'pay1', amount: '1250.75' } });
+    await refundPayment('pay1', 'Duplicate charge');
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(typeof body.amount).toBe('string');
+    expect(body.amount).toBe('1250.75');
+  });
+
+  it('refundPayment refuses a payment amount it cannot send exactly', async () => {
+    mockGet.mockResolvedValue({ data: { id: 'pay1', amount: '12.3456' } });
+    await expect(refundPayment('pay1', 'Duplicate charge')).rejects.toThrow();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('approveRefund posts to the approve route WITHOUT any client actor id', async () => {

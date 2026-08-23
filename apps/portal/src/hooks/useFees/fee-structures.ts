@@ -10,8 +10,12 @@ import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import type { FeeStructure, FeeStats } from './types';
 
-type FeeStructureRow = financialApi.FeeStructure;
 type FeeStructureInsert = financialApi.FeeStructureInsert;
+// INV-MONEY-002: the WRITE shape, whose `amount` is an exact decimal string —
+// not the read-side FeeStructure row (whose amount the mapper converts to a
+// number for display math). Typing the patch as the read row let a JSON number
+// reach @IsExactMoney, which rejects it outright.
+type FeeStructurePatch = Partial<financialApi.CreateFeeStructureInput>;
 
 export function useAcademicYearsDirect() {
     const { profile } = useAuth();
@@ -89,12 +93,12 @@ export function useUpdateFeeStructure() {
     const { profile } = useAuth();
 
     return useMutation({
-        mutationFn: async ({ id, data }: { id: string; data: Partial<FeeStructureRow> }) => {
+        mutationFn: async ({ id, data }: { id: string; data: FeeStructurePatch }) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
             await requirePermission(profile.id, "update", "fee_structures", id);
 
-            const result = await financialApi.updateFeeStructure(id, data as Partial<financialApi.CreateFeeStructureInput>);
+            const result = await financialApi.updateFeeStructure(id, data);
 
             await logAuditEvent({
                 userId: profile.id,

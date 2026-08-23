@@ -30,13 +30,16 @@ vi.mock('lucide-react', async (importOriginal) => {
   return mocked;
 });
 
+// Stable spy so a test can inspect the body the dialog hands the mutation.
+const recordPaymentMutate = vi.hoisted(() => vi.fn());
+
 vi.mock('@/hooks/useSubscriptionBilling', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
   const mocked: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(mod)) {
     if (typeof val === 'function' && key.startsWith('use')) {
       mocked[key] = () => ({
-        recordPayment: { mutate: vi.fn(), isPending: false },
+        recordPayment: { mutate: recordPaymentMutate, isPending: false },
         data: [], isLoading: false, error: null,
       });
     } else {
@@ -199,5 +202,37 @@ describe('RecordPaymentDialog', () => {
   it('shows payment method select', () => {
     render(wrap(<RecordPaymentDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />));
     expect(screen.getByTestId('select')).toBeTruthy();
+  });
+
+  // RecordSubscriptionPaymentDto.amount is @IsExactMoney: the backend rejects a
+  // JSON number outright, so the typed text must survive to the request body.
+  it('submits the typed amount as an exact decimal STRING, never a JS number', () => {
+    recordPaymentMutate.mockClear();
+    const { container } = render(
+      wrap(<RecordPaymentDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />)
+    );
+    fireEvent.change(screen.getByTestId('input-amount'), { target: { value: '1234.50' } });
+    fireEvent.change(screen.getByTestId('input-payment-reference'), { target: { value: 'REF-1' } });
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+    expect(recordPaymentMutate).toHaveBeenCalledTimes(1);
+    const body = recordPaymentMutate.mock.calls[0][0] as { amount: unknown };
+    expect(typeof body.amount).toBe('string');
+    expect(body.amount).toBe('1234.50');
+  });
+
+  it('seeds the amount from the invoice balance as an exact decimal string', () => {
+    recordPaymentMutate.mockClear();
+    const partiallyPaid = { ...mockInvoice, total_amount: '15000.00', paid_amount: '2500.25' };
+    const { container } = render(
+      wrap(<RecordPaymentDialog invoice={partiallyPaid} open={true} onOpenChange={vi.fn()} />)
+    );
+    const input = screen.getByTestId('input-amount') as HTMLInputElement;
+    expect(input.value).toBe('12499.75');
+
+    fireEvent.change(screen.getByTestId('input-payment-reference'), { target: { value: 'REF-2' } });
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+    const body = recordPaymentMutate.mock.calls[0][0] as { amount: unknown };
+    expect(body.amount).toBe('12499.75');
   });
 });

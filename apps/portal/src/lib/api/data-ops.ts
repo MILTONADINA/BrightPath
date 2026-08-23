@@ -16,6 +16,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 export interface CreateStudentParams {
   p_full_name: string;
@@ -159,11 +160,16 @@ export async function createCourse(params: { code: string, name: string, program
 /**
  * Creates a fee profile. The backend derives tenant_id from the caller, so it
  * must NOT be sent (forbidNonWhitelisted would reject the request).
+ *
+ * `CreateFeeProfileDto.amount` is guarded by `@IsExactMoney`, so the amount
+ * crosses the wire as an exact decimal STRING — a JSON number is rejected with
+ * 400 (INV-MONEY-002). Callers pass the text they hold (a CSV cell, a form
+ * field); a value that cannot be carried exactly throws before the request.
  */
-export async function createFeeProfile(params: { tenant_id: string, school_id: string, name: string, amount: number, description?: string | null, is_mandatory: boolean }) {
+export async function createFeeProfile(params: { tenant_id: string, school_id: string, name: string, amount: string, description?: string | null, is_mandatory: boolean }) {
   await backendApi.post('/finance/fee-profiles', {
     name: params.name,
-    amount: params.amount,
+    amount: toExactMoneyString(params.amount, 'Fee amount'),
     description: params.description ?? undefined,
     is_mandatory: params.is_mandatory,
     school_id: params.school_id || undefined,

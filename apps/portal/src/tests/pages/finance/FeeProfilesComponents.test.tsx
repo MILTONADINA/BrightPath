@@ -93,7 +93,9 @@ const mockStructure = {
 
 const defaultFormData = {
   name: '',
-  amount: 0,
+  // INV-MONEY-002: FeeStructureForm.amount is the exact decimal STRING that goes
+  // on the wire (@IsExactMoney rejects a JSON number).
+  amount: '0',
   category: 'tuition',
   billing_frequency: 'per_term',
   academic_year_id: '',
@@ -202,7 +204,7 @@ describe('FeeStructureDialog', () => {
         isOpen={true}
         setIsOpen={vi.fn()}
         editingId="fee-1"
-        formData={{ ...defaultFormData, amount: 15000 }}
+        formData={{ ...defaultFormData, amount: '15000.00' }}
         setFormData={vi.fn()}
         onSubmit={vi.fn()}
         isBusy={false}
@@ -229,13 +231,29 @@ describe('FeeStructureDialog', () => {
     expect(getByText('Amount must be at least 0.01')).toBeTruthy();
   });
 
+  it('shows the min-0.01 inline error when the amount field is empty', () => {
+    const { getByText } = wrap(
+      <FeeStructureDialog
+        isOpen={true}
+        setIsOpen={vi.fn()}
+        editingId={null}
+        formData={{ ...defaultFormData, amount: '' }}
+        setFormData={vi.fn()}
+        onSubmit={vi.fn()}
+        isBusy={false}
+        academicYears={[{ id: 'ay1', name: '2025', is_current: true }]}
+      />
+    );
+    expect(getByText('Amount must be at least 0.01')).toBeTruthy();
+  });
+
   it('hides the inline error once amount is at least 0.01', () => {
     const { queryByText } = wrap(
       <FeeStructureDialog
         isOpen={true}
         setIsOpen={vi.fn()}
         editingId={null}
-        formData={{ ...defaultFormData, amount: 15000 }}
+        formData={{ ...defaultFormData, amount: '15000.00' }}
         setFormData={vi.fn()}
         onSubmit={vi.fn()}
         isBusy={false}

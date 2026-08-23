@@ -20,6 +20,7 @@ import {
   type PlanInstance,
 } from "./usage-overage-calculation.helper";
 import { formatCurrency } from "@/lib/utils";
+import { toExactMoneyString } from "@/lib/exact-money";
 import { SUBSCRIPTION_LEDGER_CURRENCY } from "@/lib/platform-billing";
 
 // ---------------------------------------------------------------------------
@@ -91,20 +92,25 @@ export function UsageOverageManager() {
         throw new Error("No overages detected. Usage within plan limits.");
       }
 
+      // OverageInvoiceItemDto validates unit_price/amount with @IsExactMoney:
+      // money crosses the wire as an exact decimal string, never a JSON
+      // number. calculateOverageSummary already bounds each cost to 2dp, so a
+      // refusal here means the computation drifted — fail the mutation rather
+      // than bill a re-rounded figure.
       return await generateOverageInvoice({
         tenantId: profile.tenant_id,
         items: [
           ...(summary.studentOverage > 0 ? [{
             description: `Student Overage (${summary.studentOverage} students over ${summary.studentLimit} limit)`,
             quantity: summary.studentOverage,
-            unit_price: STUDENT_OVERAGE_PRICE,
-            amount: summary.studentOverageCost,
+            unit_price: toExactMoneyString(STUDENT_OVERAGE_PRICE, "unit_price"),
+            amount: toExactMoneyString(summary.studentOverageCost),
           }] : []),
           ...(summary.storageOverage > 0 ? [{
             description: `Storage Overage (${summary.storageOverage.toFixed(2)} GB over ${summary.storageLimit} GB limit)`,
             quantity: summary.storageOverage,
-            unit_price: STORAGE_OVERAGE_PRICE,
-            amount: summary.storageOverageCost,
+            unit_price: toExactMoneyString(STORAGE_OVERAGE_PRICE, "unit_price"),
+            amount: toExactMoneyString(summary.storageOverageCost),
           }] : []),
         ],
       });

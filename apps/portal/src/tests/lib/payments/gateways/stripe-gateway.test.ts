@@ -71,7 +71,8 @@ describe('StripeGateway', () => {
 
       expect(mockPost).toHaveBeenCalledWith(
         '/finance/stripe/create-intent',
-        expect.objectContaining({ amount: 1000, currency: 'kes' })
+        // INV-MONEY-002: StripeIntentDto.amount is @IsExactMoney.
+        expect.objectContaining({ amount: '1000.00', currency: 'kes' })
       );
     });
 
@@ -267,7 +268,8 @@ describe('StripeGateway', () => {
       expect(result.amount).toBe(2500);
       expect(mockPost).toHaveBeenCalledWith(
         '/payments/stripe/refund',
-        expect.objectContaining({ amount: 2500 }),
+        // INV-MONEY-002: StripeRefundDto.amount is an exact decimal string.
+        expect.objectContaining({ amount: '2500.00' }),
         {
           headers: {
             'Idempotency-Key': expect.stringMatching(

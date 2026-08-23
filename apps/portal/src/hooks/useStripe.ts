@@ -17,7 +17,10 @@ export function useInitiateStripePayment() {
       amount,
     }: {
       invoiceId: string;
-      amount: number;
+      // INV-MONEY-002: StripeIntentDto.amount is @IsExactMoney — an exact
+      // decimal string. Callers pass the user's typed text or a ledger-derived
+      // balance already normalized with `normalizeExactMoney`.
+      amount: string;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 

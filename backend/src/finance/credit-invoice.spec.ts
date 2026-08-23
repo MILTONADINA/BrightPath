@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import {
   creditInvoice,
   InvoiceOverCreditException,
@@ -41,10 +42,13 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     await creditInvoice(tx as never, T, INV, -250);
     // No terminal-status filter (a reversal may apply to any status), but the
     // decrement is guarded so amount_paid can never go below zero.
+    // INV-MONEY-002: the underflow guard compares Decimal-to-Decimal. A plain
+    // JS number here would round the bound through IEEE-754 before Prisma saw
+    // it, which is precisely what the clause forbids on a @db.Decimal column.
     expect(updateMany.mock.calls[0][0].where).toEqual({
       id: INV,
       tenant_id: T,
-      amount_paid: { gte: 250 },
+      amount_paid: { gte: new Prisma.Decimal('250') },
     });
   });
 
@@ -53,7 +57,7 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     expect(updateMany.mock.calls[0][0].where).toEqual({
       id: INV,
       tenant_id: T,
-      amount_paid: { gte: 0 },
+      amount_paid: { gte: new Prisma.Decimal('0') },
     });
   });
 
@@ -62,7 +66,7 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     const status = await creditInvoice(tx as never, T, INV, -5000);
     expect(status).toBeNull();
     expect(updateMany.mock.calls[0][0].where.amount_paid).toEqual({
-      gte: 5000,
+      gte: new Prisma.Decimal('5000'),
     });
   });
 

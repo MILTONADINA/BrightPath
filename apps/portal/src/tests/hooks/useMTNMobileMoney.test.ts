@@ -61,7 +61,8 @@ describe('useInitiateMTNPayment', () => {
       await result.current.mutateAsync({
         invoiceId: 'inv-1',
         phoneNumber: '256700000000',
-        amount: 7500,
+        // INV-MONEY-002: the hook carries an exact decimal string.
+        amount: '7500.00',
         currency: 'USD',
       });
     });
@@ -69,7 +70,7 @@ describe('useInitiateMTNPayment', () => {
     const call = (financialApi.initiateMTNPayment as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(call[0]).toBe('inv-1'); // invoiceId
     expect(call[1]).toBe('256700000000'); // phone
-    expect(call[2]).toBe(7500); // amount = invoice balance
+    expect(call[2]).toBe('7500.00'); // amount = invoice balance, exact decimal string
     expect(typeof call[3]).toBe('string'); // reference (idempotency key)
     expect(call[3]).toContain('mtn-inv-1-');
   });
@@ -79,7 +80,7 @@ describe('useInitiateMTNPayment', () => {
     const { result } = renderHook(() => useInitiateMTNPayment(), { wrapper });
     await act(async () => {
       await expect(result.current.mutateAsync({
-        invoiceId: 'inv-1', phoneNumber: '256700000000', amount: 7500,
+        invoiceId: 'inv-1', phoneNumber: '256700000000', amount: '7500.00',
       } as never)).rejects.toThrow('Payment currency is required');
     });
     expect(financialApi.initiateMTNPayment).not.toHaveBeenCalled();

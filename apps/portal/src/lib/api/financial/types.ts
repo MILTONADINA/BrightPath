@@ -19,9 +19,9 @@ export interface FeeStructure {
     updated_at: string;
 }
 
-// Insert type for creating fee structures
-export type FeeStructureInsert = Omit<FeeStructure, 'id' | 'created_at' | 'updated_at' | 'is_active'> & {
-    is_active?: boolean;
+// Insert type for creating fee structures. INV-MONEY-002: `amount` leaves as an exact decimal STRING (@IsExactMoney rejects a JSON number); the read-side FeeStructure keeps a number because the row mapper converts it for display math.
+export type FeeStructureInsert = Omit<FeeStructure, 'id' | 'created_at' | 'updated_at' | 'is_active' | 'amount'> & {
+    is_active?: boolean; amount: string;
 };
 
 export interface Invoice {
@@ -105,15 +105,15 @@ export interface CreateInvoiceInput {
         fee_structure_id?: string;
         description: string;
         quantity: number;
-        unit_price: number;
+        unit_price: string; // exact decimal string — @IsExactMoney rejects a number
     }[];
-    discount_amount?: number;
+    discount_amount?: string;
     notes?: string;
 }
 
-// A single invoice line item, matching the backend InvoiceItemDto.
+// A single invoice line item, matching the backend InvoiceItemDto. `amount`/`unit_price` are @IsExactMoney-guarded: exact decimal strings, never numbers.
 export interface InvoiceLineItemInput {
-    description: string; amount: number; quantity?: number; unit_price?: number; fee_profile_id?: string;
+    description: string; amount: string; quantity?: number; unit_price?: string; fee_profile_id?: string;
 }
 
 // Flat invoice-create payload posted verbatim to POST /finance/invoices,
@@ -126,7 +126,7 @@ export interface InvoiceCreatePayload {
     student_id: string; invoice_number?: string; academic_year_id?: string;
     term_id?: string; issue_date?: string; due_date?: string;
     description?: string; notes?: string; status?: string; school_id?: string;
-    subtotal?: number; discount_amount?: number; total_amount?: number;
+    subtotal?: string; discount_amount?: string; total_amount?: string;
     client_request_id?: string; items?: InvoiceLineItemInput[];
 }
 
@@ -134,7 +134,8 @@ export interface RecordPaymentInput {
     student_id: string;
     invoice_id?: string;
     guardian_id?: string;
-    amount: number;
+    /** CreatePaymentDto.amount is @IsExactMoney — an exact decimal STRING ("5000.00"), never a JSON number. */
+    amount: string;
     payment_method: Payment['payment_method'];
     payment_reference?: string;
     phone_number?: string;
@@ -146,7 +147,7 @@ export interface CreateFeeStructureInput {
     academic_year_id: string;
     name: string;
     category: FeeStructure['category'];
-    amount: number;
+    amount: string; // exact decimal string ("25000.00") — @IsExactMoney 400s on a JSON number
     billing_frequency: FeeStructure['billing_frequency'];
     grade_level_id?: string;
     is_mandatory?: boolean;

@@ -1,4 +1,8 @@
 import * as dataOps from "@/lib/api/data-ops";
+import {
+  exactMoneyMinorUnits,
+  formatExactMoneyMinorUnits,
+} from "@/lib/exact-money";
 import { safeLogger, sanitizeErrorMessage } from "@/lib/pii-safe-logger";
 import { courseCSVSchema } from "./schemas";
 import { normalizeCourseRow, normalizeFeeStructureRow } from "./normalizers";
@@ -165,10 +169,15 @@ export async function bulkImportFeeStructures(
         throw new Error("Missing required fields: name, amount");
       }
 
-      const amount = Number(row.amount);
-      if (isNaN(amount) || amount <= 0) {
+      // The CSV cell is already text and CreateFeeProfileDto.amount is
+      // @IsExactMoney, so it is never routed through a float: a cell the
+      // ledger cannot hold exactly (a third decimal, an exponent, a negative)
+      // fails the row instead of being silently rounded on the server.
+      const amountMinorUnits = exactMoneyMinorUnits(row.amount);
+      if (amountMinorUnits === null || amountMinorUnits <= 0n) {
         throw new Error(`Invalid amount: ${row.amount}`);
       }
+      const amount = formatExactMoneyMinorUnits(amountMinorUnits);
 
       // Create fee profile (fee structure)
       await dataOps.createFeeProfile({

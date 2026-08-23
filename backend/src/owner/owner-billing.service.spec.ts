@@ -31,7 +31,12 @@ describe('OwnerBillingService', () => {
         }),
       },
       organizations: { findMany: jest.fn() },
-      tenants: { findFirst: jest.fn() },
+      // Billing periods are TENANT-LOCAL calendar months (INV-TIME-001), so the
+      // zone lookup must be mocked with a real IANA zone — never left absent.
+      tenants: {
+        findFirst: jest.fn(),
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
       plan_instances: { findFirst: jest.fn() },
       plan_definitions: { findFirst: jest.fn() },
@@ -478,6 +483,29 @@ describe('OwnerBillingService', () => {
         } as any),
       ).rejects.toThrow(NotFoundException);
       expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('bills the TENANT-LOCAL calendar month, not the UTC one', async () => {
+      // 22:00Z on 31 July is already 01:00 on 1 August in Nairobi (UTC+3).
+      // Deriving the billing period from the server (UTC) instant would bill
+      // the customer for July — INV-TIME-001.
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-31T22:00:00.000Z'));
+      try {
+        prisma.subscription_invoices.create.mockResolvedValueOnce({
+          id: 'inv-tz',
+        });
+        await service.generateOverageInvoice(T, { items } as any);
+        const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+        expect(data.billing_period_start.toISOString()).toBe(
+          '2026-08-01T00:00:00.000Z',
+        );
+        expect(data.billing_period_end.toISOString()).toBe(
+          '2026-08-31T00:00:00.000Z',
+        );
+        expect(data.invoice_number).toMatch(/^OVG-202608-/);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('idempotent: returns the existing draft for the same period (no create)', async () => {

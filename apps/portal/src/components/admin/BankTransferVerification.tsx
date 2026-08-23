@@ -124,19 +124,24 @@ export function BankTransferVerification() {
                 />
               </Box>
             </Box>
-            <Select value={filter} onValueChange={setFilter}>
-              <SelectTrigger sx={{ width: '200px' }}>
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="instructions_sent">Instructions Sent</SelectItem>
-                <SelectItem value="under_review">Under Review</SelectItem>
-                <SelectItem value="verified">Verified</SelectItem>
-                <SelectItem value="rejected">Rejected</SelectItem>
-              </SelectContent>
-            </Select>
+            {/* SelectTrigger only registers trigger props with the Select
+                context — it renders no element, so width has to be set on the
+                wrapper the (fullWidth) MUI FormControl actually fills. */}
+            <Box sx={{ width: '200px' }}>
+              <Select value={filter} onValueChange={setFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="instructions_sent">Instructions Sent</SelectItem>
+                  <SelectItem value="under_review">Under Review</SelectItem>
+                  <SelectItem value="verified">Verified</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+            </Box>
           </Box>
 
           {isLoading ? (
@@ -237,8 +242,18 @@ export function BankTransferVerification() {
             </Box>
 
             <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1, display: 'block' }}>Verification Notes</label>
+              {/* A bare <label> is an intrinsic element and takes no `sx`;
+                  render it through Box so the styling actually applies, and
+                  bind it to the textarea it labels. */}
+              <Box
+                component="label"
+                htmlFor="verification-notes"
+                sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1, display: 'block' }}
+              >
+                Verification Notes
+              </Box>
               <Textarea
+                id="verification-notes"
                 placeholder="Add notes about this verification..."
                 value={verificationNotes}
                 onChange={(e) => setVerificationNotes(e.target.value)}

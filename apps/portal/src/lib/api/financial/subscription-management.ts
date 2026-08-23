@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 // ============================================================================
 // SUBSCRIPTION MANAGEMENT
@@ -50,12 +51,17 @@ export async function fetchSubscriptionPlans(): Promise<SubscriptionPlanData[]> 
 // POST/PATCH there 404'd. Body must match UpsertSubscriptionPlanDto
 // ({ id?, name, tier, monthly_price, yearly_price }); other keys 400 under
 // forbidNonWhitelisted.
+//
+// The two prices are EXACT DECIMAL STRINGS, not numbers: the DTO guards them
+// with @IsExactMoney, which rejects a JSON number outright (INV-MONEY-002).
+// Build them with `toExactMoneyString`/`requireExactMoneyString` from
+// `@/lib/money-wire` — never with `String(x)` on a float.
 export interface UpsertSubscriptionPlanInput {
   id?: string;
   name?: string;
   tier?: string;
-  monthly_price?: number;
-  yearly_price?: number;
+  monthly_price?: string;
+  yearly_price?: string;
 }
 
 export async function createSubscriptionPlan(
@@ -103,19 +109,25 @@ export async function fetchSubscriptionAddons(): Promise<SubscriptionAddon[]> {
   return data;
 }
 
+// POST /finance/subscription-addons body (CreateSubscriptionAddonDto).
+// INV-MONEY-002: `price` is @IsExactMoney — an exact decimal STRING, unlike the
+// SubscriptionAddon READ shape, whose price the backend still returns as a number.
+export interface CreateSubscriptionAddonInput {
+  name: string; description?: string; addon_type?: string; price: string;
+}
+
 export async function createSubscriptionAddon(
-  addon: Omit<SubscriptionAddon, 'id'>
+  addon: CreateSubscriptionAddonInput
 ): Promise<SubscriptionAddon> {
-  // POST /finance/subscription-addons whitelists only { name, description,
-  // addon_type, price } (CreateSubscriptionAddonDto). Send exactly those —
-  // extra keys (billing_cycle etc.) 400 under forbidNonWhitelisted.
+  // The DTO whitelists only { name, description, addon_type, price } — extra
+  // keys (billing_cycle etc.) 400 under forbidNonWhitelisted.
   const { data } = await backendApi.post<SubscriptionAddon>(
     '/finance/subscription-addons',
     {
       name: addon.name,
       description: addon.description,
       addon_type: addon.addon_type,
-      price: addon.price,
+      price: toExactMoneyString(addon.price, 'price'),
     }
   );
   return data;

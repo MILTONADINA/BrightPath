@@ -108,6 +108,14 @@ vi.mock('@/components/fees/RecordPaymentForm', () => ({
       <button type="button" onClick={() => onDuplicateVerificationChange('clear')}>
         Pass duplicate check
       </button>
+      {/* The real form keeps the user's TYPED TEXT in formData.amount — it does
+          not parseFloat it — so the mock hands back raw strings too. */}
+      <button type="button" onClick={() => onFormDataChange({ ...formData, amount: '3200.55' })}>
+        Type 3200.55
+      </button>
+      <button type="button" onClick={() => onFormDataChange({ ...formData, amount: '3200.555' })}>
+        Type 3200.555
+      </button>
     </div>
   ),
 }));
@@ -305,5 +313,45 @@ describe('RecordPaymentDialog', () => {
     }));
     const { toast } = await import('sonner');
     expect(toast.warning).toHaveBeenCalledWith('Email provider not configured');
+  });
+  // ---------------------------------------------------------------------
+  // INV-MONEY-002 wire contract. CreatePaymentDto.amount is guarded by
+  // @IsExactMoney (backend/src/common/exact-money.decorator.ts), which rejects
+  // a JSON number outright: the body must carry a string matching
+  // ^(0|[1-9]\d*)(\.\d{1,2})?$. A number here is a production 400, so these
+  // assert the TYPE on the wire, not just the value.
+  // ---------------------------------------------------------------------
+  it('sends amount to POST /finance/payments as an exact decimal STRING, never a JSON number', async () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+
+    await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
+    const payload = mockRecordPayment.mock.calls[0][0];
+    expect(typeof payload.amount).toBe('string');
+    expect(payload.amount).toBe('8000.00');
+    expect(payload.amount).toMatch(/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/);
+  });
+
+  it('forwards the typed two-decimal amount verbatim, without a float round-trip', async () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Type 3200.55' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+
+    await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
+    const payload = mockRecordPayment.mock.calls[0][0];
+    expect(typeof payload.amount).toBe('string');
+    expect(payload.amount).toBe('3200.55');
+  });
+
+  it('refuses an amount that cannot be sent exactly instead of silently rounding it', async () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Type 3200.555' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+
+    const { toast } = await import('sonner');
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Enter a payment amount with at most 2 decimal places'),
+    );
+    expect(mockRecordPayment).not.toHaveBeenCalled();
   });
 });

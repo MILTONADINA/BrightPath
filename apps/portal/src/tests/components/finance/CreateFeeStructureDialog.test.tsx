@@ -250,7 +250,10 @@ describe('CreateFeeStructureDialog', () => {
       expect.objectContaining({
         academic_year_id: 'ay1',
         name: 'Term 1 Tuition',
-        amount: 1500,
+        // INV-MONEY-002: the typed text travels as-is. FinanceCreateFeeStructureDto
+        // .amount is @IsExactMoney and 400s on a JSON number, so Number('1500')
+        // here would break every create.
+        amount: '1500',
         billing_frequency: 'per_term',
         is_mandatory: true,
         is_active: true,

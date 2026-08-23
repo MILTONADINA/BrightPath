@@ -102,12 +102,32 @@ describe('api/bank-transfer', () => {
       '/finance/payment-events',
       expect.objectContaining({
         payment_method: 'bank_transfer',
-        amount: 5000,
+        amount: '5000.00',
         currency: 'KES',
         status: 'completed',
         transaction_id: 'REF-001',
       })
     );
+  });
+
+  // CreatePaymentEventDto.amount is @IsExactMoney: the backend rejects a JSON
+  // number outright, so a number on this wire is a 400 in production.
+  it('logBankTransferPaymentEvent never sends amount as a JSON number', async () => {
+    mockPost.mockResolvedValue({});
+    await logBankTransferPaymentEvent({ ...mockRequest, amount: 1234.5 }, 'completed');
+    const body = mockPost.mock.calls[0][1] as { amount: unknown };
+    expect(typeof body.amount).toBe('string');
+    // Exactly the backend's @IsExactMoney grammar.
+    expect(body.amount).toMatch(/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/);
+    expect(body.amount).toBe('1234.50');
+  });
+
+  it('logBankTransferPaymentEvent refuses an amount it cannot represent exactly', async () => {
+    mockPost.mockResolvedValue({});
+    await expect(
+      logBankTransferPaymentEvent({ ...mockRequest, amount: 0.1 + 0.2 }, 'completed')
+    ).rejects.toThrow(/at most 2 decimal places/);
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('logBankTransferPaymentEvent calls POST with failed status', async () => {

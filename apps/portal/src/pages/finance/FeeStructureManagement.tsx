@@ -39,12 +39,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { useFeeStructures, useCreateFeeStructure, useAcademicYearsDirect, type FeeStructure } from "@/hooks/useFees";
+import { isExactMoneyInRange } from "@/lib/exact-money";
 
 import Box from "@mui/material/Box";
 import type { SxProps, Theme } from "@mui/material/styles";
 
 type NewFeeForm = {
-  name: string; amount: number; is_active: boolean;
+  // INV-MONEY-002: `amount` is the user's typed decimal STRING all the way to
+  // the request body — FinanceCreateFeeStructureDto.amount is @IsExactMoney and
+  // rejects a JSON number, and parseFloat would round it before it left here.
+  name: string; amount: string; is_active: boolean;
   category: FeeStructure["category"]; frequency: FeeStructure["billing_frequency"];
 };
 
@@ -64,7 +68,7 @@ const frequencyLabels: Record<string, string> = {
   one_time: "One Time", per_term: "Per Term", per_semester: "Per Semester", annual: "Annual", monthly: "Monthly",
 };
 
-const EMPTY_FEE: NewFeeForm = { name: "", amount: 0, category: "tuition", frequency: "per_term", is_active: true };
+const EMPTY_FEE: NewFeeForm = { name: "", amount: "", category: "tuition", frequency: "per_term", is_active: true };
 
 export default function FeeStructureManagement() {
   const { formatCurrency: formatTenantMoney, currency } = useTenantConfig();
@@ -77,7 +81,7 @@ export default function FeeStructureManagement() {
   const isCreating = createFeeStructure.isPending;
   const { data: academicYears, error: yearsError, refetch: refetchYears } = useAcademicYearsDirect();
 
-  const amountValid = newFee.amount >= 0.01 && newFee.amount <= 10_000_000;
+  const amountValid = isExactMoneyInRange(newFee.amount, "0.01", "10000000");
 
   const handleCreate = async () => {
     const academicYearId =
@@ -218,9 +222,9 @@ export default function FeeStructureManagement() {
                 max={10000000}
                 step="0.01"
                 value={newFee.amount}
-                onChange={(e) => setNewFee({ ...newFee, amount: parseFloat(e.target.value) || 0 })}
+                onChange={(e) => setNewFee({ ...newFee, amount: e.target.value })}
               />
-              {!amountValid && <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main' }}>Amount must be between 0.01 and 10,000,000.</Box>}
+              {!amountValid && <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main' }}>Amount must be between 0.01 and 10,000,000 with at most 2 decimal places.</Box>}
             </Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

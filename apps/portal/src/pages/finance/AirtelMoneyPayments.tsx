@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useInitiateAirtelPayment, useAirtelPaymentStatus } from "@/hooks/useAirtelMoney";
+import { isExactMoneyAtLeast, normalizeExactMoney } from "@/lib/exact-money";
 
 import Box from "@mui/material/Box";
 
@@ -29,12 +30,14 @@ export default function AirtelMoneyPayments() {
   const initiatePayment = useInitiateAirtelPayment();
   const { data: paymentStatus, isLoading: statusLoading } = useAirtelPaymentStatus(paymentId);
 
-  const amountValue = Number(amount);
-  const canInitiate = !!invoiceId && !!phoneNumber && amountValue >= 1;
+  // INV-MONEY-002: the operator's typed text IS the wire value — it is
+  // validated as an exact decimal, never re-parsed into a float.
+  const canInitiate = !!invoiceId && !!phoneNumber && isExactMoneyAtLeast(amount, "1");
 
   const handleInitiate = () => {
-    if (canInitiate) {
-      initiatePayment.mutate({ invoiceId, phoneNumber, amount: amountValue }, {
+    const exactAmount = normalizeExactMoney(amount);
+    if (canInitiate && exactAmount !== null) {
+      initiatePayment.mutate({ invoiceId, phoneNumber, amount: exactAmount }, {
         onSuccess: (data) => {
           if (data?.paymentId) {
             setPaymentId(data.paymentId);

@@ -241,7 +241,7 @@ describe('RefundsService', () => {
           amount: 501,
           reason: 'Would exceed combined Stripe and manual refunds',
         }),
-      ).rejects.toThrow(/remaining refundable amount \(500\)/);
+      ).rejects.toThrow(/remaining refundable amount \(500\.00\)/);
       expect(mockTx.refunds.create).not.toHaveBeenCalled();
     });
 
@@ -477,7 +477,7 @@ describe('RefundsService', () => {
           amount: 800.01,
           reason: 'One cent past the remaining refundable amount',
         }),
-      ).rejects.toThrow(/remaining refundable amount \(800\)/);
+      ).rejects.toThrow(/remaining refundable amount \(800\.00\)/);
       expect(mockTx.refunds.create).not.toHaveBeenCalled();
     });
 

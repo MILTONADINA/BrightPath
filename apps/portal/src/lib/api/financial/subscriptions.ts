@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 // ============================================================================
 // SUBSCRIPTION ANALYTICS
@@ -180,24 +181,38 @@ export async function fetchBillingHistory(
   return data;
 }
 
+/**
+ * POST /finance/tenants/:tenantId/invoices.
+ *
+ * `CreateTenantInvoiceDto.amount` is guarded by `@IsExactMoney`, so the amount
+ * crosses the wire as an exact decimal STRING — a JSON number is rejected with
+ * 400 (INV-MONEY-002).
+ */
 export async function generateSubscriptionInvoice(
   tenantId: string,
-  params: { amount: number; description: string; due_date: string }
+  params: { amount: string; description: string; due_date: string }
 ): Promise<{ invoiceId: string }> {
   const { data } = await backendApi.post<{ invoiceId: string }>(
     `/finance/tenants/${tenantId}/invoices`,
-    params
+    { ...params, amount: toExactMoneyString(params.amount, 'Invoice amount') }
   );
   return data;
 }
 
+/**
+ * POST /finance/invoices/:id/payments.
+ *
+ * `RecordSubscriptionPaymentDto.amount` is guarded by `@IsExactMoney`, so the
+ * amount crosses the wire as an exact decimal STRING — a JSON number is
+ * rejected with 400 (INV-MONEY-002).
+ */
 export async function recordSubscriptionPayment(
   invoiceId: string,
-  params: { amount: number; method: string; transactionId?: string }
+  params: { amount: string; method: string; transactionId?: string }
 ): Promise<{ paymentId: string }> {
   const { data } = await backendApi.post<{ paymentId: string }>(
     `/finance/invoices/${invoiceId}/payments`,
-    params
+    { ...params, amount: toExactMoneyString(params.amount, 'Payment amount') }
   );
   return data;
 }

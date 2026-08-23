@@ -152,7 +152,11 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
         .send({
           receipt_number: `RCP-${role}`,
           student_id: studentId,
-          amount: 725.5,
+          // R122 / INV-MONEY: CreatePaymentDto.amount is @IsExactMoney — money
+          // crosses the wire as an exact decimal string, so a JSON number is a
+          // 400 before the route is ever reached. The body must be a valid one
+          // for this to be a test of bursar AUTHORIZATION.
+          amount: '725.50',
           payment_method: 'cash',
           payment_date: '2026-08-14',
           status: 'completed',
@@ -215,7 +219,7 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
         .send({
           receipt_number: 'RCP-NON-FINANCE-TEACHER',
           student_id: studentId,
-          amount: 10,
+          amount: '10.00',
           payment_method: 'cash',
           payment_date: '2026-08-14',
         }),

@@ -233,10 +233,14 @@ describe('useFees extended hooks', () => {
     const { result } = renderHook(() => useCreateFeeStructure(), { wrapper: createWrapper() });
 
     await result.current.mutateAsync({
-      name: 'Lab Fee', category: 'tuition' as never, amount: 200,
+      // INV-MONEY-002: amount is an exact decimal STRING all the way to the
+      // request body — FinanceCreateFeeStructureDto.amount is @IsExactMoney.
+      name: 'Lab Fee', category: 'tuition' as never, amount: '200.00',
       billing_frequency: 'termly' as never, academic_year_id: 'ay1',
     });
-    expect(financialApi.createFeeStructure).toHaveBeenCalled();
+    expect(financialApi.createFeeStructure).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: '200.00' }),
+    );
   });
 
   it('useCreateFeeStructure throws when not authenticated', async () => {
@@ -245,7 +249,7 @@ describe('useFees extended hooks', () => {
 
     // missing academic_year_id should throw
     await expect(result.current.mutateAsync({
-      name: 'Lab Fee', category: 'tuition' as never, amount: 200,
+      name: 'Lab Fee', category: 'tuition' as never, amount: '200.00',
       billing_frequency: 'termly' as never, academic_year_id: '',
     })).rejects.toThrow('Academic Year ID is required');
   });
@@ -253,8 +257,8 @@ describe('useFees extended hooks', () => {
   it('useUpdateFeeStructure updates fee structure', async () => {
     const { result } = renderHook(() => useUpdateFeeStructure(), { wrapper: createWrapper() });
 
-    await result.current.mutateAsync({ id: 'fs1', data: { amount: 300 } });
-    expect(financialApi.updateFeeStructure).toHaveBeenCalledWith('fs1', { amount: 300 });
+    await result.current.mutateAsync({ id: 'fs1', data: { amount: '300.00' } });
+    expect(financialApi.updateFeeStructure).toHaveBeenCalledWith('fs1', { amount: '300.00' });
   });
 
   it('useDeleteFeeStructure deletes fee structure', async () => {

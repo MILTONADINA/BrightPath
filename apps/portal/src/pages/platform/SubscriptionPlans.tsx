@@ -30,16 +30,11 @@ import {
   type PlanCatalogItem,
   type PlanFeatureItem,
 } from "@/lib/api/platform";
-
-interface PlanForm {
-  id?: string;
-  name: string;
-  tier: string;
-  monthly_price: string;
-  annual_price: string;
-}
-
-const EMPTY_PLAN: PlanForm = { name: "", tier: "", monthly_price: "", annual_price: "" };
+import {
+  EMPTY_PLAN,
+  buildSubscriptionPlanUpsertBody,
+  type PlanForm,
+} from "./subscription-plan-payload";
 
 export default function SubscriptionPlans() {
   const { toast } = useToast();
@@ -64,17 +59,13 @@ export default function SubscriptionPlans() {
   };
 
   // Backend POST /platform/subscription-plans upserts: omit id -> create, send id -> update.
+  // Prices leave as exact decimal STRINGS — UpsertSubscriptionPlanDto guards
+  // them with @IsExactMoney, which 400s on a JSON number.
   const savePlan = useMutation({
     mutationFn: async (form: PlanForm) => {
       const { data } = await backendApi.post<{ success?: boolean; message?: string }>(
         "/platform/subscription-plans",
-        {
-          ...(form.id ? { id: form.id } : {}),
-          name: form.name.trim(),
-          tier: form.tier.trim() || "basic",
-          monthly_price: Number(form.monthly_price) || 0,
-          yearly_price: Number(form.annual_price) || 0,
-        }
+        buildSubscriptionPlanUpsertBody(form)
       );
       // The endpoint returns 200 with { success: false } when the plans table is
       // unavailable — surface that as an error instead of a false success.

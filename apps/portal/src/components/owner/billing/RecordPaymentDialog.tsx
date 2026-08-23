@@ -22,8 +22,27 @@ import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { formatSubscriptionMoney } from "@/lib/subscription-currency";
+import {
+  exactMoneyMinorUnits,
+  formatExactMoneyMinorUnits,
+} from "@/lib/exact-money";
 
 type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
+
+/**
+ * Outstanding balance as an exact decimal string.
+ *
+ * The invoice's totals arrive as `@db.Decimal` text, so the balance is taken in
+ * integer minor units rather than by subtracting two floats; a figure that
+ * cannot be carried exactly yields null and the field starts empty instead of
+ * seeding the payment with a rounded amount.
+ */
+function exactInvoiceBalance(invoice: CurrencyBillingInvoice): string | null {
+  const total = exactMoneyMinorUnits(invoice.total_amount);
+  const paid = exactMoneyMinorUnits(invoice.paid_amount ?? 0);
+  if (total === null || paid === null || total < paid) return null;
+  return formatExactMoneyMinorUnits(total - paid);
+}
 
 interface RecordPaymentDialogProps {
   invoice: CurrencyBillingInvoice;
@@ -38,7 +57,9 @@ export function RecordPaymentDialog({
 }: RecordPaymentDialogProps) {
   const { recordPayment } = useSubscriptionBilling();
   const [formData, setFormData] = useState({
-    amount: invoice ? invoice.total_amount - (invoice.paid_amount || 0) : 0,
+    // Money stays TEXT: RecordSubscriptionPaymentDto.amount is @IsExactMoney
+    // and rejects a JSON number (INV-MONEY-002).
+    amount: (invoice && exactInvoiceBalance(invoice)) || "",
     paymentMethod: "bank_transfer",
     paymentReference: "",
     transactionRef: "",
@@ -59,7 +80,7 @@ export function RecordPaymentDialog({
         onSuccess: () => {
           onOpenChange(false);
           setFormData({
-            amount: 0,
+            amount: "",
             paymentMethod: "bank_transfer",
             paymentReference: "",
             transactionRef: "",
@@ -72,8 +93,10 @@ export function RecordPaymentDialog({
 
   if (!invoice) return null;
 
-  const balance = invoice.total_amount - (invoice.paid_amount || 0);
-  const formattedBalance = formatSubscriptionMoney(balance, invoice.currency);
+  const formattedBalance = formatSubscriptionMoney(
+    exactInvoiceBalance(invoice),
+    invoice.currency,
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -108,7 +131,9 @@ export function RecordPaymentDialog({
               step="0.01"
               value={formData.amount}
               onChange={(e) =>
-                setFormData({ ...formData, amount: parseFloat(e.target.value) })
+                // Keep the typed text; parsing it to a float here is exactly
+                // what would make the amount unrepresentable on the wire.
+                setFormData({ ...formData, amount: e.target.value })
               }
               required
             />

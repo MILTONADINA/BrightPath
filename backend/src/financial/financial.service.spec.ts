@@ -485,8 +485,10 @@ describe('FinancialService', () => {
 
       // R77: the stored `balance` DEFAULT column is recomputed as
       // total_amount - amount_paid, so an unpaid invoice reports its full total.
+      // R122: the recomputed value is serialized as an exact 2dp decimal STRING,
+      // matching Prisma's JSON contract for every other @db.Decimal field.
       expect(result).toEqual([
-        { id: 'inv-1', total_amount: 100, amount_paid: 0, balance: 100 },
+        { id: 'inv-1', total_amount: 100, amount_paid: 0, balance: '100.00' },
       ]);
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 't1', deleted_at: null },
@@ -515,7 +517,11 @@ describe('FinancialService', () => {
 
       const result = await service.findAllInvoices('t1', {});
 
-      expect(result.map((r: any) => r.balance)).toEqual([600, 0, 0]);
+      expect(result.map((r: any) => r.balance)).toEqual([
+        '600.00',
+        '0.00',
+        '0.00',
+      ]);
     });
 
     it('should filter by studentId and status', async () => {
@@ -604,7 +610,7 @@ describe('FinancialService', () => {
 
       const result = await service.findOneInvoice('t1', 'inv-1');
 
-      expect(result).toEqual({ ...inv, balance: 75 });
+      expect(result).toEqual({ ...inv, balance: '75.00' });
       expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
         include: {
@@ -630,7 +636,7 @@ describe('FinancialService', () => {
       };
 
       const result = await service.findOneInvoice('t1', 'inv-1', 'parent-1');
-      expect(result).toEqual({ ...inv, balance: 80 });
+      expect(result).toEqual({ ...inv, balance: '80.00' });
     });
 
     it('parent: returns null for an invoice that is NOT their child (IDOR)', async () => {
@@ -1755,7 +1761,13 @@ describe('FinancialService', () => {
       });
     });
 
-    it('should return local payment state when no credentials (simulation)', async () => {
+    // R122 / INV-TRUTH-001: with no M-Pesa credentials the provider status was
+    // never observed, so a still-PENDING row must not be handed back as if it
+    // were a confirmed answer — the caller would read "pending" as "we asked
+    // Safaricom and it is still pending" and stop polling a payment that may
+    // already have taken the payer's money. Fail loudly instead; the previous
+    // "simulation" fall-through is the bug this replaces.
+    it('refuses to present a pending payment as observed when credentials are absent', async () => {
       const payment = {
         id: 'pay-1',
         status: 'pending',
@@ -1771,17 +1783,20 @@ describe('FinancialService', () => {
         .fn()
         .mockResolvedValue(payment);
 
-      const result = await service.checkMpesaStatus('t1', 'sim_abc');
-
-      expect(result).toEqual({
-        id: 'pay-1',
-        status: 'pending',
-        checkoutRequestId: 'sim_abc',
-        amount: 1000,
-        currency: 'KES',
-        receipt_number: 'SIM-ABC',
-        updated_at: payment.updated_at,
+      await expect(service.checkMpesaStatus('t1', 'sim_abc')).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+      await expect(
+        service.checkMpesaStatus('t1', 'sim_abc'),
+      ).rejects.toMatchObject({
+        response: {
+          code: 'MPESA_STATUS_UNAVAILABLE',
+          message:
+            'M-Pesa status could not be confirmed. No payment state was changed; please try again.',
+        },
       });
+      // "No payment state was changed" must be literally true.
+      expect(mockPrismaService.payments.update).not.toHaveBeenCalled();
     });
 
     describe('with live credentials', () => {
@@ -1928,7 +1943,9 @@ describe('FinancialService', () => {
             tenant_id: 't1',
             status: { notIn: ['cancelled', 'void', 'refunded'] },
           },
-          data: expect.objectContaining({ amount_paid: { increment: 5000 } }),
+          data: expect.objectContaining({
+            amount_paid: { increment: new Prisma.Decimal(5000) },
+          }),
         });
         // ...status is derived from the fresh post-increment total.
         expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
@@ -1979,7 +1996,9 @@ describe('FinancialService', () => {
             tenant_id: 't1',
             status: { notIn: ['cancelled', 'void', 'refunded'] },
           },
-          data: expect.objectContaining({ amount_paid: { increment: 2000 } }),
+          data: expect.objectContaining({
+            amount_paid: { increment: new Prisma.Decimal(2000) },
+          }),
         });
         expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
           where: { id: 'inv-1', tenant_id: 't1' },
@@ -2070,7 +2089,10 @@ describe('FinancialService', () => {
         fetchSpy.mockRestore();
       });
 
-      it('should fall through to local state when Daraja query fails', async () => {
+      // R122 / INV-TRUTH-001: a network/OAuth/HTTP failure is not an observed
+      // status. Returning the local 'pending' row made an unreachable provider
+      // indistinguishable from a provider that answered "still pending".
+      it('surfaces an unavailable error when the Daraja query fails', async () => {
         const payment = {
           id: 'pay-1',
           status: 'pending',
@@ -2086,12 +2108,16 @@ describe('FinancialService', () => {
 
         const fetchSpy = jest
           .spyOn(global, 'fetch')
-          .mockRejectedValueOnce(new Error('Network error'));
+          .mockRejectedValue(new Error('Network error'));
 
-        const result = await liveService.checkMpesaStatus('t1', 'checkout-123');
-
-        expect(result.status).toBe('pending');
+        await expect(
+          liveService.checkMpesaStatus('t1', 'checkout-123'),
+        ).rejects.toMatchObject({
+          response: { code: 'MPESA_STATUS_UNAVAILABLE' },
+        });
+        // No state was changed on the way out.
         expect(livePrisma.payments.updateMany).not.toHaveBeenCalled();
+        expect(livePrisma.invoices.updateMany).not.toHaveBeenCalled();
 
         fetchSpy.mockRestore();
       });

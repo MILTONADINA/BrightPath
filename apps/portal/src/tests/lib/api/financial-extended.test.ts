@@ -60,10 +60,12 @@ describe('Financial API Extended', () => {
     it('POSTs to the served upsert route /platform/subscription-plans', async () => {
       // /finance/subscription-plans has only GET+DELETE (POST 404'd); the write
       // route is the platform upsert, body = UpsertSubscriptionPlanDto shape.
-      const plan = { name: 'Enterprise', tier: 'enterprise', monthly_price: 100 };
+      // monthly_price is @IsExactMoney — an exact decimal STRING, never a number.
+      const plan = { name: 'Enterprise', tier: 'enterprise', monthly_price: '100.00' };
       mockPost.mockResolvedValue({ data: {} });
       await createSubscriptionPlan(plan);
       expect(mockPost).toHaveBeenCalledWith('/platform/subscription-plans', plan);
+      expect(typeof mockPost.mock.calls[0][1].monthly_price).toBe('string');
     });
   });
 
@@ -135,7 +137,8 @@ describe('Financial API Extended', () => {
         name: 'Extra Storage',
         description: undefined,
         addon_type: undefined,
-        price: 50,
+        // @IsExactMoney: the addon price leaves as an exact decimal string.
+        price: '50.00',
       });
       expect(result.name).toBe('Extra Storage');
     });

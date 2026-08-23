@@ -85,7 +85,7 @@ describe('useStripe', () => {
       await act(async () => {
         response = await result.current.mutateAsync({
           invoiceId: 'inv-1',
-          amount: 50000,
+          amount: '50000.00',
         });
       });
 
@@ -110,7 +110,7 @@ describe('useStripe', () => {
       await act(async () => {
         const res = await result.current.mutateAsync({
           invoiceId: 'inv-1',
-          amount: 50000,
+          amount: '50000.00',
         });
         expect(res.success).toBe(true);
         expect(res.clientSecret).toBe('cs_123');
@@ -118,7 +118,8 @@ describe('useStripe', () => {
         expect(res.publishableKey).toBe('pk_test_tenant');
       });
 
-      expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith('inv-1', 50000);
+      // INV-MONEY-002: the amount reaches the API client as an exact decimal string.
+      expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith('inv-1', '50000.00');
       expect(mockGetInvoiceTenantId).not.toHaveBeenCalled();
       expect(mockCreatePendingPayment).not.toHaveBeenCalled();
     });
@@ -132,7 +133,7 @@ describe('useStripe', () => {
 
       await act(async () => {
         try {
-          await result.current.mutateAsync({ invoiceId: 'inv-1', amount: 50000 });
+          await result.current.mutateAsync({ invoiceId: 'inv-1', amount: '50000.00' });
         } catch (e) {
           expect((e as Error).message).toBe('Not authenticated');
         }
@@ -146,7 +147,7 @@ describe('useStripe', () => {
 
       await act(async () => {
         try {
-          await result.current.mutateAsync({ invoiceId: 'inv-bad', amount: 50000 });
+          await result.current.mutateAsync({ invoiceId: 'inv-bad', amount: '50000.00' });
         } catch (e) {
           expect((e as Error).message).toBe('Invoice not found');
         }
@@ -208,7 +209,7 @@ describe('useStripe', () => {
 
       await act(async () => {
         await expect(
-          result.current.mutateAsync({ invoiceId: 'inv-1', amount: 5000 })
+          result.current.mutateAsync({ invoiceId: 'inv-1', amount: '5000.00' })
         ).rejects.toThrow('Stripe did not return a usable payment intent');
       });
 

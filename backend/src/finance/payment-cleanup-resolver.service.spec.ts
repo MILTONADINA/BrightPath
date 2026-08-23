@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 describe('PaymentCleanupResolverService', () => {
   let service: PaymentCleanupResolverService;
@@ -106,7 +107,9 @@ describe('PaymentCleanupResolverService', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 500 } },
+        // Exact-money increment: the credit reaches the Decimal column as a
+        // Decimal, never a float that could drift a cent.
+        data: { amount_paid: { increment: new Prisma.Decimal(500) } },
       });
       expect(mockTx.invoices.findFirst).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: 't1' },
@@ -151,7 +154,7 @@ describe('PaymentCleanupResolverService', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 200 } },
+        data: { amount_paid: { increment: new Prisma.Decimal(200) } },
       });
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: 't1' },

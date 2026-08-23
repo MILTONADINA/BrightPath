@@ -32,6 +32,7 @@ import * as z from "zod";
 import { useAddBook } from "@/hooks/useLibrary";
 import { useAuth } from "@/contexts/AuthContext";
 import { prodConsole } from "@/lib/production-logger";
+import { toOptionalExactMoneyString } from "@/lib/exact-money";
 import { bookSchema, BOOK_CATEGORIES } from "./bookSchema";
 
 interface AddBookDialogProps {
@@ -66,6 +67,14 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
     }
 
     try {
+      // INV-MONEY-002: CreateBookDto.purchase_price is @db.Decimal guarded by
+      // @IsExactMoney — it must leave as an exact decimal STRING, and a JSON
+      // number is rejected with a 400. bookSchema already keeps the user's
+      // typed digits; convert defensively here too, so this mapper can never
+      // hand the transport a float, and omit the key entirely when unset
+      // (@IsOptional() does not skip '').
+      const purchasePrice = toOptionalExactMoneyString(values.price, "Price");
+
       // Map validated form values to the backend CreateBookDto shape.
       // organization_id and created_by are stamped server-side (tenant-from-JWT),
       // so they must NOT be sent. Rename location -> shelf_location,
@@ -81,7 +90,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
         total_copies: values.total_copies,
         available_copies: values.total_copies, // Initially available = total
         shelf_location: values.location,
-        purchase_price: values.price,
+        purchase_price: purchasePrice,
         notes: values.description,
       } as unknown as Parameters<typeof addBook.mutateAsync>[0]);
 

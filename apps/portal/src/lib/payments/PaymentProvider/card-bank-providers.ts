@@ -5,6 +5,7 @@
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
 import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "../errors";
+import { toExactMoneyString } from "@/lib/exact-money";
 import type {
   PaymentProvider,
   PaymentInitiateRequest,
@@ -109,8 +110,10 @@ export class BankProvider implements PaymentProvider {
     }
 
     try {
+      // INV-MONEY-002: BankInitiateDto.amount is @IsExactMoney — an exact
+      // decimal string; a JSON number is rejected outright.
       const { data } = await backendApi.post<{ id: string }>('/payments/bank/initiate', {
-        amount: params.amount, currency: params.currency, payment_method: "bank_transfer",
+        amount: toExactMoneyString(params.amount), currency: params.currency, payment_method: "bank_transfer",
         payment_reference: params.reference, tenant_id: params.metadata.tenant_id,
         description: params.description, metadata: params.metadata,
       });

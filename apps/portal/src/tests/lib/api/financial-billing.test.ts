@@ -90,17 +90,19 @@ describe('Financial API — Subscription Billing', () => {
     expect(result[0].type).toBe('invoice');
   });
 
-  it('generateSubscriptionInvoice calls POST', async () => {
+  it('generateSubscriptionInvoice calls POST with an exact decimal string amount', async () => {
     mockPost.mockResolvedValue({ data: { invoiceId: 'inv1' } });
-    const result = await generateSubscriptionInvoice('t1', { amount: 100, description: 'Monthly', due_date: '2026-05-01' });
-    expect(mockPost).toHaveBeenCalledWith('/finance/tenants/t1/invoices', { amount: 100, description: 'Monthly', due_date: '2026-05-01' });
+    const result = await generateSubscriptionInvoice('t1', { amount: '100.00', description: 'Monthly', due_date: '2026-05-01' });
+    expect(mockPost).toHaveBeenCalledWith('/finance/tenants/t1/invoices', { amount: '100.00', description: 'Monthly', due_date: '2026-05-01' });
+    expect(typeof (mockPost.mock.calls[0][1] as Record<string, unknown>).amount).toBe('string');
     expect(result.invoiceId).toBe('inv1');
   });
 
-  it('recordSubscriptionPayment calls POST', async () => {
+  it('recordSubscriptionPayment calls POST with an exact decimal string amount', async () => {
     mockPost.mockResolvedValue({ data: { paymentId: 'pay1' } });
-    const result = await recordSubscriptionPayment('inv1', { amount: 100, method: 'mpesa' });
-    expect(mockPost).toHaveBeenCalledWith('/finance/invoices/inv1/payments', { amount: 100, method: 'mpesa' });
+    const result = await recordSubscriptionPayment('inv1', { amount: '100.00', method: 'mpesa' });
+    expect(mockPost).toHaveBeenCalledWith('/finance/invoices/inv1/payments', { amount: '100.00', method: 'mpesa' });
+    expect(typeof (mockPost.mock.calls[0][1] as Record<string, unknown>).amount).toBe('string');
     expect(result.paymentId).toBe('pay1');
   });
 
@@ -353,7 +355,8 @@ describe('Financial API — Mobile Money', () => {
     expect(mockPost).toHaveBeenCalledWith('/finance/payments/mtn/initiate', {
       invoiceId: '33333333-3333-3333-3333-333333333333',
       phone: '+256700000',
-      amount: 5000,
+      // @IsExactMoney: the wire value is an exact decimal string.
+      amount: '5000.00',
       reference: 'ref1',
     });
     expect(result.status).toBe('pending');
@@ -365,7 +368,8 @@ describe('Financial API — Mobile Money', () => {
     expect(mockPost).toHaveBeenCalledWith('/finance/payments/airtel/initiate', {
       invoiceId: '44444444-4444-4444-4444-444444444444',
       phone: '+254700000',
-      amount: 3000,
+      // @IsExactMoney: the wire value is an exact decimal string.
+      amount: '3000.00',
       reference: 'ref2',
     });
     expect(result.transaction_id).toBe('atx1');

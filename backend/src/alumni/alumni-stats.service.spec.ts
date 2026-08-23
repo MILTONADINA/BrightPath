@@ -82,7 +82,12 @@ describe('AlumniStatsService', () => {
       ]);
       const res = await service.getDonationStats(TENANT);
       expect(res.totalDonations).toBe(11);
-      expect(res.totalAmount).toBe(6600);
+      // Money crosses the API as an EXACT decimal string, never a float
+      // (INV-MONEY / no-float-money): `_sum.amount` is a Prisma Decimal on a
+      // `Decimal(12,2)` column, and the service sums it with Decimal.plus and
+      // serialises with toFixed(2). Asserting 6600 (a JS number) asserted the
+      // lossy representation this column type exists to avoid.
+      expect(res.totalAmount).toBe('6600.00');
       expect(res.byType).toEqual({
         monetary: 4,
         inKind: 1,
@@ -123,9 +128,9 @@ describe('AlumniStatsService', () => {
   // a number in no currency, ~2x the true KES value and ~13x the true USD one.
   describe('currency', () => {
     // `amount` is typed unknown, not number: Prisma returns `_sum.amount` as a
-    // Decimal (or null), and the service coerces it with Number(). Typing the
-    // mock as a float would both misrepresent the contract and trip the
-    // no-float-money invariant.
+    // Decimal (or null), which the service re-wraps in Prisma.Decimal and
+    // serialises as an exact 2dp string. Typing the mock as a float would both
+    // misrepresent the contract and trip the no-float-money invariant.
     const group = (
       contribution_type: string,
       currency: string | null,
@@ -148,8 +153,8 @@ describe('AlumniStatsService', () => {
       expect(res.totalAmount).toBeNull();
       expect(res.amountsByCurrency.length).toBeGreaterThan(0);
       expect(res.amountsByCurrency).toEqual([
-        { currency: 'KES', amount: 100000 },
-        { currency: 'USD', amount: 5000 },
+        { currency: 'KES', amount: '100000.00' },
+        { currency: 'USD', amount: '5000.00' },
       ]);
     });
 
@@ -174,7 +179,7 @@ describe('AlumniStatsService', () => {
       expect(res.mixedCurrency).toBe(false);
       expect(res.unknownCurrency).toBe(true);
       expect(res.amountsByCurrency).toEqual([
-        { currency: null, amount: 100000 },
+        { currency: null, amount: '100000.00' },
       ]);
     });
 

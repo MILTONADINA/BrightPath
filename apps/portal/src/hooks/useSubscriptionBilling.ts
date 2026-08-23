@@ -6,6 +6,7 @@ import { prodConsole } from "@/lib/production-logger";
 import { paymentRateLimiter } from "@/lib/rate-limiter";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { exactMoneyMinorUnits, toExactMoneyString } from "@/lib/exact-money";
 
 // Re-export types from API
 export type {
@@ -60,7 +61,8 @@ export function useSubscriptionBilling() {
     enabled: !!profile?.tenant_id,
   });
 
-  // Generate invoice mutation
+  // Generate invoice mutation. `amount` is TEXT end-to-end:
+  // CreateTenantInvoiceDto.amount is @IsExactMoney and rejects a JSON number.
   const generateInvoice = useMutation({
     mutationFn: async ({
       tenantId,
@@ -69,7 +71,7 @@ export function useSubscriptionBilling() {
       due_date,
     }: {
       tenantId: string;
-      amount: number;
+      amount: string;
       description: string;
       due_date: string;
     }) => {
@@ -110,6 +112,8 @@ export function useSubscriptionBilling() {
   // Record payment mutation. The backend owns balance validation, invoice
   // status transitions and idempotency for POST /finance/invoices/:id/payments,
   // so the hook only forwards the validated DTO fields.
+  // `amount` is the text the bursar typed: RecordSubscriptionPaymentDto.amount
+  // is @IsExactMoney and rejects a JSON number (INV-MONEY-002).
   const recordPayment = useMutation({
     mutationFn: async ({
       invoiceId,
@@ -118,7 +122,7 @@ export function useSubscriptionBilling() {
       transactionId,
     }: {
       invoiceId: string;
-      amount: number;
+      amount: string;
       method: string;
       transactionId?: string;
     }) => {
@@ -131,23 +135,28 @@ export function useSubscriptionBilling() {
           );
         }
 
-        if (amount <= 0) {
+        // Compare in integer minor units — never by coercing the typed text
+        // back to a float. An unrepresentable amount throws here.
+        const exactAmount = toExactMoneyString(amount, "Payment amount");
+        if ((exactMoneyMinorUnits(exactAmount) ?? 0n) <= 0n) {
           throw new Error("Payment amount must be greater than zero");
         }
 
         // Record payment (backend computes balance + status server-side)
         const paymentData = await financialApi.recordSubscriptionPayment(invoiceId, {
-          amount,
+          amount: exactAmount,
           method,
           transactionId,
         });
 
         // Log audit event for payment processing
         const { logPaymentProcessing } = await import("@/lib/audit/auditLogger");
+        // The audit trail records the same figure that was sent; the wire
+        // value stays the exact string.
         await logPaymentProcessing(
           paymentData.paymentId,
           invoiceId,
-          amount,
+          Number(exactAmount),
           method,
           transactionId
         );

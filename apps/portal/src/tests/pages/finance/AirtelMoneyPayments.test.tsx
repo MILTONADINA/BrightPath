@@ -74,7 +74,7 @@ describe('AirtelMoneyPayments', () => {
     expect(button).not.toBeDisabled();
   });
 
-  it('passes amount as a number to the mutation (backend MobileMoneyInitiateDto requires it)', () => {
+  it('passes amount as an exact decimal string (MobileMoneyInitiateDto @IsExactMoney)', () => {
     const { getByText, getAllByTestId } = wrap(<AirtelMoneyPayments />);
     const inputs = getAllByTestId('input');
     fireEvent.change(inputs[0], { target: { value: 'inv-1' } });
@@ -87,7 +87,9 @@ describe('AirtelMoneyPayments', () => {
     expect(mutate.mock.calls[0][0]).toEqual({
       invoiceId: 'inv-1',
       phoneNumber: '+256772123456',
-      amount: 5000,
+      // INV-MONEY-002: the operator's typed text leaves as an exact decimal
+      // string — never re-parsed into a float on the way to the ledger.
+      amount: '5000.00',
     });
     // no `currency` in the POSTed payload — forbidNonWhitelisted would reject it
     expect(mutate.mock.calls[0][0]).not.toHaveProperty('currency');

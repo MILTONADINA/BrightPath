@@ -235,15 +235,17 @@ describe('CreateInvoiceDialog', () => {
       academic_year_id: 'ay-1',
       due_date: '2026-12-31',
       notes: '',
-      total_amount: 15000,
+      // INV-MONEY-002: CreateInvoiceWithItemsDto money fields are @IsExactMoney —
+      // exact decimal strings summed in minor units, never JSON numbers.
+      total_amount: '15000.00',
     });
     expect(payload.invoice_number).toMatch(/^INV-\d+$/);
     expect(payload.issue_date).toBe('2026-08-10');
     expect(payload.client_request_id).toBeTruthy();
     expect(payload.items).toHaveLength(1);
     expect(payload.items[0]).toEqual({
-      description: 'Tuition', amount: 15000, fee_profile_id: undefined,
-      quantity: 1, unit_price: 15000,
+      description: 'Tuition', amount: '15000', fee_profile_id: undefined,
+      quantity: 1, unit_price: '15000',
     });
     expect(payload).not.toHaveProperty('description');
     expect(payload).not.toHaveProperty('sendNotification');
@@ -321,7 +323,8 @@ describe('CreateInvoiceDialog', () => {
     expect(mockCreateInvoice).toHaveBeenCalledTimes(1);
     const item = mockCreateInvoice.mock.calls[0][0].items[0];
     expect(item.description).toBe('Custom activity');
-    expect(item.amount).toBe(1200);
+    // The typed text survives to the request body; @IsExactMoney rejects a number.
+    expect(item.amount).toBe('1200');
     expect(item.fee_profile_id).toBeUndefined();
   });
 

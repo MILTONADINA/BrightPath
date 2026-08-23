@@ -5,7 +5,6 @@ import ErrorIcon from "@mui/icons-material/Error";
 import UploadIcon from "@mui/icons-material/Upload";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,17 +22,8 @@ import { useRecordPayment } from "@/hooks/useFees";
 import { Box } from "@mui/material";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantToday } from "@/lib/date/tenant-day";
-const manualPaymentSchema = z.object({
-  receipt_number: z.string().min(3, "Receipt number must be at least 3 characters"),
-  receipt_type: z.enum(["mpesa", "mtn_momo", "airtel_money", "bank_transfer", "card", "cash"]),
-  amount: z.number().min(1, "Amount must be greater than 0"),
-  payer_name: z.string().min(2, "Payer name is required"),
-  payer_phone: z.string().optional(), payer_account: z.string().optional(),
-  bank_name: z.string().optional(), branch_name: z.string().optional(),
-  transaction_date: z.string(),
-  verification_notes: z.string().optional(),
-});
-type ManualPaymentForm = z.infer<typeof manualPaymentSchema>;
+import { normalizeExactMoney } from "@/lib/exact-money";
+import { manualPaymentSchema, type ManualPaymentForm } from "./manual-payment-form";
 interface ManualPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -61,7 +51,7 @@ export function ManualPaymentDialog({
     resolver: zodResolver(manualPaymentSchema),
     defaultValues: {
       receipt_type: "bank_transfer",
-      amount: outstandingAmount,
+      amount: normalizeExactMoney(outstandingAmount) ?? "",
       transaction_date: "",
     },
   });
@@ -171,7 +161,7 @@ export function ManualPaymentDialog({
                 id="amount"
                 type="number"
                 step="0.01"
-                {...form.register("amount", { valueAsNumber: true })}
+                {...form.register("amount")}
               />
               {form.formState.errors.amount && (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.amount.message}</Box>

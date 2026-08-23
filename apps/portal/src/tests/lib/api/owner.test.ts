@@ -594,9 +594,19 @@ describe('Owner API', () => {
   describe('generateOverageInvoice', () => {
     it('should generate overage invoice', async () => {
       mockPost.mockResolvedValue({ data: { id: 'inv1' } });
-      const params = { tenantId: 't1', items: [{ description: 'Extra students', quantity: 10, unit_price: 100, amount: 1000 }] };
+      // unit_price/amount are @IsExactMoney on OverageInvoiceItemDto: exact
+      // decimal strings, never JSON numbers.
+      const params = {
+        tenantId: 't1',
+        items: [
+          { description: 'Extra students', quantity: 10, unit_price: '100.00', amount: '1000.00' },
+        ],
+      };
       const res = await generateOverageInvoice(params);
       expect(mockPost).toHaveBeenCalledWith('/owner/billing/overage-invoice', params);
+      const body = mockPost.mock.calls[0][1] as { items: Array<Record<string, unknown>> };
+      expect(typeof body.items[0].unit_price).toBe('string');
+      expect(typeof body.items[0].amount).toBe('string');
       expect(res).toEqual({ id: 'inv1' });
     });
   });

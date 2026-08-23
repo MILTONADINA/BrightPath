@@ -11,7 +11,11 @@ export interface LibraryBook {
     category: 'textbook' | 'fiction' | 'non_fiction' | 'reference' | 'periodical' | 'multimedia';
     subject?: string | null; language: string; total_copies: number; available_copies: number;
     shelf_location?: string | null; condition: 'excellent' | 'good' | 'fair' | 'poor' | 'damaged';
-    purchase_date?: string | null; purchase_price?: number | null; is_active: boolean;
+    purchase_date?: string | null;
+    // `library_books.purchase_price` is `@db.Decimal(10,2)`: Prisma serialises
+    // it OUT as a string, and Create/UpdateBookDto guard it with @IsExactMoney,
+    // which rejects a JSON number IN (INV-MONEY-002). String on both legs.
+    purchase_price?: string | null; is_active: boolean;
     cover_image_url?: string | null; notes?: string | null; created_at: string; updated_at: string;
 }
 

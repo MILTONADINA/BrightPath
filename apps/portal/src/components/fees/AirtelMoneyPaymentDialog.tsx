@@ -13,6 +13,7 @@ import { useInitiateAirtelPayment, useAirtelPaymentStatus } from "@/hooks/useAir
 import { Badge } from "@/components/ui/badge";
 import { Invoice } from "@/types/common";
 import { formatStoredFeeMoney, resolveStoredFeeCurrency } from "@/lib/fee-currency";
+import { normalizeExactMoney } from "@/lib/exact-money";
 import { resolveDialingCode, normalizeMsisdn } from "@/lib/payments/msisdn";
 import { Box } from "@mui/material";
 
@@ -90,11 +91,19 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
     }
     const phone = normalized.msisdn;
 
+    // INV-MONEY-002: the charge leaves as an exact decimal string; a balance
+    // that cannot be carried exactly stops here instead of being rounded.
+    const exactAmount = normalizeExactMoney(balance);
+    if (exactAmount === null) {
+      setErrorMessage("Payment amount is unavailable");
+      return;
+    }
+
     try {
       const result = await initiateAirtelMutation.mutateAsync({
         invoiceId: invoice.id,
         phoneNumber: phone,
-        amount: balance,
+        amount: exactAmount,
         currency: invoiceCurrency,
       });
 

@@ -127,6 +127,14 @@
       "outcome": "RECOVERY_RECONCILED",
       "zero_streak_counted": false,
       "note": "R122 recovery reduced all 469 lane candidates plus 66 terminal fleet candidates from 52 sealed receipts. This was a finding-bearing FIX/RECORD round, not a clean sweep; production-owner actions remain explicitly FIXED_NOT_LIVE."
+    },
+    {
+      "round": 123,
+      "findings": 0,
+      "high": 0,
+      "fixed": 0,
+      "refuted": 0,
+      "note": "REPAIR ROUND, not a detection round. R122 recorded authoritative_central: PENDING; running it FAILED \u2014 142 tests / 49 suites, statements 98.84 and functions 98.96 under the 99/99/99/80 gate, while all 49 LOCAL gates passed (the gate script never runs the full backend suite; only Docker does). Two regressions from R122's own fixes: stripe-currency-amount.helper typed amount `string` while stripeRefund passes dto.amount as a number (28 tests, TypeError: amount.trim is not a function); and resolveTenantTimezone began reading prisma.tenants.findUnique, which ~25 partially-mocked specs lacked \u2014 fixed in the SPECS, never the util, because a tolerant util falls back to UTC and that is INV-TIME-001's exact violation. PRODUCTION WIRE BREAK: R122 re-typed 44 money DTO fields across 23 files to string-only @IsExactMoney but changed only the backend, so every portal money write (fee structure, invoice, payment, refund, asset, library fine, bank transfer) returned 400. Eight lanes traced DTO -> route -> client; conversions delete float coercions rather than add them. Four live non-money defects surfaced by the type work: accessibility switches stuck ON via `|| true`; dormitory edits dropping gender by reading a non-existent column; K12BoardingTab's wrong wire shape plus unhandled promise rejections on approve/reject; AlertDescription's sx replacing rather than merging lineHeight across ~25 call sites. Portal typecheck ratchet rose 6436->6460 when 71 more files entered the compile graph; FIXED rather than re-baselined, ending at 6410 (26 below start). Coverage was ONE statement short of gate; closed by covering three helpers, one at 0% with no spec at all."
     }
   ],
   "angle_yield": {
@@ -1067,9 +1075,10 @@
     "learned_round": 103
   },
   "next_round_plan": {
-    "round": 123,
-    "mode": "fresh_sweep",
-    "status": "ANCHOR_BOOTSTRAP"
+    "round": 124,
+    "mode": "clause_complete_sweep",
+    "angles": "all 69 clauses x whole codebase (40 swept in R122 found 469; 29 gate-enforced clauses still unswept)",
+    "gate": "launch only when writers==0 AND dirty==0"
   },
   "completion_boundary": {
     "code_convergence": "Two consecutive qualifying exact-repeat sweeps at zero establish repository code convergence.",
@@ -1230,7 +1239,10 @@
       "seen": 1
     },
     "A sleeping machine is a killed run: it dropped three codex lanes with a models-refresh network error and produced 9 vitest worker-start timeouts that read as test failures. Re-run alone before believing any failure (INV-VERIFY-015).",
-    "A source-text proof that hardcodes quote style breaks when a formatter runs. deno fmt turning 'attendance_entries' into \"attendance_entries\" reddened a pagination proof while the behaviour was unchanged \u2014 and the same brittleness would let a reformat mask a real removal."
+    "A source-text proof that hardcodes quote style breaks when a formatter runs. deno fmt turning 'attendance_entries' into \"attendance_entries\" reddened a pagination proof while the behaviour was unchanged \u2014 and the same brittleness would let a reformat mask a real removal.",
+    "The local gate script does NOT run the full backend suite \u2014 only the canonical Docker path does. 49 gates green while 142 backend tests failed. Never treat gates-green as suite-green.",
+    "A backend-only contract change is a production break. R122 made 44 money DTO fields string-only without touching the clients, so every portal money write 400'd. A DTO type change must be traced DTO -> route -> client in the same round.",
+    "Growing the compiled surface surfaces pre-existing errors. New modules pulled 71 more files into the portal compile graph and the ratchet rose; the honest response is to fix them, not to re-baseline upward."
   ],
   "round_104_result": {
     "commits": [
@@ -3598,5 +3610,24 @@
       "post_seal_harness": "24/24 control-plane tests PASS at aeca1ced4b22e90d6a2ef76b46f165370ceffed4",
       "authoritative_central": "PENDING before anchor activation"
     }
+  },
+  "round_123_result": {
+    "type": "REPAIR",
+    "clean_round": false,
+    "zero_streak_counted": false,
+    "backend_failures_repaired": 142,
+    "suites_repaired": 49,
+    "money_dto_fields_string_only": 44,
+    "money_dto_files": 23,
+    "live_defects_found": 4,
+    "verification": {
+      "backend_docker": "1440 suites / 21568 tests, cov 99.33/99.00/99.05/83.14, receipt CURRENT",
+      "portal": "2351 files / 22183 tests",
+      "flutter": "2882 tests, analyze 0/0",
+      "edge": "1599 deno tests",
+      "gates": "49 ALL PASS"
+    },
+    "commit": "e8b64a222",
+    "implementers": "parallel agent lanes (Codex locked out on usage limit until 2026-08-29 14:36)"
   }
 }

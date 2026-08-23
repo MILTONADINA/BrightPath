@@ -4,20 +4,14 @@ import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchWhatsappDialogSettings, upsertWhatsappDialogSettings, testWhatsappConnection } from "@/lib/api/settings";
@@ -43,7 +37,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
   });
 
   // Load existing WhatsApp settings
-  const { data: whatsappSettings, isLoading } = useQuery({
+  const { data: whatsappSettings, isLoading, error, refetch } = useQuery({
     queryKey: ["whatsapp-settings", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
@@ -144,6 +138,10 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
             <LoadingSpinner />
           </Box>
+        ) : error ? (
+          // A read outage must not expose blank fields as persisted settings
+          // that the user can accidentally save over (INV-TRUTH-001).
+          <ErrorState error={error} retry={() => void refetch()} />
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             <Alert>
@@ -297,4 +295,3 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
     </Dialog>
   );
 }
-

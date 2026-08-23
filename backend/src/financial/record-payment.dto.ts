@@ -18,10 +18,15 @@ export class RecordPaymentDto {
   @IsUUID()
   invoice_id?: string;
 
-  @ApiProperty({ minimum: 0.01, maximum: 10_000_000, multipleOf: 0.01 })
+  @ApiProperty({
+    minimum: 0.01,
+    maximum: 10_000_000,
+    example: '100.00',
+    type: String,
+  })
   @IsNotEmpty()
   @IsPositiveMoney()
-  amount!: number;
+  amount!: string;
 
   @ApiProperty({ maxLength: 50, example: 'mpesa' })
   @IsNotEmpty()

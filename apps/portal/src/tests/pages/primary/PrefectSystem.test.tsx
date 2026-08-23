@@ -4,6 +4,8 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const prefectState = vi.hoisted(() => ({ error: null as Error | null }));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -15,6 +17,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/useAcademicData', () => ({
   useAcademicYears: () => ({
     data: [{ id: 'ay1', name: '2024/2025', is_current: true }],
+    error: null, refetch: vi.fn(),
   }),
 }));
 
@@ -28,6 +31,8 @@ vi.mock('@/hooks/primary/usePrefects', () => ({
       },
     ],
     isLoading: false,
+    error: prefectState.error,
+    refetch: vi.fn(),
   }),
 }));
 
@@ -84,6 +89,7 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
   DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>,
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 // Globals used directly in source without explicit import
 (globalThis as any).Crown = () => null;
@@ -96,6 +102,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PrefectSystem', () => {
+  it('INV-TRUTH-001: distinguishes a prefect outage from zero leaders', () => {
+    prefectState.error = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<PrefectSystem />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    expect(queryByText('Total Prefects')).toBeNull();
+    prefectState.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<PrefectSystem />);
     expect(container).toBeTruthy();

@@ -41,7 +41,10 @@ export class TransportDriversController {
   createDriver(@Body() data: CreateDriverDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.transportService.createDriver({ ...data, tenant_id: tenantId });
+    return this.transportService.createDriver(
+      { ...data, tenant_id: tenantId },
+      req.user?.sub ?? '',
+    );
   }
 
   // national_id is PII (VarChar 100) selected by the service; restrict driver

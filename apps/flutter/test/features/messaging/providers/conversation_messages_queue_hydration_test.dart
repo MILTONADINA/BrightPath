@@ -12,6 +12,7 @@ import 'package:drift/native.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import '../../../core/offline/sync_service_test_helpers.dart';
+import '../../../helpers/async_wait.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 class _MessagingAuth extends AuthNotifier {
@@ -93,10 +94,10 @@ class _OfflineMessagesApiClient extends ApiClient {
 }
 
 Future<void> _waitUntilLoaded(ConversationMessagesController controller) async {
-  for (var i = 0; i < 20 && controller.state.isLoading; i++) {
-    await Future<void>.delayed(Duration.zero);
-  }
-  expect(controller.state.isLoading, isFalse);
+  await waitForCondition(
+    () => !controller.state.isLoading,
+    reason: 'conversation messages to finish loading',
+  );
 }
 
 void main() {
@@ -199,8 +200,7 @@ void main() {
     }
 
     firstSubscription.close();
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+    await container.pump();
     api.failReads = true;
 
     final secondSubscription = container.listen(
@@ -264,8 +264,7 @@ void main() {
     expect(onlineController.state.messages.single.id, 'server-message-1');
 
     onlineSubscription.close();
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+    await container.pump();
     api
       ..messages = const []
       ..failReads = true;
@@ -320,8 +319,7 @@ void main() {
     expect(populated.read().state.messages, hasLength(1));
     expect(populated.read().state.messages.single.id, 'deleted-server-message');
     populated.close();
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+    await container.pump();
 
     api.messages = const [];
     final refreshed = container.listen(
@@ -333,8 +331,7 @@ void main() {
     expect(refreshed.read().state.messages, isEmpty);
     expect(refreshed.read().state.messages.length, 0);
     refreshed.close();
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+    await container.pump();
 
     api.failReads = true;
     final offline = container.listen(
@@ -392,8 +389,7 @@ void main() {
     await _waitUntilLoaded(onlineController);
     expect(onlineController.state.messages, isNotEmpty);
     online.close();
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+    await container.pump();
     api
       ..failReads = true
       ..failureType = DioExceptionType.badResponse;

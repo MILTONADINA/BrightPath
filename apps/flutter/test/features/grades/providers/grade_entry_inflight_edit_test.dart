@@ -229,7 +229,7 @@ void main() {
     final ctx = await _seed();
     final notifier = _notifier(ctx.container);
     expect(_state(ctx.container).entries, hasLength(2),
-        reason: 'guard against a vacuous roster');
+        reason: 'guard against a vacuous roster',);
 
     notifier.updateMarks(_kStu1, 75);
     expect(_state(ctx.container).dirtyStudentIds, contains(_kStu1));
@@ -248,9 +248,9 @@ void main() {
 
     final state = _state(ctx.container);
     expect(state.entries.first.marksObtained, 88,
-        reason: 'the teacher still sees the newer value');
+        reason: 'the teacher still sees the newer value',);
     expect(ctx.api.serverMarksFor(_kStu1), 75,
-        reason: 'only the pre-edit value ever reached the server');
+        reason: 'only the pre-edit value ever reached the server',);
     expect(
       state.dirtyStudentIds,
       contains(_kStu1),
@@ -277,9 +277,9 @@ void main() {
 
     expect(ctx.api.serverMarksFor(_kStu1), 88,
         reason: 'the correction the teacher made mid-save must reach the '
-            'server on the next save');
+            'server on the next save',);
     expect(_state(ctx.container).dirtyStudentIds, isEmpty,
-        reason: 'nothing changed during the second save, so it is clean');
+        reason: 'nothing changed during the second save, so it is clean',);
   });
 
   test('remarks edited while the save is in flight also stay dirty', () async {
@@ -295,7 +295,7 @@ void main() {
     expect(await save, isTrue);
 
     expect(ctx.api.serverRemarksFor(_kStu1), isNull,
-        reason: 'the remark was typed after the request left');
+        reason: 'the remark was typed after the request left',);
     expect(_state(ctx.container).dirtyStudentIds, contains(_kStu1));
   });
 
@@ -303,7 +303,7 @@ void main() {
     final ctx = await _seed();
     final notifier = _notifier(ctx.container);
     expect(_state(ctx.container).entries, hasLength(2),
-        reason: 'guard against a vacuous roster');
+        reason: 'guard against a vacuous roster',);
 
     notifier.updateMarks(_kStu1, 75);
     expect(await notifier.saveGrades(), isTrue);
@@ -311,7 +311,7 @@ void main() {
     final state = _state(ctx.container);
     expect(ctx.api.serverMarksFor(_kStu1), 75);
     expect(state.dirtyStudentIds, isEmpty,
-        reason: 'nothing was edited mid-flight, so nothing stays unsaved');
+        reason: 'nothing was edited mid-flight, so nothing stays unsaved',);
     expect(state.error, isNull);
     expect(state.isSaving, isFalse);
   });

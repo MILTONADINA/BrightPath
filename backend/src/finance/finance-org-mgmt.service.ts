@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { BillingContactDto } from './dto/billing-contact.dto';
 import { AssignInstitutionDto } from './dto/assign-institution.dto';
 import { loadAllOrganizationTenantLinks } from './finance-org-links.helper';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 
 /**
  * Organization billing-contact + institution-grouping management. Billing
@@ -118,20 +119,29 @@ export class FinanceOrgMgmtService {
       select: { id: true },
     });
     if (!tenant) throw new NotFoundException('Tenant not found');
-    const existing = await this.prisma.organization_institutions.findFirst({
-      where: { organization_id: orgId, tenant_id: dto.tenantId },
-      select: { id: true },
-    });
-    if (existing)
-      throw new ConflictException('Tenant already linked to this organization');
-    const row = await this.prisma.organization_institutions.create({
-      data: {
-        organization_id: orgId,
-        tenant_id: dto.tenantId,
-        institution_type: dto.institutionType ?? null,
+    return withNaturalKeyLock(
+      this.prisma,
+      'organization-institution',
+      [orgId, dto.tenantId],
+      async (tx) => {
+        const existing = await tx.organization_institutions.findFirst({
+          where: { organization_id: orgId, tenant_id: dto.tenantId },
+          select: { id: true },
+        });
+        if (existing) {
+          throw new ConflictException(
+            'Tenant already linked to this organization',
+          );
+        }
+        return tx.organization_institutions.create({
+          data: {
+            organization_id: orgId,
+            tenant_id: dto.tenantId,
+            institution_type: dto.institutionType ?? null,
+          },
+        });
       },
-    });
-    return row;
+    );
   }
 
   /** Unlink a tenant (institution) from an org. */

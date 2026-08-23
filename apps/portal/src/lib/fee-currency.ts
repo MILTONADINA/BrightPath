@@ -31,12 +31,27 @@ export function resolveStoredFeeCurrency(value: unknown): string | null {
   return value === null ? LEGACY_FEE_CURRENCY : normalizeCurrencyCode(value);
 }
 
-export function parseStoredFeeNumber(value: number | string | null | undefined): number | null {
+const FEE_MINOR_SCALE = 100n;
+
+export function parseStoredFeeMinorUnits(
+  value: number | string | null | undefined,
+): bigint | null {
   if (value == null || (typeof value === "string" && value.trim() === "")) return null;
   if (typeof value !== "number" && typeof value !== "string") return null;
-  if (typeof value === "string" && !/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim())) return null;
-  const numericValue = Number(value);
-  return Number.isFinite(numericValue) ? numericValue : null;
+  const text = String(value).trim();
+  const match = /^(-?)(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(text);
+  if (!match) return null;
+  const fraction = match[3] ?? match[4] ?? "";
+  if (fraction.length > 2) return null;
+  const whole = BigInt(match[2] ?? "0");
+  const minor = BigInt(fraction.padEnd(2, "0") || "0");
+  const signed = whole * FEE_MINOR_SCALE + minor;
+  return match[1] === "-" ? -signed : signed;
+}
+
+export function parseStoredFeeNumber(value: number | string | null | undefined): number | null {
+  const minor = parseStoredFeeMinorUnits(value);
+  return minor === null ? null : Number(minor) / Number(FEE_MINOR_SCALE);
 }
 
 export function formatStoredFeeMoney(
@@ -69,10 +84,10 @@ export function deriveStoredFeeBalance(
   totalValue: number | string | null | undefined,
   paidValue: number | string | null | undefined,
 ): number | null {
-  const total = parseStoredFeeNumber(totalValue);
-  const paid = paidValue === null ? 0 : parseStoredFeeNumber(paidValue);
+  const total = parseStoredFeeMinorUnits(totalValue);
+  const paid = paidValue === null ? 0n : parseStoredFeeMinorUnits(paidValue);
   if (total === null || paid === null) return null;
-  return total - paid;
+  return Number(total - paid) / Number(FEE_MINOR_SCALE);
 }
 
 export function formatStoredFeeBalance(
@@ -115,26 +130,26 @@ export function feeLedgerMatchesSummary(
     totalOutstanding: unknown;
   },
 ): boolean {
-  let invoicedCents = 0;
-  let paidCents = 0;
+  let invoicedCents = 0n;
+  let paidCents = 0n;
   for (const row of rows) {
-    const total = parseStoredFeeNumber(row.total_amount as number | string | null | undefined);
+    const total = parseStoredFeeMinorUnits(row.total_amount as number | string | null | undefined);
     const paidValue = row.amount_paid !== undefined ? row.amount_paid : row.paid_amount;
     const paid = paidValue === null
-      ? 0
-      : parseStoredFeeNumber(paidValue as number | string | null | undefined);
+      ? 0n
+      : parseStoredFeeMinorUnits(paidValue as number | string | null | undefined);
     if (total === null || paid === null) return false;
-    invoicedCents += Math.round(total * 100);
-    paidCents += Math.round(paid * 100);
+    invoicedCents += total;
+    paidCents += paid;
   }
 
-  const summaryInvoiced = parseStoredFeeNumber(summary.totalInvoiced as number | string | null | undefined);
-  const summaryPaid = parseStoredFeeNumber(summary.totalPaid as number | string | null | undefined);
-  const summaryOutstanding = parseStoredFeeNumber(summary.totalOutstanding as number | string | null | undefined);
+  const summaryInvoiced = parseStoredFeeMinorUnits(summary.totalInvoiced as number | string | null | undefined);
+  const summaryPaid = parseStoredFeeMinorUnits(summary.totalPaid as number | string | null | undefined);
+  const summaryOutstanding = parseStoredFeeMinorUnits(summary.totalOutstanding as number | string | null | undefined);
   return summaryInvoiced !== null && summaryPaid !== null && summaryOutstanding !== null &&
-    invoicedCents === Math.round(summaryInvoiced * 100) &&
-    paidCents === Math.round(summaryPaid * 100) &&
-    invoicedCents - paidCents === Math.round(summaryOutstanding * 100);
+    invoicedCents === summaryInvoiced &&
+    paidCents === summaryPaid &&
+    invoicedCents - paidCents === summaryOutstanding;
 }
 
 export function formatFeeAggregate(

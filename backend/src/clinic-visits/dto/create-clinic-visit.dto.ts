@@ -63,13 +63,14 @@ export class CreateClinicVisitDto {
   @IsOptional()
   status?: VisitStatus;
 
-  @ApiPropertyOptional({
-    description: 'Visit date (ISO, YYYY-MM-DD). Defaults to today.',
+  @ApiProperty({
+    description:
+      'Tenant-local visit date (ISO, YYYY-MM-DD), captured by the client. ' +
+      'Required because the database session date cannot represent every tenant timezone.',
     example: '2026-06-04',
   })
   @IsDateString()
-  @IsOptional()
-  visit_date?: string;
+  visit_date!: string;
 
   @ApiPropertyOptional({
     description: 'Visit time (HH:mm or HH:mm:ss). Defaults to now.',

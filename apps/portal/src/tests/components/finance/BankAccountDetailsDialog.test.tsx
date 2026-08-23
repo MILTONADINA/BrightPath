@@ -33,7 +33,7 @@ vi.mock('@/lib/api/financial', () => ({
     account_number: '1234567890',
     account_type: 'checking',
     balance: 50000,
-    currency: 'KES',
+    currency: 'NGN',
     is_active: true,
     last_sync_at: '2024-01-15T10:00:00Z',
   }),
@@ -134,6 +134,12 @@ describe('BankAccountDetailsDialog', () => {
   it('shows dialog description', () => {
     wrap(<BankAccountDetailsDialog {...defaultProps} />);
     expect(screen.getByText(/View account information/i)).toBeInTheDocument();
+  });
+
+  it('renders the balance in the bank account currency', async () => {
+    wrap(<BankAccountDetailsDialog {...defaultProps} />);
+    expect(await screen.findByText('NGN 50,000')).toBeInTheDocument();
+    expect(screen.queryByText(/KES 50,000/)).not.toBeInTheDocument();
   });
 
   it('shows loading spinner initially', () => {

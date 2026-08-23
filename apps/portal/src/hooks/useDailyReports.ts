@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useTenantConfig } from '@/hooks/useTenantConfig';
-import { tenantToday } from '@/lib/date/tenant-day';
+import { useStableTenantDay } from '@/hooks/useStableTenantDay';
 import {
   fetchEcdChildren,
   fetchTodaysReports,
@@ -29,7 +29,8 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
  */
 export function useDailyReportDay() {
   const { locale, isLoading } = useTenantConfig();
-  return { today: isLoading ? '' : tenantToday(locale.timezone), isReady: !isLoading };
+  const today = useStableTenantDay(locale.timezone, null, !isLoading);
+  return { today: today ?? '', isReady: Boolean(today) };
 }
 
 /**
@@ -48,13 +49,12 @@ export function useEcdChildrenForReports() {
 /**
  * Hook to fetch today's reports
  */
-export function useTodaysReports() {
+export function useTodaysReports(reportDay: string) {
   const { profile } = useAuth();
-  const { today, isReady } = useDailyReportDay();
   return useQuery({
-    queryKey: ["daily-reports", profile?.tenant_id, today],
-    queryFn: () => fetchTodaysReports(profile!.tenant_id!, today),
-    enabled: !!profile?.tenant_id && isReady,
+    queryKey: ["daily-reports", profile?.tenant_id, reportDay],
+    queryFn: () => fetchTodaysReports(profile!.tenant_id!, reportDay),
+    enabled: !!profile?.tenant_id && Boolean(reportDay),
     staleTime: 2 * 60 * 1000,
   });
 }
@@ -62,12 +62,11 @@ export function useTodaysReports() {
 /**
  * Hook to fetch existing report for selected child
  */
-export function useChildReport(studentId?: string) {
-  const { today, isReady } = useDailyReportDay();
+export function useChildReport(studentId: string | undefined, reportDay: string) {
   return useQuery({
-    queryKey: ["child-report", studentId, today],
-    queryFn: () => fetchChildReport(studentId!, today),
-    enabled: !!studentId && isReady,
+    queryKey: ["child-report", studentId, reportDay],
+    queryFn: () => fetchChildReport(studentId!, reportDay),
+    enabled: !!studentId && Boolean(reportDay),
     staleTime: 2 * 60 * 1000,
   });
 }
@@ -75,20 +74,19 @@ export function useChildReport(studentId?: string) {
 /**
  * Hook to save daily report
  */
-export function useSaveDailyReport(studentId: string) {
+export function useSaveDailyReport(studentId: string, reportDay: string) {
   const { user, profile } = useAuth();
   const queryClient = useQueryClient();
-  const { today, isReady } = useDailyReportDay();
 
   return useMutation({
     mutationFn: async (data: DailyReportFormData) => {
       if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      if (!isReady) throw new Error("School timezone is still loading");
+      if (!reportDay) throw new Error("School timezone is still loading");
 
       // Check permission for first item as proxy or general update
       await requirePermission(user.id, "create", "daily_report");
 
-      const result = await saveDailyActivityReport(profile.tenant_id, studentId, today, data, user.id);
+      const result = await saveDailyActivityReport(profile.tenant_id, studentId, reportDay, data, user.id);
 
       await logAuditEvent({
         userId: user.id,
@@ -115,13 +113,12 @@ export function useSaveDailyReport(studentId: string) {
 /**
  * Hook to send report to parent
  */
-export function useSendReportToParent(studentId: string) {
+export function useSendReportToParent(studentId: string, reportDay: string) {
   const queryClient = useQueryClient();
-  const { today, isReady } = useDailyReportDay();
 
   return useMutation({
     mutationFn: async () => {
-      if (!isReady) throw new Error("School timezone is still loading");
+      if (!reportDay) throw new Error("School timezone is still loading");
       await logAuditEvent({
         userId: "system", // Or current user if available in context
         tenantId: "system",
@@ -129,7 +126,7 @@ export function useSendReportToParent(studentId: string) {
         entityType: "daily_report",
         entityId: studentId,
       });
-      return sendDailyReportToParent(studentId, today);
+      return sendDailyReportToParent(studentId, reportDay);
     },
     onSuccess: () => {
       toast.success("Report sent to parent!");

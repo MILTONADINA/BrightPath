@@ -102,7 +102,7 @@ export default function CreateInvoiceDialog() {
       student_id: values.student_id,
       invoice_number: invoiceNumber,
       client_request_id: clientRequestId,
-      total_amount: parseFloat(values.total_amount),
+      total_amount: Number(values.total_amount),
       // INV-TIME-001: invoices.issue_date is DATE, so "today" is the tenant's
       // calendar day, never the browser/UTC day. `description` is not a whitelisted top-level
       // key — it maps to `notes`. `school_id` is server-derived from the JWT, so

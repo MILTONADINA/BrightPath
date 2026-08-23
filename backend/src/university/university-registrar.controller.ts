@@ -8,7 +8,11 @@ import {
 import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import {
+  LECTURER_DASHBOARD_ROLES,
+  REGISTRAR_DASHBOARD_ROLES,
+} from './university-dashboard-roles';
 import { Request } from 'express';
 
 @ApiTags('University')
@@ -20,7 +24,7 @@ export class UniversityRegistrarController {
 
   // Registrar Dashboard
   @Get('registrar/stats')
-  @Roles(UserRole.ADMIN, UserRole.VICE_CHANCELLOR, UserRole.REGISTRAR)
+  @Roles(...REGISTRAR_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get registrar dashboard statistics' })
   @ApiResponse({
     status: 200,
@@ -33,7 +37,7 @@ export class UniversityRegistrarController {
   }
 
   @Get('registrar/students')
-  @Roles(UserRole.ADMIN, UserRole.VICE_CHANCELLOR, UserRole.REGISTRAR)
+  @Roles(...REGISTRAR_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get recently enrolled students' })
   @ApiResponse({
     status: 200,
@@ -46,7 +50,7 @@ export class UniversityRegistrarController {
   }
 
   @Get('registrar/transcripts')
-  @Roles(UserRole.ADMIN, UserRole.VICE_CHANCELLOR, UserRole.REGISTRAR)
+  @Roles(...REGISTRAR_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get transcript requests' })
   @ApiResponse({
     status: 200,
@@ -60,13 +64,7 @@ export class UniversityRegistrarController {
 
   // Lecturer Dashboard
   @Get('lecturer/stats')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.SENIOR_LECTURER,
-    UserRole.LECTURER,
-    UserRole.ASSISTANT_LECTURER,
-  )
+  @Roles(...LECTURER_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get lecturer dashboard statistics' })
   @ApiResponse({
     status: 200,
@@ -82,13 +80,7 @@ export class UniversityRegistrarController {
   }
 
   @Get('lecturer/courses')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.SENIOR_LECTURER,
-    UserRole.LECTURER,
-    UserRole.ASSISTANT_LECTURER,
-  )
+  @Roles(...LECTURER_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get courses assigned to the lecturer' })
   @ApiResponse({
     status: 200,

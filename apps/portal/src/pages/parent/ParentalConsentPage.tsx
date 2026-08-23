@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
+import { ErrorState } from "@/components/shared/ErrorState";
 import {
   useParentStudents,
   useConsentRecords,
@@ -35,8 +37,8 @@ export default function ParentalConsentPage() {
   const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
   const [showConsentDialog, setShowConsentDialog] = useState(false);
 
-  const { data: students } = useParentStudents();
-  const { data: consents, isLoading } = useConsentRecords();
+  const { data: students, isLoading: studentsLoading, error: studentsError, refetch: refetchStudents } = useParentStudents();
+  const { data: consents, isLoading, error: consentsError, refetch: refetchConsents } = useConsentRecords();
   const submitConsentsMutation = useSubmitConsents();
 
   const getConsentStatus = (studentId: string, consentType: string) => {
@@ -47,6 +49,12 @@ export default function ParentalConsentPage() {
   const getPendingConsents = (studentId: string) => {
     return CONSENT_TYPES.filter((ct) => getConsentStatus(studentId, ct.key) === null);
   };
+
+  if (studentsLoading || isLoading) return <Box sx={{ py: 8, textAlign: "center" }}><CircularProgress size={32} /></Box>;
+  // INV-TRUTH-001: failed student/consent reads are not zero children or six
+  // "Pending" legal-consent facts, and the consent form must stay unavailable.
+  const readError = studentsError ?? consentsError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchStudents(), refetchConsents()]); }} />;
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>

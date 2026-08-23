@@ -61,16 +61,19 @@ describe('api/behavior', () => {
 
   it('fetchHouses calls GET /activities/houses/list', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'h1' }, { id: 'h2' }] });
-    const result = await fetchHouses();
-    expect(mockGet).toHaveBeenCalledWith('/activities/houses/list');
+    const result = await fetchHouses('org-1');
+    expect(mockGet).toHaveBeenCalledWith('/activities/houses/list', {
+      params: { organization_id: 'org-1' },
+    });
     expect(result).toHaveLength(2);
   });
 
-  it('fetchHouses ignores organizationId (tenant scoped by JWT)', async () => {
+  it('fetchHouses forwards the organization scope', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchHouses('org1');
-    // Backend scopes houses by tenant from the JWT; org param is not sent.
-    expect(mockGet).toHaveBeenCalledWith('/activities/houses/list');
+    expect(mockGet).toHaveBeenCalledWith('/activities/houses/list', {
+      params: { organization_id: 'org1' },
+    });
   });
 
   it('awardHousePoints calls POST /activities/houses/:houseId/points', async () => {

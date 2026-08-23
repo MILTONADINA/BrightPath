@@ -57,11 +57,36 @@ export async function assertReportCardStudentAccess(
   if (!roles.includes(APP_ROLES.TEACHER)) {
     throw new ForbiddenException('You cannot access this report card');
   }
+  // Resolve the authorizing class through the term's ACADEMIC YEAR, not through
+  // student_enrollments.term_id.
+  //
+  // term_id is `String?` on student_enrollments and NO enrollment writer sets
+  // it — not enrollments-mutations, not the transfer/promotion/bulk paths, not
+  // students-create-helpers, and CreateEnrollmentDto has no such field. Five
+  // other places in this repo already state that as fact. Filtering on it
+  // therefore matched zero rows for every student in every tenant, so this
+  // branch was an unconditional deny: every teacher got "You can only access
+  // report cards for students you teach" for their own class.
+  //
+  // academic_year_id is NOT NULL on student_enrollments and always written, and
+  // terms.academic_year_id gives the year a term belongs to — so the year is
+  // the join that actually exists. The authorization itself is unchanged: the
+  // caller must still pass assertReportCardClassAccess for the resolved
+  // section.
+  const term = await prisma.terms.findFirst({
+    where: { id: termId, tenant_id: tenantId },
+    select: { academic_year_id: true },
+  });
+  if (!term) {
+    throw new ForbiddenException(
+      'You can only access report cards for students you teach',
+    );
+  }
   const enrollment = await prisma.student_enrollments.findFirst({
     where: {
       tenant_id: tenantId,
       student_id: studentId,
-      term_id: termId,
+      academic_year_id: term.academic_year_id,
       deleted_at: null,
     },
     orderBy: { created_at: 'desc' },

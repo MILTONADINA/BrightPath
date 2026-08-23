@@ -169,6 +169,21 @@ describe('CalendarController', () => {
         }),
       );
     });
+
+    it('preserves the tenant day of offset-bearing @db.Date inputs', async () => {
+      mockCalendarService.createEvent.mockResolvedValue({ id: 'ev-day' });
+      await controller.createEvent(
+        {
+          title: 'Nairobi day',
+          startDate: '2026-08-15T00:00:00+03:00',
+          endDate: '2026-08-15T23:00:00+03:00',
+        } as any,
+        mockUser,
+      );
+      const event = mockCalendarService.createEvent.mock.calls[0][0];
+      expect(event.startDate.toISOString()).toBe('2026-08-15T00:00:00.000Z');
+      expect(event.endDate.toISOString()).toBe('2026-08-15T00:00:00.000Z');
+    });
   });
 
   describe('getEvents', () => {
@@ -245,7 +260,7 @@ describe('CalendarController', () => {
       const patch = mockCalendarService.updateEvent.mock.calls[0][2];
       expect(patch.startDate).toBeInstanceOf(Date);
       expect(patch.endDate).toBeInstanceOf(Date);
-      expect(patch.startDate.toISOString()).toBe('2026-03-25T09:00:00.000Z');
+      expect(patch.startDate.toISOString()).toBe('2026-03-25T00:00:00.000Z');
     });
 
     it('should leave an omitted date undefined (no NaN Date)', async () => {
@@ -303,6 +318,28 @@ describe('CalendarController', () => {
         'BEGIN:VCALENDAR\nEND:VCALENDAR',
       );
     });
+
+    it('normalizes inclusive export bounds to tenant calendar days', async () => {
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        timezone: 'Atlantic/Cape_Verde',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        timezone: 'Atlantic/Cape_Verde',
+      });
+      mockCalendarService.getEvents.mockResolvedValue([]);
+      mockCalendarService.exportToICal.mockResolvedValue('BEGIN:VCALENDAR');
+      await controller.exportToICal(
+        mockUser,
+        {
+          startDate: '2026-09-01T00:00:00-01:00',
+          endDate: '2026-09-30T23:00:00-01:00',
+        } as any,
+        { setHeader: jest.fn(), send: jest.fn() } as any,
+      );
+      const call = mockCalendarService.getEvents.mock.calls[0];
+      expect(call[1].toISOString()).toBe('2026-09-01T00:00:00.000Z');
+      expect(call[2].toISOString()).toBe('2026-09-30T00:00:00.000Z');
+    });
   });
 
   // ========== ACADEMIC YEAR ==========
@@ -357,6 +394,31 @@ describe('CalendarController', () => {
         expect.objectContaining({ terms: [], holidays: [] }),
       );
     });
+
+    it('preserves each tenant calendar day in academic term inputs', async () => {
+      mockCalendarService.createAcademicYearCalendar.mockResolvedValue([]);
+      await controller.createAcademicYearCalendar(
+        {
+          name: 'AY 2026',
+          startDate: '2026-01-01T00:00:00+03:00',
+          endDate: '2026-12-31T00:00:00+03:00',
+          terms: [
+            {
+              name: 'Term 1',
+              startDate: '2026-01-15T00:00:00+03:00',
+              endDate: '2026-04-15T00:00:00+03:00',
+            },
+          ],
+        } as any,
+        mockUser,
+      );
+      const academic =
+        mockCalendarService.createAcademicYearCalendar.mock.calls[0][1];
+      expect(academic.startDate.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+      expect(academic.terms[0].startDate.toISOString()).toBe(
+        '2026-01-15T00:00:00.000Z',
+      );
+    });
   });
 
   // ========== CONFLICTS ==========
@@ -377,6 +439,21 @@ describe('CalendarController', () => {
         expect.any(Date),
         ['user-2', 'user-3'],
       );
+    });
+
+    it('checks conflicts against the whole tenant calendar day', async () => {
+      mockCalendarService.checkConflicts.mockResolvedValue([]);
+      await controller.checkConflicts(
+        {
+          startDate: '2026-03-25T09:00:00+03:00',
+          endDate: '2026-03-25T11:00:00+03:00',
+          attendees: [],
+        } as any,
+        mockUser,
+      );
+      const call = mockCalendarService.checkConflicts.mock.calls[0];
+      expect(call[1].toISOString()).toBe('2026-03-25T00:00:00.000Z');
+      expect(call[2].toISOString()).toBe('2026-03-25T00:00:00.000Z');
     });
   });
 

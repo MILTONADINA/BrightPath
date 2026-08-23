@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { SyncableTable } from './sync-helper.service';
 import { expandSyncRoles } from './sync-role-expansion.helper';
+import { ATTENDANCE_WRITE_ROLES } from '../attendance/attendance-access';
 
 /**
  * Per-table role authorization for the offline-sync UPSERT (push) path
@@ -28,7 +29,7 @@ import { expandSyncRoles } from './sync-role-expansion.helper';
  * allowlist here would be redundant (and weaker).
  */
 const UPSERT_ROLE_MAP: Partial<Record<SyncableTable, string[]>> = {
-  attendance_records: ['admin', 'teacher'],
+  attendance_records: ATTENDANCE_WRITE_ROLES,
   clinic_visits: ['admin', 'nurse', 'principal'],
   security_rounds: ['security', 'admin', 'principal'],
 };

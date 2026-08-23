@@ -2,6 +2,14 @@ import { backendApi } from '../backendApi';
 import { fetchAllStudentGradeRows } from '../grades/student-grade-pages';
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
 import type { StudentPayment } from './dashboard';
+import { fetchMailboxRows } from '../communication/mailbox-pages';
+
+function unwrapPageRows<T>(payload: unknown, route: string): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  const rows = (payload as { data?: unknown } | null)?.data;
+  if (Array.isArray(rows)) return rows as T[];
+  throw new Error(`${route} returned neither a list nor a { data, meta } page`);
+}
 
 // ============================================================================
 // STUDENT GRADES PAGE
@@ -169,7 +177,7 @@ export async function fetchStudentAnnouncementsWithFilters(
   const { data } = await backendApi.get('/communication/announcements', {
     params: { classId: options?.classId, limit: options?.limit },
   });
-  return data;
+  return unwrapPageRows(data, 'GET /communication/announcements');
 }
 
 /**
@@ -235,7 +243,7 @@ export async function fetchStudentSchoolAnnouncements(_tenantId?: string, limit 
   const { data } = await backendApi.get('/communication/announcements', {
     params: { type: 'announcement', limit },
   });
-  return data;
+  return unwrapPageRows(data, 'GET /communication/announcements');
 }
 
 export interface StudentMessage {
@@ -256,14 +264,12 @@ export interface StudentMessage {
  * client-side. We fetch once and keep the messages addressed to this profile.
  */
 export async function fetchStudentMessages(
-  profileId: string,
+  _profileId: string,
   _tenantId?: string,
   limit = 50
 ): Promise<StudentMessage[]> {
-  const { data } = await backendApi.get<StudentMessage[] | { data?: StudentMessage[] }>(
-    '/communication/messages',
-    { params: { limit } }
-  );
-  const rows = Array.isArray(data) ? data : (data?.data ?? []);
-  return rows.filter((m) => (m as { sender?: { id?: string } }).sender?.id !== profileId);
+  // The server owns the mailbox split and returns authoritative page metadata.
+  // Exhaust the inbox pages (under mailbox-pages' explicit safety ceiling)
+  // instead of filtering one capped page and calling the residue complete.
+  return fetchMailboxRows<StudentMessage>('inbox', limit);
 }

@@ -92,8 +92,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     });
     expect((prisma as any).user_roles.findMany).toHaveBeenCalledWith({
       where: { user_id: 'creator-1', tenant_id: 'tenant-1' },
-      select: { role: true },
-      distinct: ['role'],
+      select: { role: true, organization_id: true },
+      distinct: ['role', 'organization_id'],
     });
     expect(inviteUserByEmail).toHaveBeenCalledWith('a@b.c', {
       data: {
@@ -241,8 +241,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect((prisma as any).user_roles.findMany).toHaveBeenCalledWith({
       where: { user_id: 'creator-1', tenant_id: 'tenant-1' },
-      select: { role: true },
-      distinct: ['role'],
+      select: { role: true, organization_id: true },
+      distinct: ['role', 'organization_id'],
     });
     expect(inviteUserByEmail).not.toHaveBeenCalled();
     expect($transaction).not.toHaveBeenCalled();
@@ -332,5 +332,20 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     await expect(svc.create(dto, 'creator-1', 'tenant-1')).rejects.toThrow(
       'auth rollback could not be confirmed',
     );
+  });
+
+  it('forwards the optional organization scope to the stats implementation', async () => {
+    const getStats = jest.fn().mockResolvedValue({ total: 3 });
+    const scopedService = new StaffCoreService(
+      prisma,
+      supabase,
+      { log: auditLog } as never,
+      { getStats } as never,
+    );
+
+    await expect(
+      scopedService.getStats('tenant-1', 'school-a'),
+    ).resolves.toEqual({ total: 3 });
+    expect(getStats).toHaveBeenCalledWith('tenant-1', 'school-a');
   });
 });

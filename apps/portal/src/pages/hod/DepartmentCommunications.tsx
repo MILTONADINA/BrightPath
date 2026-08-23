@@ -34,6 +34,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { format } from "date-fns";
 import {
   useHODDepartmentInfo,
@@ -56,20 +57,25 @@ const DepartmentCommunications = () => {
   });
 
   // Use hooks instead of direct Supabase calls
-  const { data: hodDepartment } = useHODDepartmentInfo();
-  const { data: staffCount } = useDepartmentStaffCount(hodDepartment?.id);
-  const { data: announcements, isLoading } = useHODAnnouncements();
+  const { data: hodDepartment, isLoading: departmentLoading, error: departmentError, refetch: refetchDepartment } = useHODDepartmentInfo();
+  const { data: staffCount, isLoading: staffLoading, error: staffError, refetch: refetchStaff } = useDepartmentStaffCount(hodDepartment?.id);
+  const { data: announcements, isLoading, error: announcementsError, refetch: refetchAnnouncements } = useHODAnnouncements();
   const sendMutation = useCreateHODAnnouncement();
 
   // INV-TRUTH-004: the HOD endpoint returns only its newest 20 rows and has no
   // term predicate; the old "This term" count invented a wider time scope.
-  if (isLoading) {
+  if (isLoading || departmentLoading || staffLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
       </Box>
     );
   }
+
+  // INV-TRUTH-001: failed department, staff-count, and announcement reads are
+  // outages, not a generic department, zero staff, or empty communication history.
+  const readError = departmentError ?? staffError ?? announcementsError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchDepartment(), refetchStaff(), refetchAnnouncements()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

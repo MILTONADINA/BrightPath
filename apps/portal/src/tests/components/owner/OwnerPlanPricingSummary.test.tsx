@@ -91,7 +91,7 @@ describe('OwnerPlanPricingSummary', () => {
 
   it('displays monthly pricing value', () => {
     wrap(<OwnerPlanPricingSummary {...defaultProps} />);
-    expect(screen.getByText('KES 50,000')).toBeTruthy();
+    expect(screen.getByText('50,000')).toBeTruthy();
   });
 
   it('shows Plan Template Name label', () => {

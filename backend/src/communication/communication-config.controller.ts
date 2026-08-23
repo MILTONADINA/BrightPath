@@ -14,7 +14,6 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CommunicationTemplatesService } from './communication-templates.service';
@@ -94,7 +93,6 @@ export class CommunicationConfigController {
   @ApiOperation({
     summary: 'Role-permission records for the audience selector',
   })
-  @ApiQuery({ name: 'userId', required: false })
   allowedRecipients(@Req() req: Request) {
     return this.permissions.list(commTenantOrThrow(req));
   }

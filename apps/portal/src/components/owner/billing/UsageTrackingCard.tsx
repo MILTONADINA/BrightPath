@@ -114,10 +114,7 @@ export function UsageTrackingCard({ planInstance: _planInstance }: UsageTracking
             <div>
               <Box component="p" sx={{ color: 'text.secondary' }}>Projected Overage</Box>
               <Box component="p" sx={{ fontWeight: 500, color: 'success.main' }}>
-                {new Intl.NumberFormat("en-KE", {
-                  style: "currency",
-                  currency: "KES",
-                }).format(0)}
+                0
               </Box>
             </div>
           </Box>
@@ -126,10 +123,13 @@ export function UsageTrackingCard({ planInstance: _planInstance }: UsageTracking
         {/* Overage Pricing */}
         <Box sx={{ bgcolor: 'grey.100', p: 2, borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overage Pricing</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+            Currency unavailable for these mock estimates.
+          </Box>
           <Box component="ul" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-            <li>• Additional users: KES 100 per user/month</li>
-            <li>• Extra storage: KES 50 per GB/month</li>
-            <li>• API calls: KES 5 per 1,000 calls</li>
+            <li>• Additional users: 100 per user/month</li>
+            <li>• Extra storage: 50 per GB/month</li>
+            <li>• API calls: 5 per 1,000 calls</li>
           </Box>
         </Box>
       </CardContent>

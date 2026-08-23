@@ -1349,6 +1349,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count}d ago'**
   String daysAgo(int count);
+
+  /// No description provided for @partialResultsNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the first {count} results. More may exist.'**
+  String partialResultsNotice(int count);
 }
 
 class _AppLocalizationsDelegate

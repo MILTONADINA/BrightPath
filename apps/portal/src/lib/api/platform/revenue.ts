@@ -138,8 +138,12 @@ export async function fetchTenantDirectoryList(): Promise<TenantDirectoryItem[]>
 }
 
 export async function fetchTenantRegistryList(): Promise<TenantDirectoryItem[]> {
-  const { data } = await backendApi.get<TenantDirectoryItem[]>('/platform/tenants/registry-list');
-  return data;
+  // INV-CONTRACT-010: '/platform/tenants/registry-list' is not a route. It fell
+  // through to `@Get('tenants/:id')` with id='registry-list', ParseUUIDPipe
+  // rejected it, and every mount of the platform tenant directory 400'd — the
+  // SAME shadowing already diagnosed for '/platform/tenants/list' seven lines
+  // above. Both names now resolve to the one canonical paginated list route.
+  return fetchAllPlatformTenantRows<TenantDirectoryItem>();
 }
 
 export async function platformSuspendTenant(tenantId: string): Promise<void> {
@@ -283,4 +287,3 @@ export async function fetchRateLimitConfigsList(): Promise<RateLimitConfig[]> {
 export async function updateRateLimitConfigById(id: string, updates: Partial<RateLimitConfig>): Promise<void> {
   await backendApi.patch(`/platform/rate-limits/${id}`, updates);
 }
-

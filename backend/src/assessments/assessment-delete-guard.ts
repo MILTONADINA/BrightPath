@@ -1,6 +1,7 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { type AuthorizedAssessmentScope } from './assessment-edit-cas';
 
 type GradeCountClient = Pick<Prisma.TransactionClient, 'grades'>;
 
@@ -36,18 +37,40 @@ export async function deleteAssessmentWithoutGrades(
   assessmentId: string,
   tenantId: string,
   notFound: () => Error,
+  authorizedScope?: AuthorizedAssessmentScope,
 ) {
   return prisma.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-      SELECT id FROM public.assessments
+    const locked = await tx.$queryRaw<
+      Array<{
+        id: string;
+        class_section_id: string | null;
+        subject_id: string | null;
+      }>
+    >(Prisma.sql`
+      SELECT id, class_section_id, subject_id FROM public.assessments
       WHERE id = ${assessmentId}::uuid AND tenant_id = ${tenantId}::uuid
       FOR UPDATE
     `);
     if (locked.length === 0) throw notFound();
+    if (
+      authorizedScope &&
+      ((locked[0].class_section_id !== undefined &&
+        locked[0].class_section_id !== authorizedScope.class_section_id) ||
+        (locked[0].subject_id !== undefined &&
+          locked[0].subject_id !== authorizedScope.subject_id))
+    ) {
+      throw new ConflictException(
+        'This assessment was reassigned while it was being deleted. Reload and try again.',
+      );
+    }
 
     await assertAssessmentHasNoGrades(tx, assessmentId, tenantId);
     return tx.assessments.deleteMany({
-      where: { id: assessmentId, tenant_id: tenantId },
+      where: {
+        id: assessmentId,
+        tenant_id: tenantId,
+        ...(authorizedScope ?? {}),
+      },
     });
   });
 }

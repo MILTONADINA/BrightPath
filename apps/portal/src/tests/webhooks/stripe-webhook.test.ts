@@ -159,40 +159,22 @@ function stubVerify() {
 }
 
 describe('Stripe Webhook Security', () => {
-  const WEBHOOK_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stripe-webhook`;
+  // INV-VERIFY-023. Two tests used to open this describe — "should reject
+  // requests without stripe-signature header" and "should reject requests with
+  // invalid signature" — each POSTing to
+  // `${VITE_SUPABASE_URL}/functions/v1/stripe-webhook` and asserting
+  // `expect([401, 503]).toContain(response.status)`. jsdom reaches no edge
+  // function: both 401s came from the global fetch stub in
+  // src/tests/setup/setup-tests.ts, which returned 401 for a missing header and
+  // for the literal string 'invalid_signature_value' and 200 for every other
+  // forged signature. Deleting `stripe.webhooks.constructEventAsync` from
+  // supabase/functions/stripe-webhook/index.ts would not have moved either
+  // assertion, so they certified nothing about the deployed function. That stub
+  // now rejects instead of answering, and the signature boundary is asserted
+  // below against the real `verifyStripeWebhookEvent` with a stubbed verifier —
+  // including the case where a tenant's stored secret does not match.
 
   describe('Signature Verification', () => {
-    it('should reject requests without stripe-signature header', async () => {
-      const response = await fetch(WEBHOOK_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          id: 'evt_test',
-          type: 'payment_intent.succeeded',
-        }),
-      });
-
-      expect([401, 503]).toContain(response.status);
-    });
-
-    it('should reject requests with invalid signature', async () => {
-      const response = await fetch(WEBHOOK_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'stripe-signature': 'invalid_signature_value',
-        },
-        body: JSON.stringify({
-          id: 'evt_test',
-          type: 'payment_intent.succeeded',
-        }),
-      });
-
-      expect([401, 503]).toContain(response.status);
-    });
-
     it('verifies a tenant-owned event with its own stored endpoint secret', async () => {
       const db = fakeDb({
         feeTenants: [TENANT_A],

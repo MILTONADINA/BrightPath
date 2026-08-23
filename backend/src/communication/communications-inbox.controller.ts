@@ -77,7 +77,6 @@ export class CommunicationsInboxController {
   @Get('announcements/student')
   @Roles(...INBOX_ROLES)
   @ApiOperation({ summary: 'School-wide announcements for a student' })
-  @ApiQuery({ name: 'studentId', required: false })
   studentAnnouncements(@Req() req: Request) {
     return this.inbox.studentAnnouncements(commTenantOrThrow(req));
   }

@@ -6,6 +6,12 @@ import {
   isValidRole,
   normalizeRole,
 } from '../auth/app-roles';
+import {
+  assertScopeCoversOrganization,
+  resolveActorRoleRows,
+  rolesEffectiveInOrganization,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
 
 /**
  * R18-11: role-ceiling enforcement for invitation creation.
@@ -136,15 +142,15 @@ export function assertCanGrantRole(
 }
 
 /**
- * Resolve the inviter's roles (tenant-scoped) and enforce the role ceiling for
- * `invitedRole`. Kept here (not inline in OnboardingService) so the service
- * stays under the backend god-file limit. Throws BadRequest/Forbidden on any
- * violation; returns void when the grant is allowed.
+ * Resolve only the inviter roles effective where the grant lands. The
+ * organization argument is deliberately required: a tenant-only compatibility
+ * overload would recreate the school-A -> school-B grant bypass.
  */
 export async function resolveInviterRoles(
   prisma: PrismaService,
   tenantId: string,
   invitedByUserId: string,
+  organizationId: string | null,
 ): Promise<string[]> {
   // Fail closed on a missing inviter / tenant — Prisma treats an `undefined`
   // filter value as "no filter", which would otherwise resolve roles across
@@ -152,14 +158,13 @@ export async function resolveInviterRoles(
   if (!invitedByUserId || !tenantId) {
     throw new ForbiddenException('Cannot resolve the inviter to grant a role');
   }
-  const inviterRoleRows = await prisma.user_roles.findMany({
-    // prisma-scan-allow-unbounded: the full authorization set is required;
-    // DISTINCT bounds results by the finite role catalogue.
-    where: { user_id: invitedByUserId, tenant_id: tenantId },
-    select: { role: true },
-    distinct: ['role'],
-  });
-  return inviterRoleRows.map((r) => r.role);
+  const rows = await resolveActorRoleRows(prisma, tenantId, invitedByUserId);
+  assertScopeCoversOrganization(
+    scopeFromRoleRows(rows),
+    organizationId,
+    organizationId === null ? 'a tenant-wide grant' : 'that school',
+  );
+  return rolesEffectiveInOrganization(rows, organizationId);
 }
 
 export async function assertInviterCanGrant(
@@ -167,11 +172,55 @@ export async function assertInviterCanGrant(
   tenantId: string,
   invitedByUserId: string,
   invitedRole: string,
+  organizationId: string | null,
 ): Promise<void> {
   const inviterRoles = await resolveInviterRoles(
     prisma,
     tenantId,
     invitedByUserId,
+    organizationId,
+  );
+  assertCanGrantRole(inviterRoles, invitedRole);
+}
+
+/**
+ * INV-TENANCY-002 — the SCHOOL-AWARE form of the ceiling.
+ *
+ * This named form remains for call sites where spelling out the school-aware
+ * contract improves readability; it delegates to the same mandatory-scope
+ * resolver above.
+ *
+ * This form keeps only the rows that are EFFECTIVE in `organizationId` — the
+ * caller's tenant-wide rows (`organization_id IS NULL`, the only tenant-wide
+ * grant) plus the rows filed under that school. A caller holding nothing there
+ * ends up with an empty role list, which `assertCanGrantRole` already fails
+ * closed on (min level Infinity).
+ *
+ * `organizationId === null` means the grant itself is tenant-wide, so only a
+ * tenant-wide row may authorize it.
+ */
+export async function resolveInviterRolesForOrganization(
+  prisma: PrismaService,
+  tenantId: string,
+  invitedByUserId: string,
+  organizationId: string | null,
+): Promise<string[]> {
+  return resolveInviterRoles(prisma, tenantId, invitedByUserId, organizationId);
+}
+
+/** School-aware `assertInviterCanGrant`. */
+export async function assertInviterCanGrantInOrganization(
+  prisma: PrismaService,
+  tenantId: string,
+  invitedByUserId: string,
+  invitedRole: string,
+  organizationId: string | null,
+): Promise<void> {
+  const inviterRoles = await resolveInviterRolesForOrganization(
+    prisma,
+    tenantId,
+    invitedByUserId,
+    organizationId,
   );
   assertCanGrantRole(inviterRoles, invitedRole);
 }

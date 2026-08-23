@@ -40,14 +40,14 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(
 
     const handleCurrencyChange = (newCurrency: string) => {
       setCurrency(newCurrency);
-      const numericValue = parseFloat(amount) || 0;
+      const numericValue = Number(amount) || 0;
       onValueChange?.({ amount: numericValue, currency: newCurrency });
     };
 
     const handleBlur = () => {
       // Format to 2 decimal places on blur
-      if (amount && !isNaN(parseFloat(amount))) {
-        const formatted = parseFloat(amount).toFixed(2);
+      if (amount && Number.isFinite(Number(amount))) {
+        const formatted = Number(amount).toFixed(2);
         setAmount(formatted);
       }
     };

@@ -11,6 +11,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -28,9 +29,10 @@ export default function EventAttendeesPage() {
 
   const [eventId, setEventId] = useState("");
 
-  const { data: attendees, isLoading, } = useEventAttendees(eventId);
-  const { data: stats, } = useEventStatistics(eventId);
+  const { data: attendees, isLoading: attendeesLoading, error: attendeesError, refetch: refetchAttendees } = useEventAttendees(eventId);
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useEventStatistics(eventId);
   const markAttendance = useMarkEventAttendance();
+  const isLoading = attendeesLoading || statsLoading;
 
   const typedAttendees: EventAttendeeView[] = Array.isArray(attendees) ? attendees : [];
   const typedStats: EventStatistics = stats && !Array.isArray(stats) ? stats : EMPTY_STATS;
@@ -40,6 +42,14 @@ export default function EventAttendeesPage() {
   const handleMarkAttendance = (attendeeId: string, attended: boolean) => {
     markAttendance.mutate({ attendeeId, attended });
   };
+
+  const readError = attendeesError ?? statsError;
+  // INV-TRUTH-001: a failed attendee/statistics read is not a zeroed event or
+  // proof that nobody was invited, attended, declined, or checked in.
+  if (eventId && readError) {
+    return <ErrorState error={readError} title="Failed to load event attendance"
+      retry={() => void Promise.all([refetchAttendees(), refetchStats()])} />;
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

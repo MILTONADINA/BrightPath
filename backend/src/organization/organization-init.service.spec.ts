@@ -151,6 +151,78 @@ describe('OrganizationInitService — /organization/initialize authorization', (
     });
   });
 
+  it('never logs signup PII or returns the RPC diagnostic text', async () => {
+    setRoles(null, null);
+    const log = jest
+      .spyOn((service as any).logger, 'log')
+      .mockImplementation(() => undefined);
+    prisma.$queryRaw.mockResolvedValueOnce([
+      {
+        tenant_id: null,
+        organization_id: null,
+        message: 'internal relation tenant_bootstrap_state is inconsistent',
+      },
+    ]);
+
+    await expect(
+      service.initializeOrganization(
+        dto({ orgName: 'Private Academy Name' }),
+        'fresh-private-user',
+        'principal.private@example.test',
+        'Private Principal',
+      ),
+    ).rejects.toThrow('Failed to initialize tenant');
+
+    const retained = log.mock.calls
+      .flat()
+      .map((arg: unknown) =>
+        arg instanceof Error
+          ? `${arg.name}: ${arg.message}`
+          : JSON.stringify(arg),
+      )
+      .join('\n');
+    expect(retained).not.toContain('principal.private@example.test');
+    expect(retained).not.toContain('Private Principal');
+    expect(retained).not.toContain('Private Academy Name');
+    expect(retained).not.toContain('tenant_bootstrap_state');
+  });
+
+  it('redacts rejected RPC diagnostics before logging them', async () => {
+    setRoles(null, null);
+    const log = jest
+      .spyOn((service as any).logger, 'error')
+      .mockImplementation(() => undefined);
+    const failure = Object.assign(
+      new Error(
+        'insert failed for principal.private@example.test / Private Principal',
+      ),
+      { code: 'P2010' },
+    );
+    prisma.$queryRaw.mockRejectedValueOnce(failure);
+
+    await expect(
+      service.initializeOrganization(
+        dto({ orgName: 'Private Academy Name' }),
+        'fresh-private-user',
+        'principal.private@example.test',
+        'Private Principal',
+      ),
+    ).rejects.toBe(failure);
+
+    const retained = log.mock.calls
+      .flat()
+      .map((arg: unknown) =>
+        arg instanceof Error
+          ? `${arg.name}: ${arg.message}`
+          : JSON.stringify(arg),
+      )
+      .join('\n');
+    expect(retained).toContain('P2010');
+    expect(retained).not.toContain('principal.private@example.test');
+    expect(retained).not.toContain('Private Principal');
+    expect(retained).not.toContain('Private Academy Name');
+  });
+
   it('keeps the RPC-allocated slug while preserving legitimate tenant configuration', async () => {
     setRoles(null, null);
 

@@ -100,6 +100,14 @@ describe('AttendanceSessionsService', () => {
           orderBy: { date: 'desc' },
         }),
       );
+      expect(prisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: { in: ['teacher-1'] },
+            tenant_id: 'tenant-1',
+          },
+        }),
+      );
       expect(result).toEqual([
         {
           id: 'rec-1',

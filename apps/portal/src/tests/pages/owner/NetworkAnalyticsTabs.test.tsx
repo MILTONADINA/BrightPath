@@ -21,7 +21,7 @@ vi.mock('date-fns', async () => {
 });
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (amount: number, _currency: string) => `KES ${amount.toLocaleString()}`,
+  formatCurrency: (amount: number, currency: string) => `${currency} ${amount.toLocaleString()}`,
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
 }));
 
@@ -73,6 +73,7 @@ const mockAggregatedReport = {
   total_schools: 3,
   total_students: 900,
   total_revenue: 4500000,
+  currency: 'USD',
   avg_collection_rate: 82,
   total_staff: 75,
   avg_attendance_rate: 91,
@@ -143,6 +144,20 @@ describe('AggregatedTab', () => {
     expect(screen.getByText('calendar:2026-01-01 - calendar:2026-04-11')).toBeTruthy();
     expect(formatDbDateMock).toHaveBeenNthCalledWith(1, dateRange.start, 'MMM d', '');
     expect(formatDbDateMock).toHaveBeenNthCalledWith(2, dateRange.end, 'MMM d, yyyy', '');
+  });
+
+  it('does not invent KES when the aggregate omits its denomination', () => {
+    wrap(
+      <AggregatedTab
+        isLoading={false}
+        aggregatedReport={{ ...mockAggregatedReport, currency: null }}
+        dateRange={dateRange}
+        onExport={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText('Currency unavailable')).toHaveLength(3);
+    expect(document.body.textContent).not.toContain('KES');
   });
 });
 

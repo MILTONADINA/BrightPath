@@ -15,6 +15,7 @@ describe('AnalyticsChartsService', () => {
     // The distribution now letters its buckets through the canonical ladder,
     // which reads the TENANT's configured bands.
     grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
+    tenants: { findUnique: jest.fn() },
   };
   const mockDashboard = { getTenantId: jest.fn() };
 
@@ -31,6 +32,9 @@ describe('AnalyticsChartsService', () => {
     // resetAllMocks (not clearAllMocks): mockResolvedValue/mockRejectedValue are
     // persistent, and a leaked stub here would silently drive later cases.
     jest.resetAllMocks();
+    mockPrisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
   });
 
   describe('getStudentPerformanceChart', () => {
@@ -344,6 +348,11 @@ describe('AnalyticsChartsService', () => {
 
       await service.getEnrollmentChart('user-1', 12);
 
+      expect(mockPrisma.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: 'tenant-1' },
+        select: { timezone: true },
+      });
+
       // Prisma.sql interpolates ${tenantId} then ${startDate}; the second bound
       // value is the window start. Without zeroing the time it carries the
       // current wall-clock, so a timestamp compared against @db.Date drops a
@@ -351,11 +360,13 @@ describe('AnalyticsChartsService', () => {
       const sql = mockPrisma.$queryRaw.mock.calls[0][0];
       const startDate = sql.values[1] as Date;
       expect(startDate).toBeInstanceOf(Date);
-      expect(startDate.getHours()).toBe(0);
-      expect(startDate.getMinutes()).toBe(0);
-      expect(startDate.getSeconds()).toBe(0);
-      expect(startDate.getMilliseconds()).toBe(0);
-      expect(startDate.getDate()).toBe(1);
+      // @db.Date values are represented as UTC-midnight calendar dates. Local
+      // accessors would reinterpret that date in the Jest host timezone.
+      expect(startDate.getUTCHours()).toBe(0);
+      expect(startDate.getUTCMinutes()).toBe(0);
+      expect(startDate.getUTCSeconds()).toBe(0);
+      expect(startDate.getUTCMilliseconds()).toBe(0);
+      expect(startDate.getUTCDate()).toBe(1);
     });
 
     it('binds the JWT tenant as the first parameter of the monthly count', async () => {
@@ -408,10 +419,10 @@ describe('AnalyticsChartsService', () => {
         const startDate = sql.values[1] as Date;
         // Default 12 months from 2026-08 must include 2025-09, not 2025-08:
         // an off-by-one here shows a 13-month curve on a 12-month chart.
-        expect(startDate.getFullYear()).toBe(2025);
-        expect(startDate.getMonth()).toBe(8);
-        expect(startDate.getDate()).toBe(1);
-        expect(startDate.getHours()).toBe(0);
+        expect(startDate.getUTCFullYear()).toBe(2025);
+        expect(startDate.getUTCMonth()).toBe(8);
+        expect(startDate.getUTCDate()).toBe(1);
+        expect(startDate.getUTCHours()).toBe(0);
       });
 
       it('asking for a single month opens the window on the 1st of the current month', async () => {
@@ -422,9 +433,9 @@ describe('AnalyticsChartsService', () => {
 
         const sql = mockPrisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
         const startDate = sql.values[1] as Date;
-        expect(startDate.getFullYear()).toBe(2026);
-        expect(startDate.getMonth()).toBe(7);
-        expect(startDate.getDate()).toBe(1);
+        expect(startDate.getUTCFullYear()).toBe(2026);
+        expect(startDate.getUTCMonth()).toBe(7);
+        expect(startDate.getUTCDate()).toBe(1);
       });
     });
   });

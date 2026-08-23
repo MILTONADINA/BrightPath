@@ -69,7 +69,7 @@ void main() {
 
     test('a 6-character label — one over the cap — is rejected', () {
       expect(
-          validateGradeSavePayload(_payload(letterGrade: 'ABCDEF')), isNotNull);
+          validateGradeSavePayload(_payload(letterGrade: 'ABCDEF')), isNotNull,);
     });
 
     test('the rejection covers a later row, not just the first', () {

@@ -7,6 +7,7 @@ import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { TeacherCaller } from './teacher-caller';
 import { computeGradeStatus } from './teacher-grade-status.helper';
 import { assertNoVerifiedGradeInBatch } from '../grades/grades-verified-lock.helper';
+import { assertAssessmentsAcceptGradeWrites } from '../grades/grades-assessment-write-lock.helper';
 import {
   loadAssessmentRosterPage,
   AssessmentRosterPageQuery,
@@ -162,13 +163,22 @@ export class TeacherGradesService {
           })),
           tenantId,
         );
+        const lockedMax = await assertAssessmentsAcceptGradeWrites(
+          tx,
+          tenantId,
+          grades.map((grade) => ({
+            assessmentId,
+            marksObtained: grade.marks,
+            expectedMaxMarks: assessment.max_marks,
+          })),
+        );
         await Promise.all(
           buildGradeUpserts(tx, grades, sectionByStudent, {
             assessmentId,
             subjectId,
             termId,
             tenantId,
-            maxMarks: assessment.max_marks,
+            maxMarks: lockedMax.get(assessmentId) ?? assessment.max_marks,
             enteredBy,
           }),
         );

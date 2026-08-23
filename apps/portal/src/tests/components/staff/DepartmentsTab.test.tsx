@@ -19,13 +19,18 @@ vi.mock('@/hooks/useDepartments', () => ({
   useDepartments: vi.fn(),
 }));
 
-vi.mock('@/lib/api/staff', () => ({
-  fetchDepartmentStatsBulk: vi.fn().mockResolvedValue({
-    'd1': { staffCount: 5, coursesCount: 3 },
-    'd2': { staffCount: 2, coursesCount: 1 },
-  }),
-  fetchOrphanedHODsCount: vi.fn().mockResolvedValue(0),
-  deleteDepartment: vi.fn().mockResolvedValue(undefined),
+const staffFx = vi.hoisted(() => ({
+  fetchDepartmentStatsBulk: vi.fn(),
+  fetchOrphanedHODsCount: vi.fn(),
+  deleteDepartment: vi.fn(),
+}));
+
+vi.mock('@/lib/api/staff', () => staffFx);
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div data-testid="departments-error"><span>{title}</span><button onClick={retry}>Retry department reads</button></div>
+  ),
 }));
 
 vi.mock('sonner', () => ({
@@ -75,6 +80,12 @@ describe('DepartmentsTab', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    staffFx.fetchDepartmentStatsBulk.mockResolvedValue({
+      d1: { staffCount: 5, coursesCount: 3 },
+      d2: { staffCount: 2, coursesCount: 1 },
+    });
+    staffFx.fetchOrphanedHODsCount.mockResolvedValue(0);
+    staffFx.deleteDepartment.mockResolvedValue(undefined);
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -228,5 +239,28 @@ describe('DepartmentsTab', () => {
     renderTab();
     expect(screen.getByText('Departments')).toBeInTheDocument();
     expect(screen.getByText('Manage academic and administrative departments')).toBeInTheDocument();
+  });
+
+  it('INV-TRUTH-001: renders the primary department failure before the empty state', () => {
+    const refetch = vi.fn();
+    vi.mocked(useDepartments).mockReturnValue({ data: undefined, isLoading: false, error: new Error('departments down'), refetch } as any);
+    renderTab();
+
+    expect(screen.getByTestId('departments-error')).toHaveTextContent('Failed to load departments');
+    expect(screen.queryByText(/No departments found/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Retry department reads'));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['department stats', staffFx.fetchDepartmentStatsBulk],
+    ['orphaned-HOD count', staffFx.fetchOrphanedHODsCount],
+  ])('INV-TRUTH-001: renders a %s rejection before zero-count data', async (_label, failingRead) => {
+    vi.mocked(useDepartments).mockReturnValue({ data: mockDepartments, isLoading: false, error: null, refetch: vi.fn() } as any);
+    failingRead.mockRejectedValueOnce(new Error('department read down'));
+    renderTab();
+
+    expect(await screen.findByTestId('departments-error')).toHaveTextContent('Failed to load departments');
+    expect(screen.queryByText('Mathematics')).not.toBeInTheDocument();
   });
 });

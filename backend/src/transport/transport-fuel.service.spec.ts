@@ -52,9 +52,12 @@ describe('TransportFuelService', () => {
   it('is defined', () => expect(service).toBeDefined());
 
   describe('list', () => {
-    it('returns [] with no tenant', async () => {
+    it('fails distinctly with no tenant', async () => {
       noTenant();
-      expect(await service.list('u1')).toEqual([]);
+      await expect(service.list('u1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.fuel_logs.findMany).not.toHaveBeenCalled();
     });
 
     it('scopes by tenant, caps take, and coerces Decimals to numbers', async () => {

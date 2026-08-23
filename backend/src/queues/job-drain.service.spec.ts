@@ -103,6 +103,11 @@ describe('JobDrainService', () => {
       name: 'send-email',
       data: { to: 'a@b.com' },
     });
+    const dispatchingOrder = update.mock.invocationCallOrder[0];
+    expect(update.mock.calls[0][0].data.status).toBe('dispatching');
+    expect(dispatchingOrder).toBeLessThan(
+      email.process.mock.invocationCallOrder[0],
+    );
     // marked completed
     expect(update).toHaveBeenCalledWith({
       where: { id: 'job-1' },
@@ -254,8 +259,10 @@ describe('JobDrainService', () => {
 
   it('reschedules with backoff when attempts remain (non-final failure)', async () => {
     // attempts becomes 1 after claim; max 3 → retry
-    queryRaw.mockResolvedValue([row({ attempts: 0, max_attempts: 3 })]);
-    email.process.mockRejectedValue(new Error('smtp down'));
+    queryRaw.mockResolvedValue([
+      row({ queue: 'report', attempts: 0, max_attempts: 3 }),
+    ]);
+    report.process.mockRejectedValue(new Error('renderer down'));
 
     const result = await service.drain();
 
@@ -263,7 +270,7 @@ describe('JobDrainService', () => {
       where: { id: 'job-1' },
       data: expect.objectContaining({
         status: 'pending',
-        last_error: 'smtp down',
+        last_error: 'renderer down',
         locked_at: null,
         run_after: expect.any(Date),
       }),
@@ -273,8 +280,10 @@ describe('JobDrainService', () => {
 
   it('marks permanently failed when attempts are exhausted', async () => {
     // attempts becomes 3 after claim; max 3 → final failure
-    queryRaw.mockResolvedValue([row({ attempts: 2, max_attempts: 3 })]);
-    email.process.mockRejectedValue(new Error('boom'));
+    queryRaw.mockResolvedValue([
+      row({ queue: 'report', attempts: 2, max_attempts: 3 }),
+    ]);
+    report.process.mockRejectedValue(new Error('boom'));
 
     const result = await service.drain();
 
@@ -316,8 +325,10 @@ describe('JobDrainService', () => {
   });
 
   it('does not forward to Sentry on a retryable (non-final) failure', async () => {
-    queryRaw.mockResolvedValue([row({ attempts: 0, max_attempts: 3 })]);
-    email.process.mockRejectedValue(new Error('smtp blip'));
+    queryRaw.mockResolvedValue([
+      row({ queue: 'report', attempts: 0, max_attempts: 3 }),
+    ]);
+    report.process.mockRejectedValue(new Error('renderer blip'));
 
     await service.drain();
 
@@ -325,8 +336,10 @@ describe('JobDrainService', () => {
   });
 
   it('coerces a non-Error throw to a string message', async () => {
-    queryRaw.mockResolvedValue([row({ attempts: 0, max_attempts: 1 })]);
-    email.process.mockRejectedValue('weird');
+    queryRaw.mockResolvedValue([
+      row({ queue: 'report', attempts: 0, max_attempts: 1 }),
+    ]);
+    report.process.mockRejectedValue('weird');
 
     const result = await service.drain();
 
@@ -370,34 +383,43 @@ describe('JobDrainService', () => {
       return (call![0].data.run_after as Date).getTime() - before;
     };
 
-    it('uses fixed 5s for sms', async () => {
-      const delay = await captureRunAfter('sms');
-      expect(delay).toBeGreaterThanOrEqual(4500);
-      expect(delay).toBeLessThanOrEqual(6000);
-    });
-
     it('uses short 2s for non-email/non-sms queues', async () => {
       const delay = await captureRunAfter('report');
       expect(delay).toBeGreaterThanOrEqual(1500);
       expect(delay).toBeLessThanOrEqual(3000);
     });
 
-    it('uses exponential backoff for email (attempt 2 → ~4s)', async () => {
+    it('never returns an email to pending after dispatch starts', async () => {
       jest.clearAllMocks();
       executeRaw.mockResolvedValue(1);
       count.mockResolvedValue(0);
-      // attempts 1 → becomes 2 after claim → 2000 * 2^(2-1) = 4000ms
       queryRaw.mockResolvedValue([row({ attempts: 1, max_attempts: 5 })]);
       email.process.mockRejectedValue(new Error('x'));
-      const before = Date.now();
       await service.drain();
-      const call = update.mock.calls.find(
-        (c) => c[0].data.status === 'pending',
-      );
-      const delay = (call![0].data.run_after as Date).getTime() - before;
-      expect(delay).toBeGreaterThanOrEqual(3500);
-      expect(delay).toBeLessThanOrEqual(5000);
+      expect(update.mock.calls.map((call) => call[0].data.status)).toEqual([
+        'dispatching',
+        'failed',
+      ]);
     });
+  });
+
+  it('keeps the pre-send marker when completion persistence fails', async () => {
+    queryRaw.mockResolvedValue([row()]);
+    email.process.mockResolvedValue({ success: true });
+    update.mockImplementation(({ data }) =>
+      data.status === 'completed'
+        ? Promise.reject(new Error('completion write failed'))
+        : Promise.resolve({}),
+    );
+
+    const result = await service.drain();
+
+    expect(email.process).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0][0].data.status).toBe('dispatching');
+    expect(
+      update.mock.calls.some((call) => call[0].data.status === 'pending'),
+    ).toBe(false);
+    expect(result).toEqual({ processed: 0, failed: 1, remaining: 0 });
   });
 
   it('reports remaining pending count from the table', async () => {

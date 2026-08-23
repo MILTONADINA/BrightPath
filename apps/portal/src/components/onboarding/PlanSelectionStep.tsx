@@ -16,7 +16,7 @@ import { PlanCard } from "./PlanCard";
 
 interface PlanSelectionStepProps {
   onNext: (planId: string, isCustom?: boolean) => void | Promise<void>;
-  onBack: () => void;
+  onBack?: () => void;
 }
 
 interface GroupConfig {
@@ -147,9 +147,11 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       </Box>
 
       <Box sx={{ display: "flex", justifyContent: "space-between", pt: 3 }}>
-        <Button variant="outline" onClick={onBack}>
-          {t("back", "Back")}
-        </Button>
+        {onBack ? (
+          <Button variant="outline" onClick={onBack}>
+            {t("back", "Back")}
+          </Button>
+        ) : <span />}
         <Button onClick={() => void handleContinue()} disabled={!selectedPlan || isSubmitting}>
           {isSubmitting ? (
             <><CircularProgress size={16} sx={{ mr: 1 }} />{t("processing", "Processing...")}</>

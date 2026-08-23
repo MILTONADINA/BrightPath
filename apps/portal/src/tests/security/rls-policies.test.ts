@@ -400,18 +400,15 @@ function unscopedWritePolicies(state: RlsState, table: string): Policy[] {
 }
 
 /**
- * The four write policies on sensitive tables that are legitimately NOT
+ * The three write policies on sensitive tables that are legitimately NOT
  * tenant-scoped, each pinned to the narrower predicate it uses instead. Pinned
- * as an exact set so that ADDING a fifth fails here, and pinned with a regex so
- * that relaxing one of these four to `true` fails here too.
+ * as an exact set so that ADDING a fourth fails here, and pinned with a regex so
+ * that relaxing one of these three to `true` fails here too.
  */
 const NARROWER_THAN_TENANT: Record<string, RegExp> = {
   // Self-row only: a user may create and edit their own profile row.
   'profiles.profiles_insert': /\bid\s*=\s*\(\s*SELECT auth\.uid\(\)\s*\)/i,
   'profiles.profiles_update': /\bid\s*=\s*\(\s*SELECT auth\.uid\(\)\s*\)/i,
-  // Append-only trail: any authenticated session may write a log line. The row
-  // it may then READ back is still tenant-scoped by audit_logs_select.
-  'audit_logs.audit_logs_insert': /auth\.uid\(\)\s*\)?\s*IS NOT NULL/i,
   // Platform staff only — strictly narrower than tenant membership.
   'organizations.organizations_delete': /public\.is_platform_admin\(\)/i,
 };
@@ -495,7 +492,7 @@ describe('every tenant-confidential table declares RLS', () => {
     },
   );
 
-  it('tenant-qualifies every write policy except four pinned exceptions', () => {
+  it('tenant-qualifies every write policy except three pinned exceptions', () => {
     const unscoped = SENSITIVE_TABLES.flatMap((table) =>
       unscopedWritePolicies(LIVE, table).map((p) => `${table}.${p.name}`),
     ).sort();

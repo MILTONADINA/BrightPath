@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { SmsService } from './sms.service';
 import { SmsSenderService } from './sms-sender.service';
 import { SmsRecipientsService } from './sms-recipients.service';
@@ -47,6 +47,9 @@ describe('SmsService', () => {
 
   describe('sendSms', () => {
     it('should simulate sending when AT client is not configured', async () => {
+      const logSpy = jest
+        .spyOn(Logger.prototype, 'log')
+        .mockImplementation(() => undefined);
       const results = await service.sendSms(
         [{ phone: '+254700000000', name: 'Test' }],
         'Hello world',
@@ -58,6 +61,10 @@ describe('SmsService', () => {
       expect(results[0].messageId).toMatch(/^mock-/);
       // Dev-simulation no longer fabricates a fake KES cost.
       expect(results[0].cost).toBeUndefined();
+      const logs = logSpy.mock.calls.flat().join(' ');
+      expect(logs).not.toContain('+254700000000');
+      expect(logs).not.toContain('Hello world');
+      logSpy.mockRestore();
     });
 
     it('should handle multiple recipients in simulation mode', async () => {
@@ -227,7 +234,8 @@ describe('SmsService', () => {
 
       expect(results).toHaveLength(1);
       expect(results[0].success).toBe(false);
-      expect(results[0].error).toBe('Insufficient balance');
+      expect(results[0].error).toBe('SMS delivery failed');
+      expect(results[0].error).not.toContain('balance');
     });
 
     it('should log failed SMS with error when tenantId is provided', async () => {

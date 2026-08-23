@@ -12,10 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export type { Notification };
 
-/**
- * NotificationService — thin facade delegating to focused sub-services.
- * Controllers and other services continue injecting this class; public API is unchanged.
- */
+/** Thin facade delegating to focused notification sub-services. */
 @Injectable()
 export class NotificationService implements OnModuleInit {
   constructor(
@@ -113,6 +110,9 @@ export class NotificationService implements OnModuleInit {
   }
   markAllAsRead(userId: string, tenantId: string) {
     return this.records.markAllAsRead(userId, tenantId);
+  }
+  deleteAllRead(userId: string, tenantId: string) {
+    return this.records.deleteAllRead(userId, tenantId);
   }
   markManyAsRead(ids: string[], userId: string, tenantId: string) {
     return this.records.markManyAsRead(ids, userId, tenantId);

@@ -6,10 +6,8 @@ type Tx = Prisma.TransactionClient;
 
 export interface InvoiceApplication {
   invoiceId: string;
-  amount: number;
+  amount: string;
 }
-
-const round2 = (n: unknown): number => Math.round((Number(n) || 0) * 100) / 100;
 
 /**
  * Remaining balance owed on a candidate invoice (total_amount - amount_paid),
@@ -20,9 +18,13 @@ const round2 = (n: unknown): number => Math.round((Number(n) || 0) * 100) / 100;
 export function invoiceRemainingBalance(invoice: {
   total_amount: Prisma.Decimal | number | null;
   amount_paid: Prisma.Decimal | number | null;
-}): number {
-  const balance = round2(invoice.total_amount) - round2(invoice.amount_paid);
-  return Math.max(0, round2(balance));
+}): Prisma.Decimal {
+  return Prisma.Decimal.max(
+    new Prisma.Decimal(invoice.total_amount ?? 0).minus(
+      invoice.amount_paid ?? 0,
+    ),
+    0,
+  ).toDecimalPlaces(2);
 }
 
 /**
@@ -59,13 +61,13 @@ export async function applyPaymentAcrossInvoices(
 ): Promise<string[]> {
   if (applications.length === 0) return [];
 
-  const expectedCents = Math.round(Number(paymentAmount) * 100);
+  const expected = new Prisma.Decimal(paymentAmount).toDecimalPlaces(2);
   const seenInvoices = new Set<string>();
   const normalized = applications.map(({ invoiceId, amount }) => {
-    const cents = Math.round(Number(amount) * 100);
+    const exact = new Prisma.Decimal(amount).toDecimalPlaces(2);
     if (
-      !Number.isSafeInteger(cents) ||
-      cents <= 0 ||
+      !exact.isFinite() ||
+      exact.lessThanOrEqualTo(0) ||
       seenInvoices.has(invoiceId)
     ) {
       throw new ConflictException(
@@ -73,13 +75,16 @@ export async function applyPaymentAcrossInvoices(
       );
     }
     seenInvoices.add(invoiceId);
-    return { invoiceId, amount: cents / 100, cents };
+    return { invoiceId, amount: exact.toFixed(2) };
   });
-  const allocatedCents = normalized.reduce((sum, item) => sum + item.cents, 0);
+  const allocated = normalized.reduce(
+    (sum, item) => sum.plus(item.amount),
+    new Prisma.Decimal(0),
+  );
   if (
-    !Number.isSafeInteger(expectedCents) ||
-    expectedCents <= 0 ||
-    allocatedCents !== expectedCents
+    !expected.isFinite() ||
+    expected.lessThanOrEqualTo(0) ||
+    !allocated.equals(expected)
   ) {
     throw new ConflictException(
       'Payment split must allocate the full payment amount exactly once',
@@ -109,7 +114,7 @@ export async function applyPaymentAcrossInvoices(
   // payments.invoice_id only holds applications[0]; without this allocation
   // record a reversal would over-reverse the first invoice (negative) and orphan
   // the credits on invoices 2..N. Stored in the existing payments.metadata jsonb.
-  const allocations: Array<{ invoice_id: string; amount: number }> = [];
+  const allocations: Array<{ invoice_id: string; amount: string }> = [];
   for (const { invoiceId, amount: requested } of normalized) {
     const current = await tx.invoices.findFirst({
       where: { id: invoiceId, tenant_id: tenantId },
@@ -117,8 +122,10 @@ export async function applyPaymentAcrossInvoices(
     });
     if (
       !current ||
-      requested <= 0 ||
-      requested > invoiceRemainingBalance(current)
+      new Prisma.Decimal(requested).lessThanOrEqualTo(0) ||
+      new Prisma.Decimal(requested).greaterThan(
+        invoiceRemainingBalance(current),
+      )
     ) {
       throw new ConflictException(
         `Invoice ${invoiceId} changed while the payment split was being reconciled; no part of the payment was applied`,

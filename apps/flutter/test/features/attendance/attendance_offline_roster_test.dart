@@ -8,6 +8,8 @@ import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/cache_refresh_contract.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/core/time/tenant_clock.dart';
+import 'package:brightpath/core/time/tenant_clock_provider.dart';
 import 'package:brightpath/features/attendance/data/attendance_roster_cache.dart';
 import 'package:brightpath/features/attendance/data/attendance_roster_loader.dart';
 import 'package:brightpath/features/attendance/data/attendance_snapshot_cache.dart';
@@ -23,6 +25,10 @@ import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_secure_storage.dart';
 
 const _calendarDay = '2026-08-12';
+final _tenantClock = TenantClock(
+  'Africa/Nairobi',
+  instant: () => DateTime.utc(2026, 8, 12, 12),
+);
 
 class _TeacherAuth extends AuthNotifier {
   @override
@@ -289,7 +295,7 @@ void main() {
       () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
-    final today = DateTime.now().toIso8601String().split('T')[0];
+    const today = _calendarDay;
     await cacheAttendanceRoster(
       db.studentsDao,
       'tenant-1',
@@ -304,7 +310,7 @@ void main() {
     );
     await db.attendanceDao.upsertFromApi([
       CachedAttendanceRecordsCompanion(
-        id: Value('daily:tenant-1:class-1:$today'),
+        id: const Value('daily:tenant-1:class-1:$today'),
         data: const Value('{"known_absent":true}'),
         tenantId: const Value('tenant-1'),
         syncedAt: Value(DateTime.utc(2026, 8, 11)),
@@ -384,6 +390,10 @@ void main() {
       ),
     );
 
+    final loadToken = beginScopedCacheLoad(
+      'attendance:tenant-1:class-1:$date',
+    );
+    addTearDown(loadToken.invalidate);
     final outcome = await applyAttendanceSnapshotResponse(
       dao: db.attendanceDao,
       tenantId: 'tenant-1',
@@ -394,9 +404,7 @@ void main() {
         baseUpdatedAt: '2026-08-12T08:00:00.000Z',
         studentStatuses: {'untrusted-student': 'absent'},
       ),
-      loadToken: beginScopedCacheLoad(
-        'attendance:tenant-1:class-1:$date',
-      ),
+      loadToken: loadToken,
     );
     final cached = await readCachedAttendanceSnapshot(
       db.attendanceDao,
@@ -430,7 +438,11 @@ void main() {
     final stale = beginScopedCacheLoad(
       'attendance:tenant-1:class-1:$date',
     );
-    beginScopedCacheLoad('attendance:tenant-1:class-1:$date');
+    final current = beginScopedCacheLoad(
+      'attendance:tenant-1:class-1:$date',
+    );
+    addTearDown(stale.invalidate);
+    addTearDown(current.invalidate);
 
     final outcome = await applyAttendanceSnapshotResponse(
       dao: db.attendanceDao,
@@ -563,7 +575,7 @@ void main() {
         },
       ],
     );
-    final today = DateTime.now().toIso8601String().split('T')[0];
+    const today = _calendarDay;
     await cacheAttendanceSnapshot(
       db.attendanceDao,
       'tenant-1',
@@ -602,6 +614,7 @@ void main() {
           studentsDaoProvider.overrideWithValue(db.studentsDao),
           attendanceDaoProvider.overrideWithValue(db.attendanceDao),
           authProvider.overrideWith(_TeacherAuth.new),
+          tenantClockProvider.overrideWithValue(_tenantClock),
           isOnlineProvider.overrideWithValue(false),
           syncQueueProvider.overrideWithValue(queue),
           syncStateProvider.overrideWithValue(
@@ -619,7 +632,14 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // A successful body contains live Material animations, so pumpAndSettle
+    // can wait forever even after the asynchronous roster load has completed.
+    // Bound the proof on the actual loading indicator instead.
+    for (var frame = 0; frame < 30; frame++) {
+      await tester.pump();
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+    expect(find.byType(CircularProgressIndicator), findsNothing);
 
     expect(find.text('Failed to load students'), findsNothing);
     expect(find.text('Amara Okafor'), findsOneWidget);

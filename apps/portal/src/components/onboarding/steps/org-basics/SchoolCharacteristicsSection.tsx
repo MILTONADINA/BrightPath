@@ -75,7 +75,7 @@ export function SchoolCharacteristicsSection({
             <SelectContent>
               <SelectItem value="day">Day School Only</SelectItem>
               <SelectItem value="boarding">Boarding School Only</SelectItem>
-              <SelectItem value="mixed">Day & Boarding</SelectItem>
+              <SelectItem value="mixed">Day &amp; Boarding</SelectItem>
             </SelectContent>
           </Select>
           {errors.boardingType && (

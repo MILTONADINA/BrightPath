@@ -5,6 +5,7 @@ import {
   IsBoolean,
   IsInt,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -74,6 +75,10 @@ export class AcademicCreateCourseMaterialDto {
   @ApiPropertyOptional({ description: 'File size in bytes' })
   @IsInt()
   @Min(0)
+  // INV-CONTRACT-007 / INV-VERIFY-013: this is converted to BigInt for
+  // course_materials.file_size_bytes. Bound at JS's exact-integer ceiling so
+  // the number cannot be rounded before the conversion reaches the bigint DB.
+  @Max(9_007_199_254_740_991)
   @IsOptional()
   file_size?: number;
 

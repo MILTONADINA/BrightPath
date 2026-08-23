@@ -7,7 +7,11 @@ import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/core/time/tenant_clock.dart';
+import 'package:brightpath/core/time/tenant_clock_provider.dart';
 import 'package:brightpath/features/clinic/models/clinic_visit.dart';
+import 'package:brightpath/features/clinic/data/clinic_api.dart';
+import 'package:brightpath/features/clinic/data/clinic_visit_paged_loader.dart';
 import 'package:brightpath/features/clinic/providers/clinic_providers.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
@@ -19,6 +23,11 @@ import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_secure_storage.dart';
 
 const _pageSize = 100;
+const _calendarDay = '2026-08-12';
+final _tenantClock = TenantClock(
+  'Africa/Nairobi',
+  instant: () => DateTime.utc(2026, 8, 12, 12),
+);
 
 class _NurseAuth extends AuthNotifier {
   @override
@@ -121,6 +130,7 @@ ProviderContainer _container(_PagedClinicClient client, AppDatabase db) {
         ),
       ),
       authProvider.overrideWith(_NurseAuth.new),
+      tenantClockProvider.overrideWithValue(_tenantClock),
     ],
   );
   addTearDown(container.dispose);
@@ -282,7 +292,7 @@ void main() {
   test(
       '[R101-5 overlap] stale broad pages preserve a later today refresh and still reconcile other dates',
       () async {
-    final today = DateTime.now().toIso8601String().split('T').first;
+    const today = _calendarDay;
     await _seed(db, [
       _visit('today-overlap', 'cache-before-loads', date: today),
       _visit('yesterday-overlap', 'old yesterday cache', date: '2026-08-11'),
@@ -448,9 +458,39 @@ void main() {
     expect(cached.any((visit) => visit.id == 'removed-last-visit'), isFalse);
   });
 
+  test('all-time history refuses to materialise beyond its explicit ceiling',
+      () async {
+    final client = _PagedClinicClient({
+      1: _envelope(
+        [
+          _visitJson('first', 'first row'),
+          _visitJson('second', 'row beyond ceiling'),
+        ],
+        total: 2,
+        page: 1,
+        hasMore: false,
+      ),
+    });
+
+    await expectLater(
+      loadClinicVisitPages(
+        api: ClinicApi(client),
+        applyRows: (_, {required responseIsPartialOrCapped}) async {},
+        maxRows: 1,
+      ),
+      throwsA(
+        isA<ClinicVisitSnapshotTooLarge>().having(
+          (error) => error.ceiling,
+          'ceiling',
+          1,
+        ),
+      ),
+    );
+  });
+
   test('[R101 today] complete non-empty date scope prunes only that day',
       () async {
-    final today = DateTime.now().toIso8601String().split('T').first;
+    const today = _calendarDay;
     await _seed(db, [
       _visit('deleted-today', 'must disappear', date: today),
       _visit('retained-today', 'old today payload', date: today),

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,16 +17,26 @@ const mockIncidents: any[] = [];
 const mockHearings: any[] = [];
 const mockSanctions: any[] = [];
 let mockStats: any = undefined;
+const disciplinaryQueries = vi.hoisted(() => ({
+  incidentsError: null as Error | null,
+  hearingsError: null as Error | null,
+  sanctionsError: null as Error | null,
+  statsError: null as Error | null,
+  refetchIncidents: vi.fn(),
+  refetchHearings: vi.fn(),
+  refetchSanctions: vi.fn(),
+  refetchStats: vi.fn(),
+}));
 
 vi.mock('@/hooks/useDisciplinary', () => ({
-  useIncidents: () => ({ data: mockIncidents, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useHearings: () => ({ data: mockHearings, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useSanctions: () => ({ data: mockSanctions, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDisciplinaryStats: () => ({ data: mockStats, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useIncidents: () => ({ data: mockIncidents, isLoading: false, error: disciplinaryQueries.incidentsError, refetch: disciplinaryQueries.refetchIncidents }),
+  useHearings: () => ({ data: mockHearings, isLoading: false, error: disciplinaryQueries.hearingsError, refetch: disciplinaryQueries.refetchHearings }),
+  useSanctions: () => ({ data: mockSanctions, isLoading: false, error: disciplinaryQueries.sanctionsError, refetch: disciplinaryQueries.refetchSanctions }),
+  useDisciplinaryStats: () => ({ data: mockStats, isLoading: false, error: disciplinaryQueries.statsError, refetch: disciplinaryQueries.refetchStats })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, retry }: any) => <button data-testid="errorstate" onClick={retry}>{title}</button>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -73,6 +83,14 @@ beforeEach(() => {
   mockHearings.length = 0;
   mockSanctions.length = 0;
   mockStats = undefined;
+  disciplinaryQueries.incidentsError = null;
+  disciplinaryQueries.hearingsError = null;
+  disciplinaryQueries.sanctionsError = null;
+  disciplinaryQueries.statsError = null;
+  disciplinaryQueries.refetchIncidents.mockReset();
+  disciplinaryQueries.refetchHearings.mockReset();
+  disciplinaryQueries.refetchSanctions.mockReset();
+  disciplinaryQueries.refetchStats.mockReset();
 });
 
 describe('DisciplinaryDashboard', () => {
@@ -98,5 +116,20 @@ describe('DisciplinaryDashboard', () => {
     mockHearings.push({ id: 'h2', hearing_date: '2026-02-03T09:00:00Z', decision: 'pending' });
     const { container } = wrap(<DisciplinaryDashboard />);
     expect(container.textContent).toContain('scheduled');
+  });
+
+  it.each([
+    ['incidentsError', 'refetchIncidents'],
+    ['hearingsError', 'refetchHearings'],
+    ['sanctionsError', 'refetchSanctions'],
+    ['statsError', 'refetchStats'],
+  ] as const)('REGRESSION INV-TRUTH-001: guards a rejected %s read', (errorKey, refetchKey) => {
+    disciplinaryQueries[errorKey] = new Error(`${errorKey} unavailable`);
+    const { getByTestId, queryByText } = wrap(<DisciplinaryDashboard />);
+
+    expect(getByTestId('errorstate')).toHaveTextContent('Failed to load');
+    expect(queryByText('No incidents')).toBeNull();
+    fireEvent.click(getByTestId('errorstate'));
+    expect(disciplinaryQueries[refetchKey]).toHaveBeenCalledTimes(1);
   });
 });

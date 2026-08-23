@@ -83,10 +83,10 @@ class _FakeAuthNotifier extends AuthNotifier {
         tenantId: _tenantId,
         // tenantClockProvider fails closed for a signed-in tenant with no zone
         tenantTimezone: 'Africa/Nairobi',
-        user: User(
+        user: const User(
           id: 'test-user',
-          appMetadata: const {},
-          userMetadata: const {},
+          appMetadata: {},
+          userMetadata: {},
           aud: 'authenticated',
           createdAt: '2026-01-01T00:00:00Z',
         ),

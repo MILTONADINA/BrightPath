@@ -76,10 +76,8 @@ export interface StudentAnnouncement {
   profiles?: { full_name: string };
 }
 
-export async function fetchStudentAnnouncements(studentId: string): Promise<StudentAnnouncement[]> {
-  const { data } = await backendApi.get<StudentAnnouncement[]>('/communications/announcements/student', {
-    params: { studentId },
-  });
+export async function fetchStudentAnnouncements(): Promise<StudentAnnouncement[]> {
+  const { data } = await backendApi.get<StudentAnnouncement[]>('/communications/announcements/student');
   return data;
 }
 

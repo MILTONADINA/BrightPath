@@ -55,9 +55,10 @@ export interface CreateAnnouncementInput {
 // (is_published — the real `announcements` column), and the "active" list is the
 // standard list endpoint.
 export async function fetchAnnouncements(filters?: {
-  category?: Announcement['category'];
-  targetAudience?: Announcement['target_audience'];
-  isPublished?: boolean;
+  type?: Announcement['category'];
+  target_audience?: Announcement['target_audience'];
+  classId?: string;
+  page?: number;
   limit?: number;
 }): Promise<Announcement[]> {
   const { data } = await backendApi.get<Announcement[] | { data: Announcement[] }>(

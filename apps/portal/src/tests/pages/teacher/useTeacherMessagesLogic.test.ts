@@ -69,12 +69,15 @@ vi.mock('@/hooks/useAI', () => ({
   useAIMessageDraft: () => ({ suggestMessage: vi.fn(), isLoading: false }),
 }));
 const sendEmailMessage = vi.fn();
+const messagesRead = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
 vi.mock('@/hooks/useMessages', () => ({
   useMessages: () => ({
     messages: [],
     isLoading: false,
     sendMessage: (...args: unknown[]) => sendEmailMessage(...args),
     isSending: false,
+    error: messagesRead.error,
+    refetch: messagesRead.refetch,
   }),
   useFeatureConfigurationPrompt: () => ({
     checkAndPrompt: vi.fn().mockResolvedValue(true),
@@ -113,6 +116,16 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
       { id: 'p3', user_id: 'profile-p3', full_name: 'Parent Three', email: 'p3@example.com', phone: '333' },
     ]);
     fetchClassParents.mockResolvedValue([]);
+    messagesRead.error = null;
+    messagesRead.refetch.mockClear();
+  });
+
+  it('propagates the sent-mail error and retry contract to the routed page', () => {
+    messagesRead.error = new Error('sent mailbox offline');
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+    expect(result.current.messagesError).toBe(messagesRead.error);
+    result.current.refetchMessages();
+    expect(messagesRead.refetch).toHaveBeenCalledTimes(1);
   });
 
   it('loads the all-parent audience from the JWT-scoped teacher endpoint', async () => {

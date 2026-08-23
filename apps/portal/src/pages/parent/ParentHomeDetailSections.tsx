@@ -73,7 +73,7 @@ interface ParentHomeDetailSectionsProps {
    */
   feeCurrency: FeeCurrencyResolution;
   academicPerformance: AcademicPerformance | null | undefined;
-  attendanceSummary: AttendanceSummary;
+  attendanceSummary: AttendanceSummary | null;
   recentCommunications: Communication[];
   upcomingEvents: UpcomingEvent[] | null | undefined;
   effectiveChildId: string | null;
@@ -200,24 +200,24 @@ export function ParentHomeDetailSections({
           <CardDescription>This term attendance overview</CardDescription>
         </CardHeader>
         <CardContent>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {attendanceSummary ? <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
               <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.success.main, 0.1) }}>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{attendanceSummary?.present || 0}</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{attendanceSummary.present}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Present</Box>
               </Box>
               <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.error.main, 0.1) }}>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{attendanceSummary?.absent || 0}</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{attendanceSummary.absent}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Absent</Box>
               </Box>
               <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.warning.main, 0.1) }}>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{attendanceSummary?.late || 0}</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{attendanceSummary.late}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Late</Box>
               </Box>
             </Box>
             <Box sx={{ textAlign: 'center' }}>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Attendance Rate</Box>
-              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceSummary?.rate || 0}%</Box>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceSummary.rate}%</Box>
             </Box>
             <Button
               variant="outline"
@@ -226,7 +226,10 @@ export function ParentHomeDetailSections({
             >
               View Full Attendance History <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
-          </Box>
+          </Box> : (
+            // INV-TRUTH-001: a rejected stats read must not paint a zeroed register.
+            <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>Attendance could not be loaded</Box>
+          )}
         </CardContent>
       </Card>
 

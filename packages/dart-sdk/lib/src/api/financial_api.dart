@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:built_value/json_object.dart';
 
 class FinancialApi {
   final Dio _dio;

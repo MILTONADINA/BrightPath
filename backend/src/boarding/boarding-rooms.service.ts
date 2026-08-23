@@ -20,18 +20,19 @@ import {
 @Injectable()
 export class BoardingRoomsService {
   constructor(private prisma: PrismaService) {}
-
-  // ========== DORMITORIES ==========
-  async createDormitory(data: Prisma.dormitoriesUncheckedCreateInput) {
+  async createDormitory(
+    data: Prisma.dormitoriesUncheckedCreateInput,
+    actorUserId: string,
+  ) {
     await assertOrganizationInTenant(
       this.prisma,
       data.tenant_id,
       data.organization_id,
+      actorUserId,
     );
     await assertDormitoryWardensInTenant(this.prisma, data.tenant_id, data);
     return this.prisma.dormitories.create({ data });
   }
-
   async findAllDormitories(tenantId: string, filters?: DormitoryListQuery) {
     return listDormitories(this.prisma, tenantId, filters);
   }

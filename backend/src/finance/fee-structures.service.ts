@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
 import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
 import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
+import { createFinanceFeeStructureSerialized } from './fee-structure-create.helper';
 
 @Injectable()
 export class FeeStructuresService {
@@ -24,57 +25,11 @@ export class FeeStructuresService {
       grade_level_id: dto.grade_level_id,
     });
 
-    // R85 idempotency: a double-submit must not mint a second billable fee for
-    // the same (tenant, academic year, grade level, name, category) natural key.
-    // Return the prior row instead of inserting a duplicate.
-    const existing = await this.prisma.fee_structures.findFirst({
-      where: {
-        tenant_id: user.tenant_id,
-        academic_year_id: dto.academic_year_id,
-        grade_level_id: dto.grade_level_id ?? null,
-        name: dto.name,
-        category: dto.category,
-      },
-    });
-    if (existing) {
-      // Already live + active -> true idempotent no-op, return as-is.
-      if (existing.is_active && existing.deleted_at == null) return existing;
-      // Ghost row from a prior remove() (is_active:false / soft-deleted): the
-      // dedup key matched a row that findAll() hides. Returning it unchanged
-      // would silently no-op the re-create — the fee never reappears. Instead,
-      // reactivate and refresh it so the billing config recovers.
-      return this.prisma.fee_structures.update({
-        where: { id: existing.id, tenant_id: user.tenant_id },
-        data: {
-          name: dto.name,
-          category: dto.category,
-          amount: dto.amount,
-          billing_frequency: dto.billing_frequency,
-          academic_year_id: dto.academic_year_id,
-          grade_level_id: dto.grade_level_id ?? null,
-          is_mandatory: dto.is_mandatory ?? true,
-          is_active: dto.is_active ?? true,
-          deleted_at: null,
-        },
-      });
-    }
-
-    // R55-sib: explicit allowlist of the real fee_structures columns (no raw
-    // DTO spread). A phantom DTO field now fails tsc here rather than 500ing in
-    // Prisma at runtime.
-    return this.prisma.fee_structures.create({
-      data: {
-        tenant_id: user.tenant_id,
-        name: dto.name,
-        category: dto.category,
-        amount: dto.amount,
-        billing_frequency: dto.billing_frequency,
-        academic_year_id: dto.academic_year_id,
-        grade_level_id: dto.grade_level_id ?? null,
-        is_mandatory: dto.is_mandatory ?? true,
-        is_active: dto.is_active ?? true,
-      },
-    });
+    return createFinanceFeeStructureSerialized(
+      this.prisma,
+      user.tenant_id,
+      dto,
+    );
   }
 
   async findAll(

@@ -53,10 +53,10 @@ describe('api/library', () => {
       });
     });
 
-    it('passes search and category params', async () => {
-      await fetchBooks({ search: 'math', category: 'textbook' });
+    it('passes only the backend-supported search, category, and availability params', async () => {
+      await fetchBooks({ search: 'math', category: 'textbook', available: true });
       expect(mockGet).toHaveBeenCalledWith('/library/books', {
-        params: { search: 'math', category: 'textbook', available: undefined },
+        params: { search: 'math', category: 'textbook', available: true },
       });
     });
   });

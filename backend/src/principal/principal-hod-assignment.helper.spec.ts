@@ -33,6 +33,7 @@ describe('assignPrincipalHod', () => {
     const auditRows: unknown[] = [];
     const notifications: unknown[] = [];
     const staffQueries: Prisma.Sql[] = [];
+    const roleQueries: unknown[] = [];
     let assignmentNumber = 0;
     let lockTail = Promise.resolve();
 
@@ -105,9 +106,12 @@ describe('assignPrincipalHod', () => {
             }),
           },
           user_roles: {
-            findFirst: jest.fn(async ({ where }: any) =>
-              roles.has(where.user_id) ? { id: `role-${where.user_id}` } : null,
-            ),
+            findFirst: jest.fn(async ({ where }: any) => {
+              roleQueries.push(where);
+              return roles.has(where.user_id)
+                ? { id: `role-${where.user_id}` }
+                : null;
+            }),
             create: jest.fn(async ({ data }: any) => {
               roles.add(data.user_id);
               return { id: `role-${data.user_id}` };
@@ -167,6 +171,7 @@ describe('assignPrincipalHod', () => {
       auditRows,
       notifications,
       staffQueries,
+      roleQueries,
       openAssignment: () => openAssignment,
       removeStaff: (userId: string) => staffByUser.delete(userId),
     };
@@ -182,6 +187,15 @@ describe('assignPrincipalHod', () => {
     expect(db.department.head_of_department_id).toBe('staff-new-W012');
     expect(db.roles.has('user-old-W012')).toBe(false);
     expect(db.roles.has('user-new-W012')).toBe(true);
+    expect(db.roleQueries).toContainEqual({
+      tenant_id: '00000000-0000-4000-8000-000000000203',
+      user_id: 'user-new-W012',
+      role: { in: ['hod', 'hod_tvet'] },
+      OR: [
+        { organization_id: '00000000-0000-4000-8000-000000000202' },
+        { organization_id: null },
+      ],
+    });
     expect(db.auditRows).toHaveLength(1);
     expect(db.auditRows[0]).toMatchObject({
       resource_type: 'department_hod_assignment',
@@ -259,6 +273,10 @@ describe('assignPrincipalHod', () => {
     expect(db.staffQueries).toHaveLength(1);
     expect(db.staffQueries[0].values).toEqual(
       expect.arrayContaining(['active', 'probation', 'on_leave']),
+    );
+    expect(sqlText(db.staffQueries[0])).toContain('organization_id =');
+    expect(db.staffQueries[0].values).toContain(
+      '00000000-0000-4000-8000-000000000202',
     );
   });
 });

@@ -26,10 +26,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { BorrowBookDto, CreateReservationDto } from './dto/library.dto';
 
-/**
- * Library Circulation Controller
- * Handles borrowings and reservations.
- */
+/** Handles library borrowings and reservations. */
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
 @Controller('library')
@@ -69,6 +66,7 @@ export class LibraryCirculationController {
     return this.libraryService.returnBook(
       borrowingId,
       req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
     );
   }
 
@@ -94,12 +92,11 @@ export class LibraryCirculationController {
     @Query('borrowerType') borrowerType?: 'student' | 'staff',
     @Query('status') status?: 'borrowed' | 'returned' | 'overdue',
   ) {
-    return this.libraryService.findBorrowings(req.user?.tenant_id ?? '', {
-      borrowerId,
-      bookId,
-      borrowerType,
-      status,
-    });
+    return this.libraryService.findBorrowings(
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+      { borrowerId, bookId, borrowerType, status },
+    );
   }
 
   // ========== RESERVATIONS ==========
@@ -144,6 +141,7 @@ export class LibraryCirculationController {
   ) {
     return this.libraryService.findReservations(
       req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
       studentId,
     );
   }

@@ -50,10 +50,10 @@ export class TransportController {
   createVehicle(@Body() data: CreateVehicleDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.transportService.createVehicle({
-      ...data,
-      tenant_id: tenantId,
-    });
+    return this.transportService.createVehicle(
+      { ...data, tenant_id: tenantId },
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('vehicles')

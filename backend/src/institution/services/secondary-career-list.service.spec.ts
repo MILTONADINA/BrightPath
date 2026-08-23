@@ -113,11 +113,12 @@ describe('SecondaryCareerListService (R5-14)', () => {
     expect(text).not.toMatch(/LIMIT/i);
   });
 
-  it('getCareerStats does not throw if the student count fails', async () => {
+  it('getCareerStats propagates a failed student count instead of reporting zero', async () => {
     careerCount.mockResolvedValue(0);
     queryRaw.mockResolvedValue([{ students_counseled: 0n }]);
-    studentsCount.mockRejectedValue(new Error('no grade model'));
-    const stats = await service.getCareerStats('u1');
-    expect(stats.totalForm4Students).toBe(0);
+    const databaseFailure = new Error('student count unavailable');
+    studentsCount.mockRejectedValue(databaseFailure);
+
+    await expect(service.getCareerStats('u1')).rejects.toBe(databaseFailure);
   });
 });

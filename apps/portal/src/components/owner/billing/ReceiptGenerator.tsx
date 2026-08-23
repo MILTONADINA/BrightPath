@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { Payment, BillingInvoice, PaymentWithInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 import { supabase } from "@/integrations/supabase/client";
+import { formatSubscriptionMoney } from "@/lib/subscription-currency";
 
 // Emailing a receipt requires a server-resolved recipient address. This
 // component only receives a payment/invoice — no recipient email is available
@@ -21,7 +22,13 @@ import { supabase } from "@/integrations/supabase/client";
 // than emitting a fake "sent" toast.
 const EMAIL_RECEIPT_AVAILABLE = false;
 
-export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoice: BillingInvoice }) {
+type CurrencyPayment = Payment & { currency?: string | null };
+
+const formatPaymentMoney = (payment: CurrencyPayment): string => {
+  return formatSubscriptionMoney(payment.amount, payment.currency);
+};
+
+export function ReceiptGenerator({ payment, invoice }: { payment: CurrencyPayment; invoice: BillingInvoice }) {
   const [generating, setGenerating] = useState(false);
 
   const handleGeneratePDF = async () => {
@@ -92,7 +99,7 @@ export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoi
           </div>
           <div>
             <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount Paid</Box>
-            <Box sx={{ fontSize: '1.25rem', fontWeight: 700 }}>KES {payment.amount.toLocaleString()}</Box>
+            <Box sx={{ fontSize: '1.25rem', fontWeight: 700 }}>{formatPaymentMoney(payment)}</Box>
           </div>
         </Box>
 

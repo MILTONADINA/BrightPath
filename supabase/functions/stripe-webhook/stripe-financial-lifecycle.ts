@@ -1,3 +1,4 @@
+import { missingSettlementContract } from "../_shared/missing-database-contract.ts";
 import { stripeAmountToDecimal } from "../_shared/stripe-amount.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -182,11 +183,21 @@ export async function applyStripeFinancialRpc(
     p_failure_reason: input.failureReason ?? null,
   });
   if (error) {
-    throw new Error(
-      `atomic Stripe financial effect failed for ${input.target.id}: ${
-        (error as { message?: string }).message ?? String(error)
-      }`,
-    );
+    // Refunds and disputes are booked through this one atomic effect subledger;
+    // there is deliberately no non-atomic fallback, because a partially applied
+    // refund is worse than an unapplied one. When the RPC is absent from this
+    // database the refusal stands, and now names the migration that would make
+    // the ledger writable (INV-CONTRACT-008).
+    throw missingSettlementContract(
+      error,
+      "apply_stripe_financial_effect",
+      `${input.target.domain} payment ${input.target.id}`,
+    ) ??
+      new Error(
+        `atomic Stripe financial effect failed for ${input.target.id}: ${
+          (error as { message?: string }).message ?? String(error)
+        }`,
+      );
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error(

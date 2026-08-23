@@ -21,7 +21,7 @@ import 'pin_fixtures.dart';
 const String _apiHost = 'brightpath-backend-delta.vercel.app';
 
 /// Pinning ON, pinning certA's key (certB shares it).
-PinConfig get _enabledConfig => PinConfig(
+PinConfig get _enabledConfig => const PinConfig(
       enabled: true,
       host: _apiHost,
       pins: <String>{certASpkiPin, 'kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4='},
@@ -46,13 +46,13 @@ void main() {
       expect(reason, isNotNull);
       expect(reason, contains('pinning failure'));
       expect(reason, contains(certCSpkiPin),
-          reason: 'the received pin must be logged for diagnosis');
+          reason: 'the received pin must be logged for diagnosis',);
     });
 
     test('PRESERVATION: allows the pinned certificate', () {
       expect(
         CertificatePinner.peerRejectionReason(
-            FakeX509Certificate(certAPem), _apiHost),
+            FakeX509Certificate(certAPem), _apiHost,),
         isNull,
       );
     });
@@ -60,7 +60,7 @@ void main() {
     test('PRESERVATION: allows a renewal that reuses the pinned key', () {
       expect(
         CertificatePinner.peerRejectionReason(
-            FakeX509Certificate(certBPem), _apiHost),
+            FakeX509Certificate(certBPem), _apiHost,),
         isNull,
       );
     });
@@ -70,7 +70,7 @@ void main() {
       for (final host in <String>['supabase.co', 'fcm.googleapis.com']) {
         expect(
           CertificatePinner.peerRejectionReason(
-              FakeX509Certificate(certCPem), host),
+              FakeX509Certificate(certCPem), host,),
           isNull,
           reason: '$host is not the pinned host',
         );
@@ -100,7 +100,7 @@ void main() {
       );
       expect(
         () => CertificatePinner.peerRejectionReason(
-            FakeX509Certificate(certAPem), _apiHost),
+            FakeX509Certificate(certAPem), _apiHost,),
         throwsStateError,
       );
     });
@@ -113,7 +113,7 @@ void main() {
       expect(CertificatePinner.isPinningEnabled, isFalse);
       expect(
         CertificatePinner.peerRejectionReason(
-            FakeX509Certificate(certCPem), _apiHost),
+            FakeX509Certificate(certCPem), _apiHost,),
         isNull,
       );
       expect(CertificatePinner.peerRejectionReason(null, _apiHost), isNull);

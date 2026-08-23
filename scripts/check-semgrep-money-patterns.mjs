@@ -23,6 +23,56 @@ const RULES_FILE = '.claude/semgrep/brightpath-invariants.yml';
 // INV-VERIFY-002: fixtures are the corpus this detector walks. If they are
 // accidentally deleted, an empty evaluate() must not certify the regexes.
 const MIN_CASES = 20;
+const REQUIRED_RULE_PATHS = new Map([
+  [
+    'brightpath-no-float-money',
+    ['backend/src', 'backend/prisma'],
+  ],
+  [
+    'brightpath-no-parsefloat-on-money',
+    ['backend/src', 'apps/portal/src', 'supabase/functions'],
+  ],
+]);
+
+function ruleBlockFor(yaml, ruleId) {
+  const lines = yaml.split('\n');
+  const start = lines.findIndex((line) => line.trim() === `- id: ${ruleId}`);
+  if (start === -1) return null;
+  let end = lines.length;
+  for (let index = start + 1; index < lines.length; index += 1) {
+    if (/^\s{2}- id:/.test(lines[index])) {
+      end = index;
+      break;
+    }
+  }
+  return lines.slice(start, end).join('\n');
+}
+
+/** Exact include roots declared for a rule; an absent list is not all paths. */
+export function includePathsFor(yaml, ruleId) {
+  const block = ruleBlockFor(yaml, ruleId);
+  if (block === null) return null;
+  const match = block.match(/^\s*include:\s*\[(.*)\]\s*$/m);
+  if (!match) return [];
+  return [...match[1].matchAll(/["']([^"']+)["']/g)].map((entry) => entry[1]);
+}
+
+export function scopeFailuresFor(yaml) {
+  const failures = [];
+  for (const [ruleId, required] of REQUIRED_RULE_PATHS) {
+    const includes = includePathsFor(yaml, ruleId);
+    if (includes === null) {
+      failures.push(`rule ${ruleId} not found while checking path scope`);
+      continue;
+    }
+    for (const root of required) {
+      if (!includes.includes(root)) {
+        failures.push(`${ruleId} paths.include does not cover ${root}`);
+      }
+    }
+  }
+  return failures;
+}
 
 /**
  * Pull the `pattern-regex` lines belonging to one rule id out of the YAML.
@@ -30,12 +80,11 @@ const MIN_CASES = 20;
  * because of a silent regex hole would be its own kind of risk.
  */
 export function patternsFor(yaml, ruleId) {
-  const lines = yaml.split('\n');
-  const start = lines.findIndex((l) => l.trim() === `- id: ${ruleId}`);
-  if (start === -1) return null;
+  const block = ruleBlockFor(yaml, ruleId);
+  if (block === null) return null;
+  const lines = block.split('\n');
   const out = [];
-  for (let i = start + 1; i < lines.length; i += 1) {
-    if (/^\s{2}- id:/.test(lines[i])) break;
+  for (let i = 1; i < lines.length; i += 1) {
     const m = lines[i].match(/^\s*- pattern(-not)?-regex:\s*'(.*)'\s*$/);
     if (m) out.push({ negated: !!m[1], source: m[2] });
   }
@@ -214,6 +263,21 @@ export function selftest() {
   if (patternsFor(sample, 'absent-rule') !== null) {
     failures.push('a missing rule must be reported, not treated as empty');
   }
+  const scoped = [
+    '  - id: brightpath-no-float-money',
+    '    paths:',
+    '      include: ["backend/src", "backend/prisma"]',
+    '  - id: brightpath-no-parsefloat-on-money',
+    '    paths:',
+    '      include: ["backend/src", "apps/portal/src", "supabase/functions"]',
+  ].join('\n');
+  if (scopeFailuresFor(scoped).length !== 0) {
+    failures.push('the complete declared money-rule scope was rejected');
+  }
+  const narrowed = scoped.replace(', "apps/portal/src", "supabase/functions"', '');
+  if (scopeFailuresFor(narrowed).length !== 2) {
+    failures.push('narrowing a rule to one directory did not expose both missing surfaces');
+  }
   return failures;
 }
 
@@ -228,7 +292,7 @@ function main() {
   // INV-VERIFY-001/011: `--selftest` must exercise the shipped patterns, not
   // only the YAML extractor around them. Otherwise the `amount!:`/`amount?:`
   // fixtures can fail while the advertised self-test stays green.
-  const selfFailures = [...selftest(), ...evaluate(yaml)];
+  const selfFailures = [...selftest(), ...evaluate(yaml), ...scopeFailuresFor(yaml)];
   if (selfFailures.length > 0) {
     console.error('FAIL: money-pattern selftest failed —');
     selfFailures.forEach((f) => console.error(`  ${f}`));

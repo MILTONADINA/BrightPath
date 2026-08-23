@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 const TENANT = '7f1c9a2e-4b6d-4f8a-9c21-2a5e6d7b8c90';
 const USER = 'a3b8e1d2-5c4f-4a9b-8d62-1f0e9c7b6a54';
 const STUDENT = 'b1c2d3e4-6f70-4a8b-9c1d-2e3f4a5b6c7d';
+const ORGANIZATION = 'f5a6b7c8-a3b4-4ec3-9051-6c7d8e9f0a12';
 
 describe('resolveReservationCaller (fail-closed reservation authz)', () => {
   const prisma: any = {
@@ -12,20 +13,30 @@ describe('resolveReservationCaller (fail-closed reservation authz)', () => {
     students: { findFirst: jest.fn() },
   };
   const call = () =>
-    resolveReservationCaller(prisma as PrismaService, USER, TENANT);
+    resolveReservationCaller(
+      prisma as PrismaService,
+      USER,
+      TENANT,
+      ORGANIZATION,
+    );
 
   afterEach(() => jest.clearAllMocks());
 
   it('DENIES when the userId is empty (identity unresolvable)', async () => {
     await expect(
-      resolveReservationCaller(prisma as PrismaService, '', TENANT),
+      resolveReservationCaller(
+        prisma as PrismaService,
+        '',
+        TENANT,
+        ORGANIZATION,
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
   });
 
   it('DENIES when the tenantId is empty (identity unresolvable)', async () => {
     await expect(
-      resolveReservationCaller(prisma as PrismaService, USER, ''),
+      resolveReservationCaller(prisma as PrismaService, USER, '', ORGANIZATION),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
   });
@@ -46,8 +57,8 @@ describe('resolveReservationCaller (fail-closed reservation authz)', () => {
     await call();
     expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
       where: { user_id: USER, tenant_id: TENANT },
-      select: { role: true },
-      distinct: ['role'],
+      select: { role: true, organization_id: true },
+      distinct: ['role', 'organization_id'],
     });
   });
 
@@ -138,7 +149,12 @@ describe('resolveReservationCaller (fail-closed reservation authz)', () => {
     });
     // students.profile_id / tenant_id / deleted_at — schema.prisma model students
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
-      where: { profile_id: USER, tenant_id: TENANT, deleted_at: null },
+      where: {
+        profile_id: USER,
+        tenant_id: TENANT,
+        organization_id: ORGANIZATION,
+        deleted_at: null,
+      },
       select: { id: true },
     });
   });
@@ -151,4 +167,17 @@ describe('resolveReservationCaller (fail-closed reservation authz)', () => {
       await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
     },
   );
+
+  it('does not borrow librarian authority from another school', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'librarian', organization_id: 'another-school' },
+      { role: 'student', organization_id: ORGANIZATION },
+    ]);
+    prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
+
+    await expect(call()).resolves.toEqual({
+      isEndUserOnly: true,
+      ownStudentId: STUDENT,
+    });
+  });
 });

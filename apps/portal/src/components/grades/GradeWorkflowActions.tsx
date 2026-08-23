@@ -4,12 +4,7 @@
  */
 
 import { useState } from "react";
-import { SvgIconComponent } from "@mui/icons-material";
-import CancelIcon from "@mui/icons-material/Cancel";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
-import SendIcon from "@mui/icons-material/Send";
-import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import { STATUS_CONFIG, type GradeStatus } from "./GradeWorkflowStatusConfig";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -19,6 +14,7 @@ import {
   releaseGrades,
 } from "@/lib/api/grades";
 import { useRoleHierarchy } from "@/hooks/useRoleHierarchy";
+import { buildGradeWorkflowActions } from "./grade-workflow-action-list";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -51,8 +47,10 @@ export function GradeWorkflowActions({
 }: GradeWorkflowActionsProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { isHODOfDepartment, hasRole, canVerifyGrades, canReleaseGrades } =
-    useRoleHierarchy();
+  // INV-AUTHZ-001: each transition follows its own backend route role policy;
+  // a generic hierarchy answer cannot substitute for that capability question.
+  // The per-route role policy lives in ./grade-workflow-permissions.
+  const { isHODOfDepartment, userRoles } = useRoleHierarchy();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [rejectionDialogOpen, setRejectionDialogOpen] = useState(false);
@@ -120,81 +118,12 @@ export function GradeWorkflowActions({
     });
   };
 
-  // Determine available actions based on current status and user role
-  const getAvailableActions = () => {
-    const actions: Array<{
-      status: GradeStatus;
-      label: string;
-      description: string;
-      variant: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
-      icon: SvgIconComponent;
-      canPerform: boolean;
-    }> = [];
-
-    if (currentStatus === "draft") {
-      actions.push({
-        status: "submitted",
-        label: "Submit for Review",
-        description: "Submit to HOD for verification",
-        variant: "default",
-        icon: SendIcon,
-        canPerform: true,
-      });
-    }
-
-    if (currentStatus === "submitted" && departmentId) {
-      actions.push({
-        status: "hod_verified",
-        label: "HOD Verify",
-        description: "Verify as Head of Department",
-        variant: "default",
-        icon: CheckCircleIcon,
-        canPerform: isHODOfDepartment(departmentId),
-      });
-      actions.push({
-        status: "draft",
-        label: "Reject",
-        description: "Reject and return to teacher",
-        variant: "destructive",
-        icon: CancelIcon,
-        canPerform: isHODOfDepartment(departmentId),
-      });
-    }
-
-    if (currentStatus === "hod_verified") {
-      actions.push({
-        status: "exam_verified",
-        label: "Exam Verify",
-        description: "Verify as Exam Officer",
-        variant: "default",
-        icon: VerifiedUserIcon,
-        canPerform: hasRole("exam_officer") || canVerifyGrades(),
-      });
-      actions.push({
-        status: "draft",
-        label: "Reject",
-        description: "Reject and return to teacher",
-        variant: "destructive",
-        icon: CancelIcon,
-        canPerform: hasRole("exam_officer") || canVerifyGrades(),
-      });
-    }
-
-    if (currentStatus === "exam_verified") {
-      actions.push({
-        status: "released",
-        label: "Release Grades",
-        description: "Make visible to students",
-        variant: "default",
-        icon: CheckCircleIcon,
-        canPerform: hasRole("principal") || canReleaseGrades(),
-      });
-    }
-
-    return actions;
-  };
-
-  const availableActions = getAvailableActions();
+  const availableActions = buildGradeWorkflowActions({
+    currentStatus,
+    departmentId,
+    roles: userRoles,
+    isHODOfDepartment,
+  });
   const config = STATUS_CONFIG[currentStatus];
   const IconComponent = config.icon;
 

@@ -44,7 +44,7 @@ export class FinanceSubscriptionCatalogService {
     name: string;
     description?: string;
     addon_type?: string;
-    price: number;
+    price: string;
   }) {
     // `code` is NOT-NULL with no form field — derive a stable slug from the name.
     const code = dto.name

@@ -24,7 +24,7 @@ export function useOfflinePacks(classId?: string) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: packs, isLoading } = useQuery({
+  const { data: packs, isLoading, error, refetch } = useQuery({
     queryKey: ["offline-packs", classId, profile?.tenant_id],
     // fetchOfflinePacks(classId?) derives tenant from the JWT — passing tenant_id
     // leading pushed classId into a dropped slot (classId filter = tenant UUID).
@@ -56,7 +56,9 @@ export function useOfflinePacks(classId?: string) {
     onError: (error: unknown) => { toast({ title: "Download failed", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" }); },
   });
 
-  return { packs: packs || [], isLoading, createPack: createMutation.mutate, downloadPack: downloadMutation.mutate, isCreating: createMutation.isPending, isDownloading: downloadMutation.isPending };
+  // INV-TRUTH-001: callers need the rejected read and a real retry; exposing
+  // only `packs || []` made an outage indistinguishable from no available packs.
+  return { packs: packs || [], isLoading, error, refetch, createPack: createMutation.mutate, downloadPack: downloadMutation.mutate, isCreating: createMutation.isPending, isDownloading: downloadMutation.isPending };
 }
 
 // ============================================================================
@@ -125,4 +127,3 @@ export function useCreatePackForPage(
     },
   });
 }
-

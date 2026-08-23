@@ -1,19 +1,29 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const reads = vi.hoisted(() => ({
+  error: null as Error | null,
+  refetch: vi.fn(),
+  currency: 'NGN' as string | undefined,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Procurement data unavailable</button>,
+}));
 
 vi.mock('@/hooks/useProcurement', () => ({
   useProcurementStats: () => ({
+    ...reads,
     data: {
       pendingRequisitions: 5,
       approvedRequisitions: 12,
       activePOs: 3,
       suppliers: 24,
-      currency: 'NGN',
+      currency: reads.currency,
       monthlySpend: 812500,
       avgApprovalDays: 4.3,
       topCategory: { category: 'ICT', count: 7, percentage: 70 },
@@ -22,6 +32,7 @@ vi.mock('@/hooks/useProcurement', () => ({
     isLoading: false,
   }),
   useRequisitions: () => ({
+    ...reads,
     data: [
       {
         id: 'req1',
@@ -37,6 +48,7 @@ vi.mock('@/hooks/useProcurement', () => ({
     isLoading: false,
   }),
   usePurchaseOrders: () => ({
+    ...reads,
     data: [
       {
         id: 'po1',
@@ -50,6 +62,7 @@ vi.mock('@/hooks/useProcurement', () => ({
     ],
   }),
   useSuppliers: () => ({
+    ...reads,
     data: [
       {
         id: 's1',
@@ -128,7 +141,23 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+afterEach(() => {
+  reads.error = null;
+  reads.currency = 'NGN';
+  reads.refetch.mockClear();
+});
+
 describe('ProcurementDashboard', () => {
+  it('renders an outage instead of zero analytics and empty procurement records', () => {
+    reads.error = new Error('procurement offline');
+    const { getByTestId, queryByText } = wrap(<ProcurementDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    getByTestId('read-error').click();
+    expect(reads.refetch).toHaveBeenCalledTimes(4);
+    expect(queryByText('Pending Requisitions')).toBeNull();
+    expect(queryByText('No suppliers registered')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ProcurementDashboard />);
     expect(container).toBeTruthy();
@@ -185,6 +214,13 @@ describe('ProcurementDashboard', () => {
   it('renders analytics content', () => {
     const { getByText } = wrap(<ProcurementDashboard />);
     expect(getByText('Monthly Spending')).toBeTruthy();
+  });
+
+  it('fails closed instead of labelling spend when the tenant unit is absent', () => {
+    reads.currency = undefined;
+    const { container } = wrap(<ProcurementDashboard />);
+    expect(container.textContent).toContain('Currency unavailable');
+    expect(container.textContent).not.toContain('KSh');
   });
 
   // This tab used to render four literals typed into the JSX — KSh 2,450,000

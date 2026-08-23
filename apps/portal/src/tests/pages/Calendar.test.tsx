@@ -2,7 +2,7 @@
  * Tests for Calendar page
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 vi.mock('react-router-dom', () => ({
@@ -17,9 +17,16 @@ vi.mock('@/contexts/AuthContext', () => ({
   }),
 }));
 
+const calendarFx = vi.hoisted(() => ({
+  eventsResult: {} as Record<string, unknown>,
+  settingsResult: {} as Record<string, unknown>,
+  refetchEvents: vi.fn(),
+  refetchSettings: vi.fn(),
+}));
+
 vi.mock('@/hooks/useCalendarEvents', () => ({
-  useCalendarEvents: () => ({ data: [], isLoading: false, error: null }),
-  useCalendarSettings: () => ({ data: { weekend_days: [0, 6] } }),
+  useCalendarEvents: () => calendarFx.eventsResult,
+  useCalendarSettings: () => calendarFx.settingsResult,
   useDeleteCalendarEvent: () => ({ mutate: vi.fn() }),
 }));
 
@@ -28,7 +35,9 @@ vi.mock('@/components/calendar/CalendarEventDialog', () => ({
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: () => <div data-testid="error-state">Error</div>,
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div data-testid="error-state"><span>{title}</span><button onClick={retry}>Retry reads</button></div>
+  ),
 }));
 
 vi.mock('@/pages/CalendarMonthEvents', () => ({
@@ -44,6 +53,8 @@ import Calendar from '@/pages/Calendar';
 describe('Calendar page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    calendarFx.eventsResult = { data: [], isLoading: false, error: null, refetch: calendarFx.refetchEvents };
+    calendarFx.settingsResult = { data: { weekend_days: [0, 6] }, error: null, refetch: calendarFx.refetchSettings };
   });
 
   it('renders without crash', () => {
@@ -79,5 +90,19 @@ describe('Calendar page', () => {
   it('renders CalendarMonthEvents component', () => {
     render(<Calendar />);
     expect(screen.getByTestId('month-events')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['events', () => { calendarFx.eventsResult = { data: undefined, isLoading: false, error: new Error('events down'), refetch: calendarFx.refetchEvents }; }],
+    ['settings', () => { calendarFx.settingsResult = { data: undefined, error: new Error('settings down'), refetch: calendarFx.refetchSettings }; }],
+  ])('INV-TRUTH-001: renders %s read failure before the zero-event/default-weekend view', (_label, arrange) => {
+    arrange();
+    render(<Calendar />);
+
+    expect(screen.getByTestId('error-state')).toHaveTextContent('Failed to load calendar');
+    expect(screen.queryByText('0 events')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Retry reads'));
+    expect(calendarFx.refetchEvents).toHaveBeenCalledTimes(1);
+    expect(calendarFx.refetchSettings).toHaveBeenCalledTimes(1);
   });
 });

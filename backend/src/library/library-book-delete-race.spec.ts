@@ -40,6 +40,11 @@ describe('LibraryBooksService delete/borrow serialization', () => {
       queryText(query).includes('FOR UPDATE');
 
     const prisma: any = {
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'librarian', organization_id: null }]),
+      },
       library_books: {
         findFirst: jest.fn(async ({ where }: any) =>
           bookExists && where.id === BOOK && where.tenant_id === TENANT
@@ -82,7 +87,7 @@ describe('LibraryBooksService delete/borrow serialization', () => {
       $queryRaw: jest.fn(async (query: Prisma.Sql | TemplateStringsArray) => {
         if (isLockQuery(query)) {
           bookLockHeld = true;
-          return bookExists ? [{ id: BOOK }] : [];
+          return bookExists ? [{ id: BOOK, organization_id: 'org-1' }] : [];
         }
         recordGuardRead();
         return [{ n: BigInt(0) }];
@@ -130,7 +135,7 @@ describe('LibraryBooksService delete/borrow serialization', () => {
     const service = new LibraryBooksService(db.prisma);
 
     const [deleted, borrowed] = await Promise.allSettled([
-      service.deleteBook(BOOK, TENANT),
+      service.deleteBook(BOOK, TENANT, 'actor-1'),
       db.concurrentBorrow(),
     ]);
 

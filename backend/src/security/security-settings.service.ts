@@ -16,7 +16,7 @@ export interface SessionWithDetailsView {
   user_id: string;
   ip_address: string;
   user_agent: string;
-  device_type: 'desktop' | 'mobile' | 'tablet';
+  device_type: 'desktop' | 'mobile' | 'tablet' | 'unknown';
   location?: string;
   is_current: boolean;
   created_at: string;
@@ -105,6 +105,7 @@ export class SecuritySettingsService {
   async getSessionDetails(
     userId: string,
     callerTenantId: string,
+    currentSessionId?: string | null,
   ): Promise<SessionWithDetailsView[]> {
     if (!callerTenantId) return [];
     const target = await this.prisma.profiles.findFirst({
@@ -121,13 +122,15 @@ export class SecuritySettingsService {
       orderBy: { last_active_at: 'desc' },
       take: 100,
     });
-    return sessions.map((s, idx) => ({
+    return sessions.map((s) => ({
       id: s.id,
       user_id: s.user_id,
       ip_address: s.ip_address ?? '',
       user_agent: s.user_agent ?? '',
       device_type: this.deviceTypeOf(s.user_agent),
-      is_current: idx === 0,
+      is_current: Boolean(
+        currentSessionId && s.session_token === currentSessionId,
+      ),
       created_at: (s.started_at ?? new Date()).toISOString(),
       last_active_at: (
         s.last_active_at ??
@@ -144,11 +147,13 @@ export class SecuritySettingsService {
   /** Coarse device classification from the User-Agent string. */
   private deviceTypeOf(
     userAgent: string | null,
-  ): 'desktop' | 'mobile' | 'tablet' {
-    const ua = (userAgent ?? '').toLowerCase();
+  ): 'desktop' | 'mobile' | 'tablet' | 'unknown' {
+    const ua = userAgent?.trim().toLowerCase();
+    if (!ua) return 'unknown';
     if (/ipad|tablet/.test(ua)) return 'tablet';
     if (/mobi|android|iphone/.test(ua)) return 'mobile';
-    return 'desktop';
+    if (/windows|macintosh|x11|cros|linux/.test(ua)) return 'desktop';
+    return 'unknown';
   }
 
   /**

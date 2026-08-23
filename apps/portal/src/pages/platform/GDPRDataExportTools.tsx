@@ -155,7 +155,7 @@ export default function GDPRDataExportTools() {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>GDPR & Data Privacy</Box>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>GDPR &amp; Data Privacy</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
               Manage data export and deletion requests
             </Box>

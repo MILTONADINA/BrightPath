@@ -1,19 +1,23 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  attendanceRecordOrganizationWhere,
+  resolveAttendanceScope,
+} from './attendance-organization-scope.helper';
+
+const NO_TENANT = 'User not found or no tenant associated';
 
 @Injectable()
 export class AttendanceStatsService {
   constructor(private prisma: PrismaService) {}
-
   private async resolveTenant(userId: string): Promise<string> {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!user || !user.tenant_id)
-      throw new ForbiddenException('User not found or no tenant associated');
+    if (!user?.tenant_id) throw new ForbiddenException(NO_TENANT);
     return user.tenant_id;
   }
 
@@ -90,12 +94,17 @@ export class AttendanceStatsService {
     return this.buildStatsFromGroupBy(entries);
   }
 
+  // INV-TENANCY-003: "school-wide" follows class.organization_id.
   async getSchoolStats(userId: string, date?: Date) {
-    const tenantId = await this.resolveTenant(userId);
-
+    const { tenantId, organizationId } = await resolveAttendanceScope(
+      this.prisma,
+      userId,
+      NO_TENANT,
+    );
     const where: Prisma.attendance_entriesWhereInput = {
       attendance_records: {
         tenant_id: tenantId,
+        ...attendanceRecordOrganizationWhere(organizationId),
         ...(date ? { date } : {}),
       },
     };

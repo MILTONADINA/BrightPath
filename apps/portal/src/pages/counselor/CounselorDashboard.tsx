@@ -7,6 +7,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import SecurityIcon from "@mui/icons-material/Security";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,11 +20,16 @@ export default function CounselorDashboard() {
   // These four numbers were a literal `{ totalSessions: 0, ... }` — four zeros
   // presented as measurements, while the data sat behind two hooks this page
   // never called. A counselor with a full caseload read "0 sessions".
-  const { data: sessions = [], isLoading: sessionsLoading } = useCounselingSessions();
-  const { data: welfare = [], isLoading: welfareLoading } = useWelfareRecords();
+  const { data: sessions = [], isLoading: sessionsLoading, error: sessionsError, refetch: refetchSessions } = useCounselingSessions();
+  const { data: welfare = [], isLoading: welfareLoading, error: welfareError, refetch: refetchWelfare } = useWelfareRecords();
   const isLoading = sessionsLoading || welfareLoading;
   const stats = counselorStats(sessions, welfare, new Date());
   const recent = recentSessions(sessions);
+
+  // INV-TRUTH-001: failed session or welfare reads must not become four zero
+  // measurements or a genuine "No recent sessions" message.
+  const readError = sessionsError ?? welfareError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchSessions(), refetchWelfare()]); }} />;
 
   // A zero shown BEFORE the data lands is the same lie in slower clothing.
   const tile = (value: number) =>

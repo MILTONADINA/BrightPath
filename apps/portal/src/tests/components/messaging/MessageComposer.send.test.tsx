@@ -135,6 +135,7 @@ describe('MessageComposer in-app send', () => {
     expect(post).toHaveBeenCalledWith('/conversations/conv-123/messages', {
       content: 'Hello there',
       message_type: 'text',
+      clientMessageId: expect.any(String),
     });
 
     // Must NOT post the old, rejected /messages body shape.

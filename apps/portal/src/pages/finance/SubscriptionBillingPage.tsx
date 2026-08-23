@@ -22,11 +22,16 @@ import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import { formatCalendarDate } from "@/lib/calendar-date";
 import { subscriptionSettlementTimestamp } from "@/lib/subscription-payment-date";
+import {
+  formatFeeAggregate,
+  formatStoredFeeMoney,
+  resolveFeeAggregateCurrency,
+} from "@/lib/fee-currency";
 
 import Box from "@mui/material/Box";
 
-interface SubscriptionInvoice { id: string; amount: number; status: string; billing_period_start?: string; billing_period_end?: string; created_at?: string; due_date?: string; }
-interface Payment { id: string; invoice_id?: string | null; amount: number; status: string; method?: string; processed_at?: string | null; created_at: string; }
+interface SubscriptionInvoice { id: string; amount: number; currency: string; status: string; billing_period_start?: string; billing_period_end?: string; created_at?: string; due_date?: string; }
+interface Payment { id: string; invoice_id?: string | null; amount: number; currency: string; status: string; method?: string; processed_at?: string | null; created_at: string; }
 
 export default function SubscriptionBillingPage() {
   const { invoices, payments, isLoading, error, retry } = useSubscriptionBilling();
@@ -72,13 +77,19 @@ export default function SubscriptionBillingPage() {
       .map((payment) => payment.invoice_id)
       .filter((invoiceId): invoiceId is string => !!invoiceId),
   );
-  const totalRevenue =
-    completedPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0) +
+  const revenueRows = [
+    ...completedPayments,
     // Preserve legacy paid invoices that predate subscription-payment rows,
     // while never double-counting a modern paid invoice and its payments.
-    paid
-      .filter((invoice) => !invoicesWithCompletedPayments.has(invoice.id))
-      .reduce((sum, invoice) => sum + (Number(invoice.amount) || 0), 0);
+    ...paid.filter((invoice) => !invoicesWithCompletedPayments.has(invoice.id)),
+  ];
+  const totalRevenue = revenueRows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+  // INV-MONEY-003: a cross-currency paid ledger cannot be presented as one
+  // scalar; the shared resolution vocabulary fails closed on mixed units.
+  const formattedTotalRevenue = formatFeeAggregate(
+    totalRevenue,
+    resolveFeeAggregateCurrency(revenueRows),
+  );
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { paid: "success", pending: "warning", overdue: "destructive", cancelled: "outline", completed: "success", failed: "destructive" };
 
@@ -121,7 +132,7 @@ export default function SubscriptionBillingPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Paid</CardTitle>
             <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${totalRevenue.toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{formattedTotalRevenue}</Box></CardContent>
         </Card>
       </Box>
 
@@ -141,7 +152,9 @@ export default function SubscriptionBillingPage() {
                       <TableRow key={inv.id}>
                         <TableCell>{inv.created_at ? format(new Date(inv.created_at), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell>{inv.billing_period_start && inv.billing_period_end ? `${formatCalendarDate(inv.billing_period_start, "MMM d")} - ${formatCalendarDate(inv.billing_period_end, "MMM d")}` : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>${inv.amount.toLocaleString()}</TableCell>
+                        {/* INV-MONEY-001: subscription currency is per invoice,
+                            so its stored amount must carry that row's unit. */}
+                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{formatStoredFeeMoney(inv.amount, inv.currency)}</TableCell>
                         {/* billing_period_* and due_date are @db.Date calendar
                             days; created_at above is a real @db.Timestamptz
                             instant and stays on local-time formatting. */}
@@ -169,7 +182,9 @@ export default function SubscriptionBillingPage() {
                       return <TableRow key={pay.id}>
                         <TableCell>{settledAt ? format(new Date(settledAt), "MMM d, yyyy HH:mm") : "-"}</TableCell>
                         <TableCell><Badge variant="outline">{pay.method || "Unknown"}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>${pay.amount.toLocaleString()}</TableCell>
+                        {/* INV-MONEY-001: payments may differ from another
+                            invoice row; render the payment's own denomination. */}
+                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{formatStoredFeeMoney(pay.amount, pay.currency)}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[pay.status] || "outline"}>{pay.status}</Badge></TableCell>
                       </TableRow>
                     })}

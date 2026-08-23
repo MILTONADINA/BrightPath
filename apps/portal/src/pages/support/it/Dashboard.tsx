@@ -22,6 +22,7 @@ import {
 import Box from "@mui/material/Box";
 import { TicketDialog } from "./TicketDialog";
 import { TicketsTab, DevicesTab, NetworkTab, SecurityTab } from "./ITTabContent";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function ITSupportDashboard() {
   const [activeTab, setActiveTab] = useState("tickets");
@@ -33,12 +34,17 @@ export default function ITSupportDashboard() {
     description: "",
   });
 
-  const { data: stats, isLoading: statsLoading } = useITStats();
-  const { data: tickets, isLoading: ticketsLoading } = useITTickets(30);
-  const { data: devices } = useITDevices();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useITStats();
+  const { data: tickets, isLoading: ticketsLoading, error: ticketsError, refetch: refetchTickets } = useITTickets(30);
+  const { data: devices, error: devicesError, refetch: refetchDevices } = useITDevices();
 
   const createTicketMutation = useCreateITTicket();
   const updateStatusMutation = useUpdateITTicketStatus();
+  // INV-TRUTH-001: rejected IT reads are not zero tickets/devices and must not
+  // flow into the same UI as genuinely empty operational records.
+  const readError = statsError || ticketsError || devicesError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchTickets(), refetchDevices()])} />;
+
 
   const handleCreateTicket = () => {
     // The requester is always the authenticated JWT user (set server-side as an

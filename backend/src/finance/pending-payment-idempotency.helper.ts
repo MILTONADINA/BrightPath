@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 /**
  * R77-02: idempotency lookup for the gateway initiate paths
@@ -149,7 +150,7 @@ export async function findRecentPendingPayment(
   args: {
     tenantId: string;
     invoiceId: string;
-    amount: number; // justified: validated amount is used only as an exact pending-row key.
+    amount: Prisma.Decimal.Value;
     paymentMethod: string;
     nowMs: number;
     windowMs?: number;
@@ -159,7 +160,11 @@ export async function findRecentPendingPayment(
   payment_reference: string | null;
   currency: string | null;
 } | null> {
-  if (!Number.isFinite(args.amount) || args.amount <= 0) return null;
+  try {
+    if (new Prisma.Decimal(args.amount).lessThanOrEqualTo(0)) return null;
+  } catch {
+    return null;
+  }
   const windowMs = args.windowMs ?? PENDING_PAYMENT_DEDUPE_WINDOW_MS;
   const since = new Date(args.nowMs - windowMs);
   return prisma.payments.findFirst({
@@ -223,11 +228,15 @@ export async function stripeDuplicatePendingPaymentRef(
   args: {
     tenantId: string;
     invoiceId: string;
-    amount: number; // justified: validated Stripe amount is used only for replay lookup.
+    amount: Prisma.Decimal.Value;
     nowMs: number;
   },
 ): Promise<{ reference: string; paymentId: string } | null> {
-  if (!Number.isFinite(args.amount) || args.amount <= 0) return null;
+  try {
+    if (new Prisma.Decimal(args.amount).lessThanOrEqualTo(0)) return null;
+  } catch {
+    return null;
+  }
   // Unlike a mobile-money prompt, a Stripe PaymentIntent does not expire when
   // our five-minute UI replay window ends. Keep reusing the durable pending row
   // for as long as Stripe says the intent is live; a cancelled/failed intent is

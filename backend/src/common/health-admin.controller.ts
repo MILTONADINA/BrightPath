@@ -6,6 +6,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
+import { requireHealthAdminTenant } from './health-admin-tenant.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -78,19 +79,19 @@ export class HealthAdminController {
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkDataIntegrity(@Request() req: AuthenticatedRequest) {
-    const tenantId = req.user.tenant_id;
+    const tenantId = requireHealthAdminTenant(req);
 
     const orphanedStudents = await this.prisma.students.count({
       where: {
         profile_id: null,
-        ...(tenantId && { tenant_id: tenantId }),
+        tenant_id: tenantId,
       },
     });
 
     const invalidInvoices = await this.prisma.invoices.count({
       where: {
         total_amount: { lt: 0 },
-        ...(tenantId && { tenant_id: tenantId }),
+        tenant_id: tenantId,
       },
     });
 
@@ -105,7 +106,7 @@ export class HealthAdminController {
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkPerformance(@Request() req: AuthenticatedRequest) {
-    const tenantId = req.user.tenant_id;
+    const tenantId = requireHealthAdminTenant(req);
     const queries = [
       { name: 'profiles', table: 'profiles' },
       { name: 'students', table: 'students' },
@@ -117,26 +118,14 @@ export class HealthAdminController {
     for (const query of queries) {
       const start = Date.now();
       if (query.table === 'profiles') {
-        if (tenantId) {
-          await this.prisma
-            .$queryRaw`SELECT id FROM profiles WHERE tenant_id = ${tenantId} LIMIT 50`;
-        } else {
-          await this.prisma.$queryRaw`SELECT id FROM profiles LIMIT 50`;
-        }
+        await this.prisma
+          .$queryRaw`SELECT id FROM profiles WHERE tenant_id = ${tenantId} LIMIT 50`;
       } else if (query.table === 'students') {
-        if (tenantId) {
-          await this.prisma
-            .$queryRaw`SELECT id FROM students WHERE tenant_id = ${tenantId} LIMIT 50`;
-        } else {
-          await this.prisma.$queryRaw`SELECT id FROM students LIMIT 50`;
-        }
+        await this.prisma
+          .$queryRaw`SELECT id FROM students WHERE tenant_id = ${tenantId} LIMIT 50`;
       } else if (query.table === 'invoices') {
-        if (tenantId) {
-          await this.prisma
-            .$queryRaw`SELECT id FROM invoices WHERE tenant_id = ${tenantId} LIMIT 50`;
-        } else {
-          await this.prisma.$queryRaw`SELECT id FROM invoices LIMIT 50`;
-        }
+        await this.prisma
+          .$queryRaw`SELECT id FROM invoices WHERE tenant_id = ${tenantId} LIMIT 50`;
       }
       const duration = Date.now() - start;
 

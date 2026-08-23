@@ -23,6 +23,7 @@ import {
   updateRateLimitConfigById,
   type RateLimitConfig,
 } from "@/lib/api/platform";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function RateLimitConfiguration() {
   const queryClient = useQueryClient();
@@ -33,7 +34,7 @@ export default function RateLimitConfiguration() {
     scope: "ip" as "ip" | "tenant" | "user",
   });
 
-  const { data: configs, isLoading } = useQuery({
+  const { data: configs, isLoading, error, refetch } = useQuery({
     queryKey: ["rate-limit-configs"],
     queryFn: () => fetchRateLimitConfigsList(),
   });
@@ -81,6 +82,11 @@ export default function RateLimitConfiguration() {
   const getRequestsPerMinute = (maxRequests: number, windowSeconds: number): number => {
     return Math.round((maxRequests / windowSeconds) * 60);
   };
+
+  // INV-TRUTH-001: a rejected configuration read is not an empty rate-limit
+  // registry; keep the outage distinct from "No configurations found".
+  if (error) return <ErrorState error={error} title="Failed to load rate limits"
+    retry={() => void refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

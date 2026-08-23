@@ -223,7 +223,7 @@ void main() {
 
       expect(manager.pending.single.id, 'selected');
       expect(
-          manager.pending.single.data.containsKey('_base_updated_at'), false);
+          manager.pending.single.data.containsKey('_base_updated_at'), false,);
       expect(manager.pending.single.data.containsKey('_version'), false);
       expect(manager.conflicted.single.id, 'sibling');
     });

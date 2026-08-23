@@ -16,6 +16,7 @@ describe('FinanceInvoiceOpsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
       invoices: {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),
@@ -117,6 +118,28 @@ describe('FinanceInvoiceOpsService', () => {
     expect(dto.items).toHaveLength(2);
     // Per-run entropy segment guards @@unique([tenant_id, invoice_number]).
     expect(dto.invoice_number).toMatch(/^BULK-1700000000000-[0-9A-F]+-0$/);
+  });
+
+  it('stamps the issue date in the tenant calendar, not the server UTC day', async () => {
+    prisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      { id: 'f1', name: 'Tuition', amount: 8000 },
+    ]);
+
+    await service.bulkGenerate(
+      U,
+      {
+        studentIds: ['s1'],
+        academicYearId: 'ay1',
+        feeStructureIds: ['f1'],
+        dueDate: '2026-09-30',
+      },
+      Date.parse('2026-08-31T22:00:00.000Z'),
+    );
+
+    expect(invoices.create.mock.calls[0][1].issue_date).toBe('2026-09-01');
   });
 
   it('INV-TRUTH-004 follows logical-invoice pages before creating a duplicate', async () => {
@@ -291,6 +314,52 @@ describe('FinanceInvoiceOpsService', () => {
     });
   });
 
+  it('preserves operator-authored invoice lines when bulk prices are amended', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      { id: 'f1', name: 'Tuition', amount: 9000 },
+    ]);
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'mixed-obligation',
+        total_amount: 13000,
+        amount_paid: 0,
+        status: 'pending',
+        invoiceItems: [
+          { fee_structure_id: 'f1', amount: 8000 },
+          { fee_structure_id: null, amount: 5000 },
+        ],
+      },
+    ]);
+
+    await service.bulkGenerate(
+      U,
+      {
+        studentIds: ['s1'],
+        academicYearId: 'ay1',
+        feeStructureIds: ['f1'],
+        dueDate: '2026-07-31',
+      },
+      1_700_000_000_001,
+    );
+
+    expect(prisma.invoices.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          subtotal: 14000,
+          total_amount: 14000,
+          balance: 14000,
+        }),
+      }),
+    );
+    expect(prisma.invoice_items.deleteMany).toHaveBeenCalledWith({
+      where: {
+        invoice_id: 'mixed-obligation',
+        tenant_id: T,
+        fee_structure_id: { in: ['f1'] },
+      },
+    });
+  });
+
   it('does not rewrite or duplicate a bulk obligation after cash was collected', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
       { id: 'f1', name: 'Tuition', amount: 9000 },
@@ -429,7 +498,7 @@ describe('FinanceInvoiceOpsService', () => {
     expect(res).toEqual({
       created: 1,
       failed: 1,
-      errors: [{ studentId: 's2', error: 'dup' }],
+      errors: [{ studentId: 's2', error: 'Row 2 could not be imported' }],
     });
   });
 
@@ -501,7 +570,7 @@ describe('FinanceInvoiceOpsService', () => {
     expect(res).toEqual({
       created: 0,
       failed: 1,
-      errors: [{ studentId: 's1', error: 'boom' }],
+      errors: [{ studentId: 's1', error: 'Row 1 could not be imported' }],
     });
   });
 

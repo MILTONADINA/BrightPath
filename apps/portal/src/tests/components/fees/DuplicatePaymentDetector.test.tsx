@@ -196,6 +196,24 @@ describe('DuplicatePaymentDetector', () => {
       expect(container.textContent).toBe('');
     });
 
+    it('reports and renders a blocking error when the lookup did not complete', async () => {
+      lookup.mockRejectedValue(new Error('duplicate endpoint 500'));
+      const onVerificationStateChange = vi.fn();
+
+      renderDetector({
+        transactionId: 'MPESA-UNKNOWN',
+        paymentMethod: 'mpesa',
+        onVerificationStateChange,
+      });
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(/Duplicate check unavailable/i);
+      expect(alert).toHaveTextContent(/cannot be recorded/i);
+      await waitFor(() =>
+        expect(onVerificationStateChange).toHaveBeenLastCalledWith('error'),
+      );
+    });
+
     it('does not warn while the reference field is still empty', async () => {
       lookup.mockResolvedValue(existingPayment as never);
       const onDuplicateFound = vi.fn();

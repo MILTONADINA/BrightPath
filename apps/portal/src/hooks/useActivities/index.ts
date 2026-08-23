@@ -9,6 +9,7 @@ export type {
     UpdateActivityInput,
     SessionData,
     ApiError,
+    ActivitiesStats,
 } from './types';
 
 export { useActivities, useActivity, useActivityParticipation } from './queries';

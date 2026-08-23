@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -23,6 +23,11 @@ vi.mock('@/lib/backend-api', () => ({
 
 vi.mock('@/lib/exportUtils', () => ({
   exportInvoices: vi.fn(),
+}));
+
+const fetchInvoiceRows = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/financial/invoice-list-pages', () => ({
+  fetchInvoiceRows: (...args: unknown[]) => fetchInvoiceRows(...args),
 }));
 
 vi.mock('@/components/fees/InvoiceExportFilters', () => ({
@@ -55,6 +60,7 @@ vi.mock('@mui/material/Box', () => ({
 vi.mock('@mui/icons-material/Download', () => ({ default: () => <span data-testid="download-icon" /> }));
 
 import { InvoiceExportDialog } from '@/components/fees/InvoiceExportDialog';
+import { exportInvoices } from '@/lib/exportUtils';
 
 const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -73,6 +79,7 @@ const wrap = (ui: React.ReactElement) =>
 describe('InvoiceExportDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    fetchInvoiceRows.mockResolvedValue([]);
   });
 
   it('renders without crashing when open', () => {
@@ -125,5 +132,24 @@ describe('InvoiceExportDialog', () => {
   it('shows "Filters rendered" from mock child', () => {
     wrap(<InvoiceExportDialog {...defaultProps} />);
     expect(screen.getByText('Filters rendered')).toBeInTheDocument();
+  });
+
+  it('exports decoded invoice rows from the shared envelope-aware reader', async () => {
+    fetchInvoiceRows.mockResolvedValue([
+      { id: 'invoice-1', student_id: 'student-1', total_amount: '1000.00' },
+    ]);
+    wrap(<InvoiceExportDialog {...defaultProps} />);
+
+    fireEvent.click(screen.getByText('Export'));
+
+    await waitFor(() => expect(fetchInvoiceRows).toHaveBeenCalledWith({
+      start_date: undefined,
+      end_date: undefined,
+      status: undefined,
+      term_id: undefined,
+    }));
+    expect(exportInvoices).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'invoice-1', invoice_items: [] }),
+    ]);
   });
 });

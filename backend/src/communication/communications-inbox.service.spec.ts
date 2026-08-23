@@ -108,6 +108,11 @@ describe('CommunicationsInboxService', () => {
     expect(where.type.in).toEqual(['announcement', 'broadcast']);
     expect(where.status).toBe('sent');
     expect(res[0].id).toBe('c-1');
+    expect(prisma.profiles.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: TENANT }),
+      }),
+    );
   });
 
   it('handles a null sender_id and an unknown sender id', async () => {

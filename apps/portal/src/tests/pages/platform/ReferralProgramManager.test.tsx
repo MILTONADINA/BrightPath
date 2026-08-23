@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -18,6 +18,7 @@ const spies = vi.hoisted(() => ({
   save: vi.fn(),
   partners: null as unknown[] | null,
   referrals: null as unknown[] | null,
+  failedKey: '',
 }));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: spies.toast }) }));
@@ -26,7 +27,8 @@ vi.mock('@/hooks/usePlatformSettings', () => ({
   usePlatformSettingsValue: (key: string) => ({
     data: key === 'referral_partners' ? spies.partners : spies.referrals,
     isLoading: false,
-    error: null,
+    error: key === spies.failedKey ? new Error(`${key} offline`) : null,
+    refetch: vi.fn(),
   }),
   useSavePlatformSettingsArrayItem: () => ({ mutate: spies.save, isPending: false }),
 }));
@@ -107,8 +109,16 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ReferralProgramManager', () => {
+  beforeEach(() => { spies.failedKey = ''; });
   it('renders without crashing', () => {
     const { container } = wrap(<ReferralProgramManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('surfaces a referrals outage instead of zero referral KPIs', () => {
+    spies.failedKey = 'referrals';
+    wrap(<ReferralProgramManager />);
+    expect(screen.getByTestId('errorstate')).toBeInTheDocument();
+    expect(screen.queryByTestId('ReferralPartnersTable')).not.toBeInTheDocument();
   });
 });

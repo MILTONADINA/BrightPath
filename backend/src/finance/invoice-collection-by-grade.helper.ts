@@ -1,0 +1,49 @@
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { DEFAULT_CURRENCY } from './currency-default';
+
+/** Complete paid/partial collections grouped by latest enrolled grade and unit. */
+export async function invoiceCollectionByGrade(
+  prisma: PrismaService,
+  userId: string,
+) {
+  const user = await prisma.profiles.findUnique({
+    where: { id: userId },
+    select: { tenant_id: true },
+  });
+  if (!user?.tenant_id) return [];
+
+  // INV-MONEY-003: group the unbounded collection by currency as well as grade;
+  // otherwise a KES+USD grade is rendered as one unitless amount.
+  const rows = await prisma.$queryRaw<
+    Array<{ grade: string; currency: string; amount: unknown }>
+  >(Prisma.sql`
+    SELECT COALESCE(gl.name, 'Unknown') AS grade,
+           COALESCE(i.currency, ${DEFAULT_CURRENCY}) AS currency,
+           COALESCE(SUM(i.amount_paid), 0) AS amount
+    FROM invoices i
+    LEFT JOIN LATERAL (
+      SELECT se.grade_level_id
+      FROM student_enrollments se
+      WHERE se.student_id = i.student_id
+        AND se.tenant_id = i.tenant_id
+        AND se.deleted_at IS NULL
+        AND se.status = ANY(${ENROLLED_STATUSES})
+      ORDER BY se.enrollment_date DESC
+      LIMIT 1
+    ) e ON true
+    LEFT JOIN grade_levels gl
+      ON gl.id = e.grade_level_id AND gl.tenant_id = i.tenant_id
+    WHERE i.tenant_id = ${user.tenant_id}::uuid
+      AND i.deleted_at IS NULL
+      AND i.status IN ('paid', 'partial')
+    GROUP BY COALESCE(gl.name, 'Unknown'), 2
+  `);
+
+  return rows.map((row) => ({
+    grade: row.grade,
+    currency: row.currency ?? DEFAULT_CURRENCY,
+    amount: Number(row.amount ?? 0),
+  }));
+}

@@ -19,10 +19,11 @@ import { assertAssessmentUpdatable } from './grades-assessment-update.guard';
 import { buildAssessmentUpdateData } from './grades-assessment-update-data.helper';
 import { aggregateAssessmentStatistics } from './assessment-stats.util';
 import { currentAssessmentGradeWhere } from './grades-learner-visibility.helper';
-import { buildImportResult, upsertImportedGrade } from './grades-import.helper';
+import { importAssessmentGradeRows } from './grades-import.helper';
 import { deleteGradesAssessment } from './grades-assessment-delete.helper';
 import { updateAssessmentWithGradeFloor } from '../assessments/assessment-grade-floor-update.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
+import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class GradesAssessmentsService {
@@ -96,21 +97,38 @@ export class GradesAssessmentsService {
       data,
       caller,
     );
+    const dueDate = data.due_date
+      ? await resolveTenantCalendarDateInput(
+          this.prisma,
+          tenantId,
+          data.due_date,
+        )
+      : undefined;
     return updateAssessmentWithGradeFloor(
       this.prisma,
       id,
       tenantId,
       a.max_marks,
       data.max_marks,
-      buildAssessmentUpdateData(data, classSectionId),
+      buildAssessmentUpdateData(data, classSectionId, dueDate),
       // Pin the write to the pair authorization actually inspected.
       { class_section_id: a.class_section_id, subject_id: a.subject_id },
+      {
+        name: data.name,
+        subject_id: data.subject_id,
+        class_section_id:
+          data.class_section_id === undefined ? undefined : classSectionId,
+        term_id: data.term_id,
+      },
     );
   }
 
   async deleteAssessment(id: string, tenantId: string) {
-    await this.findAssessmentById(id, tenantId);
-    return deleteGradesAssessment(this.prisma, id, tenantId);
+    const assessment = await this.findAssessmentById(id, tenantId);
+    return deleteGradesAssessment(this.prisma, id, tenantId, {
+      class_section_id: assessment.class_section_id,
+      subject_id: assessment.subject_id,
+    });
   }
 
   async getAssessmentStatistics(id: string, tenantId: string) {
@@ -168,21 +186,6 @@ export class GradesAssessmentsService {
     );
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
     const ctx = { assessment, tenantId, userId, gradeRanges, roles };
-    let imported = 0;
-    let errors = 0;
-    const errorList: Array<{ row: number; message: string }> = [];
-
-    for (const g of grades) {
-      try {
-        // R11-08: helper enforces 0 <= score <= assessment.max_marks before upsert.
-        await upsertImportedGrade(this.gradesCrud, g, ctx);
-        imported++;
-      } catch (e: unknown) {
-        errors++;
-        const message = e instanceof Error ? e.message : 'Unknown error';
-        errorList.push({ row: imported + errors, message });
-      }
-    }
-    return buildImportResult(imported, errorList, grades.length);
+    return importAssessmentGradeRows(this.gradesCrud, grades, ctx);
   }
 }

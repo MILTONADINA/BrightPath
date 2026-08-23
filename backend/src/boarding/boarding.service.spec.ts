@@ -167,7 +167,7 @@ describe('BoardingService', () => {
       const created = { id: 'd1', ...input };
       mockPrismaService.dormitories.create.mockResolvedValue(created);
 
-      const result = await service.createDormitory(input as any);
+      const result = await service.createDormitory(input as any, 'actor-1');
 
       expect(result).toEqual(created);
       expect(mockPrismaService.dormitories.create).toHaveBeenCalledWith({

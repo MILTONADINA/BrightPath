@@ -297,7 +297,7 @@ describe('FinanceGatewaySettingsService', () => {
     });
     expect(await service.test(U, 'mpesa')).toEqual({
       success: false,
-      message: 'Invalid credentials',
+      message: 'Connection failed',
     });
   });
 

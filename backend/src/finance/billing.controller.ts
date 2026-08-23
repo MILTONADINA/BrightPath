@@ -22,11 +22,9 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import { PrismaService } from '../prisma/prisma.service';
 import { IncrementUsageDto } from './dto/billing.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
 
-/**
- * Billing Controller
- * Handles usage tracking endpoints.
- */
+/** Handles usage tracking endpoints. */
 @ApiTags('Finance - Billing')
 @ApiBearerAuth('supabase-jwt')
 @Controller('billing')
@@ -94,10 +92,14 @@ export class BillingController {
     if (!effectiveTenantId) return { success: false, error: 'No tenant ID' };
 
     try {
+      const { periodStart, periodEnd } = await tenantLocalMonthInstantBounds(
+        this.prisma,
+        effectiveTenantId,
+      );
       await this.prisma.$executeRaw`
         INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
         VALUES (${effectiveTenantId}, ${data.featureKey}, ${data.increment},
-                date_trunc('month', NOW()), (date_trunc('month', NOW()) + INTERVAL '1 month'))
+                ${periodStart.toISOString()}, ${periodEnd.toISOString()})
         ON CONFLICT (tenant_id, counter_key, period_start)
         DO UPDATE SET current_value = usage_counters.current_value + ${data.increment}
       `;

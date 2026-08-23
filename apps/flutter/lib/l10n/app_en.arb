@@ -280,5 +280,7 @@
   "selectClassToMarkAttendance": "Select a class to mark attendance",
   "attendanceAlreadyMarked": "Attendance already marked",
   "daysAgo": "{count}d ago",
-  "@daysAgo": { "placeholders": { "count": { "type": "int" } } }
+  "@daysAgo": { "placeholders": { "count": { "type": "int" } } },
+  "partialResultsNotice": "Showing the first {count} results. More may exist.",
+  "@partialResultsNotice": { "placeholders": { "count": { "type": "int" } } }
 }

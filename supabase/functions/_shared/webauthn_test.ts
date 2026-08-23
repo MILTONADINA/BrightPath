@@ -60,6 +60,26 @@ function concat(...parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
+function rawToDerEcdsa(raw: Uint8Array): Uint8Array {
+  if (raw.length !== 64) throw new Error("Expected a P-256 raw signature");
+  const encodeInteger = (part: Uint8Array): Uint8Array => {
+    let first = 0;
+    while (first < part.length - 1 && part[first] === 0) first++;
+    const value = part.subarray(first);
+    const prefix = (value[0] & 0x80) !== 0
+      ? new Uint8Array([0])
+      : new Uint8Array();
+    return concat(
+      new Uint8Array([0x02, prefix.length + value.length]),
+      prefix,
+      value,
+    );
+  };
+  const r = encodeInteger(raw.subarray(0, 32));
+  const s = encodeInteger(raw.subarray(32));
+  return concat(new Uint8Array([0x30, r.length + s.length]), r, s);
+}
+
 function cborByteString(bytes: Uint8Array): Uint8Array {
   return concat(encodeUint(2, bytes.length), bytes);
 }
@@ -79,11 +99,16 @@ function buildCoseKey(x: Uint8Array, y: Uint8Array): Uint8Array {
   // map(5): {1:2, 3:-7, -1:1, -2:x, -3:y}
   return concat(
     encodeUint(5, 5),
-    encodeUint(0, 1), encodeUint(0, 2), // kty: EC2
-    encodeUint(0, 3), cborNegInt(-7), // alg: ES256
-    cborNegInt(-1), encodeUint(0, 1), // crv: P-256
-    cborNegInt(-2), cborByteString(x), // x
-    cborNegInt(-3), cborByteString(y), // y
+    encodeUint(0, 1),
+    encodeUint(0, 2), // kty: EC2
+    encodeUint(0, 3),
+    cborNegInt(-7), // alg: ES256
+    cborNegInt(-1),
+    encodeUint(0, 1), // crv: P-256
+    cborNegInt(-2),
+    cborByteString(x), // x
+    cborNegInt(-3),
+    cborByteString(y), // y
   );
 }
 
@@ -104,7 +129,10 @@ function buildAuthData(
   header[35] = (signCount >>> 8) & 0xff;
   header[36] = signCount & 0xff;
   const aaguid = new Uint8Array(16);
-  const credIdLen = new Uint8Array([credentialId.length >> 8, credentialId.length & 0xff]);
+  const credIdLen = new Uint8Array([
+    credentialId.length >> 8,
+    credentialId.length & 0xff,
+  ]);
   return concat(header, aaguid, credIdLen, credentialId, coseKey);
 }
 
@@ -128,13 +156,18 @@ function buildAttestationObject(authData: Uint8Array): Uint8Array {
   // map(3): {fmt:"none", attStmt:{}, authData:<bytes>}
   return concat(
     encodeUint(5, 3),
-    cborTextString("fmt"), cborTextString("none"),
-    cborTextString("attStmt"), encodeUint(5, 0),
-    cborTextString("authData"), cborByteString(authData),
+    cborTextString("fmt"),
+    cborTextString("none"),
+    cborTextString("attStmt"),
+    encodeUint(5, 0),
+    cborTextString("authData"),
+    cborByteString(authData),
   );
 }
 
-async function exportRawCoords(key: CryptoKey): Promise<{ x: Uint8Array; y: Uint8Array }> {
+async function exportRawCoords(
+  key: CryptoKey,
+): Promise<{ x: Uint8Array; y: Uint8Array }> {
   const jwk = await crypto.subtle.exportKey("jwk", key);
   return {
     x: b64ToBytes(jwk.x!),
@@ -156,7 +189,13 @@ async function makeFixture() {
   const credentialId = crypto.getRandomValues(new Uint8Array(16));
 
   // Registration attestationObject -> becomes stored public_key.
-  const regAuthData = buildAuthData(rpIdHash, 0x45 /* UP+UV+AT */, 0, credentialId, coseKey);
+  const regAuthData = buildAuthData(
+    rpIdHash,
+    0x45, /* UP+UV+AT */
+    0,
+    credentialId,
+    coseKey,
+  );
   const attObj = buildAttestationObject(regAuthData);
   const storedPublicKeyB64 = bytesToB64(attObj);
 
@@ -168,14 +207,16 @@ async function signAssertion(
   authenticatorData: Uint8Array,
   clientDataJSONBytes: Uint8Array,
 ): Promise<Uint8Array> {
-  const clientHash = new Uint8Array(await crypto.subtle.digest("SHA-256", clientDataJSONBytes));
+  const clientHash = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", clientDataJSONBytes),
+  );
   const signed = concat(authenticatorData, clientHash);
   const sig = await crypto.subtle.sign(
     { name: "ECDSA", hash: "SHA-256" },
     privateKey,
     signed,
   );
-  return new Uint8Array(sig);
+  return rawToDerEcdsa(new Uint8Array(sig));
 }
 
 // ---------------------------------------------------------------------------
@@ -196,8 +237,12 @@ Deno.test("R6-01: a genuine assertion signature verifies true", async () => {
     origin: "https://bright-path-ten.vercel.app",
   });
   const clientDataBytes = new TextEncoder().encode(clientData);
-  const authData = buildAssertionAuthData(f.rpIdHash, 0x05 /* UP+UV */, 5);
-  const signature = await signAssertion(f.keyPair.privateKey, authData, clientDataBytes);
+  const authData = buildAssertionAuthData(f.rpIdHash, 0x05, /* UP+UV */ 5);
+  const signature = await signAssertion(
+    f.keyPair.privateKey,
+    authData,
+    clientDataBytes,
+  );
 
   const ok = await verifyAssertionSignature({
     storedPublicKeyB64: f.storedPublicKeyB64,
@@ -211,11 +256,24 @@ Deno.test("R6-01: a genuine assertion signature verifies true", async () => {
 Deno.test("R6-01: a FORGED signature is rejected (the bypass is closed)", async () => {
   const f = await makeFixture();
   const clientDataBytes = new TextEncoder().encode(
-    JSON.stringify({ type: "webauthn.get", challenge: "Y2hhbGxlbmdl", origin: "https://x" }),
+    JSON.stringify({
+      type: "webauthn.get",
+      challenge: "Y2hhbGxlbmdl",
+      origin: "https://x",
+    }),
   );
   const authData = buildAssertionAuthData(f.rpIdHash, 0x05, 5);
-  // Attacker fabricates a 64-byte garbage signature (raw r||s shape).
-  const forged = crypto.getRandomValues(new Uint8Array(64));
+  // Deterministic, well-formed DER with invalid r=1 and s=1 coordinates.
+  const forged = new Uint8Array([
+    0x30,
+    0x06,
+    0x02,
+    0x01,
+    0x01,
+    0x02,
+    0x01,
+    0x01,
+  ]);
 
   const ok = await verifyAssertionSignature({
     storedPublicKeyB64: f.storedPublicKeyB64,
@@ -226,6 +284,37 @@ Deno.test("R6-01: a FORGED signature is rejected (the bypass is closed)", async 
   assertFalse(ok, "a forged signature must NOT verify");
 });
 
+Deno.test("R6-01: malformed ECDSA signatures fail closed without throwing", async () => {
+  const f = await makeFixture();
+  const clientDataBytes = new TextEncoder().encode(
+    JSON.stringify({
+      type: "webauthn.get",
+      challenge: "Y2hhbGxlbmdl",
+      origin: "https://x",
+    }),
+  );
+  const authData = buildAssertionAuthData(f.rpIdHash, 0x05, 5);
+  const malformed = [
+    new Uint8Array(),
+    new Uint8Array([0x30]),
+    new Uint8Array([0x30, 0x06, 0x02, 0x01, 0x01]),
+    new Uint8Array([0x30, 0x07, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01, 0x00]),
+    new Uint8Array([0x30, 0x06, 0x02, 0x01, 0x80, 0x02, 0x01, 0x01]),
+    new Uint8Array([0x30, 0x07, 0x02, 0x02, 0x00, 0x01, 0x02, 0x01, 0x01]),
+    new Uint8Array(64),
+  ];
+
+  for (const signature of malformed) {
+    const ok = await verifyAssertionSignature({
+      storedPublicKeyB64: f.storedPublicKeyB64,
+      authenticatorData: authData,
+      clientDataJSONBytes: clientDataBytes,
+      signature,
+    });
+    assertFalse(ok, "malformed signatures must fail closed");
+  }
+});
+
 Deno.test("R6-01: a signature from a DIFFERENT key is rejected", async () => {
   const f = await makeFixture();
   const attacker = await crypto.subtle.generateKey(
@@ -234,11 +323,19 @@ Deno.test("R6-01: a signature from a DIFFERENT key is rejected", async () => {
     ["sign", "verify"],
   );
   const clientDataBytes = new TextEncoder().encode(
-    JSON.stringify({ type: "webauthn.get", challenge: "Y2hhbGxlbmdl", origin: "https://x" }),
+    JSON.stringify({
+      type: "webauthn.get",
+      challenge: "Y2hhbGxlbmdl",
+      origin: "https://x",
+    }),
   );
   const authData = buildAssertionAuthData(f.rpIdHash, 0x05, 5);
   // Sign with the attacker's key but present the victim's stored public key.
-  const sig = await signAssertion(attacker.privateKey, authData, clientDataBytes);
+  const sig = await signAssertion(
+    attacker.privateKey,
+    authData,
+    clientDataBytes,
+  );
 
   const ok = await verifyAssertionSignature({
     storedPublicKeyB64: f.storedPublicKeyB64,
@@ -252,10 +349,18 @@ Deno.test("R6-01: a signature from a DIFFERENT key is rejected", async () => {
 Deno.test("R6-01: tampered authenticatorData invalidates the signature", async () => {
   const f = await makeFixture();
   const clientDataBytes = new TextEncoder().encode(
-    JSON.stringify({ type: "webauthn.get", challenge: "Y2hhbGxlbmdl", origin: "https://x" }),
+    JSON.stringify({
+      type: "webauthn.get",
+      challenge: "Y2hhbGxlbmdl",
+      origin: "https://x",
+    }),
   );
   const authData = buildAssertionAuthData(f.rpIdHash, 0x05, 5);
-  const sig = await signAssertion(f.keyPair.privateKey, authData, clientDataBytes);
+  const sig = await signAssertion(
+    f.keyPair.privateKey,
+    authData,
+    clientDataBytes,
+  );
 
   // Flip the signCount in the authData AFTER signing.
   const tampered = authData.slice();

@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:built_value/json_object.dart';
 
 class SyncApi {
   final Dio _dio;
@@ -160,6 +159,7 @@ class SyncApi {
   ///
   /// Parameters:
   /// * [table]
+  /// * [jsonObject]
   /// * [xSyncUserID] - Original durable-queue owner. When supplied, it must match the authenticated JWT subject.
   /// * [xTenantID] - Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -173,6 +173,7 @@ class SyncApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> syncRecordControllerSyncRecordCreate({
     required String table,
+    required JsonObject jsonObject,
     String? xSyncUserID,
     String? xTenantID,
     CancelToken? cancelToken,
@@ -205,11 +206,27 @@ class SyncApi {
         ],
         ...?extra,
       },
+      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(JsonObject);
+      _bodyData = _serializers.serialize(jsonObject, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
     final _response = await _dio.request<Object>(
       _path,
+      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
@@ -302,6 +319,7 @@ class SyncApi {
   /// Parameters:
   /// * [table]
   /// * [id]
+  /// * [jsonObject]
   /// * [xSyncUserID] - Original durable-queue owner. When supplied, it must match the authenticated JWT subject.
   /// * [xTenantID] - Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -316,6 +334,7 @@ class SyncApi {
   Future<Response<void>> syncRecordControllerSyncRecordUpdate({
     required String table,
     required String id,
+    required JsonObject jsonObject,
     String? xSyncUserID,
     String? xTenantID,
     CancelToken? cancelToken,
@@ -359,11 +378,27 @@ class SyncApi {
         ],
         ...?extra,
       },
+      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(JsonObject);
+      _bodyData = _serializers.serialize(jsonObject, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
     final _response = await _dio.request<Object>(
       _path,
+      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,

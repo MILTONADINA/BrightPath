@@ -354,10 +354,13 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
       matrixRow({ daily_limit: 2 }),
     ]);
     prisma.$queryRaw.mockRejectedValue(new Error('counter unavailable'));
+    const log = jest.spyOn((guard as any).logger, 'error');
 
     await expect(
       guard.canActivate(makeContext(baseRequest())),
     ).rejects.toMatchObject({ status: 503 });
+    expect(JSON.stringify(log.mock.calls)).not.toContain('counter unavailable');
+    expect(JSON.stringify(log.mock.calls)).not.toContain('u-1');
   });
 
   it('allows when the tenant never configured the matrix (no rows) — existing tenants unaffected', async () => {
@@ -381,6 +384,41 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
       prisma.communication_role_permissions.findMany,
     ).not.toHaveBeenCalled();
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
+  });
+
+  it('preserves the authenticated guard boundary when no sender id is attached', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      channel: 'sms',
+    });
+    const request = { user: { tenant_id: 'tenant-1' }, body: {} };
+
+    await expect(guard.canActivate(makeContext(request))).resolves.toBe(true);
+    expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
+    expect(
+      prisma.communication_role_permissions.findMany,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('preserves the target service 404 when a saved communication is absent', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      communicationIdParam: 'id',
+    });
+    prisma.communications.findFirst.mockResolvedValue(null);
+    const request = {
+      ...baseRequest(),
+      params: { id: 'missing-communication' },
+    };
+
+    await expect(guard.canActivate(makeContext(request))).resolves.toBe(true);
+    expect(prisma.communications.findFirst).toHaveBeenCalledWith({
+      where: { id: 'missing-communication', tenant_id: 'tenant-1' },
+      select: { type: true },
+    });
+    expect(
+      prisma.communication_role_permissions.findMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('reads the channel from the DTO when bodyChannelField is declared', async () => {

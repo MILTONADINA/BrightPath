@@ -3,7 +3,7 @@
  * user (not admin-gated, unlike the tenant-wide GDPRTools). Lets a user review
  * the Privacy Policy / Terms versions they accepted, withdraw or re-accept
  * (recording an immutable new row each time), download a copy of their own data
- * (gdpr-export-data edge function), and request account deletion (gdpr-delete-data).
+ * (gdpr-export-data edge function), and record an erasure request (gdpr-delete-data).
  */
 
 import { useState } from "react";
@@ -45,7 +45,7 @@ import { useUserConsents } from "@/hooks/useUserConsents";
 import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { downloadBlob } from "@/lib/utils/download";
 
-const DELETE_CONFIRM_PHRASE = "DELETE MY ACCOUNT";
+const DELETE_CONFIRM_PHRASE = "REQUEST ACCOUNT ERASURE";
 
 export default function PrivacySettingsPage() {
   const { statuses, isLoading, setConsent } = useUserConsents();
@@ -74,11 +74,12 @@ export default function PrivacySettingsPage() {
       invokeEdgeFunction<{ success: boolean; message?: string }>(
         "gdpr-delete-data",
         { confirmDelete: true }
-      ),
-    onSuccess: (result) => {
+    ),
+    onSuccess: () => {
+      // INV-TRUTH-003: this path records a request and archives the profile;
+      // no deployed consumer reads that row, so never promise timed erasure.
       toast.success(
-        result?.message ??
-          "Deletion request received. Your account will be deleted within 30 days."
+        "Erasure request recorded. Your account has been deactivated. No automatic data erasure is currently scheduled; contact support to arrange completion."
       );
       setConfirmText("");
     },
@@ -226,20 +227,20 @@ export default function PrivacySettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Delete my account */}
+      {/* Request account erasure */}
       <Card sx={{ border: 1, borderColor: "error.main" }}>
         <CardHeader>
-          <CardTitle sx={{ color: "error.main" }}>Delete my account</CardTitle>
+          <CardTitle sx={{ color: "error.main" }}>Request account erasure</CardTitle>
           <CardDescription>
-            Request permanent deletion of your account and personal data.
+            Record an erasure request and deactivate your account.
           </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <Alert variant="destructive">
             <AlertDescription>
-              <strong>Warning: this cannot be undone.</strong> Your account will
-              be deactivated immediately and your data permanently deleted within
-              30 days, as required by GDPR.
+              <strong>Submitting deactivates your account immediately.</strong>{" "}
+              The request is recorded for administrative follow-up; no automatic
+              data erasure is currently scheduled.
             </AlertDescription>
           </Alert>
 
@@ -263,16 +264,16 @@ export default function PrivacySettingsPage() {
                 startIcon={<DeleteForeverIcon />}
                 disabled={!isDeleteConfirmed || deleteMyAccount.isPending}
               >
-                {deleteMyAccount.isPending ? "Processing..." : "Delete my account"}
+                {deleteMyAccount.isPending ? "Processing..." : "Request account erasure"}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will deactivate your account immediately and schedule your
-                  personal data for permanent deletion within 30 days. This action
-                  cannot be undone.
+                  This will record an erasure request and deactivate your account
+                  immediately. No automatic data erasure is currently scheduled;
+                  contact support to arrange completion.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -285,7 +286,7 @@ export default function PrivacySettingsPage() {
                     "&:hover": { bgcolor: "error.dark" },
                   }}
                 >
-                  Submit deletion request
+                  Record request and deactivate
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

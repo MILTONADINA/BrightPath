@@ -34,7 +34,7 @@ Invoice _makeInvoice({
 
 /// Build the screen with a family override that resolves to [invoices].
 Widget _buildWithData(List<Invoice> invoices,
-    {String studentName = 'Amina Osei'}) {
+    {String studentName = 'Amina Osei',}) {
   return ProviderScope(
     overrides: [
       studentInvoicesProvider.overrideWith((ref, id) async => invoices),
@@ -199,7 +199,7 @@ void main() {
           balance: 15000.0,
           items: [
             const InvoiceItem(
-                id: 'i1', description: 'Tuition Fee', amount: 12000),
+                id: 'i1', description: 'Tuition Fee', amount: 12000,),
             const InvoiceItem(id: 'i2', description: 'Transport', amount: 3000),
           ],
         ),
@@ -235,7 +235,7 @@ void main() {
       expect(amount, findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(tester.getRect(find.text(description)).right,
-          lessThan(tester.getRect(amount).left));
+          lessThan(tester.getRect(amount).left),);
       expect(tester.getRect(amount).right, lessThanOrEqualTo(320));
     });
 

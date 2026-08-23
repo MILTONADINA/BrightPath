@@ -3,7 +3,6 @@ import { Transform } from 'class-transformer';
 import {
   IsOptional,
   IsUUID,
-  IsNumber,
   IsInt,
   IsIn,
   IsString,
@@ -12,6 +11,7 @@ import {
   Max,
   Matches,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 const PAYMENT_PLAN_FREQUENCIES = ['monthly', 'weekly', 'termly'] as const;
 
@@ -42,14 +42,14 @@ export class CreatePaymentPlanDto {
   // Math.round(totalAmount * 100) installment cents-math; an unbounded or
   // non-finite value (Infinity/NaN) would otherwise be persisted across rows.
   @ApiProperty({
-    description: 'Total amount for the plan',
+    description: 'Exact decimal total amount for the plan',
+    type: String,
+    example: '1200.00',
     minimum: 0,
     maximum: 10_000_000,
   })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  totalAmount!: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  totalAmount!: string;
 
   // F-019: cap installments at 60 (5 years of monthly) and require an integer.
   // Without these bounds one request could enqueue an unbounded number of

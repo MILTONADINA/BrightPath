@@ -70,19 +70,28 @@ describe('useSchoolStats', () => {
       revenue: 456789,
       pendingInvites: 3,
     });
+    expect(getMock).toHaveBeenCalledWith('/analytics/dashboard/stats');
   });
 
   it('preserves genuine zero class and attendance values', async () => {
     getMock.mockResolvedValue({
       data: {
-        totalStudents: 0, activeStudents: 0, totalStaff: 0, totalClasses: 0,
-        attendanceRate: 0, passRate: 0, pendingInvites: 0,
+        totalStudents: 0,
+        activeStudents: 0,
+        totalStaff: 0,
+        totalClasses: 0,
+        attendanceRate: 0,
+        passRate: 0,
+        pendingInvites: 0,
       },
     });
     const { result } = renderHook(() => useSchoolStats(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.data).toMatchObject({
-      totalStudents: 0, totalStaff: 0, totalClasses: 0, attendanceRate: 0,
+      totalStudents: 0,
+      totalStaff: 0,
+      totalClasses: 0,
+      attendanceRate: 0,
     });
     expect(result.current.error).toBeNull();
   });

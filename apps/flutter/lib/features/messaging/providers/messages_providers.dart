@@ -30,6 +30,18 @@ final conversationsProvider =
 );
 
 class ConversationsNotifier extends AsyncNotifier<List<Conversation>> {
+  bool _mayBeTruncated = false;
+
+  /// True when the endpoint filled its metadata-free server cap.
+  bool get mayBeTruncated => _mayBeTruncated;
+
+  Future<List<Conversation>> _load() async {
+    final result =
+        await ref.read(messagesRepositoryProvider).listConversationsPage();
+    _mayBeTruncated = result.mayBeTruncated;
+    return result.items;
+  }
+
   @override
   Future<List<Conversation>> build() async {
     final scope = ref.watch(
@@ -40,20 +52,27 @@ class ConversationsNotifier extends AsyncNotifier<List<Conversation>> {
     if (scope.$1 != AuthStatus.authenticated ||
         scope.$2 == null ||
         scope.$3 == null) {
+      _mayBeTruncated = false;
       return const [];
     }
-    final repo = ref.read(messagesRepositoryProvider);
-    return repo.listConversations();
+    return _load();
   }
 
   Future<void> refresh() async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      final repo = ref.read(messagesRepositoryProvider);
-      return repo.listConversations();
-    });
+    state = await AsyncValue.guard(_load);
   }
 }
+
+/// Completeness signal for the list provider above.
+///
+/// Watching the list makes this derived provider recompute after build/refresh;
+/// reading the notifier then preserves the endpoint's cap signal without
+/// changing the long-standing `AsyncValue<List<Conversation>>` UI contract.
+final conversationsMayBeTruncatedProvider = Provider<bool>((ref) {
+  ref.watch(conversationsProvider);
+  return ref.read(conversationsProvider.notifier).mayBeTruncated;
+});
 
 // ── Available Recipients Provider ──────────────────────────────────────
 

@@ -233,7 +233,6 @@ serve(async (req) => {
             email: normalizedPrincipalEmail,
             role: "principal",
             tenant_id: context.tenantId,
-            school_id: provisionedSchool.id,
             organization_id: provisionedSchool.id,
             invited_by: context.userId,
             invitation_token: token,
@@ -253,13 +252,12 @@ serve(async (req) => {
             await serviceClient
               .from("user_invitations_v2")
               .select(
-                "invitation_token, school_id, organization_id, status, expires_at",
+                "invitation_token, organization_id, status, expires_at",
               )
               .eq("tenant_id", context.tenantId)
               .eq("email", normalizedPrincipalEmail)
               .maybeSingle();
-          const linkedSchoolId = existingInvitation?.organization_id ??
-            existingInvitation?.school_id;
+          const linkedSchoolId = existingInvitation?.organization_id;
           const pendingAndUsable = existingInvitation?.status === "pending" &&
             new Date(existingInvitation.expires_at).getTime() > Date.now();
           invitationAlreadyAccepted = existingInvitation?.status === "accepted";
@@ -271,9 +269,16 @@ serve(async (req) => {
             token = existingInvitation.invitation_token;
             invitationCreated = true;
           } else {
+            // INV-SEC-005: the principal's email address is PII and must never
+            // be copied into the retained edge log — neither directly nor
+            // through the raw PostgREST error, whose `details` on the
+            // (tenant_id, email) unique violation quotes the conflicting key
+            // values verbatim. The school id names the failure precisely and
+            // identifies no person; the SQLSTATE is enough to tell a duplicate
+            // from a genuine write failure.
             console.error(
-              `Failed to create invitation for ${school.principal_email}:`,
-              inviteError,
+              `Failed to create principal invitation for school ${provisionedSchool.id}`,
+              { code: databaseErrorCode(inviteError) },
             );
           }
         }
@@ -358,6 +363,19 @@ serve(async (req) => {
     );
   }
 });
+
+/**
+ * The SQLSTATE / PostgREST code of a resolved supabase-js error, and nothing
+ * else. `message`, `details` and `hint` all echo row values back — on a unique
+ * violation `details` reads `Key (tenant_id, email)=(…, someone@example.com)
+ * already exists` — so an operator gets the classification without the log
+ * retaining anyone's address (INV-SEC-005).
+ */
+function databaseErrorCode(error: unknown): string {
+  if (!error || typeof error !== "object") return "unknown";
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && code ? code : "unknown";
+}
 
 function forbidden(req: Request): Response {
   return new Response(JSON.stringify({ error: "Forbidden" }), {

@@ -23,7 +23,8 @@ import { CreateGradeDto, BulkGradesArrayPipe } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { GRADE_UPSERT_ROLES, GRADE_WRITE_ROLES } from './grades-access';
 import { ApiBulkGradesBody } from './grades-bulk-api.decorator';
 
 @ApiTags('Grades')
@@ -39,13 +40,7 @@ export class GradesController {
   // ============ GRADE CRUD ============
 
   @Post()
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.HOD,
-  )
+  @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a single grade entry' })
   @ApiResponse({ status: 201, description: 'Grade created' })
   create(@Body() createDto: CreateGradeDto, @Req() req: AuthenticatedRequest) {
@@ -53,13 +48,7 @@ export class GradesController {
   }
 
   @Post('bulk')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.HOD,
-  )
+  @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Create multiple grade entries at once' })
   @ApiBulkGradesBody()
   @ApiResponse({ status: 201, description: 'Grades created' })
@@ -75,7 +64,7 @@ export class GradesController {
   }
 
   @Post('upsert')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @Roles(...GRADE_UPSERT_ROLES)
   @ApiOperation({ summary: 'Create or update a grade entry (upsert)' })
   @ApiResponse({ status: 201, description: 'Grade created or updated' })
   upsert(@Body() createDto: CreateGradeDto, @Req() req: AuthenticatedRequest) {
@@ -83,7 +72,7 @@ export class GradesController {
   }
 
   @Post('bulk-upsert')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @Roles(...GRADE_UPSERT_ROLES)
   @ApiOperation({ summary: 'Bulk create or update grade entries' })
   @ApiBulkGradesBody()
   @ApiResponse({ status: 201, description: 'Grades created/updated' })
@@ -99,13 +88,7 @@ export class GradesController {
   }
 
   @Patch(':id')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.HOD,
-  )
+  @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Update a grade entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
   async update(
@@ -124,13 +107,7 @@ export class GradesController {
   }
 
   @Delete(':id')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.HOD,
-  )
+  @Roles(...GRADE_WRITE_ROLES)
   @ApiOperation({ summary: 'Delete a grade entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
   async remove(

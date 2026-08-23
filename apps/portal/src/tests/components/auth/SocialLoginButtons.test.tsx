@@ -49,6 +49,7 @@ describe('SocialLoginButtons', () => {
     vi.clearAllMocks();
     vi.stubEnv('VITE_OAUTH_PROVIDERS', 'google,azure,facebook,twitter');
     mockSignInWithOAuth.mockResolvedValue({ error: null });
+    mockSignOut.mockResolvedValue({ error: null });
   });
 
   afterEach(() => {
@@ -168,5 +169,18 @@ describe('SocialLoginButtons', () => {
         })
       );
     });
+  });
+
+  it('does not start OAuth when the current session could not be signed out', async () => {
+    mockSignOut.mockResolvedValue({ error: new Error('network unavailable') });
+    const user = { id: 'user-1', email: 'test@test.com' } as never;
+    renderWithProviders(React.createElement(SocialLoginButtons, { user }));
+
+    fireEvent.click(screen.getByLabelText('Sign in with Google'));
+
+    await vi.waitFor(() => expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Sign-in unavailable', variant: 'destructive' }),
+    ));
+    expect(mockSignInWithOAuth).not.toHaveBeenCalled();
   });
 });

@@ -16,6 +16,15 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 const enrollMutate = vi.fn();
 const invoiceMutate = vi.fn();
 const promoteMutate = vi.fn();
+const bulkReads = vi.hoisted(() => ({
+  students: { data: [] as any[], error: null as Error | null, refetch: vi.fn() },
+  classes: { data: [] as any[], error: null as Error | null, refetch: vi.fn() },
+  grades: { data: [] as any[], error: null as Error | null, refetch: vi.fn() },
+  years: { data: [] as any[], error: null as Error | null, refetch: vi.fn() },
+  terms: { data: [] as any[], error: null as Error | null, refetch: vi.fn() },
+  fees: { data: [] as any[], error: null as Error | null, refetch: vi.fn() },
+  enrollments: { data: [] as any[], error: null as Error | null, refetch: vi.fn() },
+}));
 
 vi.mock('@/hooks/useBulkOperations', () => ({
   useBulkEnrollStudents: () => ({ mutate: enrollMutate, isPending: false }),
@@ -24,30 +33,33 @@ vi.mock('@/hooks/useBulkOperations', () => ({
 }));
 
 vi.mock('@/hooks/queries/useStudents', () => ({
-  useStudents: () => ({ data: [{ id: 'stu1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'A001' }] }),
+  useStudents: () => bulkReads.students,
 }));
 vi.mock('@/hooks/queries/useClasses', () => ({
-  useClasses: () => ({ data: [{ id: 'cls1', name: 'Grade 1A' }] }),
-  useGradeLevels: () => ({ data: [{ id: 'grd1', name: 'Grade 1' }] }),
+  useClasses: () => bulkReads.classes,
+  useGradeLevels: () => bulkReads.grades,
 }));
 vi.mock('@/hooks/useAcademicData/academic-years', () => ({
-  useAcademicYears: () => ({ data: [{ id: 'yr1', name: '2025/2026' }] }),
+  useAcademicYears: () => bulkReads.years,
 }));
 vi.mock('@/hooks/useAcademicData/terms', () => ({
-  useTerms: () => ({ data: [{ id: 'trm1', name: 'Term 1', academic_year_id: 'yr1' }] }),
+  useTerms: () => bulkReads.terms,
 }));
 vi.mock('@/hooks/useFees/fee-structures', () => ({
-  useFeeStructures: () => ({ data: [{ id: 'fee1', name: 'Tuition' }] }),
+  useFeeStructures: () => bulkReads.fees,
 }));
 vi.mock('@/hooks/useEnrollments', () => ({
   useClassEnrollments: (classId: string) => ({
-    data: classId
-      ? [{ id: 'enr1', students: { admission_number: 'A001', profiles: { full_name: 'Ada Lovelace' } } }]
-      : [],
+    ...bulkReads.enrollments,
+    data: classId ? bulkReads.enrollments.data : [],
+    error: classId ? bulkReads.enrollments.error : null,
   }),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({ PageHeader: (p: any) => <div data-testid="pageheader" {...p} /> }));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div data-testid="bulk-error">{title}<button onClick={retry}>Retry</button></div>,
+}));
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children }: any) => <div>{children}</div>,
   CardContent: ({ children }: any) => <div>{children}</div>,
@@ -84,9 +96,14 @@ function selectOption(scope: HTMLElement, name: RegExp, optionText: string) {
 
 describe('BulkOperationsManager', () => {
   beforeEach(() => {
-    enrollMutate.mockClear();
-    invoiceMutate.mockClear();
-    promoteMutate.mockClear();
+    vi.clearAllMocks();
+    bulkReads.students = { data: [{ id: 'stu1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'A001' }], error: null, refetch: vi.fn() };
+    bulkReads.classes = { data: [{ id: 'cls1', name: 'Grade 1A' }], error: null, refetch: vi.fn() };
+    bulkReads.grades = { data: [{ id: 'grd1', name: 'Grade 1' }], error: null, refetch: vi.fn() };
+    bulkReads.years = { data: [{ id: 'yr1', name: '2025/2026' }], error: null, refetch: vi.fn() };
+    bulkReads.terms = { data: [{ id: 'trm1', name: 'Term 1', academic_year_id: 'yr1' }], error: null, refetch: vi.fn() };
+    bulkReads.fees = { data: [{ id: 'fee1', name: 'Tuition' }], error: null, refetch: vi.fn() };
+    bulkReads.enrollments = { data: [{ id: 'enr1', students: { admission_number: 'A001', profiles: { full_name: 'Ada Lovelace' } } }], error: null, refetch: vi.fn() };
   });
 
   it('renders without crashing', () => {
@@ -142,5 +159,23 @@ describe('BulkOperationsManager', () => {
     expect(promoteMutate).toHaveBeenCalledWith({
       enrollmentIds: ['enr1'], newClassSectionId: 'cls1', newGradeLevelId: 'grd1', newAcademicYearId: 'yr1',
     });
+  });
+
+  it.each(['students', 'fees'] as const)('renders and retries a %s rejection before empty workflow selectors', (key) => {
+    bulkReads[key].error = new Error(`${key} outage`);
+    wrap(<BulkOperationsManager />);
+    expect(screen.getByTestId('bulk-error')).toHaveTextContent('Bulk-operation data unavailable');
+    expect(screen.queryByTestId('tab-enroll')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(bulkReads[key].refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders and retries an enrollment rejection after a source class is selected', () => {
+    bulkReads.enrollments.error = new Error('enrollment outage');
+    wrap(<BulkOperationsManager />);
+    selectOption(screen.getByTestId('tab-promote'), /Source Class/i, 'Grade 1A');
+    expect(screen.getByTestId('bulk-error')).toHaveTextContent('Bulk-operation data unavailable');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(bulkReads.enrollments.refetch).toHaveBeenCalledTimes(1);
   });
 });

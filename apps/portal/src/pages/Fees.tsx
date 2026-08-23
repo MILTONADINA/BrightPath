@@ -7,13 +7,27 @@ import { PaymentsTab } from "@/components/fees/PaymentsTab";
 import { StudentFeesView } from "@/components/fees/StudentFeesView";
 import { StudentFeeSearch } from "@/components/fees/StudentFeeSearch";
 import { FeatureGate } from "@/components/ui/FeatureGate";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
 
 const Fees = () => {
-  const { data: stats } = useFeeStats();
+  const { data: stats, error: statsError, refetch: refetchStats } = useFeeStats();
   // INV-MONEY-001: /finance/stats names the aggregate unit; never stamp its values with KES.
   const feeCurrency = resolveNamedFeeCurrency(stats?.currency);
+
+  // INV-TRUTH-001: a failed ledger read is not three zero-valued totals and a
+  // zero invoice count. Stop before any financial facts or success tabs render.
+  if (statsError) {
+    return (
+      <ErrorState
+        error={statsError}
+        title="Failed to load fee statistics"
+        message="Fee totals are unavailable. Please try again."
+        retry={() => void refetchStats()}
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

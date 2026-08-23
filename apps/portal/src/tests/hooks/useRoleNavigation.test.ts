@@ -102,6 +102,28 @@ describe('useRoleNavigation', () => {
       expect(result.current.primaryRole).toBe('student');
     });
 
+    it('recognizes roles that are present only in the canonical hierarchy', () => {
+      vi.mocked(useAuth).mockReturnValue({
+        roles: [{ role: 'bursar' }],
+        profile: { id: 'u1', email: 'bursar@test.com' },
+        hasRole: vi.fn(),
+      } as never);
+
+      const { result } = renderHook(() => useRoleNavigation());
+      expect(result.current.primaryRole).toBe('bursar');
+    });
+
+    it('uses the canonical lower-number authority ordering', () => {
+      vi.mocked(useAuth).mockReturnValue({
+        roles: [{ role: 'tvet_principal' }, { role: 'owner' }],
+        profile: { id: 'u1', email: 'owner@test.com' },
+        hasRole: vi.fn(),
+      } as never);
+
+      const { result } = renderHook(() => useRoleNavigation());
+      expect(result.current.primaryRole).toBe('owner');
+    });
+
     it('should return empty string for no roles', () => {
       vi.mocked(useAuth).mockReturnValue({
         roles: [],

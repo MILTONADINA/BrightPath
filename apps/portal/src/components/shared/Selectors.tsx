@@ -94,7 +94,6 @@ interface ClassSelectorProps {
     value?: string;
     onValueChange: (value: string) => void;
     placeholder?: string;
-    gradeLevelId?: string;
     academicYearId?: string;
     disabled?: boolean;
 }
@@ -103,15 +102,13 @@ export function ClassSelector({
     value,
     onValueChange,
     placeholder = "Select class",
-    gradeLevelId,
     academicYearId,
     disabled = false
 }: ClassSelectorProps) {
     const { data: classes, isLoading } = useQuery({
-        queryKey: ['classes', gradeLevelId, academicYearId],
+        queryKey: ['classes', academicYearId],
         queryFn: async () => {
             const params = new URLSearchParams();
-            if (gradeLevelId) params.append('grade_level_id', gradeLevelId);
             if (academicYearId) params.append('academic_year_id', academicYearId);
             const response = await backendApi.get(`/classes?${params.toString()}`);
             // GET /classes paginates: classesService.findAll returns { data, meta }.

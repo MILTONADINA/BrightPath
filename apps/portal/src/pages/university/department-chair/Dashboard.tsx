@@ -200,27 +200,10 @@ export default function DepartmentChairDashboard() {
                 <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Select a course section from the overview to schedule class times.
                 </Box>
-                {/* Schedule grid would go here - using actual timetable data */}
                 <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
                   <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Weekly Schedule</Box>
-                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 0.5, fontSize: '0.75rem' }}>
-                    <Box sx={{ fontWeight: 500 }}>Time</Box>
-                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Mon</Box>
-                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Tue</Box>
-                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Wed</Box>
-                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Thu</Box>
-                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Fri</Box>
-                    {["8:00", "9:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00"].map((time) => (
-                      <>
-                        <Box key={time} sx={{ py: 1, borderTop: 1, borderColor: 'divider' }}>{time}</Box>
-                        {[1, 2, 3, 4, 5].map((day) => (
-                          <Box
-                            key={`${time}-${day}`} sx={{ py: 1, borderTop: 1, borderColor: 'divider', borderLeft: 1, textAlign: 'center', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
-                            -
-                          </Box>
-                        ))}
-                      </>
-                    ))}
+                  <Box sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>
+                    No schedule data is loaded on this dashboard. Select a course section above before editing its timetable.
                   </Box>
                 </Box>
               </Box>

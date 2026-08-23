@@ -54,10 +54,17 @@ export class TvetController {
   }
 
   @Get('competency-units')
+  // INV-AUTHZ-002: TVET_REGISTRAR is assignable (getStaffRoles(); ROLE_HIERARCHY
+  // level 20 clears a PRINCIPAL's ceiling on the invitation path) and the portal
+  // routes it to /tvet/principal/dashboard advertising manage_student_records /
+  // process_transcripts — a competency-based transcript IS the list of units a
+  // trainee was assessed against, so the registrar must be able to READ them.
+  // Authoring the curriculum stays with ADMIN/PRINCIPAL/TVET_PRINCIPAL.
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
     UserRole.TVET_PRINCIPAL,
+    UserRole.TVET_REGISTRAR,
     UserRole.HOD_TVET,
     UserRole.TEACHER,
   )
@@ -77,6 +84,7 @@ export class TvetController {
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
     UserRole.TVET_PRINCIPAL,
+    UserRole.TVET_REGISTRAR,
     UserRole.HOD_TVET,
     UserRole.TEACHER,
   )

@@ -11,16 +11,12 @@ import WebhookIcon from "@mui/icons-material/Webhook";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { WebhookEditDialog } from "./WebhookEditDialog";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { formatDistanceToNow } from "date-fns";
 import {
   usePlatformSettingsValue,
   useSavePlatformSettingsArrayItem,
@@ -88,7 +84,9 @@ export default function WebhookManager() {
       name: "",
       url: "",
       events: [],
-      is_active: true,
+      // No dispatcher consumes this flag. Keep the legacy wire shape false and
+      // do not expose it as an operable state (INV-TRUTH-003).
+      is_active: false,
       failure_count: 0,
       created_at: new Date().toISOString(),
     });
@@ -122,7 +120,7 @@ export default function WebhookManager() {
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Webhook Manager</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Configure webhooks for external integrations (Slack, Zapier, etc.)
+              Save endpoints for manual signed connection probes
             </Box>
           </div>
           <Button onClick={handleNew}>
@@ -132,36 +130,14 @@ export default function WebhookManager() {
         </Box>
 
         {/* Stats */}
-        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+        <Box sx={{ display: 'grid', gap: 2 }}>
           <Card>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Webhooks</CardTitle>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Saved Probe Targets</CardTitle>
               <WebhookIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{webhooks?.length || 0}</Box>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
-              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-                {webhooks?.filter(w => w.is_active).length || 0}
-              </Box>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Failing</CardTitle>
-              <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>
-                {webhooks?.filter(w => w.failure_count > 0).length || 0}
-              </Box>
             </CardContent>
           </Card>
         </Box>
@@ -178,9 +154,6 @@ export default function WebhookManager() {
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>URL</TableHead>
-                    <TableHead>Events</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Last Triggered</TableHead>
                     <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -190,30 +163,6 @@ export default function WebhookManager() {
                       <TableCell sx={{ fontWeight: 500 }}>{webhook.name}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem', maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {webhook.url}
-                      </TableCell>
-                      <TableCell>
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                          {webhook.events.slice(0, 2).map(e => (
-                            <Badge key={e} variant="outline" sx={{ fontSize: '0.75rem' }}>
-                              {e.split(".")[1]}
-                            </Badge>
-                          ))}
-                          {webhook.events.length > 2 && (
-                            <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
-                              +{webhook.events.length - 2}
-                            </Badge>
-                          )}
-                        </Box>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={webhook.is_active ? "default" : "secondary"}>
-                          {webhook.is_active ? "Active" : "Disabled"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {webhook.last_triggered_at
-                          ? formatDistanceToNow(new Date(webhook.last_triggered_at), { addSuffix: true })
-                          : "Never"}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
@@ -259,8 +208,8 @@ export default function WebhookManager() {
             ) : (
               <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                 <WebhookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
-                <p>No webhooks configured</p>
-                <Box component="p" sx={{ fontSize: '0.875rem' }}>Add a webhook to receive real-time notifications</Box>
+                <p>No webhook probe targets configured</p>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>Add an endpoint to run a manual signed connection test</Box>
               </Box>
             )}
           </CardContent>

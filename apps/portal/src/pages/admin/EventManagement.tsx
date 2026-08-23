@@ -75,8 +75,8 @@ export default function EventManagement() {
     is_all_day: false,
   });
 
-  const { data: events, isLoading, error, } = useEvents();
-  const { data: upcomingEvents } = useUpcomingEvents(undefined, UPCOMING_EVENT_WINDOW);
+  const { data: events, isLoading, error, refetch } = useEvents();
+  const { data: upcomingEvents, isLoading: upcomingLoading, error: upcomingError, refetch: refetchUpcoming } = useUpcomingEvents(UPCOMING_EVENT_WINDOW);
   const createEvent = useCreateEvent();
   const deleteEvent = useDeleteEvent();
 
@@ -113,7 +113,7 @@ export default function EventManagement() {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || upcomingLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />
@@ -121,13 +121,15 @@ export default function EventManagement() {
     );
   }
 
-  // Error state
-  if (error) {
+  const readError = error ?? upcomingError;
+  if (readError) {
+    // INV-TRUTH-001: a failed event window is unknown, not an empty calendar or zero upcoming count.
     return (
       <ErrorState
-        error={error}
-        title="Failed to load"
+        error={readError}
+        title="Events unavailable"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetch(), refetchUpcoming()])}
       />
     );
   }

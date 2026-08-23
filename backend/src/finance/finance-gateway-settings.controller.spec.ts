@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Request } from 'express';
 import { FinanceGatewaySettingsController } from './finance-gateway-settings.controller';
@@ -80,10 +81,19 @@ describe('FinanceGatewaySettingsController', () => {
   });
 
   it('configure delegates by gateway id', async () => {
-    await controller.configure(req, 'g-1', { apiKey: 'x' });
+    // The body is a validated DTO now, so the delegated payload is the
+    // whitelisted credential set — not whatever arbitrary keys arrived.
+    await controller.configure(req, 'g-1', { api_key: 'dummy-key' });
     expect(svc.configureGateway).toHaveBeenCalledWith('u-1', 'g-1', {
-      apiKey: 'x',
+      api_key: 'dummy-key',
     });
+  });
+
+  it('configure refuses an empty body instead of erasing stored credentials', () => {
+    expect(() => controller.configure(req, 'g-1', {})).toThrow(
+      BadRequestException,
+    );
+    expect(svc.configureGateway).not.toHaveBeenCalled();
   });
 
   it('toggle delegates the enabled flag to the gateways service', async () => {

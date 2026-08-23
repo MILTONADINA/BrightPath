@@ -19,4 +19,23 @@ void main() {
     expect(requested, [1, 2]);
     expect(rows.map((row) => row['id']), ['grade-1', 'grade-2']);
   });
+
+  test('refuses an exhaustive grade snapshot above the fixed ceiling', () async {
+    var calls = 0;
+    final future = walkGradePages((page) async {
+      calls++;
+      return {
+        'data': {
+          'data': [
+            for (var index = 0; index < 100; index++)
+              {'id': 'grade-$page-$index'},
+          ],
+          'meta': {'hasMore': page < 51},
+        },
+      };
+    });
+
+    await expectLater(future, throwsFormatException);
+    expect(calls, 51);
+  });
 }

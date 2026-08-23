@@ -80,13 +80,12 @@ class GradeEntryBody extends StatelessWidget {
       );
     }
 
-    final maxMarks = gradeState.selectedAssessment?.maxMarks ?? 100;
-
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: gradeState.entries.length,
       itemBuilder: (context, index) {
         final entry = gradeState.entries[index];
+        final maxMarks = entry.maxMarks;
         return StudentGradeRow(
           entry: entry,
           maxMarks: maxMarks,

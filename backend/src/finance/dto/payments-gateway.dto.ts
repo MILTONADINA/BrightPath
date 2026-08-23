@@ -2,15 +2,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsIn,
   IsNotEmpty,
-  IsNumber,
   IsObject,
   IsOptional,
   IsString,
   IsUUID,
-  Max,
   MaxLength,
-  Min,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 /**
  * Portal `POST /payments/airtel/initiate` body (StripeGateway-style
@@ -40,11 +38,9 @@ export class AirtelInitiateDto {
   @MaxLength(20)
   phoneNumber!: string;
 
-  @ApiProperty({ example: 5000 })
-  @IsNumber()
-  @Min(1)
-  @Max(100_000_000)
-  amount!: number;
+  @ApiProperty({ example: '5000.00', type: String })
+  @IsExactMoney({ min: '1', max: '100000000' })
+  amount!: string;
 
   @ApiPropertyOptional({ description: 'Ignored — invoice currency wins' })
   @IsOptional()
@@ -77,16 +73,15 @@ export class StripeRefundDto {
   payment_intent_id?: string;
 
   @ApiPropertyOptional({
-    example: 5000,
-    description: 'Major-unit refund amount',
+    example: '5000.00',
+    description: 'Exact decimal major-unit refund amount',
+    type: String,
   })
   @IsOptional()
   // payments.amount is Decimal(15,2): permit a legitimate sub-unit refund
   // (for example USD 0.50) while rejecting precision the ledger cannot store.
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0.01)
-  @Max(100_000_000)
-  amount?: number;
+  @IsExactMoney({ min: '0.01', max: '100000000' })
+  amount?: string;
 }
 
 /**
@@ -107,11 +102,13 @@ export class BankInitiateDto {
   @IsUUID()
   payment_reference!: string;
 
-  @ApiProperty({ example: 5000, description: 'Major-unit amount (<= balance)' })
-  @IsNumber()
-  @Min(0.01)
-  @Max(100_000_000)
-  amount!: number;
+  @ApiProperty({
+    example: '5000.00',
+    description: 'Exact decimal major-unit amount (<= balance)',
+    type: String,
+  })
+  @IsExactMoney({ min: '0.01', max: '100000000' })
+  amount!: string;
 
   @ApiProperty({ example: 'bank_transfer' })
   @IsIn(['bank_transfer'])

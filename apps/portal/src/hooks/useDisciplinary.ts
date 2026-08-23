@@ -5,7 +5,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from 'sonner';
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
-import { prodConsole } from "@/lib/production-logger";
 
 // Re-export types from API
 export type { BehaviorIncident, IncidentFilters, HearingFilters, SanctionFilters } from "@/lib/api/disciplinary";
@@ -138,13 +137,11 @@ export function useDisciplinaryStats() {
     queryFn: async (): Promise<DisciplinaryStats> => {
       if (!profile?.tenant_id) return { totalIncidents: 0, activeSanctions: 0, pendingHearings: 0 };
 
-      try {
-        const response = await backendApi.get('/disciplinary/stats');
-        return response.data;
-      } catch (error) {
-        prodConsole.error('Failed to fetch disciplinary stats:', error);
-        return { totalIncidents: 0, activeSanctions: 0, pendingHearings: 0 };
-      }
+      // INV-TRUTH-001: a rejected stats read must remain a rejected query. The
+      // previous catch manufactured three zero measurements and made every
+      // consumer's ErrorState branch unreachable.
+      const response = await backendApi.get('/disciplinary/stats');
+      return response.data;
     },
     enabled: !!profile?.tenant_id
   });

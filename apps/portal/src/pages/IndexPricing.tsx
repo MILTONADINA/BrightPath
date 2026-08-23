@@ -182,7 +182,7 @@ export const IndexPricing = ({
                 <AccordionTrigger sx={{ px: 3 }} aria-label="Group & Network Plans - For school groups, networks, and multi-tenant organizations">
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', pr: 2 }}>
                     <Box sx={{ textAlign: 'left' }}>
-                      <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 600 }}>Group & Network Plans</Box>
+                      <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 600 }}>Group &amp; Network Plans</Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                         For school groups, networks, and multi-tenant organizations
                       </Box>
@@ -264,7 +264,7 @@ export const IndexPricing = ({
                 <AccordionTrigger sx={{ px: 3 }} aria-label="Enterprise & Custom Plans - Build your own plan with the features you need">
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', pr: 2 }}>
                     <Box sx={{ textAlign: 'left' }}>
-                      <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 600 }}>Enterprise & Custom Plans</Box>
+                      <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 600 }}>Enterprise &amp; Custom Plans</Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                         Build your own plan with the features you need
                       </Box>

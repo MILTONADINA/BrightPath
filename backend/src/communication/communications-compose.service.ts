@@ -43,6 +43,7 @@ export class CommunicationsComposeService {
     const [senders, counts] = await Promise.all([
       fetchSenderProfiles(
         this.prisma,
+        tenantId,
         rows.map((r) => r.sender_id).filter((v): v is string => !!v),
       ),
       fetchRecipientCounts(
@@ -70,7 +71,9 @@ export class CommunicationsComposeService {
       status: 'draft',
     };
     const row = await this.prisma.communications.create({ data });
-    const senders = await fetchSenderProfiles(this.prisma, [senderId]);
+    const senders = await fetchSenderProfiles(this.prisma, tenantId, [
+      senderId,
+    ]);
     return toCommunicationDetails(row, senders.get(senderId) ?? null, {
       recipients: 0,
       sent: 0,

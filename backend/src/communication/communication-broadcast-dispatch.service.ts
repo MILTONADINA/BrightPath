@@ -6,6 +6,11 @@ import {
   batchRecipients,
 } from './communication-broadcast-dispatch.util';
 import { resolveBroadcastRecipients } from './communication-broadcast-recipient.helper';
+import {
+  claimBroadcastLog,
+  findRecentBroadcast,
+  type BroadcastClaimKey,
+} from './communication-broadcast-claim.helper';
 
 interface BroadcastInput {
   tenant_id: string;
@@ -48,26 +53,22 @@ export class CommunicationBroadcastDispatchService {
     // MUST be part of the key: all_parents and all_staff both arrive as type
     // 'role' distinguished only by filter_ids, so keying without it would
     // suppress a staff broadcast sent right after an identical-text parent one.
-    const audience = audienceKey(
-      data.recipient_type || 'all',
-      data.filter_ids ?? [],
-    );
-    const existing = await this.prisma.broadcast_logs.findFirst({
-      where: {
-        tenant_id: tenantId,
-        broadcast_type: data.recipient_type || 'all',
-        subject: audience,
-        content: data.message,
-        initiated_by: data.sender_id || null,
-        created_at: { gte: new Date(Date.now() - 60_000) },
-      },
-      select: { id: true, recipient_count: true },
-    });
+    const key: BroadcastClaimKey = {
+      tenantId,
+      broadcastType: data.recipient_type || 'all',
+      audience: audienceKey(
+        data.recipient_type || 'all',
+        data.filter_ids ?? [],
+      ),
+      content: data.message,
+      initiatedBy: data.sender_id || null,
+    };
+    const existing = await findRecentBroadcast(this.prisma, key);
     if (existing) {
       return {
         id: existing.id,
         status: 'queued',
-        recipientCount: existing.recipient_count ?? 0,
+        recipientCount: existing.recipientCount,
       };
     }
 
@@ -85,22 +86,23 @@ export class CommunicationBroadcastDispatchService {
     // whole tenant (duplicate delivery). Writing the log first makes it the
     // idempotency record; partial delivery on failure is reconciled by the
     // delivery tracker — duplicate mass-delivery is the worse outcome.
-    const log = await this.prisma.broadcast_logs.create({
-      data: {
-        tenant_id: tenantId,
-        broadcast_type: data.recipient_type || 'all',
-        subject: audience,
-        content: data.message,
-        channels: ['push'],
-        recipient_count: recipientIds.length,
-        // Delivery is fan-out-and-forget here (no per-recipient confirmation),
-        // so do NOT claim sent_count = audience size before anything is sent —
-        // it stays 0 (queued) and is reconciled by the delivery tracker (R7-18).
-        sent_count: 0,
-        initiated_by: data.sender_id || null,
-        sent_at: null,
-      },
-    });
+    //
+    // INV-CONC-001: the lookup above is unsynchronised, and broadcast_logs has
+    // NO unique constraint, so it cannot decide a race on its own. The claim
+    // re-checks under a transaction-scoped advisory lock on the natural key;
+    // only the winner fans out, the loser returns the winner's log.
+    const claim = await claimBroadcastLog(
+      this.prisma,
+      key,
+      recipientIds.length,
+    );
+    if (claim.duplicate) {
+      return {
+        id: claim.id,
+        status: 'queued',
+        recipientCount: claim.recipientCount,
+      };
+    }
 
     // Deliver in bounded batches: resolveRecipients now yields the FULL audience
     // (possibly tens of thousands), so a single fan-out would be an unbounded
@@ -124,7 +126,7 @@ export class CommunicationBroadcastDispatchService {
     }
 
     return {
-      id: log.id,
+      id: claim.id,
       status: 'queued',
       recipientCount: recipientIds.length,
     };

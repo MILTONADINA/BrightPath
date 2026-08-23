@@ -20,6 +20,7 @@ import {
 } from "@/lib/api/teacher";
 import { ExamSlotDialog } from "./ExamSlotDialog";
 import { ExamSlotsTable } from "./ExamSlotsTable";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 const ExamTimetable = () => {
   const { profile } = useAuth();
@@ -37,19 +38,19 @@ const ExamTimetable = () => {
     term_id: "",
   });
 
-  const { data: currentTerm } = useQuery({
+  const { data: currentTerm, error: termError, refetch: refetchTerm } = useQuery({
     queryKey: ["current-term", profile?.tenant_id],
     queryFn: () => fetchCurrentTermForExams(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
-  const { data: courses } = useQuery({
+  const { data: courses, error: coursesError, refetch: refetchCourses } = useQuery({
     queryKey: ["courses", profile?.tenant_id],
     queryFn: () => fetchCoursesForExams(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
-  const { data: examSlots, isLoading } = useQuery({
+  const { data: examSlots, isLoading, error: slotsError, refetch: refetchSlots } = useQuery({
     queryKey: ["exam-timetable", currentTerm?.id, profile?.tenant_id],
     queryFn: () => {
       if (!currentTerm?.id) return [];
@@ -127,6 +128,12 @@ const ExamTimetable = () => {
     e.preventDefault();
     saveMutation.mutate(formData);
   };
+
+  // INV-TRUTH-001: a failed term/course/slot read is not "no active term" or
+  // a zero-exam timetable. Keep the outage distinct and retry all dependencies.
+  const readError = termError || coursesError || slotsError;
+  if (readError) return <ErrorState error={readError} title="Failed to load exam timetable"
+    retry={() => void Promise.all([refetchTerm(), refetchCourses(), refetchSlots()])} />;
 
   if (!currentTerm) {
     return (

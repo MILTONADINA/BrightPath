@@ -159,6 +159,9 @@ describe('AssignmentsService', () => {
       const result = await service.create(dto as any, 'tenant-1', 'user-1');
 
       expect(result.id).toBe('assign-existing');
+      expect(mockPrismaService.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+      );
       expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
       expect(mockPrismaService.lms_assignments.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({

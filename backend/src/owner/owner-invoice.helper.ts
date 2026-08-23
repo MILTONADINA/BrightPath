@@ -12,6 +12,7 @@ import {
   normalizeTaxConfig,
   type TaxConfig,
 } from '../organization/organization-tax-config.helper';
+import { tenantLocalMonthBounds } from '../common/tenant-timezone.util';
 
 /**
  * Helpers for owner subscription-invoice generation, factored out of
@@ -301,11 +302,11 @@ export async function runGenerateOverageInvoice(
   );
 
   const now = new Date();
-  const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const { monthStart: periodStart, monthEnd: periodEnd } =
+    await tenantLocalMonthBounds(prisma, targetTenantId, now);
 
-  const invoiceNumber = `OVG-${now.getFullYear()}${String(
-    now.getMonth() + 1,
+  const invoiceNumber = `OVG-${periodStart.getUTCFullYear()}${String(
+    periodStart.getUTCMonth() + 1,
   ).padStart(2, '0')}-${now.getTime().toString(36).toUpperCase()}`;
 
   // Same find-then-create race as runGenerateInvoice: no @@unique on (tenant,

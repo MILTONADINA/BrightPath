@@ -9,12 +9,18 @@ import { renderHook, act } from '@testing-library/react';
 
 const createAcademicYear = vi.fn().mockResolvedValue({ id: 'ay-new' });
 const createTerm = vi.fn().mockResolvedValue({ id: 'tm1' });
+const updateTerm = vi.fn().mockResolvedValue({ id: 'tm1' });
 const academicYears: Array<{ id: string }> = [];
+const existingTerms: Array<Record<string, unknown>> = [];
 
 vi.mock('@/hooks/useAcademicData', () => ({
-  useAcademicYears: () => ({ data: academicYears }),
+  useAcademicYears: () => ({ data: academicYears, isLoading: false }),
   useCreateAcademicYear: () => ({ mutateAsync: createAcademicYear }),
   useCreateTerm: () => ({ mutateAsync: createTerm }),
+  // INV-TRUTH-002: the terms editor is now hydrated from the tenant's real
+  // terms instead of three invented literals, so the hook reads them.
+  useTerms: () => ({ data: existingTerms, isLoading: false }),
+  useUpdateTerm: () => ({ mutateAsync: updateTerm }),
 }));
 
 vi.mock('@/pages/admin/hooks/useSchoolSettingsProfile', () => ({
@@ -39,9 +45,11 @@ describe('useSchoolSettings — handleUpdateCalendar', () => {
   beforeEach(() => {
     createAcademicYear.mockClear();
     createTerm.mockClear();
+    updateTerm.mockClear();
     toastSuccess.mockClear();
     toastError.mockClear();
     academicYears.length = 0;
+    existingTerms.length = 0;
   });
 
   it('creates terms WITHOUT a client tenant_id (backend stamps it from JWT)', async () => {

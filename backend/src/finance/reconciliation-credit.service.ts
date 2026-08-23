@@ -20,7 +20,7 @@ export class ReconciliationCreditService {
     data: {
       tenantId: string;
       studentId: string;
-      amount: number;
+      amount: Prisma.Decimal.Value;
       currency: string;
       reason?: string;
       refundId?: string;
@@ -64,10 +64,10 @@ export class ReconciliationCreditService {
   async applyCreditNote(
     creditNoteId: string,
     invoiceId: string,
-    amount: number,
+    amount: Prisma.Decimal.Value,
     tenantId: string,
   ) {
-    const amt = Math.round(Number(amount) * 100) / 100;
+    const amt = new Prisma.Decimal(amount).toDecimalPlaces(2);
     return this.prisma.$transaction(async (tx) => {
       // R9-15: validate the target invoice exists in the caller's tenant
       // BEFORE consuming any credit. Without this, an invalid/cross-tenant
@@ -149,7 +149,7 @@ export class ReconciliationCreditService {
           throw new NotFoundException(`Credit note ${creditNoteId} not found`);
         }
         throw new NotFoundException(
-          `Insufficient credit note balance: requested ${amt}, available ${Number(existing.remaining_balance)}`,
+          `Insufficient credit note balance: requested ${amt.toFixed(2)}, available ${new Prisma.Decimal(existing.remaining_balance ?? 0).toFixed(2)}`,
         );
       }
 
@@ -157,9 +157,10 @@ export class ReconciliationCreditService {
         where: { id: creditNoteId, tenant_id: tenantId },
         select: { remaining_balance: true },
       });
-      const newBalance =
-        Math.round((Number(after?.remaining_balance) || 0) * 100) / 100;
-      if (newBalance <= 0) {
+      const newBalance = new Prisma.Decimal(
+        after?.remaining_balance ?? 0,
+      ).toDecimalPlaces(2);
+      if (newBalance.lessThanOrEqualTo(0)) {
         await tx.credit_notes.updateMany({
           where: { id: creditNoteId, tenant_id: tenantId },
           data: { status: 'used', updated_at: new Date() },
@@ -189,8 +190,8 @@ export class ReconciliationCreditService {
 
       return {
         success: true,
-        newBalance,
-        creditNoteStatus: newBalance <= 0 ? 'used' : 'active',
+        newBalance: newBalance.toFixed(2),
+        creditNoteStatus: newBalance.lessThanOrEqualTo(0) ? 'used' : 'active',
       };
     });
   }

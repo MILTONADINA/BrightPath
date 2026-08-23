@@ -15,8 +15,7 @@ import {
   VehicleListFilters,
 } from './vehicle-service-due.helper';
 
-// Shared by findAllVehicles + findVehicleById (identical projection); hoisted so
-// the two call sites can't drift and the file stays under the 200-line cap.
+// Shared by both vehicle reads so their projection cannot drift.
 const DRIVER_SUMMARY_SELECT: Prisma.transport_driversSelect = {
   id: true,
   first_name: true,
@@ -25,17 +24,18 @@ const DRIVER_SUMMARY_SELECT: Prisma.transport_driversSelect = {
   license_number: true,
   status: true,
 };
-
 @Injectable()
 export class TransportFleetService {
   constructor(private prisma: PrismaService) {}
-
-  // ========== VEHICLES ==========
-  async createVehicle(data: Prisma.transport_vehiclesUncheckedCreateInput) {
+  async createVehicle(
+    data: Prisma.transport_vehiclesUncheckedCreateInput,
+    actorUserId: string,
+  ) {
     await assertOrganizationInTenant(
       this.prisma,
       data.tenant_id,
       data.organization_id,
+      actorUserId,
     );
     // insurance_expiry is a date-only (@db.Date) column; coerce raw string.
     return this.prisma.transport_vehicles.create({
@@ -47,7 +47,6 @@ export class TransportFleetService {
       },
     });
   }
-
   async findAllVehicles(tenantId: string, filters?: VehicleListFilters) {
     // `service_due` is DERIVED, not a column, and the ?serviceDue= filter used to
     // be dropped silently — see vehicle-service-due.helper.ts for both.
@@ -67,7 +66,6 @@ export class TransportFleetService {
     });
     return withServiceDueList(vehicles, cutoff);
   }
-
   async findVehicleById(id: string, tenantId: string) {
     const vehicle = await this.prisma.transport_vehicles.findFirst({
       where: { id, tenant_id: tenantId },
@@ -85,7 +83,6 @@ export class TransportFleetService {
     const cutoff = await resolveServiceDueCutoff(this.prisma, tenantId);
     return withServiceDue(vehicle, cutoff);
   }
-
   async updateVehicle(
     id: string,
     tenantId: string,
@@ -113,13 +110,15 @@ export class TransportFleetService {
     // unseen (transport-delete.helper.ts).
     return deleteVehicleLocked(this.prisma, id, tenantId);
   }
-
-  // ========== DRIVERS ==========
-  async createDriver(data: Prisma.transport_driversUncheckedCreateInput) {
+  async createDriver(
+    data: Prisma.transport_driversUncheckedCreateInput,
+    actorUserId: string,
+  ) {
     await assertOrganizationInTenant(
       this.prisma,
       data.tenant_id,
       data.organization_id,
+      actorUserId,
     );
     await assertDriverStaffInOrganization(
       this.prisma,

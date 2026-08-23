@@ -28,6 +28,7 @@ import {
   CreateCalendarEventDto,
   UpdateCalendarEventDto,
 } from './dto/calendar.dto';
+import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
 
 @ApiTags('Calendar')
 @ApiBearerAuth('supabase-jwt')
@@ -62,13 +63,22 @@ export class CalendarController {
     @CurrentUser() user: { sub: string },
   ) {
     const tenantId = await this.getTenantId(user.sub);
+    const [startDate, endDate] = await Promise.all([
+      resolveTenantCalendarDateInput(this.prisma, tenantId, dto.startDate),
+      resolveTenantCalendarDateInput(this.prisma, tenantId, dto.endDate),
+    ]);
     return this.calendarService.createEvent({
       title: dto.title,
       description: dto.description,
-      startDate: new Date(dto.startDate),
-      endDate: new Date(dto.endDate),
+      startDate,
+      endDate,
       type: dto.type || 'event',
       location: dto.location,
+      allDay: dto.allDay,
+      meetingPlatform: dto.meetingPlatform,
+      syncToCalendar: dto.syncToCalendar,
+      reminderEnabled: dto.reminderEnabled,
+      reminderHoursBefore: dto.reminderHoursBefore,
       tenantId,
       metadata: {
         ...dto.metadata,
@@ -89,17 +99,21 @@ export class CalendarController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = await this.getTenantId(req.user.sub);
-    // Mirror createEvent: the DTO declares startDate/endDate as @IsDateString
-    // (strings), so coerce them to real Date objects before delegating. The
-    // service's assertDateOrder calls .getTime() on these — passing raw strings
-    // surfaces an uncaught 500 when a TEACHER/HOD/ADMIN reschedules an event.
+    const [startDate, endDate] = await Promise.all([
+      dto.startDate
+        ? resolveTenantCalendarDateInput(this.prisma, tenantId, dto.startDate)
+        : undefined,
+      dto.endDate
+        ? resolveTenantCalendarDateInput(this.prisma, tenantId, dto.endDate)
+        : undefined,
+    ]);
     return this.calendarService.updateEvent(
       id,
       tenantId,
       {
         ...(dto as Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>),
-        startDate: dto.startDate ? new Date(dto.startDate) : undefined,
-        endDate: dto.endDate ? new Date(dto.endDate) : undefined,
+        startDate,
+        endDate,
       },
       {
         userId: req.user.sub,

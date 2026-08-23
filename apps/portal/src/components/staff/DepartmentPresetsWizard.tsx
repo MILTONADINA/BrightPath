@@ -18,6 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface DepartmentPresetsWizardProps {
   open: boolean;
@@ -29,7 +30,7 @@ export function DepartmentPresetsWizard({
   onOpenChange,
 }: DepartmentPresetsWizardProps) {
   const { profile } = useAuth();
-  const { data: presets = [] } = useDepartmentPresets();
+  const { data: presets = [], isLoading: presetsLoading, error: presetsError, refetch: refetchPresets } = useDepartmentPresets();
   const queryClient = useQueryClient();
 
   const academicPresets = presets.filter((p) => p.type === "academic");
@@ -94,7 +95,15 @@ export function DepartmentPresetsWizard({
           </DialogDescription>
         </DialogHeader>
 
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, overflowY: 'auto', py: 2, maxHeight: '50vh' }}>
+        {presetsLoading ? (
+          <Box sx={{ p: 3, textAlign: 'center' }}>Loading department presets...</Box>
+        ) : presetsError ? (
+          // INV-TRUTH-001: a failed institution/preset read is not an empty
+          // preset catalogue; keep the empty controls hidden behind an error.
+          <ErrorState error={presetsError} title="Failed to load department presets" retry={() => { void refetchPresets(); }} />
+        ) : (
+          <>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, overflowY: 'auto', py: 2, maxHeight: '50vh' }}>
           <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               type="button"
@@ -204,7 +213,9 @@ export function DepartmentPresetsWizard({
               ? "Creating..."
               : `Apply ${selectedIds.length} Department${selectedIds.length !== 1 ? "s" : ""}`}
           </Button>
-        </DialogFooter>
+          </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

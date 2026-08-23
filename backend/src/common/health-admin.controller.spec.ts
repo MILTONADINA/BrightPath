@@ -97,14 +97,21 @@ describe('HealthAdminController', () => {
       mockPrisma.invoices.count.mockResolvedValue(1);
       const result = await controller.checkDataIntegrity(mockReq);
       expect(result).toEqual({ orphanedStudents: 2, invalidInvoices: 1 });
+      expect(mockPrisma.students.count).toHaveBeenCalledWith({
+        where: { profile_id: null, tenant_id: 'tenant-1' },
+      });
+      expect(mockPrisma.invoices.count).toHaveBeenCalledWith({
+        where: { total_amount: { lt: 0 }, tenant_id: 'tenant-1' },
+      });
     });
 
-    it('should query without tenant_id filter when not provided', async () => {
-      mockPrisma.students.count.mockResolvedValue(0);
-      mockPrisma.invoices.count.mockResolvedValue(0);
+    it('fails closed before querying when tenant_id is absent', async () => {
       const noTenantReq = { user: { sub: 'user-1' } } as any;
-      const result = await controller.checkDataIntegrity(noTenantReq);
-      expect(result).toEqual({ orphanedStudents: 0, invalidInvoices: 0 });
+      await expect(controller.checkDataIntegrity(noTenantReq)).rejects.toThrow(
+        'Tenant context is required',
+      );
+      expect(mockPrisma.students.count).not.toHaveBeenCalled();
+      expect(mockPrisma.invoices.count).not.toHaveBeenCalled();
     });
   });
 
@@ -114,13 +121,19 @@ describe('HealthAdminController', () => {
       const result = await controller.checkPerformance(mockReq);
       expect(result).toHaveProperty('slowQueries');
       expect(result).toHaveProperty('totalChecked', 3);
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(3);
+      for (const call of mockPrisma.$queryRaw.mock.calls) {
+        expect(call[1]).toBe('tenant-1');
+        expect(call[0].join('?')).toContain('tenant_id = ?');
+      }
     });
 
-    it('should handle request without tenant_id', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([]);
+    it('fails closed before raw queries without tenant_id', async () => {
       const noTenantReq = { user: { sub: 'user-1' } } as any;
-      const result = await controller.checkPerformance(noTenantReq);
-      expect(result.totalChecked).toBe(3);
+      await expect(controller.checkPerformance(noTenantReq)).rejects.toThrow(
+        'Tenant context is required',
+      );
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('counts a query as slow when its duration exceeds 1 second (L131)', async () => {

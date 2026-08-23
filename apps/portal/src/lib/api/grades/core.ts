@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import { fetchAllStudentGradeRows } from './student-grade-pages';
+import type { GradeScaleItem } from './grade-scale';
 export {
   bulkEnterGrades,
   bulkUpsertGrades,
@@ -271,16 +272,18 @@ export async function generateReportCard(
   return response.data;
 }
 
-/**
- * Convert letter grade to GPA points
- */
-export function gradeToPoints(grade: string): number | null {
-  const map: Record<string, number> = {
-    'A+': 4.0, 'A': 4.0, 'A-': 3.7,
-    'B+': 3.3, 'B': 3.0, 'B-': 2.7,
-    'C+': 2.3, 'C': 2.0, 'C-': 1.7,
-    'D+': 1.3, 'D': 1.0, 'D-': 0.7,
-    'F': 0.0, 'E': 0.0,
-  };
-  return map[grade.toUpperCase()] ?? null;
+/** Convert a stored letter with the same tenant scale that assigned it. */
+export function gradeToPoints(
+  grade: string,
+  scale: readonly GradeScaleItem[],
+): number | null {
+  const normalized = grade.trim().toUpperCase();
+  const band = scale.find(
+    (candidate) =>
+      candidate.is_active !== false &&
+      candidate.grade.trim().toUpperCase() === normalized,
+  );
+  if (!band) return null;
+  const points = Number(band.points);
+  return Number.isFinite(points) ? points : null;
 }

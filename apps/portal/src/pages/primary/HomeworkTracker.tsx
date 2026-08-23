@@ -21,10 +21,18 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-import { format, addDays } from 'date-fns';
-
 import Box from "@mui/material/Box";
 import { CreateHomeworkDialog } from "./CreateHomeworkDialog";
+import { ErrorState } from '@/components/shared/ErrorState';
+import { formatDbDate } from '@/lib/db-calendar-date';
+import { calendarDayDistance, isPastDueDay, tenantToday } from '@/lib/date/tenant-day';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+
+function addCalendarDays(day: string, amount: number): string {
+  const value = new Date(`${day}T00:00:00.000Z`);
+  value.setUTCDate(value.getUTCDate() + amount);
+  return value.toISOString().slice(0, 10);
+}
 
 const HomeworkTracker: React.FC = () => {
   // `tenantId` is not a member of AuthContext — the destructure yielded
@@ -32,6 +40,9 @@ const HomeworkTracker: React.FC = () => {
   // tiles rendered 0 with no spinner and no error. The context exposes
   // getCurrentTenantId().
   const { user, getCurrentTenantId } = useAuth();
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
+  const defaultDueDate = addCalendarDays(today, 3);
   const tenantId = getCurrentTenantId() ?? undefined;
   const _queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -42,19 +53,19 @@ const HomeworkTracker: React.FC = () => {
     description: '',
     class_id: '',
     subject_id: '',
-    due_date: format(addDays(new Date(), 3), 'yyyy-MM-dd'),
+    due_date: defaultDueDate,
     estimated_minutes: 30,
     max_points: 10
   });
 
   // Use existing hooks instead of inline queries
-  const { classes } = useClasses();
-  const { data: subjects } = useSubjects();
+  const { classes, error: classesError } = useClasses();
+  const { data: subjects, error: subjectsError, refetch: refetchSubjects } = useSubjects();
 
   // Use hook instead of inline query. The 'all' UI sentinel must map to
   // undefined so the API omits ?classId — otherwise the backend filters
   // class_id='all' literally and the Assignments table is always empty.
-  const { data: homeworkList, isLoading } = useHomeworkAssignments(
+  const { data: homeworkList, isLoading, error: homeworkError, refetch: refetchHomework } = useHomeworkAssignments(
     tenantId,
     selectedClass === 'all' ? undefined : selectedClass,
   );
@@ -86,7 +97,7 @@ const HomeworkTracker: React.FC = () => {
                 description: '',
                 class_id: '',
                 subject_id: '',
-                due_date: format(addDays(new Date(), 3), 'yyyy-MM-dd'),
+                due_date: defaultDueDate,
                 estimated_minutes: 30,
                 max_points: 10
             });
@@ -105,25 +116,24 @@ const HomeworkTracker: React.FC = () => {
     total: homeworkList?.length || 0,
     active: homeworkList?.filter(h => h.status === 'active').length || 0,
     dueSoon: homeworkList?.filter(h => {
-      const due = new Date(h.due_date);
-      const today = new Date();
-      const diff = (due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24);
+      const diff = calendarDayDistance(today, h.due_date);
       return diff <= 2 && diff >= 0;
     }).length || 0,
-    overdue: homeworkList?.filter(h => new Date(h.due_date) < new Date()).length || 0
+    overdue: homeworkList?.filter(h => isPastDueDay(h.due_date, today)).length || 0
   };
 
   const getStatusBadge = (status: string, dueDate: string) => {
-    const today = new Date();
-    const due = new Date(dueDate);
-    
     if (status === 'closed') return <Badge variant="secondary">Closed</Badge>;
-    if (due < today) return <Badge variant="destructive">Overdue</Badge>;
+    if (isPastDueDay(dueDate, today)) return <Badge variant="destructive">Overdue</Badge>;
     
-    const daysLeft = Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    const daysLeft = calendarDayDistance(today, dueDate);
     if (daysLeft <= 2) return <Badge variant="outline" sx={{ bgcolor: 'warning.light' }}>Due Soon</Badge>;
     return <Badge variant="default">Active</Badge>;
   };
+
+  const readError = classesError || subjectsError || homeworkError;
+  // INV-TRUTH-001: failed dependencies cannot render as zero assignments or empty selectors.
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([_queryClient.refetchQueries({ queryKey: ['classes'] }), refetchSubjects(), refetchHomework()]); }} />;
 
   return (
     <>
@@ -237,7 +247,7 @@ const HomeworkTracker: React.FC = () => {
                       <TableCell sx={{ fontWeight: 500 }}>{hw.title}</TableCell>
                       <TableCell>{hw.classes?.name || '-'}</TableCell>
                       <TableCell>{hw.subjects?.name || '-'}</TableCell>
-                      <TableCell>{format(new Date(hw.due_date), 'MMM d, yyyy')}</TableCell>
+                      <TableCell>{formatDbDate(hw.due_date, 'MMM d, yyyy')}</TableCell>
                       <TableCell>{hw.max_points || '-'}</TableCell>
                       <TableCell>{getStatusBadge(hw.status, hw.due_date)}</TableCell>
                       <TableCell>

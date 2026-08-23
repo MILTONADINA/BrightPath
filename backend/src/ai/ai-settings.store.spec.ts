@@ -7,6 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { AiSettingsStore } from './ai-settings.store';
 import { AI_USAGE_CATEGORY } from './ai-usage-meter.helper';
+import { KvRow, mutateSql, runKvStatement } from '../../test/support/sql-fake';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -29,60 +30,41 @@ import { PrismaService } from '../prisma/prisma.service';
 const TENANT = 'tenant-ai-fixture-0001';
 const TODAY = new Date().toISOString().slice(0, 10);
 
-/** Fake meter store implementing the guarded-UPDATE / seed-INSERT semantics. */
+/**
+ * Fake meter store — INV-VERIFY-023.
+ *
+ * This used to carry an independent JavaScript copy of the cap
+ * (`if ((row.settings.count ?? 0) < limit) …`) and of the day-rollover reset,
+ * with `limit` picked out of the bind list positionally and the WHERE clause
+ * never inspected. The suite is titled "the paid-AI gate fails CLOSED", so the
+ * mock was the sole authority for the very gate it claimed to prove: turning
+ * `< ${limit}::int` into `<= ${limit}::int` in ai-usage-meter.helper.ts left
+ * the (daily_limit + 1)-th-call regression test green.
+ *
+ * It now EXECUTES the statement the helper built (test/support/sql-fake.ts):
+ * the guard, the CASE arms and the jsonb it stores all come from the SQL.
+ */
 function meterStore() {
-  const rows: {
-    tenant_id: string;
-    settings: {
-      day?: string;
-      count?: number;
-      features?: Record<string, number>;
-    };
-  }[] = [];
-  const $executeRaw = jest.fn((q: Prisma.Sql) => {
-    const text = (q.strings ?? []).join(' ').replace(/\s+/g, ' ');
-    const values = q.values as unknown[];
-    const day = values.find(
-      (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v),
-    ) as string;
-    const limit = values.find((v) => typeof v === 'number') as number;
-    const tenant = values.find(
-      (v) => typeof v === 'string' && v.startsWith('tenant-'),
-    ) as string;
-    const feature = values.find(
-      (v) => typeof v === 'string' && v.endsWith('_enabled'),
-    ) as string;
-    const row = rows.find((r) => r.tenant_id === tenant);
-
-    if (text.includes('INSERT INTO tenant_settings')) {
-      if (row) return Promise.resolve(0);
-      rows.push({ tenant_id: tenant, settings: { day, count: 1 } });
-      return Promise.resolve(1);
-    }
-    if (text.includes("'features'")) {
-      if (!row || row.settings.day !== day) return Promise.resolve(0);
-      const features = row.settings.features ?? {};
-      features[feature] = (features[feature] ?? 0) + 1;
-      row.settings.features = features;
-      return Promise.resolve(1);
-    }
-    if (!row) return Promise.resolve(0);
-    if (row.settings.day !== day) {
-      row.settings = { day, count: 1 };
-      return Promise.resolve(1);
-    }
-    if ((row.settings.count ?? 0) < limit) {
-      row.settings.count = (row.settings.count ?? 0) + 1;
-      return Promise.resolve(1);
-    }
-    return Promise.resolve(0);
-  });
+  const rows: KvRow[] = [];
+  const $executeRaw = jest.fn((q: Prisma.Sql) =>
+    Promise.resolve(runKvStatement(q, rows)),
+  );
   return { rows, $executeRaw };
 }
+
+interface MeterSettings {
+  day?: string;
+  count?: number;
+  features?: Record<string, number>;
+}
+
+const settingsOf = (row?: KvRow): MeterSettings =>
+  (row?.settings ?? {}) as MeterSettings;
 
 describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
   let meter: ReturnType<typeof meterStore>;
   let mockPrisma: {
+    tenants: { findUnique: jest.Mock };
     tenant_settings: { findFirst: jest.Mock; create: jest.Mock };
     // Present ONLY so that reverting the fix (back to the FK-violating
     // resource_usage_logs counter) reproduces PRODUCTION rather than crashing
@@ -101,6 +83,9 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
     error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
     meter = meterStore();
     mockPrisma = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
       tenant_settings: { findFirst: jest.fn(), create: jest.fn() },
       resource_usage_logs: {
         count: jest.fn().mockResolvedValue(0),
@@ -195,7 +180,7 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
       response: { code: 'AI_DAILY_LIMIT_REACHED' },
     });
     expect(meter.rows).toHaveLength(1);
-    expect(meter.rows[0].settings.count).toBe(2);
+    expect(settingsOf(meter.rows[0]).count).toBe(2);
   });
 
   it('REGRESSION: the 429 names the tenant’s configured limit', async () => {
@@ -211,7 +196,7 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
     await store.assertAllowed(TENANT, 'translation_enabled');
     // The gate alone advanced the counter — a caller that never reaches
     // recordInvocation (provider error, crash) cannot retry for free.
-    expect(meter.rows[0].settings.count).toBe(1);
+    expect(settingsOf(meter.rows[0]).count).toBe(1);
   });
 
   it('the meter row is written to its own tenant_settings category', async () => {
@@ -253,7 +238,7 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
     await expect(
       store.assertAllowed(TENANT, 'translation_enabled'),
     ).resolves.toBeUndefined();
-    expect(meter.rows[0].settings).toMatchObject({ day: TODAY, count: 1 });
+    expect(settingsOf(meter.rows[0])).toMatchObject({ day: TODAY, count: 1 });
   });
 
   it('PRESERVATION: daily_limit <= 0 is uncapped — no reservation at all', async () => {
@@ -269,7 +254,7 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
     await expect(
       store.assertAllowed(TENANT, 'translation_enabled'),
     ).resolves.toBeUndefined();
-    expect(meter.rows[0].settings.count).toBe(1);
+    expect(settingsOf(meter.rows[0]).count).toBe(1);
   });
 
   // ── recordInvocation ─────────────────────────────────────────────────────
@@ -283,8 +268,8 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
     withLimit(100);
     await store.assertAllowed(TENANT, 'translation_enabled');
     await store.recordInvocation(TENANT, 'translation_enabled');
-    expect(meter.rows[0].settings.count).toBe(1);
-    expect(meter.rows[0].settings.features).toEqual({
+    expect(settingsOf(meter.rows[0]).count).toBe(1);
+    expect(settingsOf(meter.rows[0]).features).toEqual({
       translation_enabled: 1,
     });
   });
@@ -300,5 +285,34 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('AI usage record failed'),
     );
+  });
+
+  // ── INV-VERIFY-023 ───────────────────────────────────────────────────────
+  it('MUTATION SENTINEL: the 429 is the SQL guard’s verdict, not the fake’s', async () => {
+    withLimit(2);
+    const rows: KvRow[] = [];
+    // Same store, same fake — but every statement is rewritten `< $limit` →
+    // `<= $limit` on its way to the evaluator, exactly as a one-character edit
+    // to ai-usage-meter.helper.ts would ship it. Under the old fake (which
+    // applied its own `count < limit`) this changed nothing at all.
+    mockPrisma.$executeRaw = jest.fn((q: Prisma.Sql) => {
+      let statement = q;
+      try {
+        statement = mutateSql(q, /, 0\) < $/, ', 0) <= ');
+      } catch {
+        // Statements without the cap guard (seed INSERT, feature tally) pass
+        // through untouched.
+      }
+      return Promise.resolve(runKvStatement(statement, rows));
+    });
+    store = new AiSettingsStore(mockPrisma as unknown as PrismaService);
+
+    await store.assertAllowed(TENANT, 'translation_enabled');
+    await store.assertAllowed(TENANT, 'translation_enabled');
+    // The (daily_limit + 1)-th call — refused above, ALLOWED here.
+    await expect(
+      store.assertAllowed(TENANT, 'translation_enabled'),
+    ).resolves.toBeUndefined();
+    expect(settingsOf(rows[0]).count).toBe(3);
   });
 });

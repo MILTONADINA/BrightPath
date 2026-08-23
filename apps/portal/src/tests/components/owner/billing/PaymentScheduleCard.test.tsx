@@ -90,9 +90,9 @@ describe('PaymentScheduleCard', () => {
   });
 
   it('renders with subscription prop', () => {
-    const sub = { id: 's1', monthly_price: 20000, status: 'active', cadence: 'monthly' } as any;
+    const sub = { id: 's1', monthly_price: 20000, currency: 'UGX', status: 'active', cadence: 'monthly' } as any;
     render(wrap(<PaymentScheduleCard subscription={sub} />));
-    expect(screen.getByText('Payment Schedule')).toBeTruthy();
+    expect(screen.getAllByText('USh 20,000').length).toBeGreaterThan(0);
   });
 
   it('shows Upcoming Payments heading', () => {
@@ -108,11 +108,9 @@ describe('PaymentScheduleCard', () => {
     expect(scheduled.length).toBe(5);
   });
 
-  it('renders currency formatting for default amount', () => {
+  it('does not invent a currency when no subscription is available', () => {
     render(wrap(<PaymentScheduleCard />));
-    // Locale formats as "Ksh" for en-KE in the test environment
-    const amounts = screen.getAllByText(/10,000|Ksh|KES/i);
-    expect(amounts.length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Currency unavailable').length).toBeGreaterThan(0);
   });
 
   it('shows annual commitment label', () => {

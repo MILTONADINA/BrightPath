@@ -70,17 +70,15 @@ export async function fetchEffectiveGradeScale(): Promise<GradeScaleItem[]> {
 
 // Read the tenant grade scale via GET /grading/scale. Returns [] if unset.
 export async function fetchGradeScaleSnapshot(): Promise<GradeScaleItem[]> {
-  try {
-    const { data } = await backendApi.get<GradeScaleItem[]>('/grading/scale');
-    return (Array.isArray(data) ? data : []).map((b) => ({
-      grade: b.grade,
-      min_score: b.min_score,
-      max_score: b.max_score,
-      points: b.points,
-      description: b.description ?? '',
-      is_active: b.is_active,
-    }));
-  } catch {
-    return [];
-  }
+  // The editor's "no scale configured" state is valid only after a successful
+  // empty response; rejected reads must remain errors (INV-TRUTH-001).
+  const { data } = await backendApi.get<GradeScaleItem[]>('/grading/scale');
+  return (Array.isArray(data) ? data : []).map((b) => ({
+    grade: b.grade,
+    min_score: b.min_score,
+    max_score: b.max_score,
+    points: b.points,
+    description: b.description ?? '',
+    is_active: b.is_active,
+  }));
 }

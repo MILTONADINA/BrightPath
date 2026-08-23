@@ -70,12 +70,16 @@ export async function sendMessage(
     content: string;
     message_type?: 'text' | 'file' | 'image';
     attachment_url?: string;
+    clientMessageId?: string;
   },
   _senderId?: string
 ) {
   const { data } = await backendApi.post(
     `/conversations/${input.conversation_id}/messages`,
-    input
+    {
+      ...input,
+      clientMessageId: input.clientMessageId ?? crypto.randomUUID(),
+    }
   );
   return data;
 }
@@ -121,7 +125,6 @@ export async function getUnreadCount(_userId?: string): Promise<number> {
 export async function fetchParentTeacherConversations(
   _tenantId: string,
   _userId: string,
-  _isParent: boolean,
   status?: 'open' | 'closed' | 'archived'
 ): Promise<ParentTeacherConversation[]> {
   // Creation persists generic conversations, so reload from the matching
@@ -193,7 +196,8 @@ export async function sendPTMessage(
   conversationId: string,
   _senderId: string,
   message: string,
-  attachments: { name: string; url: string; type: string }[] = []
+  attachments: { name: string; url: string; type: string }[] = [],
+  clientMessageId: string = crypto.randomUUID(),
 ): Promise<PTConversationMessage> {
   // Generic POST /conversations/:id/messages (SendConversationMessageDto) — the
   // parent-teacher message route was never routed. The DTO carries a single
@@ -203,6 +207,7 @@ export async function sendPTMessage(
     {
       conversation_id: conversationId,
       content: message,
+      clientMessageId,
       ...(attachments[0]?.url ? { attachment_url: attachments[0].url } : {}),
     }
   );
@@ -227,18 +232,12 @@ export async function fetchAvailableTeachersForParent(_tenantId?: string) {
 
 export async function fetchPTUnreadMessageCount(
   _tenantId: string,
-  _userId: string,
-  isParent: boolean
+  _userId: string
 ): Promise<number> {
-  // NOTE: GET /conversations/parent-teacher/unread-count does not exist yet.
-  // Degrade gracefully to 0 instead of throwing.
-  try {
-    const { data } = await backendApi.get<{ count: number }>(
-      '/conversations/parent-teacher/unread-count',
-      { params: { isParent } }
-    );
-    return Number(data?.count) || 0;
-  } catch {
-    return 0;
-  }
+  // INV-CONTRACT-004: the endpoint derives the caller from the JWT and accepts
+  // no role query parameter; forwarding a locally inferred role was dead data.
+  const { data } = await backendApi.get<{ count: number }>(
+    '/conversations/parent-teacher/unread-count'
+  );
+  return Number(data?.count) || 0;
 }

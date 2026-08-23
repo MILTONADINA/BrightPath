@@ -42,9 +42,12 @@ describe('OrganizationTransferWriteService', () => {
     await expect(
       service.cancelTransferRequest('r1', 't1'),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(prisma.principal_transfer_requests.findFirst).toHaveBeenCalledWith({
-      where: { id: 'r1', tenant_id: 't1' },
-    });
+    expect(prisma.principal_transfer_requests.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'r1', tenant_id: 't1' } }),
+    );
+    const query = prisma.principal_transfer_requests.findFirst.mock.calls[0][0];
+    expect(query.select).toBeDefined();
+    expect(query.select.school_id).toBeUndefined();
   });
 
   it('cancels a pending request (compare-and-set)', async () => {
@@ -344,7 +347,6 @@ describe('OrganizationTransferWriteService', () => {
     prisma.principal_transfer_requests.findFirst.mockResolvedValue({
       id: 'future-transfer',
       tenant_id: 't1',
-      school_id: 'school-future',
       status: 'pending',
       from_principal_id: 'from-future',
       to_principal_id: 'to-future',
@@ -378,9 +380,13 @@ describe('OrganizationTransferWriteService', () => {
       data: expect.objectContaining({ status: 'scheduled' }),
     });
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
-    expect(tx.$queryRaw.mock.calls[0][0].strings.join('')).toContain(
-      'CURRENT_DATE',
-    );
+    // The future/past decision stays in the DATABASE (never a JS `new Date()`),
+    // but INV-TIME-001 resolves that day in the TENANT's zone — a bare
+    // `CURRENT_DATE` is the Postgres session day (UTC on Supabase), which moved
+    // the handover a calendar day for every non-UTC tenant.
+    const clockSql: string = tx.$queryRaw.mock.calls[0][0].strings.join('');
+    expect(clockSql).toContain('CURRENT_TIMESTAMP AT TIME ZONE');
+    expect(clockSql).not.toContain('CURRENT_DATE');
     expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
     expect(tx.user_roles.create).not.toHaveBeenCalled();
   });
@@ -389,7 +395,6 @@ describe('OrganizationTransferWriteService', () => {
     prisma.principal_transfer_requests.findFirst.mockResolvedValue({
       id: 'stale-school-transfer',
       tenant_id: 't1',
-      school_id: 'school-stale',
       status: 'pending',
       from_principal_id: 'from-stale',
       to_principal_id: 'to-stale',
@@ -425,7 +430,6 @@ describe('OrganizationTransferWriteService', () => {
     const due = {
       id: 'due-transfer',
       tenant_id: 't1',
-      school_id: 'school-due',
       from_principal_id: 'from-due',
       to_principal_id: 'to-due',
       effective_date: new Date('2026-08-17'),

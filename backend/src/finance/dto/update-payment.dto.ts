@@ -2,15 +2,13 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsOptional,
   IsString,
-  IsNumber,
   IsUUID,
   IsDateString,
   IsObject,
   IsIn,
-  Min,
-  Max,
   MaxLength,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 /**
  * Whitelisted payment statuses — MUST match the DB CHECK chk_payments_status
@@ -35,13 +33,14 @@ export const PAYMENT_UPDATE_STATUSES = [
  * tenant_id is never accepted from the body — it is derived from the JWT.
  */
 export class UpdatePaymentDto {
-  @ApiPropertyOptional({ description: 'Payment amount', example: 5000 })
+  @ApiPropertyOptional({
+    description: 'Exact decimal payment amount',
+    example: '5000.00',
+    type: String,
+  })
   @IsOptional()
-  // Money is stored to 2dp — reject sub-cent precision.
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(1)
-  @Max(10000000)
-  amount?: number;
+  @IsExactMoney({ min: '1', max: '10000000' })
+  amount?: string;
 
   @ApiPropertyOptional({
     description: 'Payment status',

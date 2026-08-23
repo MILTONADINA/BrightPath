@@ -40,14 +40,15 @@ const summary = { totalOwed: 310000, totalPaid: 10000, balance: 300000, invoices
 
 const renderSections = (
   feeCurrency: any,
-  academicPerformance: { average: number; grade: string | null; termName?: string } | null = null
+  academicPerformance: { average: number; grade: string | null; termName?: string } | null = null,
+  attendanceSummary: { present: number; absent: number; late: number; rate: number } | null = { present: 1, absent: 0, late: 0, rate: 100 },
 ) =>
   wrap(
     <ParentHomeDetailSections
       feeSummary={summary as any}
       feeCurrency={feeCurrency}
       academicPerformance={academicPerformance}
-      attendanceSummary={{ present: 1, absent: 0, late: 0, rate: 100 } as any}
+      attendanceSummary={attendanceSummary}
       recentCommunications={[] as any}
       upcomingEvents={[] as any}
       effectiveChildId="id1"
@@ -90,5 +91,12 @@ describe('ParentHomeDetailSections', () => {
     );
     expect(getByText(/no school grading scale/i)).toBeTruthy();
     expect(getByText('82%')).toBeTruthy();
+  });
+
+  // INV-TRUTH-001: a failed read must be visually distinct from a zero register.
+  it('renders an unavailable attendance detail instead of a zero-filled summary', () => {
+    const { getByText, queryByText } = renderSections({ kind: 'single', currency: 'KES' }, null, null);
+    expect(getByText('Attendance could not be loaded')).toBeTruthy();
+    expect(queryByText('0%')).toBeNull();
   });
 });

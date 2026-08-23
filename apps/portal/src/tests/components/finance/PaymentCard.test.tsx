@@ -47,6 +47,7 @@ const wrap = (ui: React.ReactElement) => render(
 const basePayment = {
   id: 'pay-1',
   amount: 5000,
+  currency: 'KES',
   method: 'mpesa',
   payment_date: '2026-01-15',
 };
@@ -62,7 +63,7 @@ describe('PaymentCard', () => {
     expect(screen.getByText(/5,000/)).toBeTruthy();
   });
 
-  it('formats amount in tenant currency (KSh default), not US dollars', () => {
+  it('formats the amount in the payment row currency', () => {
     wrap(<PaymentCard payment={basePayment} />);
     expect(screen.getByText(/KSh\s*5,000/)).toBeTruthy();
     expect(screen.queryByText(/\$5,000/)).toBeNull();
@@ -72,6 +73,12 @@ describe('PaymentCard', () => {
     const payment = { ...basePayment, currency: 'NGN' };
     wrap(<PaymentCard payment={payment} />);
     expect(screen.getByText(/₦\s*5,000/)).toBeTruthy();
+  });
+
+  it('does not invent a currency when the wire field is absent', () => {
+    const { currency: _currency, ...payment } = basePayment;
+    wrap(<PaymentCard payment={payment} />);
+    expect(screen.getByText('Currency unavailable')).toBeTruthy();
   });
 
   it('displays payment method as badge', () => {

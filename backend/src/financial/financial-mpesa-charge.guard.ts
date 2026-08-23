@@ -5,12 +5,13 @@ import {
   resolveChargeContext,
   isValidMpesaCharge,
 } from '../finance/finance-gateway-invoice.helper';
+import { Prisma } from '@prisma/client';
 
 export interface ValidatedMpesaCharge {
   /** Student id derived from the tenant-scoped invoice (never the client body). */
   studentId: string;
   /** Outstanding balance the charge is anchored to. */
-  balance: number;
+  balance: Prisma.Decimal;
 }
 
 /**
@@ -36,7 +37,7 @@ export async function validateMpesaCharge(
   userId: string,
   userRoles: string[],
   invoiceId: string | undefined,
-  amount: number,
+  amount: number, // justified: whole-KES safe integer checked by isValidMpesaCharge before any effect.
 ): Promise<ValidatedMpesaCharge> {
   if (!invoiceId) {
     throw new BadRequestException('invoice_id is required for M-Pesa payments');

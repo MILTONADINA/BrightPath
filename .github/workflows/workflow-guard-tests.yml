@@ -85,11 +85,29 @@ jobs:
       - name: Verification command and trigger contracts
         run: python3 scripts/test-verification-workflow-guards.py
 
-      - name: Production license policy tests
-        run: node --test scripts/check-production-licenses.test.mjs
-
-      - name: React Router RSC exposure guard tests
-        run: node --test scripts/check-react-router-rsc-exposure.test.mjs
+      - name: Production-license and RSC guard proofs stay non-vacuous
+        shell: bash
+        run: |
+          set -uo pipefail
+          status=0
+          run_proof() {
+            file="$1"; floor="$2"
+            out=$(node --test --test-reporter=tap "$file" 2>&1)
+            rc=$?
+            tests=$(printf '%s\n' "$out" | awk '/^# tests [0-9]+$/ { print $3 }' | tail -1)
+            pass=$(printf '%s\n' "$out" | awk '/^# pass [0-9]+$/ { print $3 }' | tail -1)
+            tests=${tests:-0}; pass=${pass:-0}
+            if [ "$rc" -ne 0 ] || [ "$tests" -lt "$floor" ] || [ "$pass" -ne "$tests" ]; then
+              echo "FAIL: $file (exit $rc, $pass/$tests, floor $floor)"
+              printf '%s\n' "$out"
+              status=1
+            else
+              echo "PASS: $file ($pass/$tests, floor $floor)"
+            fi
+          }
+          run_proof scripts/check-production-licenses.test.mjs 6
+          run_proof scripts/check-react-router-rsc-exposure.test.mjs 3
+          exit "$status"
 
       - name: Semgrep ratchet regression tests
         run: sh scripts/tests/semgrep-gates-regression.sh

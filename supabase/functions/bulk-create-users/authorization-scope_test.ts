@@ -45,11 +45,31 @@ Deno.test("bulk-create checks profile/role reads, profile status, and stamps rol
     new URL("./index.ts", import.meta.url),
   );
 
-  assert(
-    source.includes(
-      '.select("tenant_id, school_id, organization_id, status")',
-    ),
-    "caller profile status must be selected",
+  // INV-CONTRACT-008: this assertion used to pin the literal
+  // `.select("tenant_id, school_id, organization_id, status")` — and so pinned
+  // the function to `profiles.school_id`, a column the APPLIED DDL drops
+  // (`ALTER TABLE public.profiles DROP COLUMN IF EXISTS school_id`). PostgREST
+  // errors the whole select with 42703, so the pinned string guaranteed a 503
+  // on every import. The intent — tenant, organization scope and status must
+  // all be read — is asserted per column instead, and the dropped column is
+  // now asserted ABSENT.
+  const profileSelect = source.match(
+    /\.from\("profiles"\)\s*\n\s*\.select\("([^"]+)"\)/,
+  );
+  assert(profileSelect, "the caller profile must be selected by column");
+  const selectedProfileColumns = profileSelect[1]
+    .split(",")
+    .map((column) => column.trim());
+  for (const column of ["tenant_id", "organization_id", "status"]) {
+    assert(
+      selectedProfileColumns.includes(column),
+      `caller profile ${column} must be selected`,
+    );
+  }
+  assertEquals(
+    selectedProfileColumns.includes("school_id"),
+    false,
+    "profiles.school_id is dropped in the applied schema; selecting it 42703s the whole query",
   );
   assert(
     source.includes("if (profileError)"),

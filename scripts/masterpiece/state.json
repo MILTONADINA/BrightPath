@@ -1,5 +1,5 @@
 {
-  "round": 121,
+  "round": 122,
   "consecutive_zero_rounds": 0,
   "stop_after_consecutive_zeros": 2,
   "calibration": {
@@ -114,7 +114,7 @@
       "high": 9,
       "fixed": 26,
       "refuted": 2,
-      "note": "Six angles; self-review of R120 again the highest-yield (2 of the 3 worst were R120 regressions: the future-payment-date guard wired into 1 of 3 writers, and the principal-approval scope rewrite that deleted the profile fallback and emptied the approvals dashboard for normally-onboarded school_admins). FOUR dead checks: gate [8] semgrep never installed in ANY workflow so it scanned nothing on every CI run since it was written; four `node --test` gates with no count floor (an emptied proof file reports pass 1, exit 0); the edge shrink floor 162 tests below the real suite AND degrading to 0 when the baseline file is absent; ci-simple's TypeScript Check compiling zero files. New gate [45] scripts/scan-edge-unchecked-writes.mjs enforces INV-CONC-003 mechanically for the first time (113 write sites, 0 unchecked, baseline 0, mutation-proven); its four non-UNCHECKED verdicts each exist because a real site used it and an earlier draft flagged it. Gate [41] caught this round's own two new clauses citing *.integration.spec.ts proofs that `npm test:cov` excludes \u2014 proofs that existed and never ran; renamed. Harness: the machine slept mid-round, killing three Codex lanes with a network error and inflating a portal run to 8272s whose 9 'failures' were vitest worker-start timeouts; re-run alone it is 21,634 green in 115s."
+      "note": "Six angles; self-review of R120 again the highest-yield (2 of the 3 worst were R120 regressions: the future-payment-date guard wired into 1 of 3 writers, and the principal-approval scope rewrite that deleted the profile fallback and emptied the approvals dashboard for normally-onboarded school_admins). FOUR dead checks: gate [8] semgrep never installed in ANY workflow so it scanned nothing on every CI run since it was written; four `node --test` gates with no count floor (an emptied proof file reports pass 1, exit 0); the edge shrink floor 162 tests below the real suite AND degrading to 0 when the baseline file is absent; ci-simple's TypeScript Check compiling zero files. New gate [45] scripts/scan-edge-unchecked-writes.mjs enforces INV-CONC-003 mechanically for the first time (113 write sites, 0 unchecked, baseline 0, mutation-proven); its four non-UNCHECKED verdicts each exist because a real site used it and an earlier draft flagged it. Gate [41] caught this round's own two new clauses citing *.integration.spec.ts proofs that `npm test:cov` excludes \u2014 proofs that existed and never ran; renamed. Harness: the machine slept mid-round, killing three Codex lanes with a network error and inflating a portal run to 8272s whose 9 'failures' were vitest worker-start timeouts; re-run alone it is 21,634 green in 115s. CORRECTION: R121's central-verification claim is INVALIDATED because it ran on a moving tree, and gate [39] independently fails at commit be7589d0b. The originally reported totals are preserved in round_121_result as historical observations only."
     }
   ],
   "angle_yield": {
@@ -513,20 +513,48 @@
     "Replay-safe partial attendance commits :: Treating every natural-key match as self-committed failed genuine-conflict preservation: expected processed=0, actual=1."
   ],
   "round_mode_policy": {
-    "rule": "The stop test is a REPEAT sweep, not a fresh one. A round that invents 10 new angles mines virgin territory and can never reach zero \u2014 it measures the codebase's size, not its convergence. From R104 on, the default round re-runs the PREVIOUS round's exact angle set against the fixed tree. Two consecutive repeat-sweeps at zero = masterpiece.",
+    "rule": "The stop test is an exact REPEAT sweep, not a fresh one. A round that invents new angles mines virgin territory and measures coverage, not convergence. Freeze a complete anchor matrix, then re-run that exact matrix against the fixed tree. Two consecutive qualifying exact-repeat sweeps at zero = masterpiece.",
     "modes": {
-      "repeat_sweep": "identical angle briefs re-run on the fixed tree. THE stop test. Zero here means the fixes held AND injected nothing.",
-      "fresh_sweep": "new angles over untouched territory. Expands coverage; does NOT count toward the zero streak on its own, but any finding it returns RESETS the streak (an open defect is an open defect).",
+      "repeat_sweep": "The immediately preceding complete anchor/repeat matrix is re-run with identical angle briefs, scopes, detector configuration, and required self-review against the fixed tree. This is the only stop test.",
+      "fresh_sweep": "New angles or changed scopes expand coverage but NEVER advance the zero streak, even when they return zero. Any actionable finding they return resets the streak because an open defect is an open defect.",
       "regression_hunt": "diff-only review of the round's own fixes. Cheap, mandatory after every fix wave."
     },
-    "counter_rule": "zero_streak increments ONLY on a repeat_sweep that returns zero after central verification. Any actionable finding from ANY mode resets it to 0.",
+    "counter_rule": "zero_streak increments ONLY when an exact repeat_sweep returns zero after complete, calibrated detection and central verification bound to one unchanged source tree. Any actionable finding from ANY mode, or any incomplete, killed, timed-out, uncalibrated, uncovered, artifact-less, or otherwise INDETERMINATE run resets it to 0.",
     "learned_round": 103
   },
   "next_round_plan": {
     "round": 122,
     "mode": "repeat_sweep_plus_self_review",
+    "execution_phase": "recovery_fix",
     "angles": "R121 c1-c6 plus a self-review of the R121 diff (be7589d0b, 565 files)",
-    "gate": "launch only when writers==0 AND dirty==0"
+    "gate": "Do not launch a qualifying sweep until recovery is reconciled, writers==0, and the source fingerprint is frozen.",
+    "status": "FIX / INDETERMINATE"
+  },
+  "completion_boundary": {
+    "code_convergence": "Two consecutive qualifying exact-repeat sweeps at zero establish repository code convergence.",
+    "owner_actions_excluded": "Production migrations and edge deploys, credentials and release signing, billing/account changes, and App Store or Play Store actions require separate owner authorization and are not executed to earn the code-convergence streak.",
+    "status_rule": "A source repair that still needs an owner action remains FIXED-NOT-LIVE and is surfaced in the owner-gated backlog; it is never mislabeled deployed or CLOSED."
+  },
+  "round_122_recovery": {
+    "round": 122,
+    "phase": "FIX",
+    "status": "INDETERMINATE",
+    "clean_round": false,
+    "zero_streak": 0,
+    "formal_repeat_sweep": {
+      "raw_findings": 29,
+      "status": "finding-bearing input; adjudication, repair, and central verification are not complete"
+    },
+    "expanded_candidate_ledger": {
+      "raw_candidates": 469,
+      "status": "supplemental candidate input, not a final confirmed-finding count"
+    },
+    "supplemental_fix_fleet": {
+      "completed_lanes": 12,
+      "dispatched_lanes": 51,
+      "status": "INDETERMINATE; incomplete lanes and every completed lane's edits require reconciliation and central verification"
+    },
+    "note": "R122 is a recovery/FIX round. It cannot advance the clean-sweep streak and no final confirmed, fixed, refuted, or closed count is recorded yet."
   },
   "known_open": [
     {
@@ -1273,11 +1301,15 @@
     "gates_total": 46,
     "unenforced": 30,
     "verification": {
-      "backend_docker": "1355 suites / 20879 tests, cov 99.36/99.07/99.06/83.04, receipt CURRENT",
-      "portal": "2312 files / 21634 tests",
-      "flutter": "2863 tests",
-      "edge": "1519 deno tests",
-      "gates": "46 ALL PASS"
+      "status": "INVALIDATED",
+      "reason": "Central verification ran while writers changed the tracked source tree, so the reported child results and backend receipt do not bind the complete battery to one exact source.",
+      "gate_39_at_commit": "FAIL at be7589d0b: the checker selftest passes 49 cases, then the snapshot scan exits 1 because hardcoded currency arguments are 59 versus baseline 29 and hardcoded JSX currency literals are 74 versus baseline 49.",
+      "reported_numbers_are_historical_only": true,
+      "backend_docker": "REPORTED (INVALIDATED): 1355 suites / 20879 tests, cov 99.36/99.07/99.06/83.04, receipt CURRENT",
+      "portal": "REPORTED (INVALIDATED): 2312 files / 21634 tests",
+      "flutter": "REPORTED (INVALIDATED): 2863 tests",
+      "edge": "REPORTED (INVALIDATED): 1519 deno tests",
+      "gates": "REPORTED (INVALIDATED): 46 ALL PASS"
     },
     "commit": "be7589d0b",
     "implementers": "Codex gpt-5.6-sol @ ultra (backend+edge); parallel workflow lanes (portal, flutter); gates by me"

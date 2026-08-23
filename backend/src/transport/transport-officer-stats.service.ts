@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
@@ -29,14 +29,8 @@ export class TransportOfficerStatsService {
 
   /** Headline counters for the transport-officer dashboard. */
   async officerStats(userId: string): Promise<TransportOfficerStats> {
-    const empty: TransportOfficerStats = {
-      totalVehicles: 0,
-      activeRoutes: 0,
-      todayTrips: 0,
-      needsService: 0,
-    };
     const tenantId = await this.tenant(userId);
-    if (!tenantId) return empty;
+    if (!tenantId) throw new NotFoundException('No tenant for user');
 
     // todayTrips must count the TENANT-LOCAL day (matching TransportTripsService
     // .today()) — a naive server-UTC boundary would count yesterday's/tomorrow's

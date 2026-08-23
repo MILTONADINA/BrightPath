@@ -59,7 +59,7 @@ class PaymentPendingScreen extends ConsumerWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(Icons.phone_android,
-                    size: 56, color: theme.colorScheme.primary),
+                    size: 56, color: theme.colorScheme.primary,),
               ),
               const SizedBox(height: 32),
 

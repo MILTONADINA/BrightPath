@@ -10,6 +10,10 @@ import {
   SessionUpdateInput,
   toSessionTime,
 } from './activities-sessions.helpers';
+import {
+  PENDING_MIGRATION,
+  requireAppliedSchema,
+} from '../common/pending-schema.helper';
 
 type StoredTiming = {
   session_time: Date | null;
@@ -73,93 +77,108 @@ export async function persistSessionAttendance(
     throw new BadRequestException('Each student may appear only once');
   }
 
-  return prisma.$transaction(
-    async (tx) => {
-      const session = await tx.activity_sessions.findFirst({
-        where: { id: sessionId, tenant_id: tenantId },
-        select: {
-          id: true,
-          activity_id: true,
-          session_date: true,
-          status: true,
-        },
-      });
-      if (!session) throw new NotFoundException('Session not found');
-      if (session.status === 'cancelled') {
-        throw new ConflictException(
-          'Attendance cannot be recorded for a cancelled session',
-        );
-      }
-
-      const roster = studentIds.length
-        ? await tx.activity_participation.findMany({
-            // prisma-scan-allow-unbounded: bounded by the DTO's 500-student
-            // attendee cap; every submitted student must be roster-validated.
-            where: {
-              tenant_id: tenantId,
-              activity_id: session.activity_id,
-              student_id: { in: studentIds },
-              joined_date: { lte: session.session_date },
-              OR: [
-                { left_date: null },
-                { left_date: { gte: session.session_date } },
-              ],
+  // INV-CONTRACT-008: this transaction reads `activity_sessions.status`, writes
+  // the two attendance counters and replaces rows in `activity_session_
+  // attendance` — a column set and a table that exist only in the unapplied
+  // 20260817020000. The first statement (the `status` projection at the session
+  // lookup) already raises 42703, so the Serializable transaction aborts and
+  // attendance is never recorded. There is no partial mode worth shipping: a
+  // roster snapshot that cannot be stored must not report success, so fail
+  // CLOSED with a 503 that names the migration rather than an opaque 500.
+  return requireAppliedSchema(
+    'Activity session attendance',
+    PENDING_MIGRATION.ACTIVITY_SESSION_ATTENDANCE,
+    () =>
+      prisma.$transaction(
+        async (tx) => {
+          const session = await tx.activity_sessions.findFirst({
+            where: { id: sessionId, tenant_id: tenantId },
+            select: {
+              id: true,
+              activity_id: true,
+              session_date: true,
+              status: true,
             },
-            select: { student_id: true },
-          })
-        : [];
-      const rosterIds = new Set(roster.map(({ student_id }) => student_id));
-      const invalid = studentIds.filter(
-        (studentId) => !rosterIds.has(studentId),
-      );
-      if (invalid.length) {
-        throw new BadRequestException(
-          `Students are not on the activity roster: ${invalid.join(', ')}`,
-        );
-      }
+          });
+          if (!session) throw new NotFoundException('Session not found');
+          if (session.status === 'cancelled') {
+            throw new ConflictException(
+              'Attendance cannot be recorded for a cancelled session',
+            );
+          }
 
-      const presentCount = attendees.filter(({ present }) => present).length;
-      const claimed = await tx.activity_sessions.updateMany({
-        where: {
-          id: sessionId,
-          tenant_id: tenantId,
-          status: { not: 'cancelled' },
-        },
-        data: {
-          attendance_taken: true,
-          attendance_present_count: presentCount,
-          attendance_total_count: attendees.length,
-          updated_at: new Date(),
-        },
-      });
-      if (claimed.count !== 1) {
-        throw new ConflictException(
-          'Attendance cannot be recorded for a cancelled session',
-        );
-      }
+          const roster = studentIds.length
+            ? await tx.activity_participation.findMany({
+                // prisma-scan-allow-unbounded: bounded by the DTO's 500-student
+                // attendee cap; every submitted student must be roster-validated.
+                where: {
+                  tenant_id: tenantId,
+                  activity_id: session.activity_id,
+                  student_id: { in: studentIds },
+                  joined_date: { lte: session.session_date },
+                  OR: [
+                    { left_date: null },
+                    { left_date: { gte: session.session_date } },
+                  ],
+                },
+                select: { student_id: true },
+              })
+            : [];
+          const rosterIds = new Set(roster.map(({ student_id }) => student_id));
+          const invalid = studentIds.filter(
+            (studentId) => !rosterIds.has(studentId),
+          );
+          if (invalid.length) {
+            throw new BadRequestException(
+              `Students are not on the activity roster: ${invalid.join(', ')}`,
+            );
+          }
 
-      await tx.activity_session_attendance.deleteMany({
-        where: { tenant_id: tenantId, session_id: sessionId },
-      });
-      if (attendees.length) {
-        await tx.activity_session_attendance.createMany({
-          data: attendees.map(({ studentId, present }) => ({
-            tenant_id: tenantId,
-            session_id: sessionId,
-            student_id: studentId,
-            present,
-          })),
-        });
-      }
+          const presentCount = attendees.filter(
+            ({ present }) => present,
+          ).length;
+          const claimed = await tx.activity_sessions.updateMany({
+            where: {
+              id: sessionId,
+              tenant_id: tenantId,
+              status: { not: 'cancelled' },
+            },
+            data: {
+              attendance_taken: true,
+              attendance_present_count: presentCount,
+              attendance_total_count: attendees.length,
+              updated_at: new Date(),
+            },
+          });
+          if (claimed.count !== 1) {
+            throw new ConflictException(
+              'Attendance cannot be recorded for a cancelled session',
+            );
+          }
 
-      return tx.activity_sessions.findFirstOrThrow({
-        where: { id: sessionId, tenant_id: tenantId },
-        include: {
-          extra_curricular_activities: true,
-          activity_session_attendance: { orderBy: { student_id: 'asc' } },
+          await tx.activity_session_attendance.deleteMany({
+            where: { tenant_id: tenantId, session_id: sessionId },
+          });
+          if (attendees.length) {
+            await tx.activity_session_attendance.createMany({
+              data: attendees.map(({ studentId, present }) => ({
+                tenant_id: tenantId,
+                session_id: sessionId,
+                student_id: studentId,
+                present,
+              })),
+            });
+          }
+
+          return tx.activity_sessions.findFirstOrThrow({
+            where: { id: sessionId, tenant_id: tenantId },
+            include: {
+              extra_curricular_activities: true,
+              activity_session_attendance: { orderBy: { student_id: 'asc' } },
+            },
+          });
         },
-      });
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      ),
   );
 }

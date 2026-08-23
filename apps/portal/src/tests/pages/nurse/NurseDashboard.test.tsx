@@ -1,5 +1,5 @@
-import { afterEach, describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,14 +13,27 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/hooks/useMedicalRecords', () => ({
-  useMedicalRecords: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const state = vi.hoisted(() => ({
+  records: [] as Array<Record<string, string>>,
+  visits: [] as Array<Record<string, string>>,
+  recordsError: null as Error | null,
+  visitsError: null as Error | null,
+  refetchRecords: vi.fn(),
+  refetchVisits: vi.fn(),
 }));
 
-const state = vi.hoisted(() => ({ visits: [] as Array<Record<string, string>> }));
+vi.mock('@/hooks/useMedicalRecords', () => ({
+  useMedicalRecords: () => ({ data: state.records, isLoading: false, error: state.recordsError, refetch: state.refetchRecords })
+}));
 
 vi.mock('@/hooks/useClinicVisits', () => ({
-  useClinicVisits: () => ({ data: state.visits, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useClinicVisits: () => ({ data: state.visits, isLoading: false, error: state.visitsError, refetch: state.refetchVisits })
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div><span>{title}</span><button onClick={retry}>Retry</button></div>
+  ),
 }));
 
 vi.mock('@/hooks/useTenantConfig', () => ({
@@ -50,6 +63,15 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('NurseDashboard', () => {
+  beforeEach(() => {
+    state.records = [];
+    state.visits = [];
+    state.recordsError = null;
+    state.visitsError = null;
+    state.refetchRecords.mockReset();
+    state.refetchVisits.mockReset();
+  });
+
   afterEach(() => vi.useRealTimers());
 
   it('renders without crashing', () => {
@@ -69,5 +91,23 @@ describe('NurseDashboard', () => {
 
     // R121-34 — INV-TIME-001: only the canonical visit_date is a school day.
     expect(getByText('Visits Today').closest('[data-testid="card"]')).toHaveTextContent('1');
+  });
+
+  it('renders recent activity from the successful visits read', () => {
+    state.visits = [{ id: 'visit-1', visit_date: '2026-08-22', complaint: 'Headache' }];
+    wrap(<NurseDashboard />);
+    expect(screen.getByText('Headache')).toBeTruthy();
+    expect(screen.queryByText('No recent visits recorded')).toBeNull();
+  });
+
+  it('renders a retryable error instead of zero clinical facts on outage', () => {
+    state.recordsError = new Error('records unavailable');
+    wrap(<NurseDashboard />);
+
+    expect(screen.getByText('Failed to load clinic dashboard')).toBeTruthy();
+    expect(screen.queryByText('Total Medical Records')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(state.refetchRecords).toHaveBeenCalledTimes(1);
+    expect(state.refetchVisits).toHaveBeenCalledTimes(1);
   });
 });

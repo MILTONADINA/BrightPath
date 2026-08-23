@@ -1,8 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const readState = vi.hoisted(() => ({
+  offerings: { data: [] as any[], error: null as unknown, refetch: vi.fn() },
+  programs: { data: [] as any[], error: null as unknown, refetch: vi.fn() },
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,12 +19,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useTertiaryTVET', () => ({
-  useCourseOfferings: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  usePrograms: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCourseOfferings: () => ({ ...readState.offerings, isLoading: false }),
+  usePrograms: () => ({ ...readState.programs, isLoading: false }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <button data-testid="error-state" data-retryable={typeof retry === 'function'}>error-state</button>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -67,8 +74,27 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CourseOfferingsPage', () => {
+  beforeEach(() => {
+    readState.offerings.error = null;
+    readState.programs.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<CourseOfferingsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('keeps offering failures distinct from zero course facts', () => {
+    readState.offerings.error = new Error('offerings unavailable');
+    const { getByTestId, queryByText } = wrap(<CourseOfferingsPage />);
+    expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('Total Courses')).toBeNull();
+  });
+
+  it('keeps program failures distinct from a genuine zero-program count', () => {
+    readState.programs.error = new Error('programs unavailable');
+    const { getByTestId, queryByText } = wrap(<CourseOfferingsPage />);
+    expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('Programs')).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,8 +25,13 @@ vi.mock('@/components/quota/QuotaWarningBanner', () => ({
   QuotaWarningBanner: ({ children, ...props }: any) => <div data-testid="quotawarningbanner" {...props}>{children}</div>
 }));
 
+let messagesError: Error | null = null;
+const refetchMessages = vi.fn();
 vi.mock('@/pages/teacher/hooks/useTeacherMessagesLogic', () => ({
-  useTeacherMessagesLogic: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTeacherMessagesLogic: () => ({ data: [], isLoading: false, messagesError, refetchMessages })
+}));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ error, retry }: any) => <div data-testid="errorstate">{error.message}<button onClick={retry}>Retry</button></div>
 }));
 
 vi.mock('@/pages/teacher/TeacherMessageComposer', () => ({
@@ -45,8 +50,18 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TeacherMessages', () => {
+  beforeEach(() => { messagesError = null; refetchMessages.mockClear(); });
   it('renders without crashing', () => {
     const { container } = wrap(<TeacherMessages />);
     expect(container).toBeTruthy();
+  });
+
+  it('surfaces a sent-mail outage before the empty history/composer view', () => {
+    messagesError = new Error('sent mailbox offline');
+    wrap(<TeacherMessages />);
+    expect(screen.getByTestId('errorstate')).toHaveTextContent('sent mailbox offline');
+    expect(screen.queryByTestId('TeacherMessageHistory')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Retry'));
+    expect(refetchMessages).toHaveBeenCalledTimes(1);
   });
 });

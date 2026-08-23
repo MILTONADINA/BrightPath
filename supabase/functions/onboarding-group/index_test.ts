@@ -57,11 +57,14 @@ Deno.test("group onboarding persists principal tokens in the canonical v2 invita
     !src.includes('.from("user_invitations")'),
     "group onboarding must not mint tokens in the retired invitation store",
   );
+  const insert = src.match(
+    /\.from\("user_invitations_v2"\)\s*\.insert\(\{([\s\S]*?)\n\s*\}\);/,
+  )?.[1] ?? "";
   assert(
-    src.includes("invitation_token: token") &&
-      src.includes("school_id: provisionedSchool.id") &&
-      src.includes("organization_id: provisionedSchool.id"),
-    "the canonical invitation must carry the live token and target school ownership",
+    insert.includes("invitation_token: token") &&
+      insert.includes("organization_id: provisionedSchool.id") &&
+      !insert.includes("school_id:"),
+    "the canonical invitation must carry the live token and target organization without writing the dropped legacy school_id column",
   );
 });
 

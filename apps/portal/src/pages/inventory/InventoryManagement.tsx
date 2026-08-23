@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 
 // Type definitions
@@ -48,7 +49,7 @@ export default function InventoryManagement() {
     unit_price: 0,
   });
 
-  const { data: items, isLoading } = useQuery({
+  const { data: items, isLoading, error, refetch } = useQuery({
     queryKey: ["inventory-items", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
@@ -80,6 +81,8 @@ export default function InventoryManagement() {
   });
 
   if (isLoading) return <LoadingSpinner />;
+  // INV-TRUTH-001: a failed inventory read is unknown, not a genuine empty stock list.
+  if (error) return <ErrorState error={error} title="Inventory unavailable" retry={() => void refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

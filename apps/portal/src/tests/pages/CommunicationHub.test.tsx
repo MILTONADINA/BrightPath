@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,27 +13,17 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('@/hooks/useCommunicationTemplates', async (importOriginal) => {
-  const mod = await importOriginal() as Record<string, unknown>;
-  const hookReturn = {
-    templates: [
+const communication = vi.hoisted(() => ({
+  templates: [
       { id: 'template-alpha', template_name: 'Template Alpha', template_type: 'email', subject_template: 'Alpha subject', default_channels: ['email'], requires_approval: false },
       { id: 'template-beta', template_name: 'Template Beta', template_type: 'sms', subject_template: 'Beta subject', default_channels: ['sms'], requires_approval: true },
-    ],
-    pendingApprovals: [{ id: 'approval-gamma', status: 'pending' }],
-    isLoading: false,
-    error: null,
-    mutate: vi.fn(),
-    mutateAsync: vi.fn(),
-    isPending: false,
-    refetch: vi.fn(),
-  };
-  const mocked: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(mod)) {
-    mocked[key] = typeof val === 'function' && key.startsWith('use') ? () => hookReturn : val;
-  }
-  return mocked;
-});
+  ] as any[],
+  pendingApprovals: [{ id: 'approval-gamma', status: 'pending' }] as any[],
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
+vi.mock('@/hooks/useCommunicationTemplates', () => ({ useCommunicationTemplates: () => ({ ...communication, isLoading: false }) }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ retry }: any) => <button onClick={retry}>Retry communication</button> }));
 
 vi.mock('@/components/communication/CommunicationTemplateForm', () => ({ CommunicationTemplateForm: () => <div>CommunicationTemplateForm</div> }));
 vi.mock('@/components/communication/ApprovalQueue', () => ({ ApprovalQueue: () => <div>ApprovalQueue</div> }));
@@ -66,6 +56,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CommunicationHub', () => {
+  beforeEach(() => { vi.clearAllMocks(); communication.error = null; });
+
   it('shows only supported summary metrics with their exact counts', () => {
     const { getByTestId } = wrap(<CommunicationHub />);
     const summary = within(getByTestId('communication-summary'));
@@ -79,5 +71,14 @@ describe('CommunicationHub', () => {
     expect(summary.getByText('Awaiting review')).toBeTruthy();
     expect(summary.queryByText('Messages Sent (30d)')).toBeNull();
     expect(summary.queryByText('Across all channels')).toBeNull();
+  });
+
+  it('renders a retryable outage before template and approval counts or forms', () => {
+    communication.error = new Error('communication reads unavailable');
+    wrap(<CommunicationHub />);
+    expect(screen.queryByTestId('communication-summary')).toBeNull();
+    expect(screen.queryByText('CommunicationTemplateForm')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry communication' }));
+    expect(communication.refetch).toHaveBeenCalledOnce();
   });
 });

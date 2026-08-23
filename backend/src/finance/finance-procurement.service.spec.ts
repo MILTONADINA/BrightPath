@@ -32,11 +32,15 @@ describe('FinanceProcurementService', () => {
       },
       tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
       $queryRaw: jest.fn().mockResolvedValue([{ days: null }]),
+      $transaction: jest.fn(),
       suppliers: {
         count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn().mockResolvedValue([]),
       },
     };
+    prisma.$transaction.mockImplementation(async (work: (tx: any) => unknown) =>
+      work(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinanceProcurementService,
@@ -101,6 +105,11 @@ describe('FinanceProcurementService', () => {
       estimated_cost: 5000,
       priority: 'normal',
     });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw.mock.calls[0][0].strings.join('')).toContain(
+      'pg_advisory_xact_lock',
+    );
     expect(
       prisma.purchase_requisitions.create.mock.calls[0][0].data,
     ).toMatchObject({

@@ -81,9 +81,9 @@ export function useAcademicYearsForSettings() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["academic-years-settings", profile?.school_id],
-    queryFn: () => fetchAcademicYearsForSettings(profile!.school_id!),
-    enabled: !!profile?.school_id,
+    queryKey: ["academic-years-settings", profile?.tenant_id],
+    queryFn: fetchAcademicYearsForSettings,
+    enabled: !!profile?.tenant_id,
     staleTime: 60 * 60 * 1000,
   });
 }

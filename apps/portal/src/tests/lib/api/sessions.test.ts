@@ -866,11 +866,20 @@ describe('Sessions API', () => {
   // ============================================================================
 
   describe('fetchActiveUserSessions', () => {
-    it('should get active sessions', async () => {
+    it('uses the literal self-service route when no admin target is supplied', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 's1' }] });
-      const res = await fetchActiveUserSessions(50);
-      expect(mockGet).toHaveBeenCalledWith('/security/sessions/active', { params: { limit: 50 } });
+      const res = await fetchActiveUserSessions();
+      expect(mockGet).toHaveBeenCalledWith('/security/sessions/me');
       expect(res).toEqual([{ id: 's1' }]);
+    });
+
+    it('preserves the detailed admin-user route for an explicit target', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 's-admin' }] });
+      const res = await fetchActiveUserSessions('user-1');
+      expect(mockGet).toHaveBeenCalledWith(
+        '/security/sessions/user-1/details',
+      );
+      expect(res).toEqual([{ id: 's-admin' }]);
     });
   });
 

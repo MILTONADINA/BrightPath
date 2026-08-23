@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 interface PrincipalInvitation {
   id: string;
@@ -15,6 +16,9 @@ export async function provisionInvitedPrincipal(
   organizationId: string,
   acceptedAt: Date,
 ): Promise<string> {
+  const hireDate = new Date(
+    `${await resolveTenantLocalDate(tx, invitation.tenant_id, acceptedAt)}T00:00:00.000Z`,
+  );
   const staff = await tx.staff.create({
     data: {
       tenant_id: invitation.tenant_id,
@@ -27,7 +31,7 @@ export async function provisionInvitedPrincipal(
       date_of_birth: new Date('1990-01-01'),
       gender: 'not_specified',
       phone: invitation.phone ?? '',
-      hire_date: acceptedAt,
+      hire_date: hireDate,
       employment_status: 'active',
     },
     select: { id: true },

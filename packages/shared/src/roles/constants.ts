@@ -230,6 +230,24 @@ export const ROLE_HIERARCHY: Record<string, number> = {
 };
 
 /**
+ * Select a role for presentation (for example, the sidebar badge).
+ * This is ranking only: callers MUST NOT use the result as an authorization
+ * decision; capabilities and backend guards remain authoritative for access.
+ */
+export function selectHighestAuthorityRole(roles: readonly string[]): string {
+  let selectedRole = '';
+  let selectedLevel = Number.POSITIVE_INFINITY;
+  for (const role of roles) {
+    const level = ROLE_HIERARCHY[role];
+    if (typeof level === 'number' && level < selectedLevel) {
+      selectedRole = role;
+      selectedLevel = level;
+    }
+  }
+  return selectedRole;
+}
+
+/**
  * Permissions by role
  */
 export const PERMISSIONS: Record<string, string[]> = {

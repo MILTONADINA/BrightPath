@@ -40,7 +40,7 @@ const BROADCAST_WINDOW = 50;
 
 export default function BroadcastLogs() {
 
-  const { logs, isLoading, error } = useBroadcastLogs();
+  const { logs, isLoading, error, refetch } = useBroadcastLogs();
 
   if (isLoading) {
     return (
@@ -50,13 +50,14 @@ export default function BroadcastLogs() {
     );
   }
 
-  // Error state
+  // INV-TRUTH-001: a rejected log read remains distinct from and retryable before zero KPIs.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void refetch(); }}
       />
     );
   }

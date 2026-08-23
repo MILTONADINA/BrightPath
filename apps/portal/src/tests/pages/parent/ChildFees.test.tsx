@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -24,11 +24,11 @@ vi.mock('@/hooks/useStudents', () => ({
 // The DECLARED member names. Mocking `studentPortalService: vi.fn()` accepted
 // any property access, so the suite could not tell a typed member from a
 // runtime-only augmentation the compiler cannot check.
-const invoices = vi.hoisted(() => ({ rows: [] as unknown[] }));
+const invoices = vi.hoisted(() => ({ rows: [] as unknown[], getPayments: vi.fn(async () => []) }));
 vi.mock('@/lib/api/student-portal', () => ({
   studentPortalService: {
     getStudentInvoices: vi.fn(async () => invoices.rows),
-    getStudentPayments: vi.fn(async () => []),
+    getStudentPayments: invoices.getPayments,
   },
 }));
 
@@ -59,6 +59,7 @@ vi.mock('@/components/ui/alert', () => ({
   Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
   AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ error }: any) => <div data-testid="errorstate">{error.message}</div> }));
 
 vi.mock('@/pages/parent/ChildFeesComponents', () => ({
   InvoicesTable: (props: any) => <div data-testid="InvoicesTable">{props.children || 'InvoicesTable'}</div>,
@@ -79,6 +80,14 @@ describe('ChildFees', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ChildFees />);
     expect(container).toBeTruthy();
+  });
+
+  it('surfaces a payment-history outage instead of an empty history', async () => {
+    invoices.rows = [{ id: 'i1', status: 'pending', currency: 'KES', total_amount: 100, paid_amount: 0 }];
+    invoices.getPayments.mockRejectedValueOnce(new Error('payments offline'));
+    wrap(<ChildFees />);
+    expect(await screen.findByTestId('errorstate')).toHaveTextContent('payments offline');
+    expect(screen.queryByTestId('PaymentHistoryTable')).not.toBeInTheDocument();
   });
 
   // The tiles reduced over the RAW invoice feed, which carries every status

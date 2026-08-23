@@ -24,6 +24,8 @@ import {
   StripeSettingsDto,
 } from './dto/gateway-settings.dto';
 import { ToggleGatewayDto } from './dto/toggle-gateway.dto';
+import { ConfigurePaymentGatewayDto } from './dto/configure-payment-gateway.dto';
+import { assertConfigurableGatewayPayload } from './gateway-config-payload.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -101,9 +103,17 @@ export class FinanceGatewaySettingsController {
   configure(
     @Req() req: Request,
     @Param('gatewayId', ParseUUIDPipe) gatewayId: string,
-    @Body() config: Record<string, unknown>,
+    // A CLASS metatype, not `Record<string, unknown>` — the built-in `Object`
+    // metatype is skipped by ValidationPipe.toValidate(), so the global
+    // whitelist/forbidNonWhitelisted pipe never ran on this body and Swagger
+    // published no requestBody for the route.
+    @Body() dto: ConfigurePaymentGatewayDto,
   ) {
-    return this.gateways.configureGateway(this.sub(req), gatewayId, config);
+    return this.gateways.configureGateway(
+      this.sub(req),
+      gatewayId,
+      assertConfigurableGatewayPayload(dto),
+    );
   }
 
   @Post('payment-gateways/:gatewayId/toggle')

@@ -17,6 +17,30 @@ import {
 } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from './authenticated-request.interface';
+import {
+  type ActorOrganizationScope,
+  type ActorRoleRow,
+  scopeCoversOrganization,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
+
+/**
+ * Request fields the guard attaches. Declared here (not on
+ * AuthenticatedRequest) so handlers that need the ORGANIZATION a capability
+ * came from can opt into the richer type.
+ */
+export interface RoleScopedRequest extends AuthenticatedRequest {
+  tenantId?: string;
+  userRoles?: AppRole[];
+  authorizedRoles?: AppRole[];
+  /** Every (role, organization) pair the caller holds in this tenant. */
+  roleRows?: ActorRoleRow[];
+  /** The schools those rows grant authority in. */
+  organizationScope?: ActorOrganizationScope;
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Guard that checks if the authenticated user has the required roles
@@ -86,13 +110,7 @@ export class RolesGuard implements CanActivate {
       );
     }
 
-    const request = context.switchToHttp().getRequest<
-      AuthenticatedRequest & {
-        tenantId?: string;
-        userRoles?: AppRole[];
-        authorizedRoles?: AppRole[];
-      }
-    >();
+    const request = context.switchToHttp().getRequest<RoleScopedRequest>();
     const user = request.user;
 
     // User ID can be in 'sub' (JWT standard) or 'userId' (our alias)
@@ -136,15 +154,22 @@ export class RolesGuard implements CanActivate {
       tenant_id: tenantId ?? null,
     };
 
+    // INV-TENANCY-002: read the SCHOOL each capability comes from, not just the
+    // role. `distinct: ['role']` collapsed a school-A row and a school-B row
+    // into one and threw the organization away, so every downstream consumer of
+    // request.userRoles could only ever compare tenant_id — the school the
+    // authority came from was destroyed before any handler saw it.
     const userRoles = await this.prisma.user_roles.findMany({
       // prisma-scan-allow-unbounded: authorization must consider the complete
-      // role set; DISTINCT bounds the result by the finite role catalogue.
+      // role set; DISTINCT bounds the result by the finite role catalogue
+      // multiplied by the caller's own schools.
       where: whereClause,
       select: {
         role: true,
         tenant_id: true,
+        organization_id: true,
       },
-      distinct: ['role'],
+      distinct: ['role', 'organization_id'],
     });
 
     // If no roles found for this tenant, check if user has ANY roles
@@ -174,6 +199,23 @@ export class RolesGuard implements CanActivate {
     if (tenantId) {
       request.tenantId = tenantId;
     }
+
+    // INV-TENANCY-002: publish the (role, school) pairs so a handler can check
+    // the school a capability came from, and enforce that pairing centrally
+    // against any school the REQUEST ITSELF names.
+    const roleRows: ActorRoleRow[] = userRoles.map((ur) => ({
+      role: normalizeRole(ur.role) ?? ur.role,
+      organization_id: ur.organization_id ?? null,
+    }));
+    request.roleRows = roleRows;
+    const organizationScope = scopeFromRoleRows(roleRows);
+    request.organizationScope = organizationScope;
+    await this.assertNamedOrganizationsInScope(
+      request,
+      tenantId,
+      organizationScope,
+      userId,
+    );
 
     // Attach normalized roles to request for use in controllers.
     // NOTE: this stays the ASSIGNED set (no implied roles). Per-role policy
@@ -214,6 +256,76 @@ export class RolesGuard implements CanActivate {
     }
 
     return true;
+  }
+
+  /**
+   * INV-TENANCY-002: a request that NAMES a school may only name a school the
+   * caller's own role rows cover.
+   *
+   * A tenant-wide caller (`organization_id IS NULL`, which every legacy role
+   * row and every single-school tenant has) is unaffected. A school-scoped
+   * caller that names another school of the same tenant is refused here rather
+   * than in each of ~1500 @Roles() sites.
+   *
+   * Only a value that resolves to a REAL organization of this tenant counts as
+   * a claim: portal callers fall back to sending the tenant id as `schoolId`
+   * when a profile carries no school, and that is not a claim on a school.
+   */
+  private async assertNamedOrganizationsInScope(
+    request: RoleScopedRequest,
+    tenantId: string | undefined,
+    scope: ActorOrganizationScope,
+    userId: string,
+  ): Promise<void> {
+    if (scope.tenantWide || !tenantId) return;
+    const named = this.getNamedOrganizationIds(request).filter(
+      (id) => !scopeCoversOrganization(scope, id),
+    );
+    if (named.length === 0) return;
+
+    const foreign = await this.prisma.organizations.findMany({
+      where: { id: { in: named }, tenant_id: tenantId },
+      select: { id: true },
+      take: named.length,
+    });
+    if (foreign.length === 0) return;
+
+    this.logger.warn(
+      `Organization scope mismatch: userId=${userId}, holds=[${scope.organizationIds.join(
+        ',',
+      )}], requested=[${foreign.map((o) => o.id).join(',')}]`,
+    );
+    throw new ForbiddenException(
+      'Your role is not scoped to that school; a role row for one school does ' +
+        'not authorize another',
+    );
+  }
+
+  /**
+   * Every school id the request names explicitly (params > query > body >
+   * header). Non-UUID values are ignored — they cannot be an organization id
+   * and would turn a typo into a 500 on a UUID column.
+   */
+  private getNamedOrganizationIds(request: RoleScopedRequest): string[] {
+    const keys = ['organizationId', 'organization_id', 'schoolId', 'school_id'];
+    const sources: (Record<string, unknown> | undefined)[] = [
+      request.params,
+      request.query,
+      (request.body ?? undefined) as Record<string, unknown> | undefined,
+    ];
+    const found = new Set<string>();
+    for (const source of sources) {
+      if (!source || typeof source !== 'object') continue;
+      for (const key of keys) {
+        const value = source[key];
+        if (typeof value === 'string' && UUID_RE.test(value)) found.add(value);
+      }
+    }
+    const header =
+      request.headers?.['x-organization-id'] ??
+      request.headers?.['x-school-id'];
+    if (typeof header === 'string' && UUID_RE.test(header)) found.add(header);
+    return [...found];
   }
 
   /**

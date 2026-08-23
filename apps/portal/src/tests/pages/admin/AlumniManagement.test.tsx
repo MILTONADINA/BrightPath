@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,14 +13,21 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const alumniQueries = vi.hoisted(() => ({
+  alumni: { data: [], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  stats: { data: {}, isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  fetchStudents: vi.fn(),
+}));
+
+vi.mock('@/lib/api/students', () => ({ fetchStudentsBasicList: alumniQueries.fetchStudents }));
 vi.mock('@/hooks/useAlumni', () => ({
-  useAlumni: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useAlumni: () => alumniQueries.alumni,
   useCreateAlumni: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAlumniStats: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAlumniStats: () => alumniQueries.stats,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, retry }: any) => <button data-testid="errorstate" onClick={retry}>{title}</button>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -70,14 +77,33 @@ vi.mock('@/components/ui/label', () => ({
 
 import AlumniManagement from '@/pages/admin/AlumniManagement';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
+
+beforeEach(() => {
+  alumniQueries.alumni.error = null;
+  alumniQueries.stats.error = null;
+  alumniQueries.alumni.refetch.mockReset();
+  alumniQueries.stats.refetch.mockReset();
+  alumniQueries.fetchStudents.mockReset().mockResolvedValue([]);
+});
 
 describe('AlumniManagement', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<AlumniManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('REGRESSION INV-TRUTH-001: shows and retries a rejected student-selector read', async () => {
+    alumniQueries.fetchStudents.mockRejectedValue(new Error('student directory unavailable'));
+    const { getByTestId, queryByText } = wrap(<AlumniManagement />);
+
+    await waitFor(() => expect(getByTestId('errorstate')).toHaveTextContent('Failed to load'));
+    expect(queryByText('Select a student')).toBeNull();
+    fireEvent.click(getByTestId('errorstate'));
+    await waitFor(() => expect(alumniQueries.fetchStudents).toHaveBeenCalledTimes(2));
+    expect(alumniQueries.alumni.refetch).toHaveBeenCalledTimes(1);
+    expect(alumniQueries.stats.refetch).toHaveBeenCalledTimes(1);
   });
 });

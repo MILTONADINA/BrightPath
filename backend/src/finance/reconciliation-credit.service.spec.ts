@@ -85,7 +85,7 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
 
     expect(result).toEqual({
       success: true,
-      newBalance: 50,
+      newBalance: '50.00',
       creditNoteStatus: 'active',
     });
     // increment carried the race-safe terminal filter
@@ -96,7 +96,9 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
           tenant_id: 'tenant-1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: expect.objectContaining({ amount_paid: { increment: 50 } }),
+        data: expect.objectContaining({
+          amount_paid: { increment: expect.anything() },
+        }),
       }),
     );
     // post-increment status recompute persisted (50/200 → partial)

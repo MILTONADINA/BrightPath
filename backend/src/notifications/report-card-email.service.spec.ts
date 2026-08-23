@@ -14,6 +14,8 @@ const dto = {
 
 describe('ReportCardEmailService', () => {
   let prisma: {
+    $transaction: jest.Mock;
+    $queryRaw: jest.Mock;
     profiles: { findUnique: jest.Mock };
     students: { findFirst: jest.Mock };
     student_guardians: { findFirst: jest.Mock };
@@ -34,6 +36,8 @@ describe('ReportCardEmailService', () => {
 
   beforeEach(() => {
     prisma = {
+      $transaction: jest.fn(),
+      $queryRaw: jest.fn().mockResolvedValue([]),
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
       },
@@ -65,6 +69,9 @@ describe('ReportCardEmailService', () => {
         update: jest.fn().mockResolvedValue({}),
       },
     };
+    prisma.$transaction.mockImplementation(
+      async (work: (tx: typeof prisma) => unknown) => work(prisma),
+    );
     email = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
     reportCards = {
       generateReportCard: jest.fn().mockResolvedValue(Buffer.from('PDF')),
@@ -91,6 +98,13 @@ describe('ReportCardEmailService', () => {
     expect(
       prisma.report_card_email_log.create.mock.calls[0][0].data.tenant_id,
     ).toBe(TENANT);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(
+      (prisma.$queryRaw.mock.calls[0][0] as { strings: string[] }).strings.join(
+        '',
+      ),
+    ).toContain('pg_advisory_xact_lock');
     expect(reportCards.generateReportCard).toHaveBeenCalledWith(
       STUDENT,
       TERM,

@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+const lmsApi = vi.hoisted(() => ({ stats: vi.fn().mockResolvedValue({}), assignments: vi.fn().mockResolvedValue([]), forums: vi.fn().mockResolvedValue([]) }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
@@ -16,8 +17,9 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/api/teacher-portal', () => ({
-  teacherPortalService: vi.fn()
+  teacherPortalService: { getLMSStats: (...a: unknown[]) => lmsApi.stats(...a), getRecentLMSAssignments: (...a: unknown[]) => lmsApi.assignments(...a), getForumActivity: (...a: unknown[]) => lmsApi.forums(...a) }
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -59,6 +61,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LMSDashboard', () => {
+  it('INV-TRUTH-001: distinguishes an assignments outage from no recent assignments', async () => { lmsApi.assignments.mockRejectedValueOnce(new Error('offline')); const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } }); const { findByTestId, queryByText } = render(<QueryClientProvider client={localQc}><MemoryRouter><LMSDashboard /></MemoryRouter></QueryClientProvider>); expect(await findByTestId('read-error')).toBeTruthy(); expect(queryByText('Recent Assignments')).toBeNull(); });
   it('renders without crashing', () => {
     const { container } = wrap(<LMSDashboard />);
     expect(container).toBeTruthy();

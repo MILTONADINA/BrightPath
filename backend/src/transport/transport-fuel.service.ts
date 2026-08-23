@@ -53,7 +53,7 @@ export class TransportFuelService {
 
   async list(userId: string, limit = 15): Promise<FuelLogView[]> {
     const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    if (!tenantId) throw new NotFoundException('No tenant for user');
     const rows = await this.prisma.fuel_logs.findMany({
       where: { tenant_id: tenantId },
       orderBy: { date: 'desc' },

@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 import {
   useEmailWhitelist,
   useAddEmailWhitelist,
@@ -33,7 +34,7 @@ export default function EmailWhitelistManagement() {
   });
 
   // Use hooks instead of direct Supabase calls
-  const { data: whitelistedEmails, isLoading } = useEmailWhitelist();
+  const { data: whitelistedEmails, isLoading, error, refetch } = useEmailWhitelist();
   const addEmailMutation = useAddEmailWhitelist();
   const deleteEmailMutation = useDeleteEmailWhitelist();
 
@@ -92,6 +93,9 @@ export default function EmailWhitelistManagement() {
       },
     });
   };
+
+  // INV-TRUTH-001: a rejected whitelist read is not an empty list or a safe writable form.
+  if (error) return <DashboardLayout><ErrorState error={error} retry={() => { void refetch(); }} /></DashboardLayout>;
 
   return (
     <DashboardLayout>

@@ -7,9 +7,9 @@ import { Prisma } from '@prisma/client';
 import { GuardiansLinksService } from './guardians-links.service';
 import {
   GUARDIAN_DETAIL_SELECT,
-  GUARDIAN_LIST_WITH_LINKS_SELECT,
   GUARDIAN_SAFE_SELECT,
 } from './guardians.selects';
+import { resolveGuardianListScope } from './guardians-org-scope.helper';
 
 @Injectable()
 export class GuardiansService {
@@ -49,13 +49,16 @@ export class GuardiansService {
     return this.prisma.guardians.create({ data });
   }
 
-  async findAll(tenantId: string, _organizationId?: string) {
-    const where: Prisma.guardiansWhereInput = { tenant_id: tenantId };
-
+  // INV-TENANCY-003: the organization argument is APPLIED, not discarded.
+  async findAll(tenantId: string, organizationId?: string) {
+    const scope = await resolveGuardianListScope(
+      this.prisma,
+      tenantId,
+      organizationId,
+    );
     return this.prisma.guardians.findMany({
-      where,
       // R76 #7: explicit select (no national_id/employer/work_phone leak).
-      select: GUARDIAN_LIST_WITH_LINKS_SELECT,
+      ...scope,
       orderBy: { created_at: 'desc' },
       take: 100,
     });

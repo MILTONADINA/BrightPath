@@ -23,21 +23,22 @@ const taggedLogs = [{
 }];
 
 vi.mock("@/contexts/AuthContext", () => ({
-  useAuth: () => ({
-    roles: [{ role: mocks.role }],
-    hasAnyRole: (allowed: string[]) => allowed.includes(mocks.role),
-  }),
-}));
-
-vi.mock("@/hooks/useImpersonationAudit", () => ({
-  useImpersonationAudit: () => ({ data: undefined }),
-  useImpersonationStats: () => ({ data: undefined }),
-  useEndImpersonation: () => ({ mutate: vi.fn(), isPending: false }),
+  useAuth: () => {
+    const role = mocks.role === "school_admin" ? "admin" : mocks.role === "school_owner" ? "owner" : mocks.role;
+    return {
+      profile: { id: "W002-ADMIN-ID", tenant_id: "W002-TENANT" },
+      roles: [{ role }],
+      hasRole: (allowed: string) => allowed === role,
+      hasAnyRole: (allowed: string[]) => allowed.includes(role),
+    };
+  },
 }));
 
 vi.mock("@/lib/api/sessions", () => ({
   fetchImpersonationLogs: mocks.logs,
   fetchImpersonationStats: mocks.stats,
+  endImpersonationSession: vi.fn(),
+  logImpersonationAction: vi.fn(),
 }));
 
 vi.mock("@/components/shared/ErrorState", () => ({
@@ -84,7 +85,7 @@ describe("W002 impersonation audit authorization and query states", () => {
   });
 
   it.each(["owner", "school_admin", "school_owner"])(
-    "preserves the backend-authorized %s alias",
+    "uses the canonical /auth/roles result for backend-authorized %s",
     async (role) => {
       mocks.role = role;
       renderPage();

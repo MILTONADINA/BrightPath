@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 /**
  * Per-tenant daily meter for PAID AI invocations.
@@ -37,9 +38,13 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 export const AI_USAGE_CATEGORY = 'ai_usage_daily';
 
-/** The `daily_limit` window boundary: the current UTC calendar day. */
-export function utcDayKey(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
+/** The `daily_limit` window boundary in the tenant's configured timezone. */
+export function tenantAiDayKey(
+  prisma: PrismaService,
+  tenantId: string,
+  now: Date = new Date(),
+): Promise<string> {
+  return resolveTenantLocalDate(prisma, tenantId, now);
 }
 
 type RawExecutor = Pick<PrismaService, '$executeRaw'>;

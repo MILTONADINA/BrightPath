@@ -1,3 +1,8 @@
+import {
+  assertMaterializationWithinLimit,
+  EDGE_MATERIALIZATION_MAX_ROWS,
+} from "../_shared/materialization-limit.ts";
+
 export type FinanceReportFilters = {
   startDate: string | null;
   endDate: string | null;
@@ -127,9 +132,28 @@ function errorText(error: unknown): string {
   return String(error);
 }
 
+/**
+ * Accumulate every page of a report query.
+ *
+ * INV-TRUTH-006: `pageSize` bounds the DATABASE page, NOT the accumulated
+ * result. Without the ceiling below this loop had exactly two outcomes — a
+ * complete array, or an out-of-memory death of the isolate — because the total
+ * is a pure function of tenant size (attendance/grades/payments/invoices are
+ * monotonically growing ledgers) or of the caller-supplied `start_date` /
+ * `end_date` range. All five report branches route through here, so this is the
+ * one place the ceiling has to live.
+ *
+ * The ceiling is a module constant shared with every other edge pager
+ * (`_shared/materialization-limit.ts`) and is NOT reachable from a request; the
+ * `limit` parameter exists so tests can exercise the enforcement branch. Going
+ * over it raises `MaterializationLimitExceededError` — a stated "narrow the
+ * request" failure, never a silently truncated report.
+ */
 export async function fetchAllReportRows<T>(
   loadPage: (from: number, to: number) => PromiseLike<ReportPage<T>>,
   pageSize = 1000,
+  context = "PDF report query",
+  limit: number = EDGE_MATERIALIZATION_MAX_ROWS,
 ): Promise<T[]> {
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1000) {
     throw new Error("Report page size must be between 1 and 1000");
@@ -141,6 +165,8 @@ export async function fetchAllReportRows<T>(
       throw new Error(`Report query failed: ${errorText(page.error)}`);
     }
     const batch = page.data ?? [];
+    // Fail closed BEFORE the page enters memory, never after.
+    assertMaterializationWithinLimit(rows.length, batch.length, context, limit);
     rows.push(...batch);
     if (batch.length < pageSize) return rows;
   }

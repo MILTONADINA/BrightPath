@@ -41,10 +41,12 @@ const mockTimetable = [
 // Per-test override so a test can inject the REAL @db.Time serialization
 // (full ISO datetimes) that Prisma returns for start_time/end_time.
 let mockTimetableOverride: unknown = null;
+let timetableError: Error | null = null;
 
 vi.mock('@/hooks/queries/useLibraryTransport', () => ({
-  useClassTimetable: () => ({ data: mockTimetableOverride ?? mockTimetable, isLoading: false, error: null, refetch: vi.fn() })
+  useClassTimetable: () => ({ data: mockTimetableOverride ?? mockTimetable, isLoading: false, error: timetableError, refetch: vi.fn() })
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
@@ -83,6 +85,7 @@ function enterClassId(container: HTMLElement) {
 }
 
 describe('ClassTimetable', () => {
+  it('INV-TRUTH-001: distinguishes a timetable outage from empty weekdays', () => { timetableError = new Error('offline'); const { getByTestId, queryByText } = wrap(<ClassTimetable />); expect(getByTestId('read-error')).toBeTruthy(); expect(queryByText('Monday')).toBeNull(); timetableError = null; });
   it('renders without crashing', () => {
     const { container } = wrap(<ClassTimetable />);
     expect(container).toBeTruthy();

@@ -44,6 +44,7 @@ import ts from 'typescript';
 const SPEC_FILE = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md';
 const GATES_FILE = 'scripts/ci-local-gates.sh';
 const BASELINE_FILE = 'scripts/.spec-unenforced-baseline';
+const FALSIFIABILITY_BASELINE_FILE = 'scripts/.spec-falsifiability-baseline';
 
 /**
  * A walk that finds nothing is not a pass (INV-VERIFY-002). These floors sit
@@ -62,6 +63,56 @@ const MIN_PROCESS_CONTROLS = 1;
 
 const CLAUSE_HEADING = /^###\s+(INV-[A-Z]+-\d{3})\s+—\s+(.+?)\s*$/;
 const SUPERSEDED = /^\*\*SUPERSEDED BY\s+(INV-[A-Z]+-\d{3})\*\*/;
+/**
+ * "A clause is **falsifiable**: it names the observation that would prove a
+ * violation" is a rule of the spec's own construction (its "Rules of the spec
+ * itself" section) — and until now nothing read it. A clause with no stated
+ * falsification cannot be swept for: there is no observation to look for, so
+ * "no violations found" means only that nobody knew what to look at.
+ */
+const FALSIFIED = /^\*\*Falsified by:\*\*/m;
+
+/** Whether a clause body states the observation that would prove a violation. */
+export function statesFalsification(body) {
+  return FALSIFIED.test(body);
+}
+
+/**
+ * The falsifiability ratchet, as a pure comparison so it can be exercised.
+ *
+ * State, not a count — the same reasoning as the enforcement ratchet above. A
+ * count conflates "a clause stopped naming its falsification" (a regression)
+ * with "a clause was added" (normal), and the cheapest way to satisfy a count
+ * is to delete the honest admission.
+ */
+export function falsifiabilityProblems(baseline, falsifiableIds, unfalsifiedIds) {
+  if (
+    !baseline ||
+    !Array.isArray(baseline.falsifiable) ||
+    !Array.isArray(baseline.unfalsified)
+  ) {
+    return [
+      `${FALSIFIABILITY_BASELINE_FILE} is missing or not the { falsifiable, unfalsified } shape.`,
+    ];
+  }
+  const problems = [];
+  for (const id of baseline.falsifiable) {
+    if (unfalsifiedIds.has(id)) {
+      problems.push(
+        `${id} stated the observation that would falsify it and no longer does. A clause may gain a **Falsified by:** line, never lose one.`,
+      );
+    }
+  }
+  const known = new Set([...baseline.falsifiable, ...baseline.unfalsified]);
+  for (const id of [...unfalsifiedIds].sort()) {
+    if (!known.has(id)) {
+      problems.push(
+        `${id} is a new clause with no **Falsified by:** line — a clause must name the observation that would prove a violation, or it cannot be swept for.`,
+      );
+    }
+  }
+  return problems;
+}
 
 /** Clause blocks, in document order. */
 export function parseClauses(md) {
@@ -119,16 +170,48 @@ export function processPathRefs(text) {
     .filter((p) => p.includes('/'));
 }
 
-/** A clause is UNENFORCED when it says so, whatever else it also mentions. */
+/** A clause is not fully enforced when it says so, whatever else it mentions. */
 export function isUnenforced(text) {
-  return /\bUNENFORCED\b/.test(text);
+  return /\bUNENFORCED\b|\bPARTIALLY\s+ENFORCED\b/.test(text);
 }
 
-/** Gate ids declared by the gate script, e.g. `hr; echo "[34b] ..."`. */
+/**
+ * Gate ids DECLARED by the gate script.
+ *
+ * A gate declares itself by heading its own `echo` with its id. The `hr;`
+ * prefix and the absence of leading spaces inside the quote are house
+ * FORMATTING, not meaning (INV-VERIFY-011) — and requiring them hid three real,
+ * independently-failing merge gates: `[14a]` and `[14b]` (the two halves of the
+ * ignored-source audit) and `[15b]` (portal `lint:ci`) are each declared as a
+ * plain indented `echo "     [15b] …"` and each owns its own `fail=1` branch.
+ * The traceability loop below iterates this list, so a gate it cannot see is a
+ * gate that may exist with no normative clause behind it — precisely what this
+ * check was built to make impossible.
+ *
+ * A bracketed id that is not the FIRST token of the echoed text is a
+ * cross-reference in prose (`echo "     Gate [11] ratchets try/catch…"`), never
+ * a declaration; that distinction is semantic, so it is the one enforced here.
+ */
 export function parseGateIds(sh) {
   return [
-    ...sh.matchAll(/^hr;\s*echo\s+"\[(\d+[a-z]?)\]/gm),
+    ...sh.matchAll(/^[ \t]*(?:hr;[ \t]*)?echo[ \t]+"[ \t]*\[(\d+[a-z]?)\]/gm),
   ].map((m) => m[1]);
+}
+
+/**
+ * Whether a clause citation covers a gate id.
+ *
+ * A lettered SUB-gate is part of the numbered gate whose section declares it:
+ * gate `[14]` runs no check of its own — its work IS `[14a]` and `[14b]` — so a
+ * clause citing `[14]` cites both. Sibling letters are NOT interchangeable:
+ * `[15a]` (backend lint) and `[15b]` (portal lint) are different guarantees
+ * that happen to share a number, and a clause naming only `[15a]` leaves
+ * `[15b]` uncited on purpose.
+ */
+export function gateIsCited(gateId, citedGates) {
+  if (citedGates.has(gateId)) return true;
+  const parent = gateId.match(/^(\d+)[a-z]$/);
+  return Boolean(parent) && citedGates.has(parent[1]);
 }
 
 function walkFiles(dir, predicate = () => true, out = []) {
@@ -561,9 +644,10 @@ const SELFTEST = [
     },
   },
   {
-    name: 'UNENFORCED wins even when a gate is also mentioned',
+    name: 'honest incomplete coverage wins even when a gate is also mentioned',
     run: () =>
       isUnenforced('`UNENFORCED` — gate `[12]` covers part of it') === true &&
+      isUnenforced('PARTIALLY ENFORCED — gate `[8]` is a canary') === true &&
       isUnenforced('gate `[12]`') === false,
   },
   {
@@ -659,11 +743,98 @@ const SELFTEST = [
     },
   },
   {
-    name: 'gate ids are parsed from the gate script shape',
+    // A gate declares itself by HEADING its echo with its id. The `hr;` prefix
+    // and the absence of leading spaces are formatting; requiring them made
+    // [14a], [14b] and [15b] — three gates with their own `fail=1` — invisible
+    // to the loop that demands a clause per gate.
+    name: 'sub-gate declarations are gates; prose cross-references are not',
     run: () => {
-      const ids = parseGateIds('hr; echo "[1] a"\necho "[99] not a gate header"\nhr; echo "[15a] b"\n');
-      return ids.length === 2 && ids[0] === '1' && ids[1] === '15a';
+      const ids = parseGateIds(
+        [
+          'hr; echo "[1] a"',
+          'echo "     [14a] CI rule audit (works in a fresh checkout):"',
+          'echo "     [14b] LOCAL ONLY working-tree audit"',
+          'hr; echo "[15a] Backend lint"',
+          'echo "     [15b] Portal lint (the exact lint:ci command used by web CI)"',
+          'echo "     Gate [11] ratchets try/catch-swallow blocks; gate [34] walks only"',
+          'echo "     never ran flutter at all: gate [22] only checks the WORKFLOW\'s"',
+          '',
+        ].join('\n'),
+      );
+      return (
+        ids.join(',') === '1,14a,14b,15a,15b' &&
+        !ids.includes('11') &&
+        !ids.includes('34') &&
+        !ids.includes('22')
+      );
     },
+  },
+  {
+    name: 'a lettered sub-gate is cited by its parent gate, never by a sibling',
+    run: () => {
+      const cited = new Set(['14', '15a']);
+      return (
+        gateIsCited('14a', cited) === true &&
+        gateIsCited('14b', cited) === true &&
+        gateIsCited('15a', cited) === true &&
+        gateIsCited('15b', cited) === false &&
+        gateIsCited('16', cited) === false
+      );
+    },
+  },
+  {
+    name: 'a missing falsifiability baseline is a failure, not an allowance',
+    run: () =>
+      falsifiabilityProblems(null, new Set(), new Set()).length === 1 &&
+      falsifiabilityProblems({ falsifiable: [] }, new Set(), new Set()).length === 1,
+  },
+  {
+    name: 'a clause may gain a falsification line but never lose one',
+    run: () => {
+      const baseline = { falsifiable: ['INV-A-001'], unfalsified: ['INV-B-002'] };
+      const lost = falsifiabilityProblems(
+        baseline,
+        new Set(),
+        new Set(['INV-A-001', 'INV-B-002']),
+      );
+      const gained = falsifiabilityProblems(
+        baseline,
+        new Set(['INV-A-001', 'INV-B-002']),
+        new Set(),
+      );
+      return (
+        lost.length === 1 && lost[0].includes('INV-A-001') && gained.length === 0
+      );
+    },
+  },
+  {
+    name: 'a NEW clause with no falsification line fails; a grandfathered one does not',
+    run: () => {
+      const baseline = { falsifiable: ['INV-A-001'], unfalsified: ['INV-B-002'] };
+      const brandNew = falsifiabilityProblems(
+        baseline,
+        new Set(['INV-A-001']),
+        new Set(['INV-B-002', 'INV-C-003']),
+      );
+      const unchanged = falsifiabilityProblems(
+        baseline,
+        new Set(['INV-A-001']),
+        new Set(['INV-B-002']),
+      );
+      return (
+        brandNew.length === 1 &&
+        brandNew[0].includes('INV-C-003') &&
+        unchanged.length === 0
+      );
+    },
+  },
+  {
+    name: 'a clause states its falsification only when it says so',
+    run: () =>
+      statesFalsification('**Normative:** x MUST y.\n**Falsified by:** a run of Z printing W.\n') &&
+      !statesFalsification('**Normative:** x MUST y.\n**Enforced by:** gate `[1]`\n') &&
+      // A mention inside prose is not the field.
+      !statesFalsification('**Normative:** falsified by nothing in particular.\n'),
   },
   {
     // INV-VERIFY-002 / R121-25: a large workflow/agent corpus must not hide a
@@ -741,6 +912,8 @@ function main() {
   // --- Clause integrity -----------------------------------------------------
   const seen = new Map();
   const citedGates = new Set();
+  const falsifiableIds = new Set();
+  const unfalsifiedIds = new Set();
   const enforcedIds = new Set();
   const processIds = new Set();
   const unenforcedIds = new Set();
@@ -756,6 +929,9 @@ function main() {
     if (!/^\*\*Normative:\*\*/m.test(clause.body)) {
       problems.push(`${clause.id} has no **Normative:** statement — a clause must say MUST or MUST NOT.`);
     }
+
+    if (statesFalsification(clause.body)) falsifiableIds.add(clause.id);
+    else unfalsifiedIds.add(clause.id);
 
     const enforcement = enforcedBy(clause.body);
     if (!enforcement) {
@@ -780,7 +956,7 @@ function main() {
 
   // --- Every gate must have a clause ---------------------------------------
   for (const g of gateIds) {
-    if (!citedGates.has(g)) {
+    if (!gateIsCited(g, citedGates)) {
       problems.push(
         `gate [${g}] is enforced by no clause — add one to ${SPEC_FILE} saying which guarantee it protects.`,
       );
@@ -858,10 +1034,36 @@ function main() {
     }
   }
 
+  // --- The falsifiability ratchet -------------------------------------------
+  // "A clause is falsifiable: it names the observation that would prove a
+  // violation" is one of the spec's own rules of construction, and gate [41] —
+  // its only mechanical reader — never checked it. 32 of the clauses predate
+  // the check, so this ratchets the STATE per clause exactly as the enforcement
+  // ratchet does, rather than a count: a clause that names its falsification
+  // can never stop naming it, and every clause written from now on must name
+  // one. The historical gap stays visible instead of being back-filled with
+  // invented observations or quietly forgiven.
+  let falsifiabilityBaseline = null;
+  try {
+    falsifiabilityBaseline = JSON.parse(readFileSync(FALSIFIABILITY_BASELINE_FILE, 'utf8'));
+  } catch {
+    falsifiabilityBaseline = null;
+  }
+  problems.push(
+    ...falsifiabilityProblems(falsifiabilityBaseline, falsifiableIds, unfalsifiedIds),
+  );
+  const falsifiabilityState = {
+    _provenance:
+      'R122-L07: the spec requires every clause to be falsifiable and gate [41] never read that rule. State-ratcheted, not counted: pre-existing clauses without a **Falsified by:** line are recorded here and may never grow in number by adding NEW clauses to the list.',
+    falsifiable: [...falsifiableIds].sort(),
+    unfalsified: [...unfalsifiedIds].sort(),
+  };
+
   console.log(
     `spec traceability: ${clauses.length} clauses, ${gateIds.length} gates, ` +
       `${enforcedIds.size} mechanical, ${processIds.size} PROCESS, ` +
-      `${unenforcedIds.size} UNENFORCED`,
+      `${unenforcedIds.size} UNENFORCED, ` +
+      `${falsifiableIds.size} falsifiable / ${unfalsifiedIds.size} not`,
   );
   if (problems.length) {
     console.error('FAIL:');
@@ -870,9 +1072,14 @@ function main() {
   }
   if (process.argv.includes('--update')) {
     writeFileSync(BASELINE_FILE, `${JSON.stringify(state, null, 2)}\n`);
+    writeFileSync(
+      FALSIFIABILITY_BASELINE_FILE,
+      `${JSON.stringify(falsifiabilityState, null, 2)}\n`,
+    );
     console.log(
       `baseline updated -> ${state.enforced.length} mechanical, ` +
-        `${state.process.length} PROCESS, ${state.unenforced.length} UNENFORCED`,
+        `${state.process.length} PROCESS, ${state.unenforced.length} UNENFORCED, ` +
+        `${falsifiabilityState.falsifiable.length} falsifiable`,
     );
     return;
   }

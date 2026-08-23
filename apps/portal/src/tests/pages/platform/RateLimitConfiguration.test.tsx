@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,6 +12,15 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+const fetchConfigs = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/platform', () => ({
+  fetchRateLimitConfigsList: () => fetchConfigs(),
+  updateRateLimitConfigById: vi.fn(),
+}));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: any) => <div data-testid="rate-error">{title}</div>,
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -62,9 +71,21 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  qc.clear();
+  fetchConfigs.mockReset().mockResolvedValue([]);
+});
+
 describe('RateLimitConfiguration', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<RateLimitConfiguration />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a distinct error instead of an empty rate-limit registry', async () => {
+    fetchConfigs.mockRejectedValue(new Error('offline'));
+    const { getByTestId, queryByText } = wrap(<RateLimitConfiguration />);
+    await waitFor(() => expect(getByTestId('rate-error')).toHaveTextContent('Failed to load rate limits'));
+    expect(queryByText('No rate limit configurations found')).toBeNull();
   });
 });

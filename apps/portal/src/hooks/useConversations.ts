@@ -32,8 +32,7 @@ export function useConversations(status?: "open" | "closed" | "archived") {
     queryKey: ["conversations", profile?.id, status],
     queryFn: async () => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("No user context");
-      const isParent = profile.role === "parent";
-      return conversationsApi.fetchParentTeacherConversations(profile.tenant_id, profile.id, isParent, status);
+      return conversationsApi.fetchParentTeacherConversations(profile.tenant_id, profile.id, status);
     },
     enabled: !!profile?.id,
   });
@@ -210,8 +209,7 @@ export function useUnreadMessageCount() {
     queryKey: ["unread-message-count", profile?.id],
     queryFn: async () => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("No user context");
-      const isParent = profile.role === "parent";
-      return conversationsApi.fetchPTUnreadMessageCount(profile.tenant_id, profile.id, isParent);
+      return conversationsApi.fetchPTUnreadMessageCount(profile.tenant_id, profile.id);
     },
     enabled: !!profile?.id,
     refetchInterval: 30000,

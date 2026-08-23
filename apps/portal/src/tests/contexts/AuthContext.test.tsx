@@ -126,6 +126,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
 describe('AuthContext', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: null } as never);
     // Reset getSession to return no session (unauthenticated default)
     vi.mocked(supabase.auth.getSession).mockResolvedValue({
       data: { session: null },
@@ -281,6 +282,41 @@ describe('AuthContext', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
     });
 
+    it('falls back to local sign-out when global revocation returns an error', async () => {
+      vi.mocked(supabase.auth.signOut)
+        .mockResolvedValueOnce({ error: { message: 'global unavailable' } } as never)
+        .mockResolvedValueOnce({ error: null } as never);
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.signOut();
+      });
+
+      expect(supabase.auth.signOut).toHaveBeenNthCalledWith(1);
+      expect(supabase.auth.signOut).toHaveBeenNthCalledWith(2, { scope: 'local' });
+      expect(mockOfflineQueueClearAll).toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
+    });
+
+    it('does not flush or navigate when both global and local sign-out fail', async () => {
+      vi.mocked(supabase.auth.signOut)
+        .mockResolvedValueOnce({ error: { message: 'global unavailable' } } as never)
+        .mockResolvedValueOnce({ error: { message: 'local unavailable' } } as never);
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await expect(
+        act(async () => {
+          await result.current.signOut();
+        }),
+      ).rejects.toThrow('local unavailable');
+
+      expect(mockOfflineQueueClearAll).not.toHaveBeenCalled();
+      expect(mockOfflineStorageClearAll).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
     it('should clear the React Query cache on logout (FE-2 regression)', async () => {
       const clearSpy = vi.spyOn(queryClient, 'clear');
       const { result } = renderHook(() => useAuth(), { wrapper });
@@ -422,6 +458,22 @@ describe('AuthContext', () => {
       });
 
       expect(supabase.auth.refreshSession).toHaveBeenCalled();
+    });
+
+    it('signs out when Supabase resolves a refresh error', async () => {
+      vi.mocked(supabase.auth.refreshSession).mockResolvedValueOnce({
+        data: { user: null, session: null },
+        error: { message: 'Refresh token revoked' },
+      } as never);
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.refreshToken();
+      });
+
+      expect(supabase.auth.signOut).toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
     });
   });
 

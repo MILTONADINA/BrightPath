@@ -1,6 +1,10 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeRole } from '../auth/app-roles';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
+import {
+  resolveActorRoleRows,
+  rolesEffectiveInOrganization,
+} from '../common/organization-scope.helper';
 
 const PAYMENT_ROUTE_ROLE_SET = new Set<string>(PAYMENT_ROUTE_ROLES);
 
@@ -18,16 +22,10 @@ export async function resolveCallerRoles(
   prisma: PrismaService,
   userId: string,
   tenantId: string,
+  organizationId: string | null = null,
 ): Promise<string[]> {
-  const rows = await prisma.user_roles.findMany({
-    // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every capability;
-    // DISTINCT bounds the complete result by the finite application-role set,
-    // regardless of duplicate role bindings across the tenant's schools.
-    where: { user_id: userId, tenant_id: tenantId },
-    select: { role: true },
-    distinct: ['role'],
-  });
-  return rows.map((r) => r.role);
+  const rows = await resolveActorRoleRows(prisma, tenantId, userId);
+  return rolesEffectiveInOrganization(rows, organizationId);
 }
 
 /**
@@ -42,13 +40,21 @@ export async function resolvePaymentAuthorizedRoles(
   userId: string,
   tenantId: string,
   authorizedRoles?: string[],
+  organizationId: string | null = null,
 ): Promise<string[]> {
-  const roles =
-    authorizedRoles ?? (await resolveCallerRoles(prisma, userId, tenantId));
-  return roles
+  const effective = await resolveCallerRoles(
+    prisma,
+    userId,
+    tenantId,
+    organizationId,
+  );
+  const routeRoles = authorizedRoles?.map((role) => normalizeRole(role));
+  return effective
     .map((role) => normalizeRole(role))
     .filter(
       (role): role is NonNullable<typeof role> =>
-        role !== null && PAYMENT_ROUTE_ROLE_SET.has(role),
+        role !== null &&
+        PAYMENT_ROUTE_ROLE_SET.has(role) &&
+        (routeRoles === undefined || routeRoles.includes(role)),
     );
 }

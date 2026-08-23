@@ -34,7 +34,7 @@ export async function createOverpaymentCreditNote(
     tx,
   );
   logger.log(
-    `Credit note ${creditNote.id} created for overpayment: ${args.currency} ${args.creditAmount.toFixed(2)} ` +
+    `Credit note ${creditNote.id} created for overpayment: ${args.currency} ${new Prisma.Decimal(args.creditAmount).toFixed(2)} ` +
       `for student ${args.studentId} (payment ${args.paymentId}).`,
   );
   return creditNote.id;

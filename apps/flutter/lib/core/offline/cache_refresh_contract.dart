@@ -17,6 +17,7 @@
 /// * I6 — [firstContiguousOverlap] stops incremental paging at the first row
 ///   already in the pre-request contiguous history. This prevents reconnect
 ///   from paging to the oldest cached message and exhausting its budget.
+library;
 export 'cache_refresh_coordinator.dart';
 
 import 'cache_refresh_coordinator.dart';

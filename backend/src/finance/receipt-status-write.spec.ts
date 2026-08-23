@@ -18,7 +18,13 @@ const T = 'tenant-1';
  * paid total so the re-read reflects the decrement, exactly as a real row would.
  */
 const makeTx = (
-  invoices: Record<string, { amount_paid: number; total_amount: number }> = {},
+  invoices: Record<
+    string,
+    {
+      amount_paid: number; // justified: mutable test-double ledger only.
+      total_amount: number; // justified: mutable test-double ledger only.
+    }
+  > = {},
 ): {
   payments: {
     updateMany: jest.Mock;

@@ -36,11 +36,7 @@ export class NotificationDeviceTokensService {
     // Resolve tenant ownership before ANY token mutation. A missing profile
     // must not evict the token from its current owner and must never create a
     // cross-tenant sentinel row.
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    const tenantId = profile?.tenant_id;
+    const tenantId = await this.resolveTenantId(userId);
     if (!tenantId) {
       throw new ForbiddenException(
         'A tenant-scoped user profile is required to register a device token',
@@ -63,7 +59,7 @@ export class NotificationDeviceTokensService {
       await tx.$queryRaw(Prisma.sql`
         SELECT pg_advisory_xact_lock(hashtextextended(${token}, 0))
       `);
-      await this.evictTokenFromOtherUsers(tx, token, settingCategory);
+      await this.evictTokenFromOtherUsers(tx, tenantId, token, settingCategory);
       const affected = await tx.$executeRaw(Prisma.sql`
         UPDATE tenant_settings
         SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{tokens}'::text[],
@@ -76,7 +72,8 @@ export class NotificationDeviceTokensService {
              UNION ALL SELECT ${newElement}::jsonb, 9223372036854775807::bigint
            ) merged ORDER BY ord DESC LIMIT ${MAX_DEVICE_TOKENS}) capped), true),
           updated_at = now()
-        WHERE setting_category = ${settingCategory}
+        WHERE tenant_id = ${tenantId}::uuid
+          AND setting_category = ${settingCategory}
       `);
       if (affected === 0) {
         await tx.tenant_settings.create({
@@ -100,6 +97,7 @@ export class NotificationDeviceTokensService {
    */
   private async evictTokenFromOtherUsers(
     tx: Prisma.TransactionClient,
+    tenantId: string,
     token: string,
     ownCategory: string,
   ): Promise<void> {
@@ -121,7 +119,8 @@ export class NotificationDeviceTokensService {
             true
           ),
           updated_at = now()
-      WHERE setting_category LIKE 'device_tokens_%'
+      WHERE tenant_id = ${tenantId}::uuid
+        AND setting_category LIKE 'device_tokens_%'
         AND setting_category <> ${ownCategory}
         AND settings->'tokens' @> ${`[{"token":${JSON.stringify(token)}}]`}::jsonb
     `);
@@ -133,8 +132,13 @@ export class NotificationDeviceTokensService {
   }
 
   async getDeviceTokens(userId: string): Promise<string[]> {
+    const tenantId = await this.resolveTenantId(userId);
+    if (!tenantId) return [];
     const record = await this.prisma.tenant_settings.findFirst({
-      where: { setting_category: `device_tokens_${userId}` },
+      where: {
+        tenant_id: tenantId,
+        setting_category: `device_tokens_${userId}`,
+      },
     });
     if (!record) return [];
     const tokens =
@@ -149,6 +153,8 @@ export class NotificationDeviceTokensService {
     tokensToRemove: string[],
   ): Promise<void> {
     if (tokensToRemove.length === 0) return;
+    const tenantId = await this.resolveTenantId(userId);
+    if (!tenantId) return;
     const settingCategory = `device_tokens_${userId}`;
     // Atomic UPDATE: filter the tokens array in SQL against the CURRENT column
     // value (drop elements whose token is in the remove list), keeping order.
@@ -173,7 +179,16 @@ export class NotificationDeviceTokensService {
             true
           ),
           updated_at = now()
-      WHERE setting_category = ${settingCategory}
+      WHERE tenant_id = ${tenantId}::uuid
+        AND setting_category = ${settingCategory}
     `);
+  }
+
+  private async resolveTenantId(userId: string): Promise<string | null> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return profile?.tenant_id ?? null;
   }
 }

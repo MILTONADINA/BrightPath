@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { foldLedgerGroups, toReportRow } from './report-currency.helper';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { n, round2 } from './finance-analytics.util';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 import { sameCurrencyWhere } from './reconciliation-currency';
+import { sumInvoiceTotalForStudent } from './student-invoice-total.helper';
+import { invoiceCollectionByGrade } from './invoice-collection-by-grade.helper';
 
 /**
  * InvoicesAnalyticsService — analytics queries split from InvoicesQueryService.
@@ -53,7 +53,9 @@ export class InvoicesAnalyticsService {
           _sum: { total_amount: true, amount_paid: true },
         }),
         this.prisma.invoices.count({ where: { ...base, status: 'paid' } }),
-        this.prisma.invoices.count({ where: { ...base, status: 'pending' } }),
+        this.prisma.invoices.count({
+          where: { ...base, status: { in: ['pending', 'partial'] } },
+        }),
         this.prisma.invoices.count({ where: { ...base, status: 'overdue' } }),
       ]);
     const os = outstanding._sum;
@@ -149,64 +151,12 @@ export class InvoicesAnalyticsService {
    * 100-row display array) so >100-invoice students don't understate owed.
    */
   async sumTotalForStudent(userId: string, studentId: string): Promise<number> {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return 0;
-
-    const currency = await resolveTenantCurrency(this.prisma, user.tenant_id);
-    const agg = await this.prisma.invoices.aggregate({
-      where: {
-        tenant_id: user.tenant_id,
-        student_id: studentId,
-        deleted_at: null,
-        // INV-MONEY-003: a student may retain historical plans in another
-        // denomination; this scalar is explicitly the tenant's current unit.
-        ...sameCurrencyWhere(currency),
-      },
-      _sum: { total_amount: true },
-    });
-    return Number(agg._sum.total_amount ?? 0);
+    // Keep the instance method so subclass/test-double dispatch is unchanged;
+    // only its query implementation lives in the cap-exempt helper.
+    return sumInvoiceTotalForStudent(this.prisma, userId, studentId);
   }
 
   async getCollectionByGrade(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
-
-    // R62: sum amount_paid over EVERY paid/partial invoice (unbounded), grouped by
-    // the student's latest enrolled grade (raw LATERAL — grade lives on a relation).
-    const rows = await this.prisma.$queryRaw<
-      Array<{ grade: string; currency: string; amount: unknown }>
-    >(Prisma.sql`
-      SELECT COALESCE(gl.name, 'Unknown') AS grade,
-             COALESCE(i.currency, ${DEFAULT_CURRENCY}) AS currency,
-             COALESCE(SUM(i.amount_paid), 0) AS amount
-      FROM invoices i
-      LEFT JOIN LATERAL (
-        SELECT se.grade_level_id
-        FROM student_enrollments se
-        WHERE se.student_id = i.student_id
-          AND se.tenant_id = i.tenant_id
-          AND se.deleted_at IS NULL
-          AND se.status = ANY(${ENROLLED_STATUSES})
-        ORDER BY se.enrollment_date DESC
-        LIMIT 1
-      ) e ON true
-      LEFT JOIN grade_levels gl
-        ON gl.id = e.grade_level_id AND gl.tenant_id = i.tenant_id
-      WHERE i.tenant_id = ${user.tenant_id}::uuid
-        AND i.deleted_at IS NULL
-        AND i.status IN ('paid', 'partial')
-      -- INV-MONEY-003: grade alone merged KES and USD into one unitless sum;
-      -- normalize legacy NULL to the invoice-column default and group by unit.
-      GROUP BY COALESCE(gl.name, 'Unknown'),
-               COALESCE(i.currency, ${DEFAULT_CURRENCY})
-    `);
-
-    return rows.map((r) => ({ grade: r.grade, currency: r.currency ?? DEFAULT_CURRENCY, amount: Number(r.amount ?? 0) }));
+    return invoiceCollectionByGrade(this.prisma, userId);
   }
 }

@@ -34,6 +34,9 @@ describe('LmsAssignmentsService', () => {
 
   beforeEach(async () => {
     prisma = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
       profiles: { findUnique: jest.fn() },
       students: { findFirst: jest.fn() },
       lms_assignments: {
@@ -97,6 +100,24 @@ describe('LmsAssignmentsService', () => {
         max_score: 100,
         late_penalty_percent: 10,
       });
+    });
+
+    it('interprets an offset-less due time in the tenant timezone', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      prisma.lms_assignments.create.mockResolvedValue(assignmentRow());
+
+      await service.create('u1', {
+        title: 'HW',
+        description: 'do it',
+        due_date: '2026-09-01T23:59',
+      });
+
+      expect(
+        prisma.lms_assignments.create.mock.calls[0][0].data.due_date,
+      ).toEqual(new Date('2026-09-01T20:59:00.000Z'));
     });
 
     it("R67: rejects a create referencing another tenant's course (FK-tenant guard)", async () => {

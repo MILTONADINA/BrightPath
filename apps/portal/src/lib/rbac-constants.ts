@@ -10,5 +10,6 @@ export {
   assertValidRole,
   getAllRoles,
   isValidRole,
+  selectHighestAuthorityRole,
 } from '@brightpath/shared/roles';
 export type { AppRole } from '@brightpath/shared/roles';

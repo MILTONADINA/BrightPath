@@ -172,7 +172,7 @@ void main() {
           'start_time': '09:00',
           'subjects': {'name': 'Saturday Robotics'},
         },
-      ]));
+      ]),);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Sat'));
@@ -190,7 +190,7 @@ void main() {
           'start_time': '11:00',
           'subjects': {'name': 'Sunday Seminar'},
         },
-      ]));
+      ]),);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Sun'));

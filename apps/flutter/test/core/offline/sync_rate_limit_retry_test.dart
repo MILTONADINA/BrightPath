@@ -473,7 +473,7 @@ void main() {
 
       expect(chatRequests, 1, reason: 'the chat must honor Retry-After');
       expect(incidentRequests, 2,
-          reason: 'both safety reports are independent');
+          reason: 'both safety reports are independent',);
       expect(queue.all.map((operation) => operation.id), ['chat']);
     });
 
@@ -582,7 +582,7 @@ void main() {
       expect(api.preflightCalls, 1);
       expect(
           attendance.every((operation) => operation.retryNotBeforeAt != null),
-          isTrue);
+          isTrue,);
       expect(
         attendance.map((operation) => operation.retryNotBeforeAt).toSet(),
         hasLength(1),

@@ -32,7 +32,6 @@ describe('UsersController', () => {
 
   const mockUsersRolesService = {
     getUserRoles: jest.fn(),
-    getMaxRoleLevel: jest.fn(),
   };
 
   const mockLocaleService = {
@@ -114,6 +113,10 @@ describe('UsersController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('does not publish a general-purpose maximum-role score endpoint', () => {
+    expect(controller).not.toHaveProperty('getMaxRoleLevel');
   });
 
   // The self-scoped me/* endpoints must skip the role gate (resolve the caller
@@ -374,22 +377,6 @@ describe('UsersController', () => {
         'tenant-1',
       );
       expect(result).toEqual(roles);
-    });
-  });
-
-  describe('getMaxRoleLevel', () => {
-    it('delegates the self path id + caller tenant to the self-only service', async () => {
-      mockUsersRolesService.getMaxRoleLevel.mockResolvedValue({ maxLevel: 95 });
-      const result = await controller.getMaxRoleLevel('user-1', {
-        sub: 'user-1',
-        tenant_id: 'tenant-1',
-      } as any);
-      expect(mockUsersRolesService.getMaxRoleLevel).toHaveBeenCalledWith(
-        'user-1',
-        'user-1',
-        'tenant-1',
-      );
-      expect(result).toEqual({ maxLevel: 95 });
     });
   });
 

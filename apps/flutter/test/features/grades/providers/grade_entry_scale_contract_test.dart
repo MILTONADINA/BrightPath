@@ -133,7 +133,7 @@ void main() {
       expect(result.success, isTrue);
       expect(recorder.posted, hasLength(1));
       expect(recorder.posted.single, hasLength(1),
-          reason: 'guard against a vacuous batch');
+          reason: 'guard against a vacuous batch',);
       expect(recorder.posted.single.single['letter_grade'], 'LIVE');
     });
 
@@ -171,7 +171,7 @@ void main() {
       expect(result.success, isFalse);
       expect(result.errorMessage, contains('Distinction'));
       expect(recorder.posted, isEmpty,
-          reason: 'an opaque 400 is not an acceptable outcome');
+          reason: 'an opaque 400 is not an acceptable outcome',);
     });
 
     test('offline: no poison op is queued', () async {

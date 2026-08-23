@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -14,6 +14,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const bankTransactionsSpy = vi.fn();
+const bankReads = vi.hoisted(() => ({ accountsError: null as Error | null, transactionsError: null as Error | null }));
 
 vi.mock('@/hooks/useBankAccounts', () => ({
   useBankAccounts: () => ({
@@ -21,7 +22,7 @@ vi.mock('@/hooks/useBankAccounts', () => ({
       { id: 'acc-1', tenant_id: 't1', account_name: 'Operations', account_number: '12345678', bank_name: 'Equity', is_primary: true, balance: 1000, created_at: '2026-01-01' },
       { id: 'acc-2', tenant_id: 't1', account_name: 'Payroll', account_number: '87654321', bank_name: 'KCB', is_primary: false, balance: 500, created_at: '2026-01-01' },
     ],
-    isLoading: false, error: null, refetch: vi.fn(),
+    isLoading: false, error: bankReads.accountsError, refetch: vi.fn(),
   }),
   useBankTransactions: (accountId?: string) => {
     bankTransactionsSpy(accountId);
@@ -30,14 +31,14 @@ vi.mock('@/hooks/useBankAccounts', () => ({
         { id: 'tx-1', account_id: 'acc-1', type: 'credit', amount: 250, description: 'Fee payment', balance_after: 1250, transaction_date: '2026-02-01', created_at: '2026-02-01' },
         { id: 'tx-2', account_id: 'acc-1', type: 'debit', amount: 80, description: 'Supplies', balance_after: 1170, transaction_date: '2026-02-02', created_at: '2026-02-02' },
       ],
-      isLoading: false, error: null, refetch: vi.fn(),
+      isLoading: false, error: bankReads.transactionsError, refetch: vi.fn(),
     };
   },
   useSyncBankAccount: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title }: any) => <div data-testid="errorstate">{title}</div>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -76,6 +77,11 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  bankReads.accountsError = null;
+  bankReads.transactionsError = null;
+});
+
 describe('BankAccountsPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<BankAccountsPage />);
@@ -103,5 +109,13 @@ describe('BankAccountsPage', () => {
     expect(queryByText('$1,500')).toBeNull();
     expect(queryByText('$1,000')).toBeNull();
     expect(queryByText('$500')).toBeNull();
+  });
+
+  it.each(['accountsError', 'transactionsError'] as const)('renders an error instead of bank zeroes when %s is set', (read) => {
+    bankReads[read] = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<BankAccountsPage />);
+    expect(getByTestId('errorstate')).toHaveTextContent('Failed to load');
+    expect(queryByText('Total Accounts')).toBeNull();
+    expect(queryByText('No transactions')).toBeNull();
   });
 });

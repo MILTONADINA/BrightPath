@@ -25,6 +25,16 @@
 # Prisma needs a separate zero gate below. The Semgrep rule is TypeScript-only,
 # and Prisma fields use `amount Float` rather than `amount: Float`; merely
 # adding backend/prisma to Semgrep's target list would still silently skip it.
+# DART needs the same treatment for the same reason: every rule in the config is
+# `languages: [ts]`, so `apps/flutter/lib` sat on the command line contributing
+# 0 scanned files while making the invocation read as though the Flutter ledger
+# — the clause's own worked example — were covered. It is now checked by
+# scripts/check-flutter-money-scale.py, and the command line is DERIVED from the
+# rules' own paths.include (scripts/semgrep-target-roots.py) so the two lists
+# can never disagree again in either direction: a surface no rule includes can
+# no longer decorate the command line, and a surface a rule DOES include reaches
+# the scan with no second edit. Every derived root must then contribute scanned
+# files, so an unparsable or missing target fails instead of reading as clean.
 #
 # Usage: sh scripts/semgrep-invariants-ratchet.sh            # gate
 #        sh scripts/semgrep-invariants-ratchet.sh --update   # tighten baseline
@@ -57,8 +67,11 @@ fi
 # exactly one numeric record, and exercise malformed/multi-total cases before
 # trusting that parser in the live ratchet below.
 if [ "${1:-}" = "--selftest" ]; then
-  python3 scripts/semgrep-baseline.py --selftest
-  exit $?
+  SELFTEST_STATUS=0
+  python3 scripts/semgrep-baseline.py --selftest || SELFTEST_STATUS=1
+  python3 scripts/semgrep-target-roots.py --selftest || SELFTEST_STATUS=1
+  python3 scripts/check-flutter-money-scale.py --selftest || SELFTEST_STATUS=1
+  exit "$SELFTEST_STATUS"
 fi
 
 BASELINE_TOTAL=""
@@ -147,6 +160,15 @@ if [ "$PRISMA_STATUS" -ne 0 ]; then
   exit "$PRISMA_STATUS"
 fi
 
+# Dart, for the same reason as Prisma: no Semgrep rule here can parse it, so a
+# target on the command line proved nothing. INV-MONEY-002 names apps/flutter as
+# a surface and its rationale IS the Flutter ledger losing cents to `double`.
+python3 scripts/check-flutter-money-scale.py
+FLUTTER_MONEY_STATUS=$?
+if [ "$FLUTTER_MONEY_STATUS" -ne 0 ]; then
+  exit "$FLUTTER_MONEY_STATUS"
+fi
+
 if ! command -v semgrep >/dev/null 2>&1; then
   # A skip is acceptable on a developer laptop and NEVER acceptable in CI.
   # R121: no workflow installed semgrep, so this branch was taken on every CI
@@ -171,8 +193,22 @@ fi
 # run must never look like a clean scan.
 # This is a local-config scan; a network version check adds no signal and can
 # turn an otherwise valid offline gate into a timeout or CA-store failure.
+SEMGREP_TARGETS=$(python3 scripts/semgrep-target-roots.py "$CONFIG") || exit 1
+echo "semgrep targets (derived from paths.include): $SEMGREP_TARGETS"
+
+# Word splitting on $SEMGREP_TARGETS is intended: POSIX sh has no arrays, and
+# every root is a repo-relative path with no spaces (asserted by the deriver).
+# The two exact exclusions are generated Supabase type maps, not executable
+# client code. Semgrep's TypeScript parser rejects generated keys such as
+# `abstract` and collapses thousands of valid declarations into one
+# PartialParsing error. Their database contract is checked from the canonical
+# Prisma/migration sources; every hand-authored portal file remains in this
+# scan and any parser error there is rejected by check-semgrep-errors.py.
+# shellcheck disable=SC2086
 semgrep scan --disable-version-check --config "$CONFIG" \
-  backend/src backend/prisma apps/portal/src apps/marketing/src apps/flutter/lib \
+  $SEMGREP_TARGETS \
+  --exclude apps/portal/src/integrations/supabase/types.ts \
+  --exclude apps/portal/src/types/database.types.ts \
   --metrics=off --quiet --json >"$OUT" 2>/dev/null
 SEMGREP_STATUS=$?
 if [ "$SEMGREP_STATUS" -ne 0 ] && [ "$SEMGREP_STATUS" -ne 1 ]; then
@@ -182,9 +218,20 @@ if [ "$SEMGREP_STATUS" -ne 0 ] && [ "$SEMGREP_STATUS" -ne 1 ]; then
   exit 1
 fi
 
-# Semgrep currently has three reviewed JSX PartialParsing debts. Ratchet their
-# source fingerprints instead of either ignoring errors[] (false green) or
-# making the gate permanently red; any new or moved parser failure still fails.
+# A floor PER ROOT, not just in aggregate. `apps/flutter/lib` rode this command
+# line for the life of the gate while every rule was `languages: [ts]`, and the
+# 6,305 files from the TypeScript surfaces kept the aggregate MIN_TARGETS floor
+# satisfied the whole time — one healthy tree concealing a sibling that
+# contributed nothing is exactly the aggregate-walk hole INV-VERIFY-002 names.
+# A root that no rule can parse, or a tree that moved, must fail loudly rather
+# than make the invocation read as covered.
+if ! python3 scripts/semgrep-target-roots.py --assert-scanned "$OUT" $SEMGREP_TARGETS; then
+  exit 1
+fi
+
+# A parser error means the scan is incomplete. Keep scan-error accounting
+# separate from finding accounting and pinned at zero, so a new parse gap or
+# timeout can never make an unread source file look clean.
 if ! python3 scripts/check-semgrep-errors.py "$OUT" "$ERROR_BASELINE_FILE"; then
   exit 1
 fi
@@ -249,6 +296,7 @@ if len(scanned) < MIN_TARGETS:
         "for the wrong reason."
     )
     raise SystemExit(1)
+
 def rule_id(result):
     value = result.get("check_id", "")
     return value.rsplit(".", 1)[-1]

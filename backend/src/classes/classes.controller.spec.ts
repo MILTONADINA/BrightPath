@@ -248,6 +248,7 @@ describe('ClassesController', () => {
         'gl1',
         '',
         expect.anything(),
+        'u1',
       );
     });
 

@@ -13,6 +13,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+vi.mock('@/lib/utils', () => ({
+  formatCurrency: (amount: number, currency: string) => `${currency}:${amount}`,
+}));
+
 vi.mock('@/components/ui/table', () => ({
   Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
   TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
@@ -34,6 +38,7 @@ const mockPayment = {
   receipt_number: 'REC001',
   payment_reference: 'MPESA123',
   amount: 5000,
+  currency: 'USD',
   payment_date: '2025-03-01',
   students: { first_name: 'Jane', last_name: 'Doe', admission_number: 'ADM001' },
   invoices: { invoice_number: 'INV001' },
@@ -67,5 +72,17 @@ describe('RecentReconciledTable', () => {
     ];
     const { getAllByTestId } = wrap(<RecentReconciledTable payments={payments} />);
     expect(getAllByTestId('tablerow').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('labels each amount with its row currency and never invents KES', () => {
+    const { getByText, queryByText } = wrap(
+      <RecentReconciledTable payments={[
+        mockPayment,
+        { ...mockPayment, id: 'p-unknown', currency: null },
+      ]} />,
+    );
+    expect(getByText('USD:5000')).toBeTruthy();
+    expect(getByText('Currency unavailable')).toBeTruthy();
+    expect(queryByText(/KES/)).toBeNull();
   });
 });

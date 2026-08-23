@@ -162,6 +162,9 @@ export interface QuotaBreach {
   limit_value: number;
 }
 
+/** Server-side window on GET /platform/quota-breaches. */
+export const QUOTA_BREACH_RESULT_CAP = 50;
+
 /**
  * Per-plan quota limits. Persisted as a platform-settings JSON value under the
  * `plan_quotas` key (GET/PUT /platform/settings/plan_quotas) — the same key the
@@ -196,6 +199,8 @@ export interface UsageQuotasData {
   quotas: PlanQuota[];
   /** Tenants currently over a quota, derived from real breach telemetry. */
   usage: TenantUsageRow[];
+  /** True when the source window filled; additional breach rows/tenants may exist. */
+  breachFeedCapped: boolean;
 }
 
 export async function fetchPlatformMetrics(): Promise<PlatformMetrics> {
@@ -259,10 +264,10 @@ function emptyUsageRow(b: QuotaBreach, planTier: string): TenantUsageRow {
  *  - `quotas` from the `plan_quotas` settings store (editable per-plan limits)
  *  - `usage`  derived from `/platform/quota-breaches` — one row per tenant that
  *             is currently over a quota, with only the breached counter's
- *             used/limit populated (other fields stay 0; never fabricated).
+ *             used/limit populated (other fields use 0/0 as "not reported").
  *
- * Returns an honest empty `quotas` array when the key was never written; the
- * UI falls back to its default plan template so the editor is still usable.
+ * Returns an honest empty `quotas` array when the key was never written. The UI
+ * offers an explicit template action but never hydrates the editor implicitly.
  */
 export async function fetchUsageQuotasData(): Promise<UsageQuotasData> {
   const [storedQuotas, breaches] = await Promise.all([
@@ -286,5 +291,8 @@ export async function fetchUsageQuotasData(): Promise<UsageQuotasData> {
   return {
     quotas: Array.isArray(storedQuotas) ? storedQuotas : [],
     usage: Array.from(byTenant.values()),
+    // INV-TRUTH-004: preserve source-window completeness before grouping
+    // multiple counter breaches into one tenant row; byTenant.size cannot tell.
+    breachFeedCapped: breaches.length === QUOTA_BREACH_RESULT_CAP,
   };
 }

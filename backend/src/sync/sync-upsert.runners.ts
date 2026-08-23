@@ -19,6 +19,7 @@ import {
   hasValidGradeRevivalToken,
   isStrictGradeReplay,
 } from './sync-grade-revival';
+import { assertAssessmentsAcceptGradeWrites } from '../grades/grades-assessment-write-lock.helper';
 
 export interface SyncUpsertResult {
   success: true;
@@ -252,6 +253,18 @@ export async function upsertGrade(
     );
   }
   return prisma.$transaction(async (tx) => {
+    const lockedMaxByAssessment = await assertAssessmentsAcceptGradeWrites(
+      tx,
+      tenantId,
+      [
+        {
+          assessmentId: dto.assessment_id,
+          marksObtained: dto.marks_obtained,
+          expectedMaxMarks: maxMarks,
+        },
+      ],
+    );
+    const lockedMax = lockedMaxByAssessment.get(dto.assessment_id) ?? maxMarks;
     // BDB-3/BDB-5: the dedup lookups MUST see soft-deleted rows (no
     // `deleted_at: null` filter). The grades unique index
     // (student_id, subject_id, assessment_id, term_id) is NOT partial, so a
@@ -287,7 +300,7 @@ export async function upsertGrade(
       // is lost. Mirrors the online teacher.saveGrades / grades-import paths,
       // which persist assessment.max_marks. Falls back to dto.max_marks only
       // when the assessment has a null max (lenient, matches the range check).
-      max_marks: maxMarks ?? dto.max_marks,
+      max_marks: lockedMax ?? dto.max_marks,
       letter_grade: dto.letter_grade ?? null,
       // NB: `points` is intentionally NOT in this shared object. On UPDATE it is
       // only applied when EXPLICITLY provided (see below); the CREATE branch

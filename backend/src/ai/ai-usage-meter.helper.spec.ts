@@ -1,10 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { KvRow, mutateSql, runKvStatement } from '../../test/support/sql-fake';
 import {
   AI_USAGE_CATEGORY,
   reserveDailyAiUnit,
   tallyAiFeatureUse,
-  utcDayKey,
+  tenantAiDayKey,
 } from './ai-usage-meter.helper';
 
 /**
@@ -12,9 +13,24 @@ import {
  * counted today's rows. That table's live DDL declares
  * `resource_id uuid NOT NULL REFERENCES public.shared_resources(id)` and the
  * writer passed the TENANT id, so EVERY insert was rejected, the count stayed
- * 0 and `daily_limit` never fired. These tests exercise the replacement against
- * a fake that IMPLEMENTS the SQL semantics (guarded UPDATE, ON CONFLICT DO
- * NOTHING) rather than asserting on call shapes.
+ * 0 and `daily_limit` never fired.
+ *
+ * INV-VERIFY-023 — this suite used to stub `$executeRaw` with a fake that
+ * re-implemented the cap in JavaScript (`if (count < limit) …`) and the
+ * day-rollover reset (`if (row.settings.day !== day) …`). The cap IS the SQL:
+ *
+ *     AND (settings->>'day' IS DISTINCT FROM ${day}::text
+ *          OR COALESCE((settings->>'count')::int, 0) < ${limit}::int)
+ *
+ * so `reserveDailyAiUnit` returned whatever that JavaScript decided and the
+ * statement had no behavioural coverage at all: turning `<` into `<=` billed
+ * every tenant an extra paid Anthropic call a day with the whole suite green.
+ *
+ * The fake below owns NO rules. It runs the subject's actual statement through
+ * a small SQL evaluator (test/support/sql-fake.ts) against in-memory rows, so
+ * every verdict here is the statement's verdict. The two MUTATION SENTINEL
+ * tests prove that binding by mutating the helper's own SQL and watching the
+ * behaviour change.
  */
 
 const TENANT = 'tenant-meter-fixture-0001';
@@ -22,49 +38,40 @@ const OTHER = 'tenant-meter-fixture-0002';
 const TODAY = '2026-08-18';
 const YESTERDAY = '2026-08-17';
 
-interface MeterRow {
-  tenant_id: string;
-  setting_category: string;
-  settings: { day?: string; count?: number; features?: Record<string, number> };
+interface MeterSettings {
+  day?: string;
+  count?: number;
+  features?: Record<string, number>;
 }
 
-/** Values are located by shape, so the fake is independent of bind order. */
-function bound(q: Prisma.Sql) {
-  const values = q.values as unknown[];
-  return {
-    text: (q.strings ?? []).join(' ').replace(/\s+/g, ' '),
-    day: values.find(
-      (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v),
-    ) as string | undefined,
-    limit: values.find((v) => typeof v === 'number') as number | undefined,
-    tenant: values.find(
-      (v) => typeof v === 'string' && v.startsWith('tenant-'),
-    ) as string | undefined,
-    feature: values.find(
-      (v) => typeof v === 'string' && v.endsWith('_enabled'),
-    ) as string | undefined,
-  };
-}
+const settingsOf = (row?: KvRow): MeterSettings =>
+  (row?.settings ?? {}) as MeterSettings;
+
+const meterRow = (settings: MeterSettings, tenant = TENANT): KvRow => ({
+  tenant_id: tenant,
+  setting_category: AI_USAGE_CATEGORY,
+  settings: { ...settings } as Record<string, unknown>,
+});
 
 /**
- * In-memory Postgres stand-in for the two meter statements.
- * `onSeedAttempt` simulates a concurrent writer winning the INSERT race.
+ * In-memory Postgres stand-in. It stores rows and EXECUTES the statement it is
+ * handed; `onSeedAttempt` simulates a concurrent writer winning the INSERT race.
  */
 function fakeMeter(
-  initial: MeterRow[] = [],
-  onSeedAttempt?: (rows: MeterRow[], day: string) => void,
+  initial: KvRow[] = [],
+  onSeedAttempt?: (rows: KvRow[], day: string) => void,
 ) {
-  const rows: MeterRow[] = initial.map((r) => ({
+  const rows: KvRow[] = initial.map((r) => ({
     ...r,
-    settings: { ...r.settings },
+    settings: { ...(r.settings ?? {}) },
   }));
-  const find = (tenant?: string) =>
+  const find = (tenant: string) =>
     rows.find(
       (r) => r.tenant_id === tenant && r.setting_category === AI_USAGE_CATEGORY,
     );
 
   const $executeRaw = jest.fn((q: Prisma.Sql) => {
-    const { text, day, limit, tenant, feature } = bound(q);
+    const text = (q.strings ?? []).join(' ').replace(/\s+/g, ' ');
     // Every statement is tenant- and category-scoped (Prisma runs as
     // service_role and bypasses RLS, so this is the only isolation there is).
     expect(text).toMatch(
@@ -72,39 +79,19 @@ function fakeMeter(
         ? /INSERT INTO tenant_settings \(tenant_id, setting_category/
         : /WHERE tenant_id = .*AND setting_category = /,
     );
-    expect(typeof tenant).toBe('string');
+    expect(
+      (q.values as unknown[]).some(
+        (v) => typeof v === 'string' && v.startsWith('tenant-'),
+      ),
+    ).toBe(true);
 
     if (text.includes('INSERT INTO tenant_settings')) {
-      onSeedAttempt?.(rows, day as string);
-      if (find(tenant)) return Promise.resolve(0); // ON CONFLICT DO NOTHING
-      rows.push({
-        tenant_id: tenant as string,
-        setting_category: AI_USAGE_CATEGORY,
-        settings: { day, count: 1 },
-      });
-      return Promise.resolve(1);
+      const day = (q.values as unknown[]).find(
+        (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v),
+      ) as string;
+      onSeedAttempt?.(rows, day);
     }
-
-    const row = find(tenant);
-    if (text.includes("'features'")) {
-      if (!row || row.settings.day !== day) return Promise.resolve(0);
-      const features = row.settings.features ?? {};
-      features[feature as string] = (features[feature as string] ?? 0) + 1;
-      row.settings.features = features;
-      return Promise.resolve(1);
-    }
-
-    // Guarded reservation UPDATE.
-    if (!row) return Promise.resolve(0);
-    if (row.settings.day !== day) {
-      row.settings = { day, count: 1 };
-      return Promise.resolve(1);
-    }
-    if ((row.settings.count ?? 0) < (limit as number)) {
-      row.settings.count = (row.settings.count ?? 0) + 1;
-      return Promise.resolve(1);
-    }
-    return Promise.resolve(0);
+    return Promise.resolve(runKvStatement(q, rows));
   });
 
   return {
@@ -115,10 +102,28 @@ function fakeMeter(
   };
 }
 
-describe('utcDayKey', () => {
-  it('is the UTC calendar day, not the local one', () => {
-    expect(utcDayKey(new Date('2026-08-18T23:59:59.000Z'))).toBe('2026-08-18');
-    expect(utcDayKey(new Date('2026-08-19T00:00:00.000Z'))).toBe('2026-08-19');
+/** The helper's OWN reservation statement, captured as it builds it. */
+async function captureReserveStatement(): Promise<Prisma.Sql> {
+  const meter = fakeMeter();
+  await reserveDailyAiUnit(meter.prisma, TENANT, 5, TODAY);
+  return meter.$executeRaw.mock.calls[0][0] as Prisma.Sql;
+}
+
+describe('tenantAiDayKey', () => {
+  it('uses the tenant calendar day rather than the server UTC day', async () => {
+    const prisma = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+    } as unknown as PrismaService;
+
+    await expect(
+      tenantAiDayKey(prisma, TENANT, new Date('2026-08-18T22:30:00.000Z')),
+    ).resolves.toBe('2026-08-19');
+    expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
+      where: { id: TENANT },
+      select: { timezone: true },
+    });
   });
 });
 
@@ -135,7 +140,7 @@ describe('reserveDailyAiUnit', () => {
     expect(verdicts).toHaveLength(limit + 2);
     expect(verdicts.slice(0, limit)).toEqual([true, true, true]);
     expect(verdicts.slice(limit)).toEqual([false, false]);
-    expect(meter.row()?.settings.count).toBe(limit);
+    expect(settingsOf(meter.row()).count).toBe(limit);
   });
 
   it('REGRESSION: the reserved unit is DURABLE — it survives into the next call', async () => {
@@ -143,9 +148,9 @@ describe('reserveDailyAiUnit', () => {
     await reserveDailyAiUnit(meter.prisma, TENANT, 100, TODAY);
     // The old meter's write was rejected by a foreign key and swallowed, so the
     // stored count stayed 0 forever; here it must actually advance.
-    expect(meter.row()?.settings).toEqual({ day: TODAY, count: 1 });
+    expect(settingsOf(meter.row())).toEqual({ day: TODAY, count: 1 });
     await reserveDailyAiUnit(meter.prisma, TENANT, 100, TODAY);
-    expect(meter.row()?.settings.count).toBe(2);
+    expect(settingsOf(meter.row()).count).toBe(2);
   });
 
   it('seeds the tenant’s first row of the day and grants that unit', async () => {
@@ -162,70 +167,46 @@ describe('reserveDailyAiUnit', () => {
   });
 
   it('PRESERVATION: a day rollover resets the counter for a capped-out tenant', async () => {
-    const meter = fakeMeter([
-      {
-        tenant_id: TENANT,
-        setting_category: AI_USAGE_CATEGORY,
-        settings: { day: YESTERDAY, count: 99 },
-      },
-    ]);
+    const meter = fakeMeter([meterRow({ day: YESTERDAY, count: 99 })]);
     await expect(
       reserveDailyAiUnit(meter.prisma, TENANT, 100, TODAY),
     ).resolves.toBe(true);
-    expect(meter.row()?.settings).toEqual({ day: TODAY, count: 1 });
+    expect(settingsOf(meter.row())).toEqual({ day: TODAY, count: 1 });
   });
 
   it('PRESERVATION: one tenant’s exhausted cap never blocks another tenant', async () => {
-    const meter = fakeMeter([
-      {
-        tenant_id: OTHER,
-        setting_category: AI_USAGE_CATEGORY,
-        settings: { day: TODAY, count: 50 },
-      },
-    ]);
+    const meter = fakeMeter([meterRow({ day: TODAY, count: 50 }, OTHER)]);
     await expect(
       reserveDailyAiUnit(meter.prisma, OTHER, 50, TODAY),
     ).resolves.toBe(false);
     await expect(
       reserveDailyAiUnit(meter.prisma, TENANT, 50, TODAY),
     ).resolves.toBe(true);
-    expect(meter.rows.find((r) => r.tenant_id === OTHER)?.settings.count).toBe(
-      50,
-    );
+    expect(
+      settingsOf(meter.rows.find((r) => r.tenant_id === OTHER)).count,
+    ).toBe(50);
   });
 
   it('loses the seed race without losing the concurrent writer’s unit', async () => {
     // A concurrent request inserts today's row between our UPDATE and INSERT.
     const meter = fakeMeter([], (rows, day) => {
-      if (rows.length === 0) {
-        rows.push({
-          tenant_id: TENANT,
-          setting_category: AI_USAGE_CATEGORY,
-          settings: { day, count: 1 },
-        });
-      }
+      if (rows.length === 0) rows.push(meterRow({ day, count: 1 }));
     });
     await expect(
       reserveDailyAiUnit(meter.prisma, TENANT, 10, TODAY),
     ).resolves.toBe(true);
     // 1 from the concurrent writer + 1 from our retried increment — the
     // ON CONFLICT DO NOTHING must never clobber the other unit back to 1.
-    expect(meter.row()?.settings.count).toBe(2);
+    expect(settingsOf(meter.row()).count).toBe(2);
   });
 
   it('refuses (rather than seeding a second row) when the row is at the cap', async () => {
-    const meter = fakeMeter([
-      {
-        tenant_id: TENANT,
-        setting_category: AI_USAGE_CATEGORY,
-        settings: { day: TODAY, count: 2 },
-      },
-    ]);
+    const meter = fakeMeter([meterRow({ day: TODAY, count: 2 })]);
     await expect(
       reserveDailyAiUnit(meter.prisma, TENANT, 2, TODAY),
     ).resolves.toBe(false);
     expect(meter.rows).toHaveLength(1);
-    expect(meter.row()?.settings.count).toBe(2);
+    expect(settingsOf(meter.row()).count).toBe(2);
   });
 
   it('propagates a store failure instead of reporting a reservation', async () => {
@@ -236,17 +217,54 @@ describe('reserveDailyAiUnit', () => {
       'meter offline',
     );
   });
+
+  it('MUTATION SENTINEL: the cap is the statement’s WHERE, not this suite’s JS', async () => {
+    const reserve = await captureReserveStatement();
+    const atCap = () => [meterRow({ day: TODAY, count: 5 })];
+
+    // daily_limit is 5 and the row already holds 5 — the real statement
+    // matches nothing.
+    expect(runKvStatement(reserve, atCap())).toBe(0);
+
+    // The single-character mutation the old fake could not see. `<` → `<=`
+    // grants a SIXTH unit on a daily_limit of 5, i.e. one extra paid Anthropic
+    // call per tenant per day, forever.
+    const overShoot = mutateSql(reserve, /, 0\) < $/, ', 0) <= ');
+    const rows = atCap();
+    expect(runKvStatement(overShoot, rows)).toBe(1);
+    expect(settingsOf(rows[0]).count).toBe(6);
+  });
+
+  it('MUTATION SENTINEL: the day-rollover reset is the statement’s CASE arm', async () => {
+    const reserve = await captureReserveStatement();
+    const stale = () => [meterRow({ day: YESTERDAY, count: 5 })];
+
+    expect(runKvStatement(reserve, stale())).toBe(1);
+    expect(settingsOf(stale()[0]).count).toBe(5); // fixture is untouched
+
+    // Neutering the ELSE arm makes the CASE yield NULL on a rollover: the
+    // tenant's meter is wiped instead of reset. Production would then hold
+    // every capped tenant at its capped value and lock it out of paid AI.
+    const noRollover = mutateSql(
+      reserve,
+      'ELSE jsonb_build_object',
+      'WHEN FALSE THEN jsonb_build_object',
+    );
+    const rows = stale();
+    expect(runKvStatement(noRollover, rows)).toBe(1);
+    expect(rows[0].settings).toBeNull();
+  });
+
+  it('MUTATION SENTINEL: an unrecognised statement fails the test, never passes it', () => {
+    expect(() =>
+      runKvStatement(Prisma.sql`DELETE FROM tenant_settings`, []),
+    ).toThrow(/only UPDATE \/ INSERT/);
+  });
 });
 
 describe('tallyAiFeatureUse', () => {
   it('records the feature breakdown WITHOUT re-charging the reserved unit', async () => {
-    const meter = fakeMeter([
-      {
-        tenant_id: TENANT,
-        setting_category: AI_USAGE_CATEGORY,
-        settings: { day: TODAY, count: 7 },
-      },
-    ]);
+    const meter = fakeMeter([meterRow({ day: TODAY, count: 7 })]);
     await tallyAiFeatureUse(meter.prisma, TENANT, 'translation_enabled', TODAY);
     await tallyAiFeatureUse(meter.prisma, TENANT, 'translation_enabled', TODAY);
     await tallyAiFeatureUse(
@@ -255,22 +273,16 @@ describe('tallyAiFeatureUse', () => {
       'homework_generation_enabled',
       TODAY,
     );
-    expect(meter.row()?.settings.count).toBe(7);
-    expect(meter.row()?.settings.features).toEqual({
+    expect(settingsOf(meter.row()).count).toBe(7);
+    expect(settingsOf(meter.row()).features).toEqual({
       translation_enabled: 2,
       homework_generation_enabled: 1,
     });
   });
 
   it('is a no-op against a stale day (never resurrects yesterday’s row)', async () => {
-    const meter = fakeMeter([
-      {
-        tenant_id: TENANT,
-        setting_category: AI_USAGE_CATEGORY,
-        settings: { day: YESTERDAY, count: 4 },
-      },
-    ]);
+    const meter = fakeMeter([meterRow({ day: YESTERDAY, count: 4 })]);
     await tallyAiFeatureUse(meter.prisma, TENANT, 'translation_enabled', TODAY);
-    expect(meter.row()?.settings).toEqual({ day: YESTERDAY, count: 4 });
+    expect(settingsOf(meter.row())).toEqual({ day: YESTERDAY, count: 4 });
   });
 });

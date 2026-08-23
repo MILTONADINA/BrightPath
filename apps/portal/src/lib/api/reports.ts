@@ -21,11 +21,14 @@ export interface AttendanceReport {
 }
 
 export interface FinancialReport {
+  currency: string | null;
   totalInvoiced: number;
   totalCollected: number;
-  outstanding: number;
-  collectionRate: number;
-  byPaymentMethod: Record<string, number>;
+  totalPending: number;
+  totalInvoices: number;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
 }
 
 export interface ReportTemplate {
@@ -70,15 +73,22 @@ export interface InvoiceEmailResult {
 // ============================================
 
 /**
- * Generate financial report
+ * Generate the actor-, school-, and date-scoped invoice summary.
+ *
+ * This type intentionally mirrors GET /finance/summary. Collection rate and
+ * payment-method breakdowns are not returned by that endpoint and must not be
+ * invented by the client contract.
  */
 export async function generateFinancialReport(
-  _organizationId: string,
+  organizationId: string,
   startDate: string,
   endDate: string
 ): Promise<FinancialReport> {
+  // INV-TENANCY-003: the organization this report is headed by travels with
+  // the request. The backend validates actor access and applies the same school
+  // and invoice issue-date cohort to every sum and count.
   const { data } = await backendApi.get<FinancialReport>('/finance/summary', {
-    params: { startDate, endDate },
+    params: { organizationId, startDate, endDate },
   });
   return data;
 }

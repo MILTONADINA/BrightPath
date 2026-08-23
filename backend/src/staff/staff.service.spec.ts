@@ -14,6 +14,7 @@ describe('StaffService', () => {
   let service: StaffService;
 
   const mockPrismaService = {
+    organizations: { findFirst: jest.fn() },
     staff: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -120,6 +121,9 @@ describe('StaffService', () => {
       }
       return Promise.all(operation as Promise<unknown>[]);
     });
+    (mockPrismaService as any).$queryRaw = jest
+      .fn()
+      .mockResolvedValue([{ locked: true }]);
   });
 
   afterEach(() => {
@@ -540,7 +544,13 @@ describe('StaffService', () => {
       // users is a secret-stripped SELECT (no password_hash/two_factor_secret).
       expect(arg.include.users.select.password_hash).toBeUndefined();
       expect(arg.include.users.select.two_factor_secret).toBeUndefined();
-      expect(arg.include.profiles).toBe(true);
+      // INV-CONTRACT-008: this used to assert `profiles === true`, i.e. it
+      // pinned the P2022 — a bare include projects the desired model's
+      // `school_id`, which production does not have. profiles must be an
+      // explicit applied-schema SELECT that never names school_id.
+      expect(arg.include.profiles.select.school_id).toBeUndefined();
+      expect(arg.include.profiles.select.id).toBe(true);
+      expect(arg.include.profiles.select.full_name).toBe(true);
     });
 
     it('should return null when staff not found', async () => {
@@ -633,6 +643,28 @@ describe('StaffService', () => {
       expect(result.partTime).toBe(10);
       expect(result.contract).toBe(5);
     });
+
+    it('authorizes an organization against the actor before scoped counts', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.staff.count.mockResolvedValue(0);
+
+      await service.getStats('tenant-1', 'org-1', 'principal-1');
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'org-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'principal-1', tenant_id: 'tenant-1' },
+        }),
+      );
+      for (const [args] of mockPrismaService.staff.count.mock.calls) {
+        expect(args.where.organization_id).toBe('org-1');
+      }
+    });
   });
 
   describe('assignSubject', () => {
@@ -706,11 +738,14 @@ describe('StaffService', () => {
         isClassTeacher: true,
       });
 
-      // Both writes must be batched into a single atomic $transaction — not
-      // two sequential awaits where a create failure strands the reassigned
-      // class_teacher_id with no assignment row.
+      // The advisory lock and both writes share one transaction callback.
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-      expect(mockPrismaService.$transaction.mock.calls[0][0]).toHaveLength(2);
+      expect(mockPrismaService.$transaction.mock.calls[0][0]).toEqual(
+        expect.any(Function),
+      );
+      expect((mockPrismaService as any).$queryRaw).toHaveBeenCalled();
+      expect(mockPrismaService.classes.updateMany).toHaveBeenCalled();
+      expect(mockPrismaService.subject_assignments.create).toHaveBeenCalled();
       expect(result).toEqual({ id: 'assign-1' });
     });
 

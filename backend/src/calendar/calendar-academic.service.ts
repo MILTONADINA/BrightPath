@@ -70,11 +70,21 @@ export class CalendarAcademicService {
     const icalEvents = events.map((event) => {
       // UID is a server-generated UUID, but strip any CR/LF for defense-in-depth.
       const safeUid = String(event.id).replace(/\r\n|\r|\n/g, '');
+      const dateLines = event.allDay
+        ? [
+            `DTSTART;VALUE=DATE:${this.formatICalDay(event.startDate)}`,
+            `DTEND;VALUE=DATE:${this.formatICalDay(
+              new Date(event.endDate.getTime() + 86_400_000),
+            )}`,
+          ]
+        : [
+            `DTSTART:${this.formatICalDate(event.startDate)}`,
+            `DTEND:${this.formatICalDate(event.endDate)}`,
+          ];
       return [
         'BEGIN:VEVENT',
         `UID:${safeUid}`,
-        `DTSTART:${this.formatICalDate(event.startDate)}`,
-        `DTEND:${this.formatICalDate(event.endDate)}`,
+        ...dateLines,
         `SUMMARY:${this.escapeICalText(event.title)}`,
         event.description
           ? `DESCRIPTION:${this.escapeICalText(event.description)}`
@@ -99,6 +109,10 @@ export class CalendarAcademicService {
 
   private formatICalDate(date: Date): string {
     return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  }
+
+  private formatICalDay(date: Date): string {
+    return date.toISOString().slice(0, 10).replace(/-/g, '');
   }
 
   async checkConflicts(

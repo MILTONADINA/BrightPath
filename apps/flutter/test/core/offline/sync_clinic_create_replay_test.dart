@@ -125,7 +125,7 @@ void main() {
     expect(api.posts.single.path, '/sync/record/clinic_visits');
     expect(api.visits[_visitId]!['diagnosis'], 'Versioned correction');
     expect(
-        api.visits[_visitId]!['_base_updated_at'], '2026-08-14T10:00:00.000Z');
+        api.visits[_visitId]!['_base_updated_at'], '2026-08-14T10:00:00.000Z',);
     expect(queue.all, isEmpty);
   });
 }

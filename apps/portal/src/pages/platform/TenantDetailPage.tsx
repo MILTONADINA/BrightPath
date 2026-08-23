@@ -47,7 +47,7 @@ export default function TenantDetailPage() {
     enabled: !!id,
   });
 
-  const { data: principal } = useQuery({
+  const { data: principal, isLoading: principalLoading, error: principalError, refetch: refetchPrincipal } = useQuery({
     queryKey: ["platform-tenant-principal", id],
     queryFn: () => fetchTenantPrincipalUser(id),
     enabled: !!id,
@@ -90,7 +90,7 @@ export default function TenantDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenant, action]);
 
-  if (isLoading) {
+  if (isLoading || principalLoading) {
     return (
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "400px" }}>
         <CircularProgress size={32} />
@@ -98,13 +98,16 @@ export default function TenantDetailPage() {
     );
   }
 
-  if (error) {
+  // INV-TRUTH-001: a principal read outage is not an unassigned principal and
+  // must not disable impersonation while presenting that fallback as fact.
+  const readError = error ?? principalError;
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load tenant"
         message="Please try again or contact support."
-        retry={() => refetch()}
+        retry={() => { void Promise.all([refetch(), refetchPrincipal()]); }}
       />
     );
   }

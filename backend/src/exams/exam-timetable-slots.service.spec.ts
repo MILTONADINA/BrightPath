@@ -30,6 +30,10 @@ describe('ExamTimetableSlotsService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      callback(prisma),
+    ),
   };
 
   const USER = 'user-1';

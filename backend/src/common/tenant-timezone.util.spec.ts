@@ -1,7 +1,10 @@
 import {
   resolveTenantTimezone,
   resolveTenantLocalDate,
+  resolveTenantCalendarDateInput,
   tenantLocalMonthBounds,
+  tenantLocalMonthInstantBounds,
+  tenantLocalDateInstantRange,
   tenantWallClockToUtc,
 } from './tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
@@ -63,6 +66,36 @@ describe('resolveTenantLocalDate (R75 @db.Date)', () => {
   });
 });
 
+describe('resolveTenantCalendarDateInput (INV-TIME-001)', () => {
+  const prisma = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
+  } as unknown as PrismaService;
+
+  it('preserves an explicit date-only value', async () => {
+    await expect(
+      resolveTenantCalendarDateInput(prisma, 'tenant-1', '2026-08-23'),
+    ).resolves.toEqual(new Date('2026-08-23T00:00:00.000Z'));
+  });
+
+  it('stores the tenant calendar day rather than the UTC day of an offset instant', async () => {
+    await expect(
+      resolveTenantCalendarDateInput(
+        prisma,
+        'tenant-1',
+        '2026-08-23T00:00:00+03:00',
+      ),
+    ).resolves.toEqual(new Date('2026-08-23T00:00:00.000Z'));
+  });
+
+  it('interprets an offset-less datetime in the tenant zone', async () => {
+    await expect(
+      resolveTenantCalendarDateInput(prisma, 'tenant-1', '2026-08-23T00:30:00'),
+    ).resolves.toEqual(new Date('2026-08-23T00:00:00.000Z'));
+  });
+});
+
 describe('tenantWallClockToUtc (R120-25, INV-TIME-001)', () => {
   it('reads an offset-less wall clock in the TENANT zone, not the runtime zone', () => {
     // ECMAScript parses a date-TIME with no offset in the RUNTIME's local zone.
@@ -120,6 +153,56 @@ describe('tenantWallClockToUtc (R120-25, INV-TIME-001)', () => {
   });
 });
 
+describe('tenantLocalDateInstantRange (INV-TIME-001)', () => {
+  const prisma = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
+  } as unknown as PrismaService;
+
+  it('turns inclusive Nairobi report days into exact half-open UTC instants', async () => {
+    const range = await tenantLocalDateInstantRange(
+      prisma,
+      'tenant-1',
+      '2026-01-01',
+      '2026-01-01',
+    );
+
+    expect(range.gte?.toISOString()).toBe('2025-12-31T21:00:00.000Z');
+    expect(range.lt?.toISOString()).toBe('2026-01-01T21:00:00.000Z');
+  });
+
+  it('does not read tenant configuration when no date bound was requested', async () => {
+    const findUnique = jest.fn();
+    await expect(
+      tenantLocalDateInstantRange(
+        { tenants: { findUnique } } as unknown as PrismaService,
+        'tenant-1',
+      ),
+    ).resolves.toEqual({});
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it('rejects impossible or reversed calendar-day ranges', async () => {
+    await expect(
+      tenantLocalDateInstantRange(
+        prisma,
+        'tenant-1',
+        '2026-02-30',
+        '2026-03-01',
+      ),
+    ).rejects.toThrow('start_date must be a valid YYYY-MM-DD date');
+    await expect(
+      tenantLocalDateInstantRange(
+        prisma,
+        'tenant-1',
+        '2026-03-02',
+        '2026-03-01',
+      ),
+    ).rejects.toThrow('start_date must be on or before end_date');
+  });
+});
+
 describe('tenantLocalMonthBounds (R120-26 / R120-27, INV-TIME-001)', () => {
   const prismaWith = (timezone: string | null) =>
     ({
@@ -168,5 +251,28 @@ describe('tenantLocalMonthBounds (R120-26 / R120-27, INV-TIME-001)', () => {
       new Date('2028-02-10T00:00:00.000Z'),
     );
     expect(b.monthEnd.toISOString()).toBe('2028-02-29T00:00:00.000Z');
+  });
+});
+
+describe('tenantLocalMonthInstantBounds (INV-TIME-001)', () => {
+  it('uses true tenant-midnight instants across a UTC month boundary', async () => {
+    const prisma = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+    } as unknown as PrismaService;
+
+    const bounds = await tenantLocalMonthInstantBounds(
+      prisma,
+      'tenant-1',
+      // Already September 1 in Nairobi.
+      new Date('2026-08-31T22:30:00.000Z'),
+    );
+
+    expect(bounds.periodStart.toISOString()).toBe('2026-08-31T21:00:00.000Z');
+    expect(bounds.periodEnd.toISOString()).toBe('2026-09-30T20:59:59.999Z');
+    expect(bounds.nextPeriodStart.toISOString()).toBe(
+      '2026-09-30T21:00:00.000Z',
+    );
   });
 });

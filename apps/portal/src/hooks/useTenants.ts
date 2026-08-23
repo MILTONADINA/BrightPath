@@ -40,7 +40,7 @@ export function useTenants() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: tenants, isLoading, error } = useQuery({
+  const { data: tenants, isLoading, error, refetch } = useQuery({
     queryKey: ["tenants"],
     queryFn: async () => {
       // Use backend API for tenant management (platform admin only)
@@ -196,6 +196,7 @@ export function useTenants() {
     tenants,
     isLoading,
     error,
+    refetch,
     createTenant,
     updateTenant,
     deleteTenant,

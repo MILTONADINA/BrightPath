@@ -19,13 +19,14 @@ import {
   type FeeStructureForm,
 } from "./FeeProfilesComponents";
 import { resolveNamedFeeCurrency } from "@/lib/fee-currency";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function FeeProfiles() {
   const { toast } = useToast();
 
-  const { data: feeStructures, isLoading } = useFeeStructures();
-  const { data: feeStats } = useFeeStats();
-  const { data: academicYears } = useAcademicYearsDirect();
+  const { data: feeStructures, isLoading, error: structuresError, refetch: refetchStructures } = useFeeStructures();
+  const { data: feeStats, error: statsError, refetch: refetchStats } = useFeeStats();
+  const { data: academicYears, error: yearsError, refetch: refetchYears } = useAcademicYearsDirect();
 
   // INV-MONEY-001: fee_structures has no currency column, so its unit must
   // come from the tenant-scoped /finance/stats contract, never a formatter default.
@@ -134,6 +135,12 @@ export default function FeeProfiles() {
   };
 
   const isBusy = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+
+  // INV-TRUTH-001: failed fee/year reads must not render an empty table or
+  // silently seed a blank academic-year selection.
+  const readError = structuresError || statsError || yearsError;
+  if (readError) return <ErrorState error={readError} title="Failed to load fee structures"
+    retry={() => void Promise.all([refetchStructures(), refetchStats(), refetchYears()])} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

@@ -93,7 +93,12 @@ add(
 # zero findings, and the ratchet used to read that as compliance. Every fake
 # report must therefore look like a real, complete scan; the deliberately-empty
 # case below is asserted separately.
+# The ratchet also floors each ROOT separately (one healthy tree must not
+# conceal a sibling that contributed nothing), so a "complete scan" fixture has
+# to look complete on every root the rules include.
 scanned = [f"backend/src/scanned-{i}.ts" for i in range(2500)]
+scanned += [f"apps/portal/src/scanned-{i}.ts" for i in range(5)]
+scanned += ["apps/marketing/src/scanned-0.ts", "backend/prisma/schema.prisma"]
 with open(report_path, "w", encoding="utf-8") as handle:
     json.dump(
         {"results": results, "errors": [], "paths": {"scanned": scanned}},
@@ -286,8 +291,40 @@ mkdir -p \
   "$FIXTURE_REPO/fake-bin"
 cp "$REPO_ROOT/scripts/semgrep-invariants-ratchet.sh" "$FIXTURE_REPO/scripts/"
 cp "$REPO_ROOT/scripts/check-semgrep-errors.py" "$FIXTURE_REPO/scripts/"
+# Pre-existing gap: the ratchet has delegated its scalar-baseline parsing to
+# scripts/semgrep-baseline.py since that parser was extracted, and the fixture
+# never copied it — so two assertions here have been failing on `python3: can't
+# open file .../semgrep-baseline.py` rather than on anything they test.
+cp "$REPO_ROOT/scripts/semgrep-baseline.py" "$FIXTURE_REPO/scripts/"
+cp "$REPO_ROOT/scripts/semgrep-target-roots.py" "$FIXTURE_REPO/scripts/"
+cp "$REPO_ROOT/scripts/check-flutter-money-scale.py" "$FIXTURE_REPO/scripts/"
+# The Dart money gate walks apps/flutter/lib and fails closed below its file
+# floor, so the fixture must present a plausible Flutter library rather than an
+# empty directory (an empty walk is not a clean ledger).
+python3 - "$FIXTURE_REPO" <<'PY'
+import pathlib
+import sys
+
+lib = pathlib.Path(sys.argv[1]) / "apps" / "flutter" / "lib"
+lib.mkdir(parents=True, exist_ok=True)
+for index in range(220):
+    (lib / f"fixture_{index}.dart").write_text("void f() {}\n", encoding="utf-8")
+PY
 printf '54\n' >"$FIXTURE_REPO/.semgrep-baseline"
-printf 'rules: []\n' >"$FIXTURE_REPO/.claude/semgrep/brightpath-invariants.yml"
+# The scan target list is DERIVED from these includes (see
+# scripts/semgrep-target-roots.py) rather than hardcoded a second time, so the
+# fixture declares the surfaces it expects the scan to walk.
+cat >"$FIXTURE_REPO/.claude/semgrep/brightpath-invariants.yml" <<'YAML'
+rules:
+  - id: fixture-backend
+    languages: [ts]
+    paths:
+      include: ["backend/src", "backend/prisma"]
+  - id: fixture-web
+    languages: [ts]
+    paths:
+      include: ["apps/portal/src", "apps/marketing/src"]
+YAML
 cat >"$FIXTURE_REPO/fake-bin/semgrep" <<'SH'
 #!/bin/sh
 printf '%s\n' "$@" >"$FAKE_SEMGREP_ARGS"
@@ -337,6 +374,12 @@ if (
     pass "custom scan walks backend/prisma"
   else
     fail "custom scan omitted backend/prisma"
+  fi
+  if grep -Fxq "apps/portal/src/integrations/supabase/types.ts" "$CUSTOM_ARGS" \
+      && grep -Fxq "apps/portal/src/types/database.types.ts" "$CUSTOM_ARGS"; then
+    pass "custom scan excludes only the immutable generated database type maps"
+  else
+    fail "custom scan did not preserve both exact generated-type exclusions"
   fi
 else
   fail "documented 53/1 legacy baseline should pass"

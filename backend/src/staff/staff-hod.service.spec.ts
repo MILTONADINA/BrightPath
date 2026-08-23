@@ -79,6 +79,11 @@ describe('StaffHodService', () => {
           where: { tenant_id: 't-1', department_id: 'd1' },
         }),
       );
+      expect(mockPrisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['u1'] }, tenant_id: 't-1' },
+        }),
+      );
       expect(result[0]).toMatchObject({
         id: 'a1',
         department_name: 'Sciences',
@@ -146,6 +151,11 @@ describe('StaffHodService', () => {
       ]);
       mockPrisma.profiles.findMany.mockResolvedValue([{ id: 'u1' }]);
       expect(await service.orphanedCount('t-1')).toEqual({ count: 1 });
+      expect(mockPrisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['u1', 'u2'] }, tenant_id: 't-1' },
+        }),
+      );
     });
   });
 
@@ -180,6 +190,41 @@ describe('StaffHodService', () => {
         user_roles: [{ role: 'teacher' }, { role: 'hod' }],
       });
       expect(result[1]).toEqual({ id: 's2', profile: null, user_roles: [] });
+    });
+
+    it('walks past the first 100 candidates instead of presenting a truncated set', async () => {
+      const row = (index: number) => ({
+        id: `s${String(index).padStart(3, '0')}`,
+        user_id: `u${String(index).padStart(3, '0')}`,
+        profiles: null,
+      });
+      const firstPage = Array.from({ length: 100 }, (_, index) => row(index));
+      const secondPage = [row(100)];
+      mockPrisma.staff.findMany
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce(secondPage);
+      mockPrisma.user_roles.findMany.mockResolvedValue([]);
+
+      const result = await service.eligibleHod('t-1', 'sch-1');
+
+      expect(result).toHaveLength(101);
+      expect(mockPrisma.staff.findMany).toHaveBeenCalledTimes(2);
+      expect(mockPrisma.staff.findMany.mock.calls[0][0]).toEqual(
+        expect.objectContaining({ orderBy: { id: 'asc' }, take: 100 }),
+      );
+      expect(mockPrisma.staff.findMany.mock.calls[1][0]).toEqual(
+        expect.objectContaining({
+          orderBy: { id: 'asc' },
+          take: 100,
+          cursor: { id: 's099' },
+          skip: 1,
+        }),
+      );
+      expect(mockPrisma.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 't-1' }),
+        }),
+      );
     });
 
     it('handles staff with null profile fields and no roles', async () => {

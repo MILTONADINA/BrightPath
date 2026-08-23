@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTenantInvoiceDto } from './dto/finance-writes.dto';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 /**
  * Create one platform subscription invoice with a collision-resistant number.
@@ -14,13 +15,16 @@ export async function createTenantSubscriptionInvoice(
   stamp: number,
 ) {
   const suffix = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
+  const billingStart = new Date(
+    await resolveTenantLocalDate(prisma, tenantId, new Date(stamp)),
+  );
   const invoice = await prisma.subscription_invoices.create({
     data: {
       tenant_id: tenantId,
       invoice_number: `SUB-${stamp.toString(36).toUpperCase()}-${suffix}`,
       amount: dto.amount,
       total_amount: dto.amount,
-      billing_period_start: new Date(stamp),
+      billing_period_start: billingStart,
       billing_period_end: new Date(dto.due_date),
       due_date: new Date(dto.due_date),
       status: 'pending',

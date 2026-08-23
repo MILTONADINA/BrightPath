@@ -48,7 +48,7 @@ export default function MedicalRecords() {
     });
 
     const { data: records, isLoading: recordsLoading, error: recordsError, refetch: refetchRecords } = useMedicalRecords();
-    const { data: students, isLoading: studentsLoading } = useStudents();
+    const { data: students, isLoading: studentsLoading, error: studentsError, refetch: refetchStudents } = useStudents();
 
     const createMutation = useCreateMedicalRecord();
     const updateMutation = useUpdateMedicalRecord();
@@ -121,7 +121,9 @@ export default function MedicalRecords() {
 
     if (recordsLoading || studentsLoading) return <LoadingSpinner />;
 
-    // A FAILED records query used to fall straight through to the table with
+    // INV-TRUTH-001: a failed records OR student-directory read must not become
+    // a blank clinical table or a genuinely empty patient selector. A FAILED
+    // records query used to fall straight through to the table with
     // `records === undefined`. That silently rendered the "Records Database"
     // card as column headers over an empty <TableBody> — no rows, no empty
     // state, no error (see the `?? 0` note at the ternary below for why the
@@ -129,13 +131,14 @@ export default function MedicalRecords() {
     // reads as "this cohort has no allergies / conditions / blood groups on
     // file", which is the most dangerous possible way to render a fetch
     // failure. Fail loudly with a retry instead.
-    if (recordsError) {
+    const readError = recordsError ?? studentsError;
+    if (readError) {
         return (
             <ErrorState
-                error={recordsError}
+                error={readError}
                 title="Failed to load medical records"
                 message="Medical records could not be loaded. Do not treat this as an empty record set — retry or contact support."
-                retry={() => { void refetchRecords(); }}
+                retry={() => { void Promise.all([refetchRecords(), refetchStudents()]); }}
             />
         );
     }

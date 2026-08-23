@@ -68,7 +68,7 @@ export class SecurityEventsController {
       event_type: dto.event_type,
       severity: dto.severity ?? 'medium',
       description: dto.description,
-      ip_address: dto.ip_address,
+      ip_address: req.ip,
     });
   }
 

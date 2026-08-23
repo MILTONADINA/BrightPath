@@ -20,10 +20,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AFRICAN_CURRENCIES } from "@/lib/constants/countries";
-import type { FieldErrors } from "react-hook-form";
+import type { FieldErrors, UseFormRegisterReturn } from "react-hook-form";
 
 interface GroupCountStepProps {
-  numberOfSchoolsRegister: ReturnType<import("react-hook-form").UseFormRegister<{ numberOfSchools: number; currency: string; schools: unknown[] }>>;
+  numberOfSchoolsRegister: UseFormRegisterReturn<"numberOfSchools">;
   currency: string;
   defaultCurrency: string;
   errors: FieldErrors<{ numberOfSchools: number; currency: string }>;

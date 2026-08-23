@@ -31,7 +31,7 @@ export async function importClassRow(
 ): Promise<void> {
   const programResult = await getProgramForClass(
     classData.program,
-    profile.school_id ?? null
+    profile.organization_id ?? profile.school_id ?? null
   );
   if (!programResult) {
     result.errors.push({

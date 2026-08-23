@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -17,18 +17,19 @@ const auditState = vi.hoisted(() => ({
   logs: [{ id: 'i1', impersonator_name: 'Admin', target_user_name: 'User', reason: 'Support', started_at: '2026-01-01T00:00:00.000Z', ended_at: undefined }],
   stats: undefined as Record<string, number> | undefined,
   limit: undefined as number | undefined,
+  canAudit: true,
 }));
 vi.mock('@/hooks/useImpersonationAudit', () => ({
   useImpersonationAudit: (filters: { limit: number }) => {
     auditState.limit = filters.limit;
-    return { data: auditState.logs, isLoading: false, error: null, refetch: vi.fn() };
+    return { data: auditState.logs, isLoading: false, error: null, canAudit: auditState.canAudit, refetch: vi.fn() };
   },
   useImpersonationStats: () => ({ data: auditState.stats, isLoading: false, error: null }),
   useEndImpersonation: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, message }: any) => <div data-testid="errorstate"><h2>{title}</h2><p>{message}</p></div>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -67,6 +68,10 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  auditState.canAudit = true;
+});
+
 describe('ImpersonationAuditDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ImpersonationAuditDashboard />);
@@ -81,5 +86,13 @@ describe('ImpersonationAuditDashboard', () => {
     expect(within(activeCard!).queryByText('1')).toBeNull();
     expect(screen.getByText('1 session loaded (50 maximum, newest first)')).toBeInTheDocument();
     expect(auditState.limit).toBe(50);
+  });
+
+  it('renders a distinct authorization state instead of an empty audit trail when the query is role-disabled', () => {
+    auditState.canAudit = false;
+    wrap(<ImpersonationAuditDashboard />);
+    expect(screen.getByText('Administrator access required')).toBeInTheDocument();
+    expect(screen.queryByText('No impersonation logs')).toBeNull();
+    expect(screen.queryByText(/sessions loaded/)).toBeNull();
   });
 });

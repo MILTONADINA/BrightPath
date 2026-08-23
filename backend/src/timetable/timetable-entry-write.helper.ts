@@ -10,10 +10,11 @@ import { coerceSlotTimes } from './timetable-time-coerce';
 import { assertNoConflictsForUpdate } from './timetable-update-conflict-guard';
 import { lockTimetableEntryWriteScopes } from './timetable-entry-write-lock.helper';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 const ENTRY_INCLUDE = {
   class_sections: true,
-  subjects: true,
+  subjects: { select: SUBJECT_APPLIED_SELECT },
   staff: { select: STAFF_IDENTITY_SELECT },
 } satisfies Prisma.timetable_entriesInclude;
 

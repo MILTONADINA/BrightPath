@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+let truthError: Error | null = null;
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
@@ -16,9 +17,10 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/hooks/useTeacherPortal', () => ({
-  useTeacherClasses: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useTeacherClasses: () => ({ data: [], isLoading: false, error: truthError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useClassRoster: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -70,6 +72,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MyClasses', () => {
+  it('INV-TRUTH-001: distinguishes a classes outage from no assigned classes', () => { truthError = new Error('offline'); const { getByTestId, queryByText } = wrap(<MyClasses />); expect(getByTestId('read-error')).toBeTruthy(); expect(queryByText(/No classes assigned/)).toBeNull(); truthError = null; });
   it('renders without crashing', () => {
     const { container } = wrap(<MyClasses />);
     expect(container).toBeTruthy();

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { Insight } from './insights.service';
+import { gatherInsightsTenantData } from './insights-tenant-data.helper';
 
 /**
  * InsightsGeminiService — data gathering + Gemini AI call split from InsightsService.
@@ -16,97 +17,7 @@ export class InsightsGeminiService {
   ) {}
 
   async gatherTenantData(tenantId: string) {
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const attendanceWindow = {
-      tenant_id: tenantId,
-      created_at: { gte: thirtyDaysAgo },
-    };
-    const gradeWhere = {
-      deleted_at: null,
-      tenant_id: tenantId,
-      created_at: { gte: thirtyDaysAgo },
-    };
-    // R101: exclude soft-deleted invoices from the AI finance metrics.
-    const invoiceWhere = { tenant_id: tenantId, deleted_at: null };
-
-    // Every figure is aggregated over the FULL matching set DB-side. A capped
-    // findMany page was an unordered sample that silently truncated/biased the
-    // principal-facing AI numbers for any tenant past the cap.
-    const [
-      tenant,
-      studentCount,
-      totalPresent,
-      totalAbsent,
-      gradeStats,
-      failingStudents,
-      invoiceStats,
-      overdueCount,
-    ] = await Promise.all([
-      this.prisma.tenants.findUnique({
-        where: { id: tenantId },
-        select: { currency: true },
-      }),
-      this.prisma.students.count({
-        where: {
-          tenant_id: tenantId,
-          deleted_at: null,
-          current_status: 'active',
-        },
-      }),
-      this.prisma.attendance_entries.count({
-        where: { ...attendanceWindow, status: 'present' },
-      }),
-      this.prisma.attendance_entries.count({
-        where: { ...attendanceWindow, status: 'absent' },
-      }),
-      this.prisma.grades.aggregate({
-        where: gradeWhere,
-        _avg: { percentage: true },
-        _count: { _all: true },
-      }),
-      this.prisma.grades.count({
-        where: { ...gradeWhere, percentage: { lt: 50 } },
-      }),
-      this.prisma.invoices.aggregate({
-        where: invoiceWhere,
-        _sum: { total_amount: true, amount_paid: true },
-      }),
-      this.prisma.invoices.count({
-        where: { ...invoiceWhere, status: 'overdue' },
-      }),
-    ]);
-
-    const attendanceRate =
-      totalPresent + totalAbsent > 0
-        ? Math.round((totalPresent / (totalPresent + totalAbsent)) * 100)
-        : 0;
-
-    const gradeCount = gradeStats._count._all;
-    const avgScore =
-      gradeCount > 0 ? Math.round(Number(gradeStats._avg.percentage || 0)) : 0;
-
-    const totalInvoiced = Number(invoiceStats._sum.total_amount || 0);
-    const totalCollected = Number(invoiceStats._sum.amount_paid || 0);
-    const collectionRate =
-      totalInvoiced > 0
-        ? Math.round((totalCollected / totalInvoiced) * 100)
-        : 0;
-
-    return {
-      currency: tenant?.currency ?? 'KES',
-      studentCount,
-      attendanceRate,
-      totalPresent,
-      totalAbsent,
-      avgScore,
-      gradeCount,
-      collectionRate,
-      totalInvoiced: Math.round(totalInvoiced),
-      totalCollected: Math.round(totalCollected),
-      outstanding: Math.round(totalInvoiced - totalCollected),
-      overdueCount,
-      failingStudents,
-    };
+    return gatherInsightsTenantData(this.prisma, tenantId);
   }
 
   async callGemini(data: Record<string, unknown>): Promise<Insight[]> {

@@ -39,6 +39,11 @@ describe('BoardingRoomsService', () => {
     organizations: {
       findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
     },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     staff: {
       findFirst: jest.fn(),
     },
@@ -63,7 +68,7 @@ describe('BoardingRoomsService', () => {
     it('createDormitory creates with the supplied data', async () => {
       mockPrismaService.dormitories.create.mockResolvedValue({ id: 'd1' });
       const data = { name: 'Block A', tenant_id: 'tenant-1' } as never;
-      const result = await service.createDormitory(data);
+      const result = await service.createDormitory(data, 'actor-1');
       expect(mockPrismaService.dormitories.create).toHaveBeenCalledWith({
         data,
       });
@@ -77,7 +82,7 @@ describe('BoardingRoomsService', () => {
         tenant_id: 'tenant-1',
         organization_id: 'org-foreign',
       } as never;
-      await expect(service.createDormitory(data)).rejects.toThrow(
+      await expect(service.createDormitory(data, 'actor-1')).rejects.toThrow(
         'Organization not found',
       );
       expect(mockPrismaService.dormitories.create).not.toHaveBeenCalled();
@@ -94,9 +99,9 @@ describe('BoardingRoomsService', () => {
           [field]: 'staff-foreign',
         } as never;
 
-        await expect(service.createDormitory(data)).rejects.toBeInstanceOf(
-          NotFoundException,
-        );
+        await expect(
+          service.createDormitory(data, 'actor-1'),
+        ).rejects.toBeInstanceOf(NotFoundException);
 
         expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
           where: {
@@ -121,7 +126,7 @@ describe('BoardingRoomsService', () => {
         assistant_warden_id: 'assistant-1',
       } as never;
 
-      await service.createDormitory(data);
+      await service.createDormitory(data, 'actor-1');
 
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledTimes(2);
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({

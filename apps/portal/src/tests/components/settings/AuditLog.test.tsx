@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -48,5 +48,10 @@ describe('AuditLog', () => {
   it('renders AuditLog without crashing', () => {
     const { container } = wrap(<AuditLog />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not present an inert filter action', () => {
+    wrap(<AuditLog />);
+    expect(screen.queryByLabelText('Filter activities')).toBeNull();
   });
 });

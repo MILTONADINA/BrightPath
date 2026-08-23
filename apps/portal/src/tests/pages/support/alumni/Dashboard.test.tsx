@@ -15,12 +15,18 @@ const alumniMoney = vi.hoisted(() => ({
   contributionAmountsByCurrency: [] as Array<{ currency: string | null; amount: number; count: number }>,
   donationCurrency: 'KES' as string | null,
 }));
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Alumni data unavailable</button>,
+}));
 
 vi.mock('@/hooks/useAlumni', () => ({
   // Real /alumni/stats/overview shape (totalContributionAmount + graduationYearBreakdown),
   // not the fabricated graduationClasses/totalDonations the dashboard used to misread as 0.
-  useAlumniStats: () => ({ data: { totalAlumni: 120, activeAlumni: 90, totalContributions: 8, totalContributionAmount: alumniMoney.totalContributionAmount, contributionCurrency: alumniMoney.contributionCurrency, mixedCurrency: alumniMoney.mixedCurrency, contributionAmountsByCurrency: alumniMoney.contributionAmountsByCurrency, upcomingEvents: 3, graduationYearBreakdown: [{ graduation_year: 2020 }, { graduation_year: 2021 }] }, isLoading: false }),
+  useAlumniStats: () => ({ data: { totalAlumni: 120, activeAlumni: 90, totalContributions: 8, totalContributionAmount: alumniMoney.totalContributionAmount, contributionCurrency: alumniMoney.contributionCurrency, mixedCurrency: alumniMoney.mixedCurrency, contributionAmountsByCurrency: alumniMoney.contributionAmountsByCurrency, upcomingEvents: 3, graduationYearBreakdown: [{ graduation_year: 2020 }, { graduation_year: 2021 }] }, isLoading: false, ...reads }),
   useAlumniDirectory: () => ({
+    ...reads,
     data: [
       { id: 'a1', graduation_year: 2010, current_occupation: 'Engineer', current_company: 'TechCorp' },
       { id: 'a2', graduation_year: 2015, current_occupation: 'Doctor', current_company: 'City Hospital' },
@@ -28,11 +34,13 @@ vi.mock('@/hooks/useAlumni', () => ({
     isLoading: false
   }),
   useAlumniEvents: () => ({
+    ...reads,
     data: [
       { id: 'e1', title: 'Annual Reunion', event_date: '2025-12-01', location: 'School Hall', event_type: 'reunion' }
     ]
   }),
   useAlumniDonations: () => ({
+    ...reads,
     data: [
       { id: 'd1', amount: 5000, currency: alumniMoney.donationCurrency, purpose: 'Library Fund' }
     ]
@@ -96,7 +104,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+afterEach(() => {
+  reads.error = null;
+  reads.refetch.mockClear();
+});
+
 describe('AlumniDashboard', () => {
+  it('renders an outage instead of zero totals and empty alumni histories', () => {
+    reads.error = new Error('alumni offline');
+    const { getByTestId, queryByText } = wrap(<AlumniDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    getByTestId('read-error').click();
+    expect(reads.refetch).toHaveBeenCalledTimes(4);
+    expect(queryByText('Registered Alumni')).toBeNull();
+    expect(queryByText('No donations yet')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<AlumniDashboard />);
     expect(container).toBeTruthy();

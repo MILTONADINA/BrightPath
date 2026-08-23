@@ -28,6 +28,7 @@ export class ProgramsService {
     const organization_id = await resolveProgramOrganization(
       this.prisma,
       user.tenant_id,
+      userId,
       data.organization_id,
     );
 
@@ -55,6 +56,7 @@ export class ProgramsService {
     const effectiveOrganizationId = await resolveProgramOrganization(
       this.prisma,
       user.tenant_id,
+      userId,
       organizationId,
     );
     return this.prisma.programs.findMany({
@@ -122,19 +124,19 @@ export class ProgramsService {
     id: string,
     tenantId: string,
     data: Prisma.programsUncheckedUpdateInput,
+    actorUserId: string,
   ) {
-    await this.findOne(id, tenantId);
-    // R98: mirror the create-path R42-02 FK invariant on the update path — a
-    // PATCH could otherwise re-point organization_id at another tenant's org
-    // (Prisma bypasses RLS; the FK only requires the org to exist in SOME
-    // tenant). No-op when organization_id is omitted.
-    if (typeof data.organization_id === 'string') {
-      await assertOrganizationInTenant(
-        this.prisma,
-        tenantId,
-        data.organization_id,
-      );
-    }
+    const existing = await this.findOne(id, tenantId);
+    // Mirror the create-path organization invariant on update: the effective
+    // organization must belong to the tenant and the actor's school scope.
+    await assertOrganizationInTenant(
+      this.prisma,
+      tenantId,
+      typeof data.organization_id === 'string'
+        ? data.organization_id
+        : existing.organization_id,
+      actorUserId,
+    );
     return this.prisma.programs.update({ where: { id }, data });
   }
 

@@ -100,8 +100,8 @@ describe('Parent API', () => {
 
   describe('fetchParentMessages', () => {
     // F-059: hit the real /communication/messages route (no /inbox alias) and
-    // partition client-side, dropping messages this parent authored.
-    it('should fetch from /communication/messages and drop own-sent', async () => {
+    // send the folder predicate before the server applies its cap.
+    it('requests a server-filtered inbox before the 50-row cap', async () => {
       const messages = [
         { id: 'm-1', subject: 'Hello', sender_id: 'someone' },
         { id: 'm-2', subject: 'Mine', sender_id: 'parent-1' },
@@ -111,9 +111,9 @@ describe('Parent API', () => {
       const result = await fetchParentMessages('parent-1');
 
       expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
-        params: { limit: 50 },
+        params: { limit: 50, folder: 'inbox' },
       });
-      expect((result as Array<{ id: string }>).map((m) => m.id)).toEqual(['m-1']);
+      expect((result as Array<{ id: string }>).map((m) => m.id)).toEqual(['m-1', 'm-2']);
     });
 
     it('never calls the non-existent /messages/inbox route (F-059)', async () => {
@@ -432,17 +432,20 @@ describe('Parent API', () => {
 
   describe('fetchCurrentTerm', () => {
     it('should fetch current term', async () => {
-      const term = { id: 't-1', name: 'Term 1' };
-      mockGet.mockResolvedValue({ data: term } as any);
+      const term = { id: 't-1', name: 'Term 1', is_current: true };
+      mockGet.mockResolvedValue({ data: [
+        { id: 't-old', name: 'Term 3', is_current: false },
+        term,
+      ] } as any);
 
       const result = await fetchCurrentTerm();
 
-      expect(mockGet).toHaveBeenCalledWith('/academic/terms/current');
+      expect(mockGet).toHaveBeenCalledWith('/academic/terms');
       expect(result).toEqual(term);
     });
 
     it('should return null when no current term', async () => {
-      mockGet.mockResolvedValue({ data: null } as any);
+      mockGet.mockResolvedValue({ data: [{ id: 't-old', name: 'Term 3', is_current: false }] } as any);
 
       const result = await fetchCurrentTerm();
       expect(result).toBeNull();

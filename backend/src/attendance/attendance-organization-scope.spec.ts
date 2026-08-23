@@ -1,0 +1,123 @@
+import { ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { AttendanceStatsService } from './attendance-stats.service';
+import { AttendanceTrendsService } from './attendance-trends.service';
+import {
+  attendanceOrganizationSqlFilter,
+  attendanceRecordOrganizationWhere,
+} from './attendance-organization-scope.helper';
+
+/**
+ * INV-TENANCY-003 — GET /attendance/stats/school is labelled "school-wide
+ * attendance statistics" and GET /attendance/trends "school-wide attendance
+ * trends", but both aggregated every register in the TENANT: a two-school
+ * tenant blended school B's registers into school A's cards and trend line.
+ */
+describe('attendance school-wide figures — organization scope', () => {
+  const makePrisma = (
+    profile: Record<string, unknown> | null,
+    organizations: { id: string }[] = [{ id: 'only-school' }],
+  ) => ({
+    profiles: { findUnique: jest.fn().mockResolvedValue(profile) },
+    organizations: { findMany: jest.fn().mockResolvedValue(organizations) },
+    attendance_entries: { groupBy: jest.fn().mockResolvedValue([]) },
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+  });
+
+  it('filters the school stats by the caller school, through the register class', async () => {
+    const prisma = makePrisma({
+      tenant_id: 't1',
+      organization_id: 'school-a',
+      school_id: null,
+    });
+    const service = new AttendanceStatsService(prisma as never);
+
+    await service.getSchoolStats('u1');
+
+    const where = prisma.attendance_entries.groupBy.mock.calls[0][0].where;
+    expect(where.attendance_records).toEqual({
+      tenant_id: 't1',
+      classes: { organization_id: 'school-a' },
+    });
+  });
+
+  it('falls back to the pre-rename school_id column', async () => {
+    const prisma = makePrisma({
+      tenant_id: 't1',
+      organization_id: null,
+      school_id: 'school-a',
+    });
+    const service = new AttendanceStatsService(prisma as never);
+
+    await service.getSchoolStats('u1');
+
+    expect(
+      prisma.attendance_entries.groupBy.mock.calls[0][0].where
+        .attendance_records.classes,
+    ).toEqual({ organization_id: 'school-a' });
+  });
+
+  it('derives the only organization when legacy profile context is absent', async () => {
+    const prisma = makePrisma({ tenant_id: 't1' });
+    const service = new AttendanceStatsService(prisma as never);
+
+    await service.getSchoolStats('u1');
+
+    expect(
+      prisma.attendance_entries.groupBy.mock.calls[0][0].where
+        .attendance_records,
+    ).toEqual({
+      tenant_id: 't1',
+      classes: { organization_id: 'only-school' },
+    });
+  });
+
+  it('filters the trend aggregate by the caller school', async () => {
+    const prisma = makePrisma({
+      tenant_id: 't1',
+      organization_id: 'school-a',
+      school_id: null,
+    });
+    const service = new AttendanceTrendsService(prisma as never);
+
+    await service.getTrends('u1', 3);
+
+    const sql = prisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+    expect(sql.strings.join(' ')).toContain('c.organization_id =');
+    expect(sql.values).toContain('school-a');
+  });
+
+  it('scopes a single-organization tenant trend to that organization', async () => {
+    const prisma = makePrisma({ tenant_id: 't1' });
+    const service = new AttendanceTrendsService(prisma as never);
+
+    await service.getTrends('u1', 3);
+
+    const sql = prisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+    expect(sql.strings.join(' ')).toContain('c.organization_id');
+    expect(sql.values).toContain('only-school');
+  });
+
+  it('refuses to relabel a multi-school tenant total as school-wide', async () => {
+    const prisma = makePrisma({ tenant_id: 't1' }, [
+      { id: 'school-a' },
+      { id: 'school-b' },
+    ]);
+    const service = new AttendanceStatsService(prisma as never);
+
+    await expect(service.getSchoolStats('u1')).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(prisma.attendance_entries.groupBy).not.toHaveBeenCalled();
+  });
+
+  it('always exposes organization predicates', () => {
+    expect(attendanceRecordOrganizationWhere('school-a')).toEqual({
+      classes: { organization_id: 'school-a' },
+    });
+    expect(
+      attendanceOrganizationSqlFilter('school-a').strings.join(' '),
+    ).toContain('c.organization_id');
+  });
+});

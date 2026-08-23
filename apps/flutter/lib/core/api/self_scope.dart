@@ -48,23 +48,11 @@ Future<String?> resolveOwnClassSectionId(
   ApiClient api,
   String profileId,
 ) async {
-  final Response<dynamic> res = await api
-      .get<dynamic>('/students/by-profile/$profileId/with-enrollments');
-  final student = unwrapObject(res.data);
-  final enrollments = student?['student_enrollments'];
-  if (enrollments is! List || enrollments.isEmpty) return null;
-
-  Map<String, dynamic>? chosen;
-  for (final e in enrollments) {
-    if (e is Map) {
-      final status = (e['status'] as String?)?.toLowerCase();
-      if (status == 'active' || status == 'enrolled') {
-        chosen = e.cast<String, dynamic>();
-        break;
-      }
-    }
-  }
-  final csid = chosen?['class_section_id'];
+  final studentId = await resolveOwnStudentId(api, profileId);
+  if (studentId == null) return null;
+  final Response<dynamic> res =
+      await api.get<dynamic>('/students/$studentId/class-section');
+  final csid = unwrapObject(res.data)?['class_section_id'];
   return csid is String ? csid : null;
 }
 

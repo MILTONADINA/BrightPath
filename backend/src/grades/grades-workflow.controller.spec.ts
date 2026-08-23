@@ -44,6 +44,9 @@ describe('GradesWorkflowController', () => {
   } as any;
   const mockPrisma = {
     student_enrollments: { findFirst: jest.fn() },
+    terms: {
+      findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'year-1' }),
+    },
     students: { findFirst: jest.fn() },
     guardians: { findFirst: jest.fn() },
     class_sections: { findFirst: jest.fn() },

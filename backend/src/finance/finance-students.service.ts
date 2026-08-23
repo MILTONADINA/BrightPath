@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { getStudentStatementSnapshot } from './finance-student-statement.helper';
-import { listStatementStudentsPage } from './finance-student-pagination.helper';
+import { listStatementStudentsScoped } from './finance-statement-students-scope.helper';
 
 /**
  * Finance-facing student lookups + per-student statement, in the shapes the
@@ -46,14 +46,17 @@ export class FinanceStudentsService {
   }
 
   /** Students with contact details for statement generation. */
-  async listForStatements(userId: string, limit = 100, after?: string) {
-    const t = await this.tenant(userId);
-    if (!t)
-      return {
-        data: [],
-        meta: { total: 0, limit, hasMore: false, nextCursor: null },
-      };
-    return listStatementStudentsPage(this.prisma, t, limit, after);
+  async listForStatements(
+    userId: string,
+    limit = 100,
+    after?: string,
+    schoolId?: string,
+  ) {
+    return listStatementStudentsScoped(this.prisma, userId, {
+      limit,
+      after,
+      requestedSchoolId: schoolId,
+    });
   }
 
   /** Search students by name / admission number for fee lookup. */

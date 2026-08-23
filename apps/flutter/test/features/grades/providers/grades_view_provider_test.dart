@@ -34,7 +34,7 @@ class _PagedGradesApi extends MapApiClient {
       data: <String, dynamic>{
         'data': <String, dynamic>{
           'data': [
-            {'marks_obtained': '${page}.00', 'max_marks': 10},
+            {'marks_obtained': '$page.00', 'max_marks': 10},
           ],
           'meta': {'page': page, 'limit': 100, 'hasMore': page == 1},
         },

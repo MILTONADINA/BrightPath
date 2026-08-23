@@ -34,7 +34,7 @@ export function AlertsWidget() {
     return (
       <Card>
         <CardHeader sx={{ pb: { sm: 2 } }}>
-          <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts & Notifications</CardTitle>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts &amp; Notifications</CardTitle>
           <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Recent system alerts</CardDescription>
         </CardHeader>
         <CardContent>
@@ -53,7 +53,7 @@ export function AlertsWidget() {
       <CardHeader sx={{ pb: { sm: 2 } }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { md: 1 } }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts & Notifications</CardTitle>
+            <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts &amp; Notifications</CardTitle>
             <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Recent system alerts requiring attention</CardDescription>
           </Box>
           {alertCount > 0 && (

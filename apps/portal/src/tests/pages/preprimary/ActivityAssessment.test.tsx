@@ -66,6 +66,7 @@ vi.mock('@/pages/preprimary/RecordActivityDialog', () => ({
 vi.mock('@/pages/preprimary/ActivityCards', () => ({
   ActivityCards: (props: any) => <div data-testid="ActivityCards">{props.children || 'ActivityCards'}</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 import ActivityAssessment from '@/pages/preprimary/ActivityAssessment';
 
@@ -75,6 +76,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ActivityAssessment', () => {
+  it('INV-TRUTH-001: distinguishes an assessments outage from zero observations', async () => {
+    fetchActivityAssessmentsMock.mockRejectedValueOnce(new Error('offline'));
+    const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { findByTestId, queryByText } = render(<QueryClientProvider client={localQc}><MemoryRouter><ActivityAssessment /></MemoryRouter></QueryClientProvider>);
+    expect(await findByTestId('read-error')).toBeTruthy();
+    expect(queryByText('Total Observations')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ActivityAssessment />);
     expect(container).toBeTruthy();

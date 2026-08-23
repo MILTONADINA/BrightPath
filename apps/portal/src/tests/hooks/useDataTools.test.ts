@@ -59,6 +59,7 @@ import {
   useStaffImport,
   useStudentsImport,
 } from '@/hooks/useDataTools';
+import { backendApi } from '@/lib/backend-api';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -76,6 +77,15 @@ describe('useDataTools', () => {
     const { result } = renderHook(() => useImportHistory(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(Array.isArray(result.current.data)).toBe(true);
+  });
+
+  // INV-TRUTH-001: an outage is not the honest-empty "no imports" result.
+  it('useImportHistory exposes a rejected request with undefined data', async () => {
+    vi.mocked(backendApi.get).mockRejectedValueOnce(new Error('import history outage'));
+    const { result } = renderHook(() => useImportHistory(), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.error).toEqual(expect.objectContaining({ message: 'import history outage' }));
   });
 
   it('useDataHealthChecks returns defined result', () => {

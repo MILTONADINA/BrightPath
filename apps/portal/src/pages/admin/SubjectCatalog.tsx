@@ -29,6 +29,7 @@ import {
 } from "@/hooks/useSubjectCatalog";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 import { SubjectsTable } from "./SubjectsTable";
 import { SubjectFormDialog, DeleteSubjectDialog } from "./SubjectFormDialog";
@@ -41,8 +42,8 @@ export default function SubjectCatalog() {
         subject_code: "", name: "", category: "core", description: "",
     });
 
-    const { data: subjects, isLoading: subjectsLoading } = useSubjects();
-    const { data: optionGroups } = useOptionGroups();
+    const { data: subjects, isLoading: subjectsLoading, error: subjectsError, refetch: refetchSubjects } = useSubjects();
+    const { data: optionGroups, error: optionGroupsError, refetch: refetchOptionGroups } = useOptionGroups();
     const createSubjectMutation = useCreateSubject();
     const updateSubjectMutation = useUpdateSubject();
     const deleteSubjectMutation = useDeleteSubject();
@@ -81,6 +82,10 @@ export default function SubjectCatalog() {
     if (subjectsLoading) {
         return <LoadingSpinner size="lg" text="Loading subjects..." />;
     }
+
+    const readError = subjectsError ?? optionGroupsError;
+    // INV-TRUTH-001: failed subject/category reads are unknown, not zero-count tabs or empty tables.
+    if (readError) return <ErrorState error={readError} title="Subject catalog unavailable" retry={() => void Promise.all([refetchSubjects(), refetchOptionGroups()])} />;
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

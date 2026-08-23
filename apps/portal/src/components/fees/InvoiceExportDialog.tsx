@@ -9,6 +9,7 @@ import { exportInvoices } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import { z } from "zod";
 import { InvoiceExportFilters } from "./InvoiceExportFilters";
+import { fetchInvoiceRows } from "@/lib/api/financial/invoice-list-pages";
 
 const exportSchema = z.object({
   startDate: z.date().optional(),
@@ -30,6 +31,11 @@ interface InvoiceExportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+type InvoiceExportRow = Record<string, unknown> & {
+  students?: Record<string, unknown> | null;
+  invoice_items?: unknown[];
+};
 
 export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogProps) {
   const [startDate, setStartDate] = useState<Date>();
@@ -75,18 +81,12 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
       });
 
       // Fetch invoices via API
-      const params = new URLSearchParams();
-      if (validated.startDate) params.append('start_date', validated.startDate.toISOString());
-      if (validated.endDate) {
-        const endOfDay = new Date(validated.endDate);
-        endOfDay.setHours(23, 59, 59, 999);
-        params.append('end_date', endOfDay.toISOString());
-      }
-      if (validated.status) params.append('status', validated.status);
-      if (validated.termId) params.append('term_id', validated.termId);
-      
-      const invoicesResponse = await backendApi.get(`/finance/invoices?${params.toString()}`);
-      const invoices = invoicesResponse.data;
+      const invoices = await fetchInvoiceRows({
+        start_date: validated.startDate?.toISOString(),
+        end_date: validated.endDate?.toISOString(),
+        status: validated.status,
+        term_id: validated.termId,
+      });
 
       if (!invoices || invoices.length === 0) {
         toast.error("No invoices found with the selected filters");
@@ -114,7 +114,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
 
       // Format data based on options
       const exportData = filteredInvoices.map(inv => {
-        const baseData: unknown = { ...inv };
+        const baseData = { ...inv } as InvoiceExportRow;
 
         if (!includeGuardianDetails && baseData.students) {
           baseData.students = {

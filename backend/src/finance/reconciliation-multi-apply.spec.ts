@@ -1,5 +1,6 @@
 import { applyPaymentAcrossInvoices } from './reconciliation-multi-apply';
 import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 
 /**
  * R4-09 regression: a lump-sum payment that covers several invoices must credit
@@ -32,14 +33,15 @@ describe('applyPaymentAcrossInvoices', () => {
             data,
           }: {
             where: { id: string };
-            data: { amount_paid?: { increment: number } };
+            data: { amount_paid?: { increment: Prisma.Decimal.Value } };
           }) => {
             // i-missing models an invoice not present under this tenant: the
             // increment claims 0 rows, so it is never credited or re-read.
             if (where.id === 'i-missing') return Promise.resolve({ count: 0 });
             if (data.amount_paid?.increment !== undefined) {
-              paid[where.id] =
-                (paid[where.id] ?? 0) + data.amount_paid.increment;
+              paid[where.id] = new Prisma.Decimal(paid[where.id] ?? 0)
+                .plus(data.amount_paid.increment)
+                .toNumber();
             }
             return Promise.resolve({ count: 1 });
           },
@@ -81,8 +83,8 @@ describe('applyPaymentAcrossInvoices', () => {
       't1',
       100,
       [
-        { invoiceId: 'i1', amount: 60 },
-        { invoiceId: 'i2', amount: 40 },
+        { invoiceId: 'i1', amount: '60.00' },
+        { invoiceId: 'i2', amount: '40.00' },
       ],
     );
 
@@ -119,7 +121,7 @@ describe('applyPaymentAcrossInvoices', () => {
         tenant_id: 't1',
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
-      data: { amount_paid: { increment: 60 } },
+      data: { amount_paid: { increment: new Prisma.Decimal('60.00') } },
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
       where: { id: 'i1', tenant_id: 't1' },
@@ -131,7 +133,7 @@ describe('applyPaymentAcrossInvoices', () => {
         tenant_id: 't1',
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
-      data: { amount_paid: { increment: 40 } },
+      data: { amount_paid: { increment: new Prisma.Decimal('40.00') } },
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
       where: { id: 'i2', tenant_id: 't1' },

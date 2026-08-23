@@ -2,16 +2,14 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsString,
-  IsNumber,
   IsUUID,
   IsOptional,
   IsDateString,
   IsIn,
-  Min,
-  Max,
   MaxLength,
 } from 'class-validator';
 import { PAYMENT_UPDATE_STATUSES } from './update-payment.dto';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 export class CreatePaymentDto {
   @ApiProperty({
@@ -39,14 +37,12 @@ export class CreatePaymentDto {
 
   @ApiProperty({
     description: 'Payment amount (minimum 1, maximum 10,000,000)',
-    example: 5000,
+    example: '5000.00',
+    type: String,
   })
   @IsNotEmpty()
-  // Money is stored to 2dp — reject sub-cent precision.
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(1, { message: 'Payment amount must be at least 1' })
-  @Max(10000000, { message: 'Payment amount cannot exceed 10,000,000' })
-  amount!: number;
+  @IsExactMoney({ min: '1', max: '10000000' })
+  amount!: string;
 
   @ApiProperty({
     description: 'Payment method',

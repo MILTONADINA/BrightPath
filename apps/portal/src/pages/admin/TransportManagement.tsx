@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import AddIcon from "@mui/icons-material/Add";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useTransportManagement } from "./hooks/useTransportManagement";
 import { TransportRoutesList } from "./TransportRoutesList";
 import { RouteFormDialog, DeleteRouteDialog } from "./TransportVehicleTab";
@@ -11,6 +12,8 @@ export default function TransportManagement() {
     routes,
     isLoading,
     stats,
+    error,
+    refetch,
     createRoute,
     updateRoute,
     deleteRoute,
@@ -32,6 +35,10 @@ export default function TransportManagement() {
     handleDeleteRoute,
     handleToggleActive,
   } = useTransportManagement();
+
+  // INV-TRUTH-001: failed route/stat reads must precede the zero KPI cards,
+  // empty route list, and route-creation controls that depend on those facts.
+  if (error) return <ErrorState error={error} retry={() => void refetch()} />;
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>

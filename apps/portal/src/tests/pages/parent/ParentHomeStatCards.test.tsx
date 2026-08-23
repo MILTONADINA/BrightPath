@@ -32,14 +32,17 @@ const summary = { totalOwed: 310000, totalPaid: 0, balance: 310000, invoices: []
 
 const renderCards = (
   feeCurrency: FeeCurrencyResolution,
-  academicPerformance: { average: number; grade: string | null; termName?: string } | null = null
+  academicPerformance: { average: number; grade: string | null; termName?: string } | null = null,
+  feeAvailable = true,
+  attendanceSummary: { present: number; absent: number; late: number; rate: number } | null = { present: 1, absent: 0, late: 0, rate: 100 },
 ) =>
   wrap(
     <ParentHomeStatCards
       feeSummary={summary}
       feeCurrency={feeCurrency}
+      feeAvailable={feeAvailable}
       academicPerformance={academicPerformance}
-      attendanceSummary={{ present: 1, absent: 0, late: 0, rate: 100 }}
+      attendanceSummary={attendanceSummary}
       unreadCount={0}
       onNavigate={vi.fn()}
     />
@@ -71,6 +74,20 @@ describe('ParentHomeStatCards', () => {
   it('shows the outstanding-balance caption when money is owed', () => {
     const { getByText } = renderCards({ kind: 'single', currency: 'KES' });
     expect(getByText('Outstanding balance')).toBeTruthy();
+  });
+
+  // INV-TRUTH-001: a rejected fee read cannot make a payment-status claim.
+  it('shows an unavailable fee status instead of paid/outstanding after an outage', () => {
+    const { getByText, queryByText } = renderCards({ kind: 'unavailable' }, null, false);
+    expect(getByText('Fee status unavailable')).toBeTruthy();
+    expect(queryByText('Fully paid')).toBeNull();
+    expect(queryByText('Outstanding balance')).toBeNull();
+  });
+
+  it('shows attendance as unavailable instead of rendering a plausible 0%', () => {
+    const { getByText, queryByText } = renderCards({ kind: 'single', currency: 'KES' }, null, true, null);
+    expect(getByText('Attendance could not be loaded')).toBeTruthy();
+    expect(queryByText('0%')).toBeNull();
   });
 
   it('labels unread messages as the capped loaded inbox window', () => {

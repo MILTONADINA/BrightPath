@@ -64,6 +64,7 @@ export class LibraryResourcesService {
       this.prisma,
       tenantId,
       dto.organization_id,
+      userId,
     );
 
     // shared_resources has no tags/file_paths columns; fold them into content

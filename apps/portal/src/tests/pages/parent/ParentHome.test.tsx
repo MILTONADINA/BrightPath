@@ -5,10 +5,13 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Captured props from the (stubbed) child card components + controllable hooks.
-const { capture, statsHook, feeHook, scaleFetch } = vi.hoisted(() => ({
+const { capture, statsHook, feeHook, attendanceHook, unreadHook, upcomingHook, scaleFetch } = vi.hoisted(() => ({
   capture: { stat: null as any, detail: null as any },
   statsHook: vi.fn(),
   feeHook: vi.fn(),
+  attendanceHook: vi.fn(),
+  unreadHook: vi.fn(),
+  upcomingHook: vi.fn(),
   scaleFetch: vi.fn(),
 }));
 
@@ -39,7 +42,7 @@ vi.mock('react-router-dom', async () => {
 
 // One linked child so a child is auto-selected and the cards render.
 vi.mock('@/hooks/useStudents', () => ({
-  useChildrenForParent: () => ({ data: [{ id: 'c1', admission_number: 'A1', profiles: { id: 'p1', full_name: 'Kid One' }, enrollments: [{ classes: { name: 'Grade 1' } }] }], isLoading: false }),
+  useChildrenForParent: () => ({ data: [{ id: 'c1', admission_number: 'A1', profiles: { id: 'p1', full_name: 'Kid One' }, enrollments: [{ classes: { name: 'Grade 1' } }] }], isLoading: false, error: null, refetch: vi.fn() }),
   useStudentFeeSummaryDashboard: () => feeHook(),
 }));
 
@@ -50,9 +53,9 @@ vi.mock('@/hooks/useStudentStats', async (importOriginal) => {
   return { ...mod, useStudentStats: () => statsHook() };
 });
 
-vi.mock('@/hooks/useCommunication', () => ({ useUnreadMessages: () => ({ data: [] }) }));
-vi.mock('@/hooks/useCalendarEvents', () => ({ useStudentUpcomingEvents: () => ({ data: [] }) }));
-vi.mock('@/hooks/useAttendanceStats', () => ({ useStudentAttendanceStats: () => ({ data: { present: 0, absent: 0, late: 0, attendanceRate: 0 } }) }));
+vi.mock('@/hooks/useCommunication', () => ({ useUnreadMessages: () => unreadHook() }));
+vi.mock('@/hooks/useCalendarEvents', () => ({ useStudentUpcomingEvents: () => upcomingHook() }));
+vi.mock('@/hooks/useAttendanceStats', () => ({ useStudentAttendanceStats: () => attendanceHook() }));
 
 vi.mock('@/lib/api/student-portal', () => ({ studentPortalService: { getTerms: vi.fn().mockResolvedValue([]) } }));
 
@@ -89,8 +92,11 @@ describe('ParentHome', () => {
   beforeEach(() => {
     capture.stat = null;
     capture.detail = null;
-    feeHook.mockReturnValue({ data: { summary: { totalInvoiced: 5000, totalPaid: 3000, balance: 2000 } } });
-    statsHook.mockReturnValue({ data: STATS });
+    feeHook.mockReturnValue({ data: { summary: { totalInvoiced: 5000, totalPaid: 3000, balance: 2000 } }, error: null, refetch: vi.fn() });
+    attendanceHook.mockReturnValue({ data: { present: 8, absent: 1, late: 1, attendanceRate: 80 }, error: null, refetch: vi.fn() });
+    statsHook.mockReturnValue({ data: STATS, error: null, refetch: vi.fn() });
+    unreadHook.mockReturnValue({ data: [], error: null, refetch: vi.fn() });
+    upcomingHook.mockReturnValue({ data: [], error: null, refetch: vi.fn() });
     scaleFetch.mockReset();
     scaleFetch.mockResolvedValue(TENANT_BANDS);
   });
@@ -149,9 +155,30 @@ describe('ParentHome', () => {
     expect(capture.stat.academicPerformance).toBeNull();
   });
 
-  it('falls back to zeroed fee summary when the backend returns no data', () => {
-    feeHook.mockReturnValue({ data: undefined });
-    wrap(<ParentHome />);
-    expect(capture.stat.feeSummary).toMatchObject({ totalOwed: 0, totalPaid: 0, balance: 0 });
+  // INV-TRUTH-001: an outage is neither a zero balance nor a fully-paid claim.
+  it('marks fee status unavailable and renders an error when the fee read fails', () => {
+    feeHook.mockReturnValue({ data: undefined, error: new Error('fee outage'), refetch: vi.fn() });
+    const { getByTestId } = wrap(<ParentHome />);
+    expect(capture.stat.feeAvailable).toBe(false);
+    expect(getByTestId('errorstate')).toBeTruthy();
+  });
+
+  it('passes null instead of a zero-filled attendance record after a failed read', () => {
+    attendanceHook.mockReturnValue({ data: undefined, error: new Error('attendance outage'), refetch: vi.fn() });
+    const { getByTestId } = wrap(<ParentHome />);
+    expect(capture.stat.attendanceSummary).toBeNull();
+    expect(capture.detail.attendanceSummary).toBeNull();
+    expect(getByTestId('errorstate')).toBeTruthy();
+  });
+
+  it.each([
+    ['student stats', statsHook],
+    ['unread messages', unreadHook],
+    ['upcoming events', upcomingHook],
+  ])('surfaces a %s outage before rendering dashboard facts', (_label, hook) => {
+    hook.mockReturnValue({ data: undefined, error: new Error('dashboard outage'), refetch: vi.fn() });
+    const { getByTestId, queryByTestId } = wrap(<ParentHome />);
+    expect(getByTestId('errorstate')).toBeTruthy();
+    expect(queryByTestId('ParentHomeStatCards')).toBeNull();
   });
 });

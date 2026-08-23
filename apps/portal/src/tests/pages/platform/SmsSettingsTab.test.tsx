@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -69,8 +69,6 @@ describe('SmsSettingsTab', () => {
       <SmsSettingsTab
         settings={defaultSettings}
         onSettingsChange={vi.fn()}
-        onSave={vi.fn()}
-        isSaving={false}
         testPhone=""
         onTestPhoneChange={vi.fn()}
         onTestSms={vi.fn()}
@@ -80,29 +78,11 @@ describe('SmsSettingsTab', () => {
     expect(container).toBeTruthy();
   });
 
-  it('renders with twilio provider', () => {
-    const { container } = wrap(
-      <SmsSettingsTab
-        settings={{ ...defaultSettings, provider: 'twilio', enabled: false }}
-        onSettingsChange={vi.fn()}
-        onSave={vi.fn()}
-        isSaving={false}
-        testPhone="+254700000000"
-        onTestPhoneChange={vi.fn()}
-        onTestSms={vi.fn()}
-        testingSms={false}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
-  it('renders with isSaving and testingSms true', () => {
+  it('renders while testingSms is true', () => {
     const { container } = wrap(
       <SmsSettingsTab
         settings={defaultSettings}
         onSettingsChange={vi.fn()}
-        onSave={vi.fn()}
-        isSaving={true}
         testPhone="+254712345678"
         onTestPhoneChange={vi.fn()}
         onTestSms={vi.fn()}
@@ -110,5 +90,21 @@ describe('SmsSettingsTab', () => {
       />
     );
     expect(container).toBeTruthy();
+  });
+
+  it('states that credentials are not saved or applied to live delivery', () => {
+    wrap(
+      <SmsSettingsTab
+        settings={defaultSettings}
+        onSettingsChange={vi.fn()}
+        testPhone="+254712345678"
+        onTestPhoneChange={vi.fn()}
+        onTestSms={vi.fn()}
+        testingSms={false}
+      />
+    );
+    expect(screen.getByTestId('sms-not-applied').textContent).toMatch(/does not configure live sms delivery/i);
+    expect(screen.queryByText('Save SMS Settings')).toBeNull();
+    expect(screen.queryByText('SMS is enabled')).toBeNull();
   });
 });

@@ -16,8 +16,10 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 const { mockSlots } = vi.hoisted(() => ({
   mockSlots: vi.fn(() => ({ data: [] as unknown[], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }))
 }));
+let slotsError: Error | null = null;
 
-vi.mock('@/hooks/useTimetable', () => ({ useTimetableSlots: mockSlots }));
+vi.mock('@/hooks/useTimetable', () => ({ useTimetableSlots: (...args: unknown[]) => slotsError ? ({ data: [], isLoading: false, error: slotsError, refetch: vi.fn() }) : mockSlots(...args) }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
@@ -67,6 +69,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TimetableViewer', () => {
+  it('INV-TRUTH-001: distinguishes a timetable outage from zero entries', () => { slotsError = new Error('offline'); const { getByTestId, queryByText } = wrap(<TimetableViewer />); expect(getByTestId('read-error')).toBeTruthy(); expect(queryByText('Class Entries')).toBeNull(); slotsError = null; });
   beforeEach(() => {
     mockSlots.mockReturnValue({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() });
   });

@@ -192,11 +192,19 @@ describe('api/bursar', () => {
   });
 
   it('fetchInvoices calls GET /finance/invoices with optional filters', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'inv1' }] });
-    await fetchInvoices('s1', 'paid');
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'inv1', total_amount: '100.30', amount_paid: '20.10' }],
+        meta: { hasMore: false },
+      },
+    });
+    const rows = await fetchInvoices('s1', 'paid');
     expect(mockGet).toHaveBeenCalledWith('/finance/invoices', {
       params: { student_id: 's1', status: 'paid' },
     });
+    expect(rows).toEqual([
+      expect.objectContaining({ id: 'inv1', total_amount: 100.3, paid_amount: 20.1 }),
+    ]);
   });
 
   it('fetchInvoiceById calls GET /finance/invoices/:id', async () => {

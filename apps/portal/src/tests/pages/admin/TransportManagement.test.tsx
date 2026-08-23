@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -37,11 +37,18 @@ const IconStub = () => null;
 (globalThis as any).Pencil = IconStub;
 (globalThis as any).Trash2 = IconStub;
 
+const transportPageQuery = vi.hoisted(() => ({
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
+
 vi.mock('@/pages/admin/hooks/useTransportManagement', () => ({
   useTransportManagement: () => ({
     routes: [],
     isLoading: false,
     stats: { totalRoutes: 0, totalStops: 0, totalStudents: 0, monthlyRevenue: 0 },
+    error: transportPageQuery.error,
+    refetch: transportPageQuery.refetch,
     createRoute: { isPending: false },
     updateRoute: { isPending: false },
     deleteRoute: { isPending: false },
@@ -80,6 +87,7 @@ vi.mock('@/pages/admin/TransportDriverTab', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({ Button: ({ children, ...props }: any) => <button {...props}>{children}</button> }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ retry }: any) => <button data-testid="errorstate" onClick={retry}>Transport unavailable</button> }));
 
 import TransportManagement from '@/pages/admin/TransportManagement';
 
@@ -87,6 +95,11 @@ const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
+
+beforeEach(() => {
+  transportPageQuery.error = null;
+  transportPageQuery.refetch.mockReset();
+});
 
 describe('TransportManagement', () => {
   it('renders without crashing', () => {
@@ -107,5 +120,15 @@ describe('TransportManagement', () => {
   it('renders routes list', () => {
     const { getByTestId } = wrap(<TransportManagement />);
     expect(getByTestId('transport-routes-list')).toBeTruthy();
+  });
+
+  it('REGRESSION INV-TRUTH-001: renders and retries the wrapper read error before route facts', () => {
+    transportPageQuery.error = new Error('routes unavailable');
+    const { getByTestId, queryByTestId } = wrap(<TransportManagement />);
+
+    expect(getByTestId('errorstate')).toHaveTextContent('Transport unavailable');
+    expect(queryByTestId('transport-routes-list')).toBeNull();
+    fireEvent.click(getByTestId('errorstate'));
+    expect(transportPageQuery.refetch).toHaveBeenCalledTimes(1);
   });
 });

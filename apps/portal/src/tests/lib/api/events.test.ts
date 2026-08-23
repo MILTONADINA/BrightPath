@@ -211,18 +211,18 @@ describe('api/events', () => {
 
   describe('fetchUpcomingEvents', () => {
     it('calls GET /calendar/events/upcoming with params', async () => {
-      await fetchUpcomingEvents('org1', 5);
+      await fetchUpcomingEvents(5);
       expect(mockGet).toHaveBeenCalledWith('/calendar/events/upcoming', {
-        params: { organizationId: 'org1', limit: 5 },
+        params: { limit: 5 },
       });
     });
   });
 
   describe('fetchEventsByMonth', () => {
     it('calls GET /calendar/events with derived start/end date range', async () => {
-      await fetchEventsByMonth(2026, 5, 'org1');
+      await fetchEventsByMonth(2026, 5);
       expect(mockGet).toHaveBeenCalledWith('/calendar/events', {
-        params: { startDate: '2026-05-01', endDate: '2026-05-31', organizationId: 'org1' },
+        params: { startDate: '2026-05-01', endDate: '2026-05-31' },
       });
     });
   });

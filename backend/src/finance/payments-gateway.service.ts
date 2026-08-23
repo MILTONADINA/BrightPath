@@ -61,11 +61,30 @@ export class PaymentsGatewayService {
   ): Promise<PaymentByReference> {
     const t = await this.tenant(userId);
     if (!t) return null;
+    const pay = await this.prisma.payments.findFirst({
+      where: {
+        tenant_id: t,
+        deleted_at: null,
+        payment_reference: reference,
+      },
+      select: {
+        id: true,
+        status: true,
+        amount: true,
+        payment_reference: true,
+        updated_at: true,
+        student_id: true,
+        organization_id: true,
+      },
+      orderBy: { created_at: 'desc' },
+    });
+    if (!pay) return null;
     const roles = await resolvePaymentAuthorizedRoles(
       this.prisma,
       userId,
       t,
       authorizedRoles,
+      pay.organization_id,
     );
     if (roles.length === 0) return null;
     const studentIds = await resolveAccessibleStudentIds(
@@ -74,24 +93,8 @@ export class PaymentsGatewayService {
       t,
       roles,
     );
-    if (studentIds !== null && studentIds.length === 0) return null;
-    const pay = await this.prisma.payments.findFirst({
-      where: {
-        tenant_id: t,
-        deleted_at: null,
-        payment_reference: reference,
-        ...(studentIds !== null ? { student_id: { in: studentIds } } : {}),
-      },
-      select: {
-        id: true,
-        status: true,
-        amount: true,
-        payment_reference: true,
-        updated_at: true,
-      },
-      orderBy: { created_at: 'desc' },
-    });
-    if (!pay) return null;
+    if (studentIds !== null && !studentIds.includes(pay.student_id))
+      return null;
     return {
       id: pay.id,
       status: pay.status,

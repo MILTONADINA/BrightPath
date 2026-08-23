@@ -52,7 +52,7 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
     // misstatement of a KES figure. The endpoint narrows its aggregate to one
     // currency and returns which; there is no reason to guess.
     const formatCurrency = (amount: number) =>
-        formatMoneyByCode(amount, currency ?? 'KES');
+        currency ? formatMoneyByCode(amount, currency) : 'Currency unavailable';
 
     // Prepare pie chart data (revenue distribution by payment method)
     const pieData = methods.map(m => ({

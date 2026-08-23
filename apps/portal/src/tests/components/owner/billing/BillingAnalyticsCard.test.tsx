@@ -73,6 +73,7 @@ const sampleInvoices: BillingInvoice[] = [
     status: 'paid',
     total_amount: 50000,
     paid_amount: 50000,
+    currency: 'UGX',
     billing_period_start: '2026-01-01',
     billing_period_end: '2026-01-31',
     due_date: '2026-01-15',
@@ -86,6 +87,7 @@ const sampleInvoices: BillingInvoice[] = [
     status: 'pending',
     total_amount: 45000,
     paid_amount: 0,
+    currency: 'UGX',
     billing_period_start: '2026-02-01',
     billing_period_end: '2026-02-28',
     due_date: '2026-02-15',
@@ -99,6 +101,7 @@ const sampleInvoices: BillingInvoice[] = [
     status: 'overdue',
     total_amount: 40000,
     paid_amount: 10000,
+    currency: 'UGX',
     billing_period_start: '2026-03-01',
     billing_period_end: '2026-03-31',
     due_date: '2026-03-15',
@@ -163,6 +166,21 @@ describe('BillingAnalyticsCard', () => {
     // totalRevenue = sum of all paid_amount: 50000 + 0 + 10000 = 60000
     const { container } = wrap(<BillingAnalyticsCard invoices={sampleInvoices} />);
     expect(container.textContent).toContain('60,000');
+  });
+
+  it('renders subscription totals in the invoice rows currency', () => {
+    wrap(<BillingAnalyticsCard invoices={sampleInvoices} />);
+    expect(screen.getByText('USh 60,000')).toBeTruthy();
+    expect(screen.queryByText(/KES 60,000/)).toBeNull();
+  });
+
+  it('does not stamp a denomination on a mixed-currency aggregate', () => {
+    const mixedInvoices = [
+      ...sampleInvoices.slice(0, 2),
+      { ...sampleInvoices[2], currency: 'USD' },
+    ];
+    wrap(<BillingAnalyticsCard invoices={mixedInvoices} />);
+    expect(screen.getAllByText('Mixed currencies').length).toBeGreaterThan(0);
   });
 
   it('shows total invoice count', () => {

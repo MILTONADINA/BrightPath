@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
 
 export async function incrementEntitlementUsage(
   prisma: PrismaService,
@@ -8,15 +9,9 @@ export async function incrementEntitlementUsage(
   counterKey: string,
   incrementBy: number,
 ): Promise<void> {
-  const now = new Date();
-  const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const periodEnd = new Date(
-    now.getFullYear(),
-    now.getMonth() + 1,
-    0,
-    23,
-    59,
-    59,
+  const { periodStart, periodEnd } = await tenantLocalMonthInstantBounds(
+    prisma,
+    tenantId,
   );
 
   // R69-01: atomic upsert instead of a read-then-add-then-write. The previous

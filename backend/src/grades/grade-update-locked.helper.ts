@@ -14,16 +14,38 @@ export async function updateGradeWithAssessmentLock(
 ): Promise<void> {
   await prisma.$transaction(
     async (tx) => {
-      await assertAssessmentsAcceptGradeWrites(tx, args.tenantId, [
-        args.assessmentId,
-      ]);
+      const marks =
+        args.data.marks_obtained == null ||
+        typeof args.data.marks_obtained === 'object'
+          ? undefined
+          : Number(args.data.marks_obtained);
+      const expectedMax =
+        args.data.max_marks == null || typeof args.data.max_marks === 'object'
+          ? undefined
+          : Number(args.data.max_marks);
+      const lockedMax = await assertAssessmentsAcceptGradeWrites(
+        tx,
+        args.tenantId,
+        [
+          {
+            assessmentId: args.assessmentId,
+            marksObtained: marks,
+            expectedMaxMarks: expectedMax,
+          },
+        ],
+      );
       const result = await tx.grades.updateMany({
         where: {
           id: args.id,
           tenant_id: args.tenantId,
           verified_at: null,
         },
-        data: args.data,
+        data: {
+          ...args.data,
+          ...(lockedMax.has(args.assessmentId)
+            ? { max_marks: lockedMax.get(args.assessmentId) }
+            : {}),
+        },
       });
       assertGradeMutated(result.count, args.id, 'modified');
     },

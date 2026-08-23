@@ -283,12 +283,12 @@ describe('PlatformService', () => {
       expect(result).toEqual(mockFeed);
     });
 
-    it('should return empty array when query fails', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('table not found'));
+    it('should propagate a query failure instead of reporting an empty feed', async () => {
+      const outage = new Error('table not found');
+      prisma.$queryRaw.mockRejectedValue(outage);
 
-      const result = await service.getLiveActivityFeed();
-
-      expect(result).toEqual([]);
+      // INV-TRUTH-001: a database outage is not evidence that no activity exists.
+      await expect(service.getLiveActivityFeed()).rejects.toBe(outage);
     });
 
     it('should clamp limit between 1 and 500', async () => {
@@ -904,12 +904,12 @@ describe('PlatformService', () => {
       expect(result).toHaveLength(1);
     });
 
-    it('should return empty array on error', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('no table'));
+    it('should propagate a query failure instead of reporting no scheduled jobs', async () => {
+      const outage = new Error('no table');
+      prisma.$queryRaw.mockRejectedValue(outage);
 
-      const result = await service.getScheduledJobs();
-
-      expect(result).toEqual([]);
+      // INV-TRUTH-001: a database outage is not evidence that no jobs exist.
+      await expect(service.getScheduledJobs()).rejects.toBe(outage);
     });
   });
 

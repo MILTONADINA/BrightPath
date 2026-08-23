@@ -18,6 +18,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
 import { FinanceUpdateInvoiceDto } from './dto/update-invoice.dto';
 import { InvoicesQueryDto } from './dto/invoices-query.dto';
+import { FinanceSummaryQueryDto } from './dto/finance-summary-query.dto';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -123,8 +124,14 @@ export class FinanceInvoicesController {
   @Get('summary')
   @ApiOperation({ summary: 'Get financial summary' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN)
-  getSummary(@Request() req: AuthenticatedRequest) {
-    return this.invoiceService.getStats(req.user.sub);
+  getSummary(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: FinanceSummaryQueryDto = {},
+  ) {
+    const scoped = query.organizationId || query.startDate || query.endDate;
+    return scoped
+      ? this.invoiceService.getStats(req.user.sub, query)
+      : this.invoiceService.getStats(req.user.sub);
   }
 
   @Get('summary-stats')

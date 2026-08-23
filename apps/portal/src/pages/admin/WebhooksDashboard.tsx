@@ -20,18 +20,23 @@ import { useWebhooks, useWebhookDeliveries } from "@/hooks/useWebhooks";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface WebhookEndpoint { id: string; name: string; url: string; events?: string[]; is_active: boolean; created_at: string }
 interface WebhookDelivery { id: string; event_type: string; status: string; response_code?: number; attempts: number; created_at: string }
 
 export default function WebhooksDashboard() {
-  const { webhooks, isLoading, updateWebhook } = useWebhooks();
+  const { webhooks, isLoading, error: webhooksError, refetch: refetchWebhooks, updateWebhook } = useWebhooks();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const { deliveries, isLoading: deliveriesLoading } = useWebhookDeliveries(selectedId || "");
+  const { deliveries, isLoading: deliveriesLoading, error: deliveriesError, refetch: refetchDeliveries } = useWebhookDeliveries(selectedId || "");
 
-  if (isLoading) {
+  if (isLoading || (selectedId && deliveriesLoading)) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
+
+  const error = webhooksError || (selectedId ? deliveriesError : null);
+  // INV-TRUTH-001: webhook/delivery outages must not render zero endpoints or successful/failed counts.
+  if (error) return <ErrorState error={error} retry={() => { void Promise.all([refetchWebhooks(), ...(selectedId ? [refetchDeliveries()] : [])]); }} />;
 
 
   const typedWebhooks = (webhooks || []) as WebhookEndpoint[];

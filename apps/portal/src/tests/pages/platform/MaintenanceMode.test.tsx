@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,6 +12,13 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+const fetchConfig = vi.fn();
+vi.mock('@/lib/api/platform', () => ({
+  fetchPlatformMaintenanceMode: () => fetchConfig(),
+  updatePlatformMaintenanceMode: vi.fn(),
+}));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ error }: any) => <div data-testid="errorstate">{error.message}</div> }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -48,14 +55,21 @@ vi.mock('@/components/ui/alert', () => ({
 
 import MaintenanceMode from '@/pages/platform/MaintenanceMode';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('MaintenanceMode', () => {
+  beforeEach(() => fetchConfig.mockResolvedValue({ enabled: false, message: 'Loaded', allowed_ips: [] }));
   it('renders without crashing', () => {
     const { container } = wrap(<MaintenanceMode />);
     expect(container).toBeTruthy();
+  });
+
+  it('hides the saveable default config when the maintenance read fails', async () => {
+    fetchConfig.mockRejectedValueOnce(new Error('maintenance offline'));
+    wrap(<MaintenanceMode />);
+    expect(await screen.findByTestId('errorstate')).toHaveTextContent('maintenance offline');
+    expect(screen.queryByText('Save Configuration')).not.toBeInTheDocument();
   });
 });

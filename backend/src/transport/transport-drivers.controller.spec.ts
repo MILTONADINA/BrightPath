@@ -69,10 +69,10 @@ describe('TransportDriversController', () => {
     it('should call service with tenant_id merged into data', () => {
       const data = { name: 'John', license_number: 'DL123' } as any;
       controller.createDriver(data, mockReq());
-      expect(mockTransportService.createDriver).toHaveBeenCalledWith({
-        ...data,
-        tenant_id: 'tenant-1',
-      });
+      expect(mockTransportService.createDriver).toHaveBeenCalledWith(
+        { ...data, tenant_id: 'tenant-1' },
+        'user-1',
+      );
     });
 
     it('should throw BadRequestException when tenant_id is empty', () => {

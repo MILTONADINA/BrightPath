@@ -86,16 +86,22 @@ describe('generated sync client contract', () => {
 
   afterAll(async () => app.close());
 
-  it('publishes a required body as the exact per-table DTO union', () => {
+  it('publishes all dynamic bodies as the exact per-table DTO union', () => {
     const document = JSON.parse(
       readFileSync(resolve(process.cwd(), 'openapi.json'), 'utf8'),
     ) as {
-      paths: Record<string, { post?: OpenApiOperation }>;
-      components: { schemas: Record<string, { required?: string[] }> };
+      paths: Record<
+        string,
+        { post?: OpenApiOperation; patch?: OpenApiOperation }
+      >;
+      components: {
+        schemas: Record<
+          string,
+          { required?: string[]; properties?: Record<string, unknown> }
+        >;
+      };
     };
-    const operation = document.paths['/api/v1/sync/{table}'].post;
-
-    expect(operation?.requestBody).toEqual({
+    const expectedBody = {
       required: true,
       content: {
         'application/json': {
@@ -109,7 +115,21 @@ describe('generated sync client contract', () => {
           },
         },
       },
-    });
+    };
+    const operations = [
+      document.paths['/api/v1/sync/{table}'].post,
+      document.paths['/api/v1/sync/record/{table}'].post,
+      document.paths['/api/v1/sync/record/{table}/{id}'].patch,
+    ];
+    for (const operation of operations) {
+      expect(operation?.requestBody).toEqual(expectedBody);
+    }
+    expect(
+      document.components.schemas.SyncPushRecordDto.properties,
+    ).toHaveProperty('id');
+    expect(
+      document.components.schemas.SyncPushRecordDto.properties,
+    ).not.toHaveProperty('tenant_id');
     expect(document.components.schemas.SyncPushAttendanceDto.required).toEqual([
       'id',
       'class_id',
@@ -130,9 +150,11 @@ describe('generated sync client contract', () => {
   it('accepts the generated attendance body and persists its tenant-scoped row', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/sync/attendance_records')
-      .send(BODY)
-      .expect(201);
+      .send(BODY);
 
+    if (response.status !== 201) {
+      throw new Error(`sync rejected: ${JSON.stringify(response.body)}`);
+    }
     expect(response.body).toEqual({
       success: true,
       id: RECORD_ID,

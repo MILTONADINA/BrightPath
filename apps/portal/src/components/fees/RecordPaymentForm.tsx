@@ -9,7 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { PaymentMethodSelector, PaymentMethod } from "./PaymentMethodSelector";
-import { DuplicatePaymentDetector } from "./DuplicatePaymentDetector";
+import {
+  DuplicatePaymentDetector,
+  type DuplicateVerificationState,
+} from "./DuplicatePaymentDetector";
 import { formatCurrency } from "@/lib/utils";
 import { Invoice } from "@/types/common";
 import { Box } from "@mui/material";
@@ -27,6 +30,7 @@ interface RecordPaymentFormProps {
   currency: string;
   formData: PaymentFormData;
   onFormDataChange: (data: PaymentFormData) => void;
+  onDuplicateVerificationChange?: (state: DuplicateVerificationState) => void;
 }
 
 export function RecordPaymentForm({
@@ -35,6 +39,7 @@ export function RecordPaymentForm({
   currency,
   formData,
   onFormDataChange,
+  onDuplicateVerificationChange,
 }: RecordPaymentFormProps) {
   const isPartialPayment = formData.amount < balance;
   const remainingAfterPayment = balance - formData.amount;
@@ -143,6 +148,7 @@ export function RecordPaymentForm({
           <DuplicatePaymentDetector
             transactionId={formData.payment_reference}
             paymentMethod={formData.method}
+            onVerificationStateChange={onDuplicateVerificationChange}
           />
         )}
       </Box>

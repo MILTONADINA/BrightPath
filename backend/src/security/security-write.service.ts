@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  assertUserInTenant,
   tenantForTargetUser as tenantForTarget,
   tenantOf,
 } from './security-user-tenant.helper';
@@ -20,7 +19,7 @@ import { resolveSecurityAuditEvent } from './security-audit-resolution.helper';
 /**
  * SecurityWriteService — mutation side of the portal's security console:
  * gate-pass processing, tenant settings update, session lifecycle writes,
- * login-attempt logging, audit-event resolution and the re-auth sensitive
+ * login-attempt clearing, audit-event resolution and the re-auth sensitive
  * action log. tenant_id is ALWAYS resolved from the authenticated caller's
  * profile, never from the request body/params.
  */
@@ -108,38 +107,6 @@ export class SecurityWriteService {
     return this.prisma.user_sessions.update({
       where: { id: sessionId },
       data: { last_active_at: new Date() },
-    });
-  }
-
-  /** Record a login attempt under the caller's tenant. */
-  async logLoginAttempt(
-    callerId: string,
-    input: {
-      email: string;
-      success: boolean;
-      user_id?: string;
-      ip_address?: string;
-      user_agent?: string;
-      failure_reason?: string;
-    },
-  ) {
-    const tenantId = await tenantOf(this.prisma, callerId);
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    if (input.user_id) {
-      // Otherwise tenant A can forge failures for tenant B's UUID and the
-      // user_id-only lockout counter will lock tenant B's victim.
-      await assertUserInTenant(this.prisma, tenantId, input.user_id);
-    }
-    return this.prisma.login_attempts.create({
-      data: {
-        email: input.email,
-        success: input.success,
-        ip_address: input.ip_address ?? null,
-        user_agent: input.user_agent ?? null,
-        failure_reason: input.failure_reason ?? null,
-        tenant_id: tenantId,
-        ...(input.user_id ? { users: { connect: { id: input.user_id } } } : {}),
-      },
     });
   }
 

@@ -115,7 +115,7 @@ void main() {
 
       expect(servedRoles, [_role], reason: 'early reads must still be served');
       expect(reads, greaterThan(1),
-          reason: 'offline work must not die at once');
+          reason: 'offline work must not die at once',);
       // Pre-fix this loop never ended: age stayed at one day forever.
       expect(reads, lessThan(2000), reason: 'the lease must run out');
     });
@@ -359,7 +359,7 @@ void main() {
     test('denies an exhausted budget even with no wall-clock progress', () {
       final decision = evaluateOfflineIdentityLease(
         lease(
-            savedAt: t0, consumedMs: offlineAuthIdentityMaxAge.inMilliseconds),
+            savedAt: t0, consumedMs: offlineAuthIdentityMaxAge.inMilliseconds,),
         t0,
       );
 
@@ -386,7 +386,7 @@ void main() {
       expect(
         evaluateOfflineIdentityLease({
           'roles': [_role],
-        }, t0)
+        }, t0,)
             .reason,
         'no-saved-at',
       );
@@ -394,7 +394,7 @@ void main() {
         evaluateOfflineIdentityLease({
           'roles': [_role],
           'saved_at': 'not-a-timestamp',
-        }, t0)
+        }, t0,)
             .reason,
         'no-saved-at',
       );
@@ -404,7 +404,7 @@ void main() {
       final decision = evaluateOfflineIdentityLease(
         lease(
             savedAt: t0,
-            consumedMs: -1 * const Duration(days: 30).inMilliseconds),
+            consumedMs: -1 * const Duration(days: 30).inMilliseconds,),
         t0.add(const Duration(days: 8)),
       );
 

@@ -63,6 +63,7 @@ vi.mock('@/components/ui/checkbox', () => ({
 }));
 vi.mock('@/components/ui/alert', () => ({
   Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
+  AlertTitle: ({ children, ...props }: any) => <div data-testid="alerttitle" {...props}>{children}</div>,
   AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>,
 }));
 vi.mock('@/components/ui/progress', () => ({
@@ -101,7 +102,7 @@ describe('GradeRelease completeness + failure state (F0436)', () => {
     wrap(<GradeRelease />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Could not load this term/i)).toBeInTheDocument();
+      expect(screen.getByText(/Failed to load grade release data/i)).toBeInTheDocument();
     });
     // The empty-term message would tell a principal there is nothing to release.
     expect(screen.queryByText(/No assessments found/i)).toBeNull();
@@ -117,7 +118,7 @@ describe('GradeRelease completeness + failure state (F0436)', () => {
     await waitFor(() => {
       expect(screen.getByText(/No assessments found/i)).toBeInTheDocument();
     });
-    expect(screen.queryByText(/Could not load this term/i)).toBeNull();
+    expect(screen.queryByText(/Failed to load grade release data/i)).toBeNull();
   });
 
   // ---- PRESERVATION ----

@@ -63,8 +63,7 @@ class SyncService {
         _uploadReplay = uploadReplay,
         _messageReplay = messageReplay;
 
-  /// Start periodic sync (every 30 seconds) + connectivity listener.
-  /// When device transitions from offline → online, triggers immediate sync.
+  /// Start periodic sync; reconnecting triggers an immediate queue drain.
   void startPeriodicSync() {
     _periodicSync?.cancel();
     _periodicSync = Timer.periodic(const Duration(seconds: 30), (_) async {
@@ -132,7 +131,9 @@ class SyncService {
         if ((op.retryNotBeforeAt ?? 0) > now) continue;
         if (!force &&
             !connectivityRestored &&
-            SyncRetryPolicy.connectivityBackoffActive(op, now)) break;
+            SyncRetryPolicy.connectivityBackoffActive(op, now)) {
+          break;
+        }
         if (!force && op.retries > 0 && now < anchor + backoffMs) continue;
 
         // Serialize by entity — skip while a same-entity op is in-flight.

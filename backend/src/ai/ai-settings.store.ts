@@ -11,7 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   reserveDailyAiUnit,
   tallyAiFeatureUse,
-  utcDayKey,
+  tenantAiDayKey,
 } from './ai-usage-meter.helper';
 
 export type AiFeatureToggle =
@@ -104,7 +104,7 @@ export class AiSettingsStore {
         this.prisma,
         tenant,
         limit,
-        utcDayKey(),
+        await tenantAiDayKey(this.prisma, tenant),
       );
     } catch (e) {
       // FAIL CLOSED: with no reservation the paid call is unmeterable, which is
@@ -152,7 +152,12 @@ export class AiSettingsStore {
       return;
     }
     try {
-      await tallyAiFeatureUse(this.prisma, tenant, feature, utcDayKey());
+      await tallyAiFeatureUse(
+        this.prisma,
+        tenant,
+        feature,
+        await tenantAiDayKey(this.prisma, tenant),
+      );
     } catch (e) {
       this.logger.warn(`AI usage record failed (ignored): ${String(e)}`);
     }

@@ -104,13 +104,14 @@ export class ConsentsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Batch check consents for multiple users' })
   async batchCheckConsents(
-    @Request() _req: AuthenticatedRequest,
+    @Request() req: AuthenticatedRequest,
     @Body() data: BatchCheckConsentsDto,
   ) {
     return this.consentsService.batchCheckConsents(
       data.userIds,
       data.type,
-      _req.user.tenant_id || '',
+      req.user.tenant_id || '',
+      req.user.sub,
     );
   }
 }

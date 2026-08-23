@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { buildInvoiceListWhere } from './invoice-list-where.helper';
-import { computeInvoiceStats, emptyInvoiceStats } from './invoice-stats.helper';
+import type { InvoiceStatsScope } from './invoice-stats.helper';
+import { getActorScopedInvoiceStats } from './invoice-stats-scope.helper';
 import {
   createdAtCursorArgs,
   decodeCreatedAtCursor,
@@ -165,14 +166,7 @@ export class InvoicesQueryService {
     });
   }
 
-  async getStats(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) return emptyInvoiceStats();
-
-    return computeInvoiceStats(this.prisma, user.tenant_id);
+  getStats(userId: string, scope: InvoiceStatsScope = {}) {
+    return getActorScopedInvoiceStats(this.prisma, userId, scope);
   }
 }

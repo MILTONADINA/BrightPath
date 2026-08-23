@@ -351,6 +351,17 @@ export class SessionsQueryDto {
 
 // ============ HOUSES ============
 
+export class ListHousesQueryDto {
+  @ApiPropertyOptional({
+    description:
+      'School/organization whose houses to list; required when a tenant has multiple schools',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
+}
+
 export class CreateHouseDto {
   @ApiProperty({ description: 'House name', example: 'Eagle House' })
   @IsString()

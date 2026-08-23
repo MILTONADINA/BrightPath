@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,8 +15,18 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
-vi.mock('@/lib/api/principal-portal', () => ({
-  principalPortalService: vi.fn()
+const broadcastFx = vi.hoisted(() => ({
+  getRecipientCounts: vi.fn(),
+  getRecentAnnouncements: vi.fn(),
+  sendAnnouncement: vi.fn(),
+}));
+
+vi.mock('@/lib/api/principal-portal', () => ({ principalPortalService: broadcastFx }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div data-testid="broadcast-error"><span>{title}</span><button onClick={retry}>Retry broadcast reads</button></div>
+  ),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -73,14 +83,37 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
 
 import Broadcast from '@/pages/principal/Broadcast';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+};
 
 describe('Broadcast', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    broadcastFx.getRecipientCounts.mockResolvedValue({ staff: 2, students: 3, parents: 4 });
+    broadcastFx.getRecentAnnouncements.mockResolvedValue([]);
+    broadcastFx.sendAnnouncement.mockResolvedValue('announcement-1');
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<Broadcast />);
     expect(container).toBeTruthy();
+  });
+
+  it.each([
+    ['recipient counts', broadcastFx.getRecipientCounts, '0 recipients'],
+    ['announcement history', broadcastFx.getRecentAnnouncements, 'No announcements sent yet'],
+  ])('INV-TRUTH-001: renders a %s rejection before legitimate-looking data', async (_label, failingRead, hiddenText) => {
+    failingRead.mockRejectedValueOnce(new Error('broadcast read unavailable'));
+    wrap(<Broadcast />);
+
+    expect(await screen.findByTestId('broadcast-error')).toHaveTextContent('Failed to load broadcast data');
+    expect(screen.queryByText(hiddenText, { exact: false })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Retry broadcast reads'));
+    await waitFor(() => {
+      expect(broadcastFx.getRecipientCounts).toHaveBeenCalledTimes(2);
+      expect(broadcastFx.getRecentAnnouncements).toHaveBeenCalledTimes(2);
+    });
   });
 });

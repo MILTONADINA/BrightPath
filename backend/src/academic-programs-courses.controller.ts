@@ -123,7 +123,12 @@ export class AcademicProgramsCoursesController {
     @Body() data: UpdateProgramDto,
     @Request() req: Express.Request,
   ) {
-    return this.programsService.update(id, req.user!.tenant_id || '', data);
+    return this.programsService.update(
+      id,
+      req.user!.tenant_id || '',
+      data,
+      req.user!.sub,
+    );
   }
 
   @Delete('programs/:id')

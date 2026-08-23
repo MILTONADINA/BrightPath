@@ -27,21 +27,26 @@ describe('payments role resolution', () => {
     ).resolves.toEqual(['parent', 'admin']);
     expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
       where: { user_id: 'user-A', tenant_id: 'tenant-A' },
-      select: { role: true },
-      distinct: ['role'],
+      select: { role: true, organization_id: true },
+      distinct: ['role', 'organization_id'],
     });
   });
 
-  it('preserves explicit authorized roles without consulting storage', async () => {
+  it('intersects explicit route roles with stored roles in the target school', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'student', organization_id: 'school-A' },
+      { role: 'admin', organization_id: 'school-B' },
+    ]);
     await expect(
       resolvePaymentAuthorizedRoles(
         prisma as unknown as PrismaService,
         'user-A',
         'tenant-A',
         ['student', 'not-a-route-role'],
+        'school-A',
       ),
     ).resolves.toEqual(['student']);
-    expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
+    expect(prisma.user_roles.findMany).toHaveBeenCalled();
   });
 
   it('returns the complete distinct stored role set', async () => {
@@ -56,5 +61,22 @@ describe('payments role resolution', () => {
         'tenant-A',
       ),
     ).resolves.toEqual(['parent', 'finance']);
+  });
+
+  it('does not borrow a staff capability from another school', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'school-B' },
+      { role: 'parent', organization_id: 'school-A' },
+    ]);
+
+    await expect(
+      resolvePaymentAuthorizedRoles(
+        prisma as unknown as PrismaService,
+        'user-A',
+        'tenant-A',
+        undefined,
+        'school-A',
+      ),
+    ).resolves.toEqual(['parent']);
   });
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -21,14 +21,17 @@ vi.mock('date-fns', async () => {
 });
 
 const mockMutate = vi.fn();
+const messageRead = vi.hoisted(() => ({
+  data: [
+    { id: 'm1', sender_id: 'u1', message: 'Hello there', created_at: '2026-04-11T09:00:00Z' },
+    { id: 'm2', sender_id: 'u2', message: 'How are you?', created_at: '2026-04-11T09:05:00Z' },
+  ],
+  isLoading: false,
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
 vi.mock('@/hooks/useConversations', () => ({
-  useConversationMessages: () => ({
-    data: [
-      { id: 'm1', sender_id: 'u1', message: 'Hello there', created_at: '2026-04-11T09:00:00Z' },
-      { id: 'm2', sender_id: 'u2', message: 'How are you?', created_at: '2026-04-11T09:05:00Z' },
-    ],
-    isLoading: false,
-  }),
+  useConversationMessages: () => messageRead,
   useSendMessage: () => ({ mutate: mockMutate, isPending: false }),
   useMarkMessagesRead: () => ({ mutate: vi.fn() }),
 }));
@@ -52,6 +55,15 @@ vi.mock('@/components/ui/scroll-area', () => ({
   ScrollArea: React.forwardRef(({ children, ...p }: any, ref: any) => <div ref={ref} {...p}>{children}</div>),
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => (
+    <div data-testid="message-error">
+      <p>{title}</p>
+      <button type="button" onClick={retry}>Retry</button>
+    </div>
+  ),
+}));
+
 import { MessageThread } from '@/pages/messaging/MessageThread';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -60,6 +72,16 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MessageThread', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    messageRead.data = [
+      { id: 'm1', sender_id: 'u1', message: 'Hello there', created_at: '2026-04-11T09:00:00Z' },
+      { id: 'm2', sender_id: 'u2', message: 'How are you?', created_at: '2026-04-11T09:05:00Z' },
+    ];
+    messageRead.isLoading = false;
+    messageRead.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<MessageThread conversationId="conv1" />);
     expect(container).toBeTruthy();
@@ -74,6 +96,18 @@ describe('MessageThread', () => {
     wrap(<MessageThread conversationId="conv1" />);
     expect(screen.getByText('Hello there')).toBeTruthy();
     expect(screen.getByText('How are you?')).toBeTruthy();
+  });
+
+  it('renders a retryable error before the empty-thread state when the read fails', () => {
+    messageRead.data = [];
+    messageRead.error = new Error('thread unavailable');
+
+    wrap(<MessageThread conversationId="conv1" />);
+
+    expect(screen.getByText('Conversation unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No messages yet. Send the first message!')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(messageRead.refetch).toHaveBeenCalledTimes(1);
   });
 
   it('renders message textarea', () => {

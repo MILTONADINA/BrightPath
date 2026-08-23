@@ -56,7 +56,19 @@ Deno.test("a non-2xx status is never an acceptance, whatever the body says", () 
 
 // ── the meter itself ─────────────────────────────────────────────────────────
 
-function fakeRpc(error: unknown = null) {
+// The metering PERIOD is a property of the tenant, so the meter reads
+// `tenants.timezone` before it writes the counter (INV-TIME-001). The fake
+// models that read the way PostgREST answers it: resolved `{ data, error }`,
+// never thrown.
+const TENANT_ZONE = "Africa/Nairobi";
+
+function fakeRpc(
+  error: unknown = null,
+  tenant: { data?: { timezone?: unknown } | null; error?: unknown } = {
+    data: { timezone: TENANT_ZONE },
+    error: null,
+  },
+) {
   const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
   return {
     calls,
@@ -65,6 +77,18 @@ function fakeRpc(error: unknown = null) {
         calls.push({ fn, args });
         // supabase-js RESOLVES with { error }; it never throws.
         return Promise.resolve({ error });
+      },
+      from(_table: string) {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          maybeSingle: () =>
+            Promise.resolve({
+              data: tenant.data ?? null,
+              error: tenant.error ?? null,
+            }),
+        };
+        return chain;
       },
     },
   };
@@ -106,7 +130,10 @@ Deno.test("bills nothing — and issues no RPC — when Meta accepted none", asy
 Deno.test("a negative or non-finite count can never bill", async () => {
   const rpc = fakeRpc();
 
-  assertEquals((await meterAcceptedWhatsAppSends(rpc.client, "t", -3)).billed, 0);
+  assertEquals(
+    (await meterAcceptedWhatsAppSends(rpc.client, "t", -3)).billed,
+    0,
+  );
   assertEquals(
     (await meterAcceptedWhatsAppSends(rpc.client, "t", Number.NaN)).billed,
     0,
@@ -123,11 +150,33 @@ Deno.test("an RPC that resolves with { error } metered nothing and says so", asy
   assert(result.error, "the { error } shape must be surfaced, not swallowed");
 });
 
-Deno.test("meters over the calendar month containing the send", () => {
-  const { start, end } = usagePeriodBounds(new Date(2026, 1, 14, 9, 30));
+// INV-TIME-001. This assertion used to read the HOST's calendar month
+// (`usagePeriodBounds(now)` with no zone, asserted through local getters) —
+// i.e. it asserted the defect. The period is tenant-scoped, so it is now stated
+// in the tenant's zone; `formatInZone` reads the bounds back the same way,
+// through the zone that produced them, instead of through the runtime's.
+function formatInZone(at: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(at);
+}
 
-  assertEquals(start.getMonth(), 1);
-  assertEquals(start.getDate(), 1);
-  assertEquals(end.getMonth(), 1);
-  assertEquals(end.getDate(), 28, "2026-02 has 28 days");
+Deno.test("meters over the calendar month containing the send, in the TENANT's zone", () => {
+  const { start, end } = usagePeriodBounds(
+    new Date("2026-02-14T09:30:00Z"),
+    TENANT_ZONE,
+  );
+
+  assertEquals(formatInZone(start, TENANT_ZONE), "2026-02-01, 00:00");
+  assertEquals(
+    formatInZone(end, TENANT_ZONE),
+    "2026-02-28, 23:59",
+    "2026-02 has 28 days",
+  );
 });

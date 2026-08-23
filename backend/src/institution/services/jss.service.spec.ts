@@ -476,6 +476,9 @@ describe('JssService', () => {
       } as any);
 
       expect(result).toEqual(existing);
+      expect(mockPrisma.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+      );
       expect(mockPrisma.student_clubs.findFirst).toHaveBeenCalledWith({
         where: {
           tenant_id: tenantId,

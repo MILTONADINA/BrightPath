@@ -3,6 +3,7 @@ import { ReportCardsService } from './report-cards.service';
 import { ReportCardsPdfService } from './report-cards-pdf.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildCardData } from './report-cards.helpers';
+import { SUBJECT_APPLIED_SELECT } from '../../common/applied-schema-selects';
 
 describe('buildCardData weighted score rounding', () => {
   it('rounds an exact Decimal-string result half-up to two places', () => {
@@ -206,7 +207,10 @@ describe('ReportCardsService', () => {
             { assessments: { status: 'released' } },
           ],
         },
-        include: { subjects: true, assessments: true },
+        include: {
+          subjects: { select: SUBJECT_APPLIED_SELECT },
+          assessments: true,
+        },
         orderBy: { id: 'asc' },
         take: 500,
       });

@@ -9,7 +9,7 @@
  */
 export interface PaymentHistoryItem {
   id: string;
-  amount: number;
+  amount: string;
   payment_method: string;
   payment_date: string;
   transaction_id: string;
@@ -32,7 +32,7 @@ export function toPaymentHistoryItem(p: PaymentRow): PaymentHistoryItem {
       : (p.payment_date ?? new Date().toISOString());
   return {
     id: p.id,
-    amount: Number(p.amount ?? 0),
+    amount: p.amount?.toString() ?? '0.00',
     payment_method: p.payment_method ?? 'unknown',
     payment_date: date,
     transaction_id: p.payment_reference ?? p.id,

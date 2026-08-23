@@ -1,6 +1,9 @@
+import { Logger } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FileCategory, FILE_SIZE_LIMITS, isMimeTypeAllowed } from './dto';
+
+const logger = new Logger('PathSafety');
 
 /** Storage object listing entry shape (only the fields we read). */
 interface StorageListEntry {
@@ -91,32 +94,89 @@ export function resolveStoredObjectMeta(
  * REAL stored metadata here and delete the offending object before it can be
  * registered or served.
  *
- * `removeObject` is the storage delete callback (`from(bucket).remove([path])`);
- * it is awaited so the bad bytes are gone before we throw.
+ * `removeObject` is the storage delete callback (`from(bucket).remove([path])`).
+ *
+ * Storage clients commonly RESOLVE with `{ data, error }` instead of throwing.
+ * `await removeObject()` on a `Promise<unknown>` therefore treated a REFUSED
+ * delete (rate limit, 5xx, revoked service key) exactly like a successful one:
+ * the script-bearing object stayed in the public `uploads` bucket, at the
+ * uploader's chosen path, with no DB row and not one log line, while the
+ * caller returned "type not allowed" as though the bytes were gone. The
+ * delete's result is now inspected, the failure is an ERROR-level operator
+ * alert, and the thrown exception states whether the object was actually
+ * removed instead of implying it.
  */
+export interface StorageRemoveOutcome {
+  error: { message?: string } | null;
+}
+
+export type RemoveStoredObject = () => Promise<StorageRemoveOutcome>;
+
+/**
+ * Delete the rejected object and REPORT whether it is really gone.
+ * Never throws: the rejection verdict below is the caller's answer, and a
+ * cleanup failure must not mask it — it must be visible on its own.
+ */
+async function removeRejectedObject(
+  path: string,
+  reason: string,
+  removeObject: RemoveStoredObject,
+): Promise<boolean> {
+  let outcome: StorageRemoveOutcome | null | undefined;
+  try {
+    outcome = await removeObject();
+  } catch (thrown) {
+    logger.error(
+      `ORPHANED REJECTED UPLOAD "${path}" (${reason}): storage delete threw ${String(thrown)}`,
+    );
+    return false;
+  }
+  if (!outcome || !('error' in outcome)) {
+    logger.error(
+      `ORPHANED REJECTED UPLOAD "${path}" (${reason}): storage returned no observable delete result`,
+    );
+    return false;
+  }
+  if (outcome.error) {
+    logger.error(
+      `ORPHANED REJECTED UPLOAD "${path}" (${reason}): storage delete refused — ${outcome.error.message ?? JSON.stringify(outcome.error)}`,
+    );
+    return false;
+  }
+  return true;
+}
+
 export async function assertStoredObjectAllowed(
   path: string,
   category: FileCategory,
   resolvedMime: string,
   resolvedSize: number,
-  removeObject: () => Promise<unknown>,
+  removeObject: RemoveStoredObject,
 ): Promise<void> {
   if (!isMimeTypeAllowed(resolvedMime, category)) {
-    await removeObject();
+    const objectRemoved = await removeRejectedObject(
+      path,
+      `disallowed type ${resolvedMime}`,
+      removeObject,
+    );
     throw new DomainException(
       ErrorCode.FILE_TYPE_NOT_ALLOWED,
       `Stored file type "${resolvedMime}" is not allowed for category "${category}"`,
-      { path, mimeType: resolvedMime, category },
+      { path, mimeType: resolvedMime, category, objectRemoved },
     );
   }
 
   const limit = FILE_SIZE_LIMITS[category];
   if (resolvedSize > limit) {
-    await removeObject();
+    const objectRemoved = await removeRejectedObject(
+      path,
+      `size ${resolvedSize} over ${limit}`,
+      removeObject,
+    );
     throw new DomainException(
       ErrorCode.FILE_SIZE_EXCEEDED,
       `Stored file size ${resolvedSize} bytes exceeds the limit of ${limit} bytes for category "${category}"`,
-      { path, size: resolvedSize, limit, category },
+      { path, size: resolvedSize, limit, category, objectRemoved },
     );
   }
 }

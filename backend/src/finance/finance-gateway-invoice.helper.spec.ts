@@ -8,6 +8,7 @@ import {
   toStripeMinorUnit,
 } from './stripe-currency-amount.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 describe('finance-gateway-invoice.helper', () => {
   describe('resolveChargeContext (terminal-invoice guard)', () => {
@@ -29,7 +30,8 @@ describe('finance-gateway-invoice.helper', () => {
       const ctx = await resolveChargeContext(prisma, T, INV);
       expect(ctx).toEqual({
         studentId: 'stu-1',
-        balance: 750,
+        organizationId: null,
+        balance: new Prisma.Decimal('750'),
         currency: 'kes',
       });
     });
@@ -45,7 +47,7 @@ describe('finance-gateway-invoice.helper', () => {
           status,
         });
         await expect(resolveChargeContext(prisma, T, INV)).resolves.toEqual(
-          expect.objectContaining({ balance: 750 }),
+          expect.objectContaining({ balance: new Prisma.Decimal('750') }),
         );
       },
     );
@@ -86,6 +88,7 @@ describe('finance-gateway-invoice.helper', () => {
           amount_paid: true,
           currency: true,
           status: true,
+          organization_id: true,
         },
       });
     });
@@ -142,9 +145,10 @@ describe('finance-gateway-invoice.helper', () => {
   });
 
   describe('isValidChargeAmount', () => {
-    it('accepts a positive amount within the balance (epsilon tolerated)', () => {
-      expect(isValidChargeAmount(50, 100)).toBe(true);
-      expect(isValidChargeAmount(100.001, 100)).toBe(true);
+    it('accepts a positive exact amount within the balance', () => {
+      expect(isValidChargeAmount('50.00', '100.00')).toBe(true);
+      expect(isValidChargeAmount('100.00', '100.00')).toBe(true);
+      expect(isValidChargeAmount('100.001', '100.00')).toBe(false);
     });
 
     it('rejects zero, negative, non-finite, or over-balance amounts', () => {
@@ -156,7 +160,12 @@ describe('finance-gateway-invoice.helper', () => {
   });
 
   describe('assertCallerLinkedToInvoiceStudent', () => {
-    const ctx = { studentId: 'student-2', balance: 100, currency: 'kes' };
+    const ctx = {
+      studentId: 'student-2',
+      organizationId: null,
+      balance: new Prisma.Decimal('100'),
+      currency: 'kes',
+    };
     const userRoles = jest
       .fn()
       .mockResolvedValue([{ role: 'parent' }, { role: 'teacher' }]);
@@ -176,7 +185,7 @@ describe('finance-gateway-invoice.helper', () => {
       expect(guardian).toHaveBeenCalled();
     });
 
-    it('uses the route-authorized roles without re-reading excluded roles', async () => {
+    it('intersects route-authorized roles with tenant-scoped stored roles', async () => {
       await expect(
         assertCallerLinkedToInvoiceStudent(
           prisma,
@@ -186,7 +195,11 @@ describe('finance-gateway-invoice.helper', () => {
           ['parent', 'teacher'],
         ),
       ).rejects.toThrow(/your own children/i);
-      expect(userRoles).not.toHaveBeenCalled();
+      expect(userRoles).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', user_id: 'parent-1' },
+        }),
+      );
     });
 
     it('fails closed when RolesGuard supplies no authorized role', async () => {
@@ -199,7 +212,11 @@ describe('finance-gateway-invoice.helper', () => {
           [],
         ),
       ).rejects.toThrow(/authorization context/i);
-      expect(userRoles).not.toHaveBeenCalled();
+      expect(userRoles).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', user_id: 'parent-1' },
+        }),
+      );
     });
   });
 });

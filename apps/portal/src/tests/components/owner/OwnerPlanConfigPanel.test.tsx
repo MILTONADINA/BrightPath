@@ -201,7 +201,7 @@ describe('OwnerPlanConfigPanel', () => {
         addons={sampleAddons}
       />
     );
-    expect(screen.getByText('+KES 5,000')).toBeTruthy();
+    expect(screen.getByText('+5,000')).toBeTruthy();
   });
 
   it('renders parameter inputs', () => {

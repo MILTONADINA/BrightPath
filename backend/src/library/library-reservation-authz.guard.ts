@@ -1,6 +1,10 @@
 import { ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES, AppRole, normalizeRole } from '../auth/app-roles';
+import {
+  resolveActorRoleRows,
+  rolesEffectiveInOrganization,
+} from '../common/organization-scope.helper';
 
 const logger = new Logger('LibraryReservationAuthz');
 
@@ -74,6 +78,7 @@ export async function resolveReservationCaller(
   prisma: PrismaService,
   userId: string,
   tenantId: string,
+  organizationId: string,
 ): Promise<ReservationCaller> {
   if (!userId || !tenantId) {
     logger.warn(
@@ -82,17 +87,9 @@ export async function resolveReservationCaller(
     throw new ForbiddenException('Caller identity could not be resolved');
   }
 
-  const roleRows = await prisma.user_roles.findMany({
-    // prisma-scan-allow-unbounded: INV-TRUTH-004 requires the complete
-    // authorization set; DB-side DISTINCT bounds it by the finite role catalogue
-    // without letting duplicate school-scoped rows consume a pre-filter cap.
-    where: { user_id: userId, tenant_id: tenantId },
-    select: { role: true },
-    distinct: ['role'],
-  });
-
-  const roles = roleRows
-    .map((r) => normalizeRole(r.role))
+  const roleRows = await resolveActorRoleRows(prisma, tenantId, userId);
+  const roles = rolesEffectiveInOrganization(roleRows, organizationId)
+    .map((role) => normalizeRole(role))
     .filter((r): r is NonNullable<typeof r> => r !== null);
 
   if (roles.length === 0) {
@@ -114,7 +111,12 @@ export async function resolveReservationCaller(
   }
 
   const student = await prisma.students.findFirst({
-    where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
+    where: {
+      profile_id: userId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      deleted_at: null,
+    },
     select: { id: true },
   });
 

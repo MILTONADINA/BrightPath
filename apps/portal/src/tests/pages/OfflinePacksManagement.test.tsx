@@ -21,12 +21,17 @@ const mockDownload = vi.fn();
 let mockPacks: any[] = [];
 let mockCourses: any[] = [];
 let mockDepartments: any[] = [];
+const readFailures = vi.hoisted(() => ({ packs: null as Error | null, courses: null as Error | null, departments: null as Error | null }));
 vi.mock('@/hooks/useOfflinePacks', () => ({
-  useOfflinePacksForPage: () => ({ data: mockPacks }),
-  useCoursesForPacks: () => ({ data: mockCourses }),
-  useDepartmentsForPacks: () => ({ data: mockDepartments }),
+  useOfflinePacksForPage: () => ({ data: mockPacks, error: readFailures.packs, refetch: vi.fn() }),
+  useCoursesForPacks: () => ({ data: mockCourses, error: readFailures.courses, refetch: vi.fn() }),
+  useDepartmentsForPacks: () => ({ data: mockDepartments, error: readFailures.departments, refetch: vi.fn() }),
   useCreatePackForPage: () => ({ mutate: vi.fn(), isPending: false }),
   useOfflinePacks: () => ({ downloadPack: mockDownload, isDownloading: false }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: any) => <div data-testid="packs-error">{title}</div>,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -79,6 +84,9 @@ describe('OfflinePacksManagement', () => {
     mockPacks = [];
     mockCourses = [];
     mockDepartments = [];
+    readFailures.packs = null;
+    readFailures.courses = null;
+    readFailures.departments = null;
   });
 
   it('renders without crashing', () => {
@@ -110,5 +118,13 @@ describe('OfflinePacksManagement', () => {
     expect(screen.getByText('Science')).toBeTruthy();
     expect(screen.getByText('Sciences')).toBeTruthy();
     expect(screen.getByText('Humanities')).toBeTruthy();
+  });
+
+  it.each(['packs', 'courses', 'departments'] as const)('renders an error instead of empty pack content when %s rejects', (read) => {
+    readFailures[read] = new Error('offline');
+    wrap(<OfflinePacksManagement />);
+    expect(screen.getByTestId('packs-error')).toHaveTextContent('Failed to load offline packs');
+    expect(screen.queryByText('No offline packs yet')).toBeNull();
+    expect(screen.queryByText('Create Pack')).toBeNull();
   });
 });

@@ -252,12 +252,23 @@ export function getDefaultSecuritySettings(): SecuritySettings {
 // USER SESSIONS (Additional)
 // ============================================================================
 
+/**
+ * Active detailed sessions for the authenticated caller. An explicit userId
+ * retains the separate admin inspection workflow.
+ *
+ * The literal self route derives both user and tenant from the JWT. Never turn
+ * an absent caller id into `sessions/undefined`, and never substitute the
+ * single-device `/session/current` response for this full inventory.
+ */
 export async function fetchActiveUserSessions(
-  limit = 100
-): Promise<UserSession[]> {
-  const { data } = await backendApi.get<UserSession[]>('/security/sessions/active', {
-    params: { limit },
-  });
+  userId?: string
+): Promise<SessionWithDetails[]> {
+  if (userId !== undefined) {
+    return fetchUserSessionsWithDetails(userId);
+  }
+  const { data } = await backendApi.get<SessionWithDetails[]>(
+    '/security/sessions/me'
+  );
   return data;
 }
 

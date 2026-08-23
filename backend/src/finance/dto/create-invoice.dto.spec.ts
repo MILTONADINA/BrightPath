@@ -110,6 +110,25 @@ describe('InvoiceItemDto', () => {
     expect(errors.find((e) => e.property === 'description')).toBeDefined();
   });
 
+  // INV-CONTRACT-007: invoice_items.description is VARCHAR(255). This invokes
+  // the real class-validator metadata instead of restating the bound.
+  it('accepts 255 description characters and rejects 256', async () => {
+    const errorsFor = async (length: number) =>
+      validate(
+        plainToInstance(InvoiceItemDto, {
+          description: 'x'.repeat(length),
+          amount: 100,
+        }),
+      );
+    expect(
+      (await errorsFor(255)).filter((e) => e.property === 'description'),
+    ).toHaveLength(0);
+    expect(
+      (await errorsFor(256)).find((e) => e.property === 'description')
+        ?.constraints,
+    ).toHaveProperty('maxLength');
+  });
+
   it('rejects non-number amount', async () => {
     const dto = plainToInstance(InvoiceItemDto, {
       description: 'X',

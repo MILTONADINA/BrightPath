@@ -45,7 +45,7 @@ export class FinanceGatewayStripeService {
 
   async createStripeIntent(
     userId: string,
-    dto: { invoiceId: string; amount: number }, // justified: charge context validates this before minor-unit conversion.
+    dto: { invoiceId: string; amount: string },
     authorizedRoles?: string[],
   ): Promise<StripeIntentResult> {
     const empty = { clientSecret: '', paymentIntentId: '' };

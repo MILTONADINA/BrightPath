@@ -4,7 +4,6 @@ import {
   IsUUID,
   IsOptional,
   IsInt,
-  IsNumber,
   IsDateString,
   IsNotEmpty,
   IsBoolean,
@@ -13,6 +12,7 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // ============ ALUMNI ============
 
@@ -183,12 +183,14 @@ export class CreateContributionDto {
   @MaxLength(2000)
   description!: string;
 
-  @ApiPropertyOptional({ description: 'Amount', example: 50000 })
+  @ApiPropertyOptional({
+    description: 'Exact decimal amount',
+    example: '50000.00',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(1_000_000_000)
-  amount?: number;
+  @IsExactMoney({ min: '0', max: '1000000000' })
+  amount?: string;
 
   @ApiPropertyOptional({ description: 'Date of contribution' })
   @IsOptional()

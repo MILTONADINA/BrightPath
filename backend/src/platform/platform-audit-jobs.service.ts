@@ -40,7 +40,9 @@ export class PlatformAuditJobsService {
         'getScheduledJobs failed',
         (error as Error)?.message || error,
       );
-      return [];
+      // INV-TRUTH-001: a failed database read is not an empty job schedule;
+      // rethrow so the operator receives a real error instead of HTTP 200 `[]`.
+      throw error;
     }
   }
 
@@ -164,7 +166,9 @@ export class PlatformAuditJobsService {
         'getLiveActivityFeed failed',
         (error as Error)?.message || error,
       );
-      return [];
+      // INV-TRUTH-001: a failed audit-log read is not an empty live feed;
+      // rethrow so an outage cannot be rendered as a genuine absence of events.
+      throw error;
     }
   }
 }

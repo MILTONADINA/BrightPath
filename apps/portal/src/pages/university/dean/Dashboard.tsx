@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CoursesTable } from "@/components/courses/CoursesTable";
 import { DepartmentList } from "@/components/university/DepartmentList";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -31,9 +32,15 @@ export default function DeanDashboard() {
   const [courseSearch] = useState("");
 
   // Use hooks instead of inline queries
-  const { data: facultyStats, isLoading, } = useDeanStats(tenantId);
-  const { data: departments, } = useDeanDepartments(tenantId);
-  const { data: courseSections, } = useDeanCourseSections(tenantId);
+  const { data: facultyStats, isLoading, error: statsError, refetch: refetchStats } = useDeanStats(tenantId);
+  const { data: departments, error: departmentsError, refetch: refetchDepartments } = useDeanDepartments(tenantId);
+  const { data: courseSections, error: sectionsError, refetch: refetchSections } = useDeanCourseSections(tenantId);
+
+  const readError = statsError || departmentsError || sectionsError;
+  // INV-TRUTH-001: failed dean reads are not zero faculty KPIs, empty
+  // departments, or a genuinely empty current-semester course list.
+  if (readError) return <ErrorState error={readError} title="Failed to load dean dashboard"
+    retry={() => void Promise.all([refetchStats(), refetchDepartments(), refetchSections()])} />;
   
   // Placeholder for pending approvals (would be a separate hook in full implementation)
   const pendingApprovals: unknown[] = [];
@@ -120,7 +127,7 @@ export default function DeanDashboard() {
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {departments.map((dept) => (
                       <Box
-                        key={dept.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
+                        key={dept.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                           <Avatar sx={{ height: 40, width: 40 }}>
                             <AvatarFallback>{dept.code.slice(0, 2)}</AvatarFallback>
@@ -130,7 +137,7 @@ export default function DeanDashboard() {
                             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{dept.code}</Box>
                           </div>
                         </Box>
-                        <Badge variant="outline">View</Badge>
+                        <Button variant="outline" size="sm" onClick={() => setActiveTab("departments")}>View directory</Button>
                       </Box>
                     ))}
                   </Box>

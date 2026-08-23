@@ -322,6 +322,55 @@ describe('MiscStaffImportWriteService', () => {
   });
 
   describe('createStaffRecord', () => {
+    it('uses the tenant-local calendar day when hireDate is omitted', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-08-21T21:30:00.000Z'));
+      try {
+        prisma.profiles.findFirst.mockResolvedValue({
+          tenant_id: 't1',
+          organization_id: 'org1',
+          school_id: null,
+        });
+        prisma.organizations.findFirst.mockResolvedValue({ id: 'org1' });
+        prisma.staff.findFirst.mockResolvedValue(null);
+        prisma.staff.create.mockResolvedValue({ id: 'staff1' });
+
+        await service.createStaffRecord('admin-sub', {
+          profileId: 'profile-tag',
+        } as any);
+
+        expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
+          where: { id: 't1' },
+          select: { timezone: true },
+        });
+        expect(
+          prisma.staff.create.mock.calls[0][0].data.hire_date.toISOString(),
+        ).toBe('2026-08-22T00:00:00.000Z');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('normalizes an explicit hireDate to its tenant-local calendar date', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({
+        tenant_id: 't1',
+        organization_id: 'org1',
+        school_id: null,
+      });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'org1' });
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff1' });
+      prisma.staff.update.mockResolvedValue({ id: 'staff1' });
+
+      await service.createStaffRecord('admin-sub', {
+        profileId: 'profile-tag',
+        hireDate: '2026-08-21T22:30:00.000Z',
+      } as any);
+
+      expect(
+        prisma.staff.update.mock.calls[0][0].data.hire_date.toISOString(),
+      ).toBe('2026-08-22T00:00:00.000Z');
+    });
+
     it('finalizes the staff row provisioned atomically by the profile step', async () => {
       prisma.profiles.findFirst.mockResolvedValue({
         tenant_id: 't1',

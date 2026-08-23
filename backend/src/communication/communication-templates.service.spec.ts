@@ -16,6 +16,8 @@ const tpl = (name: string) => ({
 describe('CommunicationTemplatesService', () => {
   let service: CommunicationTemplatesService;
   let prisma: {
+    $queryRaw: jest.Mock;
+    $transaction: jest.Mock;
     communication_templates: {
       findMany: jest.Mock;
       findFirst: jest.Mock;
@@ -25,12 +27,15 @@ describe('CommunicationTemplatesService', () => {
 
   beforeEach(async () => {
     prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+      $transaction: jest.fn(),
       communication_templates: {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'new' }),
       },
     };
+    prisma.$transaction.mockImplementation((fn) => fn(prisma));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CommunicationTemplatesService,
@@ -48,6 +53,7 @@ describe('CommunicationTemplatesService', () => {
     });
     expect(res).toEqual({ created: 2, skipped: 0 });
     expect(prisma.communication_templates.create).toHaveBeenCalledTimes(2);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
     const data = prisma.communication_templates.create.mock.calls[0][0].data;
     expect(data).toMatchObject({
       tenant_id: TENANT,
@@ -60,9 +66,9 @@ describe('CommunicationTemplatesService', () => {
   });
 
   it('skips templates whose name already exists (idempotent)', async () => {
-    prisma.communication_templates.findMany.mockResolvedValueOnce([
-      { template_name: 'Welcome' },
-    ]);
+    prisma.communication_templates.findFirst
+      .mockResolvedValueOnce({ id: 'welcome' })
+      .mockResolvedValueOnce(null);
     const res = await service.setupDefaults(TENANT, 'user-1', {
       templates: [tpl('Welcome'), tpl('Reminder')],
     });
@@ -70,29 +76,10 @@ describe('CommunicationTemplatesService', () => {
     expect(prisma.communication_templates.create).toHaveBeenCalledTimes(1);
   });
 
-  it('INV-TRUTH-004: filters requested names before deciding a default is absent', async () => {
-    const stored = [
-      ...Array.from({ length: 500 }, (_, i) => ({
-        template_name: `Unrelated ${i}`,
-      })),
-      { template_name: 'Welcome' },
-    ];
-    prisma.communication_templates.findMany.mockImplementationOnce(
-      async (args) => {
-        const names = args.where.template_name?.in as string[] | undefined;
-        let selected = names
-          ? stored.filter((item) => names.includes(item.template_name))
-          : stored;
-        if (args.distinct?.includes('template_name')) {
-          selected = [
-            ...new Map(
-              selected.map((item) => [item.template_name, item]),
-            ).values(),
-          ];
-        }
-        return args.take ? selected.slice(0, args.take) : selected;
-      },
-    );
+  it('queries the exact tenant/name after taking the natural-key lock', async () => {
+    prisma.communication_templates.findFirst.mockResolvedValueOnce({
+      id: 'welcome',
+    });
 
     const result = await service.setupDefaults(TENANT, 'user-1', {
       templates: [tpl('Welcome')],
@@ -100,6 +87,10 @@ describe('CommunicationTemplatesService', () => {
 
     expect(result).toEqual({ created: 0, skipped: 1 });
     expect(prisma.communication_templates.create).not.toHaveBeenCalled();
+    expect(prisma.communication_templates.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: TENANT, template_name: 'Welcome' },
+      select: { id: true },
+    });
   });
 
   it('falls back to a null creator when userId is empty', async () => {

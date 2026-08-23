@@ -1,6 +1,21 @@
 import { ConflictException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { offboardStaff } from './staff-offboarding.helper';
+import { offboardStaff as offboardStaffWithActor } from './staff-offboarding.helper';
+
+function offboardStaff(
+  prisma: Parameters<typeof offboardStaffWithActor>[0],
+  supabase: Parameters<typeof offboardStaffWithActor>[1],
+  staff: Parameters<typeof offboardStaffWithActor>[2],
+  tenantId: Parameters<typeof offboardStaffWithActor>[3],
+) {
+  return offboardStaffWithActor(
+    prisma,
+    supabase,
+    staff,
+    tenantId,
+    'tenant-admin',
+  );
+}
 
 /**
  * Direct unit tests for the staff offboarding cascade. The HIGH finding was
@@ -20,6 +35,12 @@ describe('offboardStaff', () => {
       },
       classes: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
         deleteMany: jest.fn().mockResolvedValue({ count: 2 }),
         count: jest.fn().mockResolvedValue(0),
       },

@@ -11,6 +11,7 @@ import {
   tvetPageLimit,
   TvetPageQuery,
 } from './tvet-catalog-pagination.helper';
+import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 
 @Injectable()
 export class TvetIndustryService {
@@ -167,22 +168,26 @@ export class TvetIndustryService {
   }
 
   async deletePartner(id: string, tenantId: string) {
-    const existing = await this.prisma.industry_partners.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing)
-      throw new NotFoundException(`Partner with ID ${id} not found`);
-    // justified: child FK is RESTRICT (ON DELETE NO ACTION) — no cascade race.
-    const placementCount = await this.prisma.attachment_placements.count({
-      where: { partner_id: id },
-    });
-    if (placementCount > 0)
-      throw new BadRequestException(
-        `Cannot delete partner with ${placementCount} active placements.`,
-      );
-    await this.prisma.industry_partners.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
-    return { success: true, message: 'Partner deleted successfully' };
+    return deleteParentWithLockedGuard(
+      this.prisma,
+      'industry_partners',
+      id,
+      tenantId,
+      () => new NotFoundException(`Partner with ID ${id} not found`),
+      async (tx) => {
+        const placementCount = await tx.attachment_placements.count({
+          where: { partner_id: id, tenant_id: tenantId },
+        });
+        if (placementCount > 0) {
+          throw new BadRequestException(
+            `Cannot delete partner with ${placementCount} active placements.`,
+          );
+        }
+        await tx.industry_partners.deleteMany({
+          where: { id, tenant_id: tenantId },
+        });
+        return { success: true, message: 'Partner deleted successfully' };
+      },
+    );
   }
 }

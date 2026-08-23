@@ -31,6 +31,7 @@ vi.mock('@/lib/api/institution', () => ({
   fetchPrefectDutyRoster: vi.fn().mockResolvedValue([]),
   fetchActiveStudents: vi.fn().mockResolvedValue([]),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/components/secondary/PrefectDialog', () => ({
   default: ({ open, formData }: any) => <div data-testid="prefectdialog" data-open={open} data-appointed={formData.appointed_date} />,
@@ -114,6 +115,15 @@ const wrap = (ui: React.ReactElement) => render(
 const IconStub = ({ ...props }: any) => <span data-testid="icon-stub" {...props} />;
 
 describe('PrefectBoard', () => {
+  it('INV-TRUTH-001: distinguishes a board outage from an empty prefect board', async () => {
+    const api = await import('@/lib/api/institution');
+    vi.mocked(api.fetchPrefectBoard).mockRejectedValueOnce(new Error('offline'));
+    const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { findByTestId, queryByText } = render(<QueryClientProvider client={localQc}><MemoryRouter><PrefectBoard /></MemoryRouter></QueryClientProvider>);
+    expect(await findByTestId('read-error')).toBeTruthy();
+    expect(queryByText('No prefects appointed')).toBeNull();
+  });
+
   beforeEach(() => {
     vi.stubGlobal('Crown', IconStub);
     vi.stubGlobal('Shield', IconStub);

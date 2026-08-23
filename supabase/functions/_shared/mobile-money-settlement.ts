@@ -1,3 +1,8 @@
+import {
+  missingSettlementContract,
+  type SettlementContractFunction,
+} from "./missing-database-contract.ts";
+
 export interface MobileMoneySettlementClient {
   rpc(
     functionName: string,
@@ -10,12 +15,35 @@ export type MobileMoneySettlement =
   | { state: "unchanged"; error: null }
   | { state: "retryable-error"; error: unknown };
 
-function classifySettlement(result: {
-  data: unknown;
-  error: unknown;
-}): MobileMoneySettlement {
+/**
+ * A settlement outcome is derived ONLY from what the database actually said.
+ *
+ * A missing settlement function (PGRST202/42883 — the RPC lives in a migration
+ * that has not been applied to this project) stays `retryable-error`, because
+ * money the database cannot settle atomically must never be acknowledged to the
+ * provider. What changes is the diagnosis it carries: without it, "every
+ * mobile-money callback for every tenant fails because the contract was never
+ * deployed" is indistinguishable from a transient database error, and the
+ * outage hides behind a retry that can never succeed (INV-CONTRACT-008).
+ */
+function classifySettlement(
+  result: {
+    data: unknown;
+    error: unknown;
+  },
+  functionName: SettlementContractFunction,
+  paymentId: string,
+): MobileMoneySettlement {
   if (result.error) {
-    return { state: "retryable-error", error: result.error };
+    return {
+      state: "retryable-error",
+      error: missingSettlementContract(
+        result.error,
+        functionName,
+        // Internal payment id only — never the payer's phone/email (INV-SEC-005).
+        `payment ${paymentId}`,
+      ) ?? result.error,
+    };
   }
   if (result.data === "settled") {
     return { state: "settled", error: null };
@@ -53,6 +81,8 @@ export async function settleMobileMoneyFeePayment(
         p_processed_at: input.processedAt,
       },
     ),
+    "settle_mobile_money_fee_payment",
+    input.paymentId,
   );
 }
 
@@ -77,5 +107,7 @@ export async function settleMobileMoneySubscriptionPayment(
         p_processed_at: input.processedAt,
       },
     ),
+    "settle_mobile_money_subscription_payment",
+    input.paymentId,
   );
 }

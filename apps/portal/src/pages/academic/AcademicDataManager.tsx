@@ -32,10 +32,10 @@ const formatProgramDuration = (duration: Program["duration_years"]): string => {
 };
 
 export default function AcademicDataManager() {
-  const { data: years, isLoading: yearsLoading, } = useAcademicYears();
-  const { data: terms, isLoading: termsLoading, } = useTerms();
-  const { data: programs, isLoading: programsLoading, } = usePrograms();
-  const { data: courses, isLoading: coursesLoading, error, } = useCourses();
+  const { data: years, isLoading: yearsLoading, error: yearsError, refetch: refetchYears } = useAcademicYears();
+  const { data: terms, isLoading: termsLoading, error: termsError, refetch: refetchTerms } = useTerms();
+  const { data: programs, isLoading: programsLoading, error: programsError, refetch: refetchPrograms } = usePrograms();
+  const { data: courses, isLoading: coursesLoading, error: coursesError, refetch: refetchCourses } = useCourses();
 
   const isLoading = yearsLoading || termsLoading || programsLoading || coursesLoading;
 
@@ -44,13 +44,15 @@ export default function AcademicDataManager() {
   }
 
 
-  // Error state
+  const error = yearsError || termsError || programsError || coursesError;
+  // INV-TRUTH-001: failed academic reads are unavailable, not empty years/terms/programs.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchYears(), refetchTerms(), refetchPrograms(), refetchCourses()]); }}
       />
     );
   }

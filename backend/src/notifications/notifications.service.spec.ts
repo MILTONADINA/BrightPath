@@ -81,6 +81,26 @@ describe('NotificationService', () => {
     $executeRaw: jest.fn().mockResolvedValue(1),
   };
 
+  const mockGradeReleaseAudience = (
+    rows: Array<{ profile_id: string | null }>,
+  ) => {
+    mockPrismaService.$queryRaw.mockImplementation(
+      (query: { strings?: readonly string[]; values?: unknown[] }) => {
+        const text = query.strings?.join('') ?? '';
+        if (text.includes('INSERT INTO public.idempotency_keys')) {
+          const encoded = query.values?.find(
+            (value) => typeof value === 'string' && value.startsWith('['),
+          );
+          const pending = encoded ? (JSON.parse(encoded) as string[]) : [];
+          return Promise.resolve(
+            pending.map((recipient_id) => ({ recipient_id })),
+          );
+        }
+        return Promise.resolve(rows);
+      },
+    );
+  };
+
   beforeEach(async () => {
     mockPrismaService.$executeRaw.mockResolvedValue(1);
     mockPrismaService.profiles.findUnique.mockResolvedValue({
@@ -1068,7 +1088,7 @@ describe('NotificationService', () => {
       // A second POST /notifications/grade-release for the same assessment must
       // not re-notify + re-push every recipient. A prior grade-release row for
       // this assessment short-circuits the fan-out (count returned, zero creates).
-      mockPrismaService.$queryRaw.mockResolvedValue([
+      mockGradeReleaseAudience([
         { profile_id: 'profile-1' },
         { profile_id: 'profile-2' },
       ]);
@@ -1105,7 +1125,7 @@ describe('NotificationService', () => {
     it('should send notifications addressed to each student profile_id (not students.id)', async () => {
       // R31-01: recipient must be students.profile_id (a public_users.id), never
       // the students-table PK — the latter FK-violates notifications.recipient_id.
-      mockPrismaService.$queryRaw.mockResolvedValue([
+      mockGradeReleaseAudience([
         { profile_id: 'profile-1' },
         { profile_id: 'profile-2' },
       ]);
@@ -1140,7 +1160,7 @@ describe('NotificationService', () => {
       // counted as notified — otherwise the endpoint reports false success. The
       // SELECT DISTINCT already excludes NULL profile_ids; the JS filter(Boolean)
       // is the belt-and-braces guard exercised here against a stray null row.
-      mockPrismaService.$queryRaw.mockResolvedValue([
+      mockGradeReleaseAudience([
         { profile_id: 'profile-1' },
         { profile_id: null },
       ]);
@@ -1174,7 +1194,7 @@ describe('NotificationService', () => {
       // Dedup is now DB-side: SELECT DISTINCT s.profile_id collapses a student's
       // many grade rows to a single recipient before the fan-out (the query is
       // mocked here, so it returns the already-distinct recipient set).
-      mockPrismaService.$queryRaw.mockResolvedValue([
+      mockGradeReleaseAudience([
         { profile_id: 'profile-1' },
         { profile_id: 'profile-2' },
       ]);
@@ -1198,7 +1218,7 @@ describe('NotificationService', () => {
     });
 
     it('returns 0 when every student lacks a profile_id', async () => {
-      mockPrismaService.$queryRaw.mockResolvedValue([{ profile_id: null }]);
+      mockGradeReleaseAudience([{ profile_id: null }]);
 
       const count = await service.fanOutGradeRelease(
         't1',
@@ -1213,7 +1233,7 @@ describe('NotificationService', () => {
     });
 
     it('should return 0 when no grades found', async () => {
-      mockPrismaService.$queryRaw.mockResolvedValue([]);
+      mockGradeReleaseAudience([]);
 
       const count = await service.fanOutGradeRelease(
         't1',
@@ -1235,7 +1255,7 @@ describe('NotificationService', () => {
       const recipients = Array.from({ length: 2500 }, (_, i) => ({
         profile_id: `profile-${i}`,
       }));
-      mockPrismaService.$queryRaw.mockResolvedValue(recipients);
+      mockGradeReleaseAudience(recipients);
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );

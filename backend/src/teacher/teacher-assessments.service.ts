@@ -9,7 +9,10 @@ import {
   type AssessmentCaller,
 } from '../assessments/assessment-ownership';
 import { assertTeacherAssessmentRefsInTenant } from './teacher-assessment-tenant-guard';
-import { resolveSectionToClass } from '../assessments/assessment-tenant-guard';
+import {
+  dedupeOrCreateAssessment,
+  resolveSectionToClass,
+} from '../assessments/assessment-tenant-guard';
 import { TeacherCaller } from './teacher-caller';
 import {
   countClassStudents,
@@ -71,18 +74,19 @@ export class TeacherAssessmentsService {
       data.class_id,
       data.tenant_id,
     );
-    return this.prisma.assessments.create({
-      data: {
+    return dedupeOrCreateAssessment(
+      this.prisma,
+      data.tenant_id,
+      classSectionId,
+      {
         name: data.title,
         type: data.type,
-        class_section_id: classSectionId,
         subject_id: data.subject_id,
-        due_date: data.date ? new Date(data.date) : null,
-        max_marks: data.max_marks ?? 100,
-        tenant_id: data.tenant_id,
+        due_date: data.date,
+        max_marks: data.max_marks,
         term_id: data.term_id,
       },
-    });
+    );
   }
 
   async deleteAssessment(
@@ -110,6 +114,10 @@ export class TeacherAssessmentsService {
       assessmentId,
       tenantId,
       () => new NotFoundException('Assessment not found'),
+      {
+        class_section_id: assessment.class_section_id,
+        subject_id: assessment.subject_id,
+      },
     );
   }
 

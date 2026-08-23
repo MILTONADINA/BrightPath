@@ -56,6 +56,7 @@ import {
   fetchPlatformTenantsList,
   fetchPaymentIssues,
   fetchQuotaBreaches,
+  fetchUsageQuotasData,
   fetchTenantsForDirectory,
   fetchTenantRegistry,
   suspendTenant,
@@ -603,24 +604,59 @@ describe('Platform API', () => {
     });
   });
 
+  describe('fetchUsageQuotasData', () => {
+    it('preserves a filled source cap when 50 counter breaches collapse to one tenant', async () => {
+      mockGet
+        .mockResolvedValueOnce({ data: [] })
+        .mockResolvedValueOnce({
+          data: Array.from({ length: 50 }, (_, index) => ({
+            tenant_id: 'tenant-1',
+            tenant_name: 'One School',
+            counter_key: index % 2 ? 'students' : 'staff',
+            current_value: 101 + index,
+            limit_value: 100,
+          })),
+        });
+
+      const result = await fetchUsageQuotasData();
+
+      expect(result.usage).toHaveLength(1);
+      expect(result.breachFeedCapped).toBe(true);
+    });
+
+    it('marks a source window below the cap as complete', async () => {
+      mockGet
+        .mockResolvedValueOnce({ data: [] })
+        .mockResolvedValueOnce({ data: [] });
+
+      const result = await fetchUsageQuotasData();
+
+      expect(result).toEqual({ quotas: [], usage: [], breachFeedCapped: false });
+    });
+  });
+
   // ============================================================================
   // TENANT DIRECTORY
   // ============================================================================
 
   describe('fetchTenantsForDirectory', () => {
-    it('should get directory tenants', async () => {
+    it('loads directory tenants from the canonical paginated tenant route', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 't1' }] });
       const res = await fetchTenantsForDirectory();
-      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/directory');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
+        params: { limit: 100 },
+      });
       expect(res).toEqual([{ id: 't1' }]);
     });
   });
 
   describe('fetchTenantRegistry', () => {
-    it('should get tenant registry', async () => {
+    it('loads the registry projection from the canonical tenant route', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 't1' }] });
       const res = await fetchTenantRegistry();
-      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/registry');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
+        params: { limit: 100 },
+      });
       expect(res).toEqual([{ id: 't1' }]);
     });
   });
@@ -854,9 +890,16 @@ describe('Platform API', () => {
 
   describe('fetchTenantRegistryList', () => {
     it('should get registry list', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [],
+          meta: { total: 0, page: 1, limit: 100, hasMore: false },
+        },
+      });
       await fetchTenantRegistryList();
-      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/registry-list');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
+        params: { limit: 100 },
+      });
     });
   });
 

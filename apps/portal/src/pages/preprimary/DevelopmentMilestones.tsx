@@ -26,6 +26,7 @@ import { domainConfig, statusConfig, getSampleMilestones } from './milestonesCon
 import { domainTextColor, domainBgColor, statusBgColor, statusBadgeVariant } from './milestones-colors';
 import { toast } from 'sonner';
 import { useState } from 'react';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
@@ -49,9 +50,9 @@ const DevelopmentMilestones: React.FC = () => {
   const [recordForm, setRecordForm] = useState({ status: '', notes: '' });
 
   // Use hooks instead of inline queries
-  const { data: children } = useECDChildren();
-  const { data: milestones, isLoading } = useDevelopmentalMilestones();
-  const { data: childProgress } = useChildMilestoneProgress(selectedChild || undefined);
+  const { data: children, error: childrenError, refetch: refetchChildren } = useECDChildren();
+  const { data: milestones, isLoading, error: milestonesError, refetch: refetchMilestones } = useDevelopmentalMilestones();
+  const { data: childProgress, error: progressError, refetch: refetchProgress } = useChildMilestoneProgress(selectedChild || undefined);
   const recordProgressMutation = useRecordMilestoneProgress();
 
   const handleRecordSubmit = () => {
@@ -96,6 +97,10 @@ const DevelopmentMilestones: React.FC = () => {
     setRecordForm({ status: getProgressStatus(milestone.id), notes: '' });
     setIsRecordDialogOpen(true);
   };
+
+  const readError = childrenError || milestonesError || progressError;
+  // INV-TRUTH-001: failed roster/milestone reads cannot become sample or empty progress data.
+  if (readError) return <ErrorState error={readError} retry={() => { void refetchChildren(); void refetchMilestones(); if (selectedChild) void refetchProgress(); }} />;
 
   return (
     <>

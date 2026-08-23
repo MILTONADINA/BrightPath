@@ -11,24 +11,31 @@ import { backendApi } from './backendApi';
 import { fetchAllBoardingRows } from './boarding-pagination-helper';
 
 /**
- * Read-only GETs degrade gracefully: if the warden endpoints are unreachable
- * (e.g. the owner has not yet applied the boarding-warden migration, or the
- * tenant has no boarding data yet) we return an empty result instead of letting
- * the query throw. WardenDashboard renders a full-page ErrorState on ANY read
- * error (R5-05), so a transient/absent endpoint must not blank the whole page —
- * the empty states handle "no data". Writes still surface their errors.
+ * INV-TRUTH-001 — an error MUST NOT be rendered as data.
+ *
+ * These reads used to be wrapped in a `safeGet` that answered ANY transport or
+ * server failure with a zeroed/empty result. A 500 from
+ * `/boarding/warden/stats` therefore rendered "0 hostels / 0 capacity /
+ * 0% occupancy / 0 pending requests" on the warden dashboard of a boarding
+ * house with 300 boarders and pending allocations waiting for approval — a
+ * fabricated fact that is indistinguishable from a genuinely empty hostel, and
+ * one a warden acts on.
+ *
+ * All four reads now propagate. WardenDashboard.tsx already reads every one of
+ * the four query `error`s and renders an ErrorState, so a failure is now
+ * visible AS a failure. An honest empty result (`[]`, or a stats row of real
+ * zeroes) still flows through untouched — only failures changed.
+ *
+ * `readList` exists solely so a 200 whose body is null/undefined is not typed
+ * as an array; that is not a failure, it is the endpoint's honest "no rows".
  */
-async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T> {
-  try {
-    // Only pass config when present — `get(url, undefined)` is a 2-arg call that
-    // breaks exact toHaveBeenCalledWith(url) assertions and is needless.
-    const { data } = config
-      ? await backendApi.get<T>(url, config)
-      : await backendApi.get<T>(url);
-    return data ?? fallback;
-  } catch {
-    return fallback;
-  }
+async function readList<T>(url: string, config?: object): Promise<T[]> {
+  // Only pass config when present — `get(url, undefined)` is a 2-arg call that
+  // breaks exact toHaveBeenCalledWith(url) assertions and is needless.
+  const { data } = config
+    ? await backendApi.get<T[]>(url, config)
+    : await backendApi.get<T[]>(url);
+  return data ?? [];
 }
 
 // ============================================================================
@@ -99,12 +106,10 @@ export interface CreateAllocationInput {
 export async function fetchWardenStats(
   _tenantId?: string
 ): Promise<WardenStats> {
-  return safeGet<WardenStats>('/boarding/warden/stats', {
-    hostels: 0,
-    capacity: 0,
-    occupancy: 0,
-    pendingRequests: 0,
-  });
+  // INV-TRUTH-001: no zeroed fallback. A failure here is a failure, not a
+  // hostel with no boarders in it.
+  const { data } = await backendApi.get<WardenStats>('/boarding/warden/stats');
+  return data;
 }
 
 // ============================================================================
@@ -119,7 +124,8 @@ export async function fetchWardenStats(
 export async function fetchBoardingHouses(
   _tenantId?: string
 ): Promise<BoardingHouse[]> {
-  return safeGet<BoardingHouse[]>('/boarding/houses', []);
+  // INV-TRUTH-001: a failed read is NOT "no hostels configured".
+  return readList<BoardingHouse>('/boarding/houses');
 }
 
 // ============================================================================
@@ -141,14 +147,13 @@ export async function fetchBoardingHouses(
 export async function fetchPendingAllocations(
   _tenantId?: string
 ): Promise<BoardingAllocation[]> {
-  try {
-    return await fetchAllBoardingRows<BoardingAllocation>(
-      '/boarding/warden/allocations',
-      { status: 'pending' },
-    );
-  } catch {
-    return [];
-  }
+  // INV-TRUTH-001 (R121-12): the swallow here is gone along with the other
+  // three. The argument for keeping it was consistency with its siblings —
+  // that argument dissolved when the siblings stopped swallowing too.
+  return fetchAllBoardingRows<BoardingAllocation>(
+    '/boarding/warden/allocations',
+    { status: 'pending' },
+  );
 }
 
 /**
@@ -213,7 +218,8 @@ export async function fetchHostelAttendance(
   _tenantId?: string,
   limit = 20
 ): Promise<AttendanceRecord[]> {
-  return safeGet<AttendanceRecord[]>('/boarding/attendance', [], {
+  // INV-TRUTH-001: a failed read is NOT "no attendance marked today".
+  return readList<AttendanceRecord>('/boarding/attendance', {
     params: { limit },
   });
 }

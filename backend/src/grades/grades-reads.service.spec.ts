@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesReadsService } from './grades-reads.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 // F-009: the portal Student-Details "Academics" tab and the parent
 // grades-for-term view call GET /grades/student/:studentId (the dead /detailed
@@ -38,7 +39,7 @@ describe('GradesReadsService.findByStudent (F-009 enriched include)', () => {
     });
     // The enriched include the portal renders.
     expect(arg.include).toEqual({
-      subjects: true,
+      subjects: { select: SUBJECT_APPLIED_SELECT },
       assessments: { include: { terms: true } },
     });
   });

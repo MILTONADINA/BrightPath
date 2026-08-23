@@ -17,7 +17,6 @@ describe('SecurityWriteController', () => {
     deleteSessions: jest.fn(),
     signOutAll: jest.fn(),
     touchSession: jest.fn(),
-    logLoginAttempt: jest.fn(),
     clearLoginAttempts: jest.fn(),
     resolveAuditEvent: jest.fn(),
     logSensitiveAction: jest.fn(),
@@ -105,12 +104,8 @@ describe('SecurityWriteController', () => {
     expect(security.removeTrustedDevice).toHaveBeenCalledWith('d-1', 'u-1');
   });
 
-  it('logLoginAttempt forwards the body', async () => {
-    await controller.logLoginAttempt(req, { email: 'a@b.c', success: true });
-    expect(writes.logLoginAttempt).toHaveBeenCalledWith('u-1', {
-      email: 'a@b.c',
-      success: true,
-    });
+  it('does not expose a client-authoritative login-attempt writer', () => {
+    expect(controller).not.toHaveProperty('logLoginAttempt');
   });
 
   it('clearLoginAttempts forwards the target user', async () => {

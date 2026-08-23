@@ -6,27 +6,32 @@ describe('assertOrganizationInTenant (R42-02)', () => {
   const findFirst = jest.fn();
   const prisma = {
     organizations: { findFirst },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'owner', organization_id: null }]),
+    },
   } as unknown as PrismaService;
 
   afterEach(() => jest.clearAllMocks());
 
   it('returns early (no query) when organizationId is undefined', async () => {
     await expect(
-      assertOrganizationInTenant(prisma, 'tenant-1', undefined),
+      assertOrganizationInTenant(prisma, 'tenant-1', undefined, 'actor-1'),
     ).resolves.toBeUndefined();
     expect(findFirst).not.toHaveBeenCalled();
   });
 
   it('returns early (no query) when organizationId is null', async () => {
     await expect(
-      assertOrganizationInTenant(prisma, 'tenant-1', null),
+      assertOrganizationInTenant(prisma, 'tenant-1', null, 'actor-1'),
     ).resolves.toBeUndefined();
     expect(findFirst).not.toHaveBeenCalled();
   });
 
   it('returns early (no query) when organizationId is empty string', async () => {
     await expect(
-      assertOrganizationInTenant(prisma, 'tenant-1', ''),
+      assertOrganizationInTenant(prisma, 'tenant-1', '', 'actor-1'),
     ).resolves.toBeUndefined();
     expect(findFirst).not.toHaveBeenCalled();
   });
@@ -41,6 +46,7 @@ describe('assertOrganizationInTenant (R42-02)', () => {
         prisma,
         'tenant-1',
         '11111111-1111-4111-8111-111111111111',
+        'actor-1',
       ),
     ).resolves.toBeUndefined();
 
@@ -61,6 +67,7 @@ describe('assertOrganizationInTenant (R42-02)', () => {
         prisma,
         'tenant-1',
         '22222222-2222-4222-8222-222222222222',
+        'actor-1',
       ),
     ).rejects.toThrow(NotFoundException);
   });

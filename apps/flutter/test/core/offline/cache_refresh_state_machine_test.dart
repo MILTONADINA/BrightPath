@@ -42,6 +42,6 @@ void main() {
 
     test('P1-P9 hold for 200 sequences of 32 generated operations', () async {
       await runRandomStateMachineBudget();
-    }, timeout: const Timeout(Duration(seconds: 55)));
+    }, timeout: const Timeout(Duration(seconds: 55)),);
   });
 }

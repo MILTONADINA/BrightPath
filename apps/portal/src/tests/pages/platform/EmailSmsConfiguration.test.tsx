@@ -20,9 +20,16 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: toastMock }) }));
 const testIntegrationConnection = vi.fn();
 vi.mock('@/lib/api/platform', () => ({ testIntegrationConnection: (...args: any[]) => testIntegrationConnection(...args) }));
 
+const platformSettingsCalls = vi.hoisted(() => ({ read: vi.fn(), save: vi.fn() }));
 vi.mock('@/hooks/usePlatformSettings', () => ({
-  usePlatformSettingsValue: () => ({ data: null, isLoading: false, error: null }),
-  useSavePlatformSettingsValue: () => ({ mutate: vi.fn(), isPending: false }),
+  usePlatformSettingsValue: (...args: unknown[]) => {
+    platformSettingsCalls.read(...args);
+    return { data: null, isLoading: false, error: null, refetch: vi.fn() };
+  },
+  useSavePlatformSettingsValue: (...args: unknown[]) => {
+    platformSettingsCalls.save(...args);
+    return { mutate: vi.fn(), isPending: false };
+  },
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
@@ -42,7 +49,7 @@ vi.mock('@/components/shared/ErrorState', () => ({
 
 vi.mock('@/pages/platform/EmailSettingsTab', () => ({
   EmailSettingsTab: (props: any) => (
-    <div data-testid="EmailSettingsTab">
+    <div data-testid="EmailSettingsTab" data-has-save={String(typeof props.onSave === 'function')}>
       <button onClick={props.onTestEmail}>test-email</button>
     </div>
   )
@@ -67,6 +74,8 @@ describe('EmailSmsConfiguration', () => {
   beforeEach(() => {
     toastMock.mockClear();
     testIntegrationConnection.mockReset();
+    platformSettingsCalls.read.mockClear();
+    platformSettingsCalls.save.mockClear();
   });
 
   it('renders without crashing', () => {
@@ -107,5 +116,12 @@ describe('EmailSmsConfiguration', () => {
       expect.objectContaining({ apiKey: '', username: '' }),
     ));
     expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'SMS connection verified' }));
+  });
+
+  it('never reads or saves the disconnected email_settings record', () => {
+    wrap(<EmailSmsConfiguration />);
+    expect(screen.getByTestId('EmailSettingsTab')).toHaveAttribute('data-has-save', 'false');
+    expect(platformSettingsCalls.read).not.toHaveBeenCalled();
+    expect(platformSettingsCalls.save).not.toHaveBeenCalled();
   });
 });

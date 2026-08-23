@@ -19,13 +19,12 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { StaffService } from './staff.service';
-
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
-import { StaffQueryDto } from './dto/staff-query.dto';
+import { StaffQueryDto, StaffStatsQueryDto } from './dto/staff-query.dto';
 
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
@@ -63,8 +62,15 @@ export class StaffController {
   @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
   async getStats(
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
+    @Query() query: StaffStatsQueryDto = {},
   ) {
-    return this.staffService.getStats(req.user?.tenant_id ?? '');
+    return query.organizationId
+      ? this.staffService.getStats(
+          req.user?.tenant_id ?? '',
+          query.organizationId,
+          req.user?.sub ?? '',
+        )
+      : this.staffService.getStats(req.user?.tenant_id ?? '');
   }
 
   @Get()

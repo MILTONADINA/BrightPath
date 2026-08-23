@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import Box from "@mui/material/Box";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPlatformSubscriptionSummary } from "@/lib/api/platform";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 const TIER_LABELS: Record<string, string> = {
   enterprise: "Enterprise",
@@ -23,7 +24,7 @@ const PlatformSubscriptions = () => {
   // JSX — 12 / 45 / 128 subscriptions and 28 renewals — while the component
   // issued no query at all. Every deployment showed the same numbers under
   // "Active subscriptions by tier" and "Upcoming renewals".
-  const { data: summary, isLoading: summaryLoading } = useQuery({
+  const { data: summary, isLoading: summaryLoading, error: summaryError, refetch: refetchSummary } = useQuery({
     queryKey: ["platform-subscription-summary"],
     queryFn: fetchPlatformSubscriptionSummary,
     staleTime: 5 * 60 * 1000,
@@ -36,10 +37,13 @@ const PlatformSubscriptions = () => {
   const [searchParams] = useSearchParams();
   const showIssues = searchParams.get("filter") === "issues";
 
+  // INV-TRUTH-001: a summary outage is not an empty plan mix or zero renewals.
+  if (summaryError) return <ErrorState error={summaryError} retry={() => refetchSummary()} />;
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscriptions & Entitlements</Box>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscriptions &amp; Entitlements</Box>
         <Box component="p" sx={{ color: 'text.secondary' }}>
           Platform view of tenant plans and billing status
         </Box>

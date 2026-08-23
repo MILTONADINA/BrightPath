@@ -14,12 +14,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 // Mutable holder so individual tests can supply backend-shaped borrowing rows.
-const libraryState: { borrowings: any[] } = { borrowings: [] };
+const libraryState: { borrowings: any[]; error: Error | null } = { borrowings: [], error: null };
 
 vi.mock('@/hooks/useLibrary', () => ({
   useLibraryBooks: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useLibraryBorrowings: () => ({ data: libraryState.borrowings, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useLibraryStats: () => ({ data: null, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useLibraryStats: () => ({ data: null, isLoading: false, error: libraryState.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -73,6 +73,7 @@ afterAll(() => {
 });
 
 describe('LibraryDashboard', () => {
+  it('INV-TRUTH-001: distinguishes a statistics outage from an empty library', () => { libraryState.error = new Error('offline'); const { getByTestId, queryByText } = wrap(<LibraryDashboard />); expect(getByTestId('errorstate')).toBeTruthy(); expect(queryByText('Total Books')).toBeNull(); libraryState.error = null; });
   it('renders without crashing', () => {
     libraryState.borrowings = [];
     const { container } = wrap(<LibraryDashboard />);

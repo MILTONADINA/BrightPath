@@ -19,6 +19,10 @@ import {
   assignExactClassTeacher,
   replaceDepartmentHod,
 } from './misc-staff-assignment-write.helper';
+import {
+  resolveTenantCalendarDateInput,
+  resolveTenantLocalDate,
+} from '../common/tenant-timezone.util';
 
 /**
  * Write-side of the staff-import flow: profile/auth-user provisioning and
@@ -50,6 +54,15 @@ export class MiscStaffImportWriteService {
    */
   async createStaffRecord(userId: string, dto: StaffImportStaffRecordDto) {
     const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
+    const hireDate = dto.hireDate
+      ? await resolveTenantCalendarDateInput(
+          this.prisma,
+          tenantId,
+          dto.hireDate,
+        )
+      : new Date(
+          `${await resolveTenantLocalDate(this.prisma, tenantId)}T00:00:00.000Z`,
+        );
 
     const profile = await this.prisma.profiles.findFirst({
       where: { id: dto.profileId, tenant_id: tenantId },
@@ -93,7 +106,7 @@ export class MiscStaffImportWriteService {
           ...(dto.department !== undefined
             ? { department: dto.department }
             : {}),
-          ...(dto.hireDate ? { hire_date: new Date(dto.hireDate) } : {}),
+          ...(dto.hireDate ? { hire_date: hireDate } : {}),
           ...(dto.qualification ? { qualifications: [dto.qualification] } : {}),
           updated_at: new Date(),
         },
@@ -116,7 +129,7 @@ export class MiscStaffImportWriteService {
         date_of_birth: new Date('1990-01-01'),
         gender: 'not_specified',
         phone: '',
-        hire_date: dto.hireDate ? new Date(dto.hireDate) : new Date(),
+        hire_date: hireDate,
         employment_status: 'active',
         qualifications: dto.qualification ? [dto.qualification] : undefined,
       },

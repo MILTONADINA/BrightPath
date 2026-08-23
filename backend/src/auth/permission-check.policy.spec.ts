@@ -1,0 +1,158 @@
+import {
+  callerMayEvaluateOthers,
+  evaluatePermissionCheck,
+} from './permission-check.policy';
+
+/**
+ * INV-SEC-003 — every branch of an authorization decision needs a test that
+ * observes its ALLOW, not only its deny.
+ *
+ * The librarian branch had none: no spec passed a role list containing
+ * 'librarian', so every library outcome any test observed was a denial and
+ * renaming LIBRARY_ROLES (or dropping a LIBRARIAN_GRANTS key) would silently
+ * turn the library create/update/delete UI read-only tenant-wide — POST
+ * /auth/permissions/check is the portal's client-side preflight, so a denial
+ * here means the button throws locally and the request is never sent.
+ */
+describe('evaluatePermissionCheck', () => {
+  describe('librarian (resource-scoped grants)', () => {
+    it.each([
+      ['read', 'library_books'],
+      ['create', 'library_books'],
+      ['update', 'library_books'],
+      ['delete', 'library_books'],
+      ['read', 'library_borrowings'],
+      ['create', 'library_borrowings'],
+      ['update', 'library_borrowings'],
+    ])('ALLOWS a librarian to %s %s', (action, entityType) => {
+      expect(
+        evaluatePermissionCheck(['librarian'], { action, entityType }),
+      ).toBe(true);
+    });
+
+    it('denies an action the library controllers do not admit (delete borrowings)', () => {
+      expect(
+        evaluatePermissionCheck(['librarian'], {
+          action: 'delete',
+          entityType: 'library_borrowings',
+        }),
+      ).toBe(false);
+    });
+
+    it('matches the entityType EXACTLY — a neighbouring name never inherits', () => {
+      expect(
+        evaluatePermissionCheck(['librarian'], {
+          action: 'create',
+          entityType: 'library_books_import',
+        }),
+      ).toBe(false);
+    });
+
+    it('fails closed with no entityType', () => {
+      expect(evaluatePermissionCheck(['librarian'], { action: 'create' })).toBe(
+        false,
+      );
+    });
+
+    it('does not spill the grant onto an unrelated resource', () => {
+      expect(
+        evaluatePermissionCheck(['librarian'], {
+          action: 'create',
+          entityType: 'grades',
+        }),
+      ).toBe(false);
+    });
+
+    it('grants the librarian nothing outside the library when multi-roled only as librarian', () => {
+      expect(
+        evaluatePermissionCheck(['librarian', 'parent'], {
+          action: 'delete',
+          entityType: 'students',
+        }),
+      ).toBe(false);
+    });
+  });
+
+  describe('other branches (kept in step with the controller @Roles allowlists)', () => {
+    it.each(['platform_admin', 'super_admin', 'admin', 'owner', 'principal'])(
+      '%s is allowed everything',
+      (role) => {
+        expect(
+          evaluatePermissionCheck([role], {
+            action: 'delete',
+            entityType: 'anything_at_all',
+          }),
+        ).toBe(true);
+      },
+    );
+
+    it('teacher/hod may act on grades, attendance and assessments', () => {
+      expect(
+        evaluatePermissionCheck(['teacher'], {
+          action: 'create',
+          entityType: 'grades',
+        }),
+      ).toBe(true);
+      expect(
+        evaluatePermissionCheck(['hod'], {
+          action: 'update',
+          entityType: 'attendance',
+        }),
+      ).toBe(true);
+    });
+
+    it('teacher may not delete, and may not touch an unrelated resource', () => {
+      expect(
+        evaluatePermissionCheck(['teacher'], {
+          action: 'delete',
+          entityType: 'grades',
+        }),
+      ).toBe(false);
+      expect(
+        evaluatePermissionCheck(['teacher'], {
+          action: 'create',
+          entityType: 'invoices',
+        }),
+      ).toBe(false);
+    });
+
+    it('warden/matron may run the boarding-allocation workflow', () => {
+      expect(
+        evaluatePermissionCheck(['warden'], {
+          action: 'create',
+          entityType: 'boarding_allocation',
+        }),
+      ).toBe(true);
+      expect(
+        evaluatePermissionCheck(['matron'], {
+          action: 'update',
+          entityType: 'boarding_allocation',
+        }),
+      ).toBe(true);
+      expect(
+        evaluatePermissionCheck(['warden'], {
+          action: 'create',
+          entityType: 'grades',
+        }),
+      ).toBe(false);
+    });
+
+    it('an unknown role is denied (fail closed)', () => {
+      expect(
+        evaluatePermissionCheck(['gardener'], {
+          action: 'read',
+          entityType: 'library_books',
+        }),
+      ).toBe(false);
+      expect(evaluatePermissionCheck([], { action: 'read' })).toBe(false);
+    });
+  });
+});
+
+describe('callerMayEvaluateOthers', () => {
+  it('is limited to the blanket-admin roles', () => {
+    expect(callerMayEvaluateOthers(['admin'])).toBe(true);
+    expect(callerMayEvaluateOthers(['librarian'])).toBe(false);
+    expect(callerMayEvaluateOthers(['teacher'])).toBe(false);
+  });
+});

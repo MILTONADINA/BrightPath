@@ -69,12 +69,12 @@ export function useInvoiceFiltering(invoices: InvoiceData[], filters: FilterOpti
 
       // Amount range filter
       if (filters.amountMin) {
-        const minAmount = parseFloat(filters.amountMin);
+        const minAmount = Number(filters.amountMin);
         if (invoice.total_amount < minAmount) return false;
       }
 
       if (filters.amountMax) {
-        const maxAmount = parseFloat(filters.amountMax);
+        const maxAmount = Number(filters.amountMax);
         if (invoice.total_amount > maxAmount) return false;
       }
 

@@ -49,14 +49,6 @@ export const ASSESSMENT_TYPES = [
   { value: "final", label: "Final" },
 ] as const;
 
-export const GRADE_RANGES = [
-  { min: 90, max: 100, grade: "A", color: "text-success" },
-  { min: 80, max: 89, grade: "B", color: "text-primary" },
-  { min: 70, max: 79, grade: "C", color: "text-muted-foreground" },
-  { min: 60, max: 69, grade: "D", color: "text-accent" },
-  { min: 0, max: 59, grade: "F", color: "text-destructive" },
-] as const;
-
 export const NOTIFICATION_CHANNELS = [
   { value: "email", label: "Email" },
   { value: "sms", label: "SMS" },

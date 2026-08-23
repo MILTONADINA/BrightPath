@@ -11,6 +11,7 @@ import {
   assignPrefectDutyIdempotent,
 } from './prefect-tenant.helper';
 import { PREFECT_BOARD_SELECT } from './prefect-board-select';
+import { buildFormStreamResponses } from './form-stream-response.helper';
 import {
   CreateSubjectCombinationDto,
   AppointPrefectDto,
@@ -38,17 +39,7 @@ export class SecondaryPrefectService {
       orderBy: { name: 'asc' },
       take: 200,
     });
-    return sections.map((s) => ({
-      id: s.id,
-      tenant_id: s.tenant_id,
-      academic_year_id: s.academic_year_id ?? '',
-      form_level: 0,
-      stream_name: s.name,
-      class_teacher_id: s.class_teacher_id ?? undefined,
-      max_capacity: s.capacity ?? undefined,
-      is_active: s.is_active,
-      created_at: s.created_at.toISOString(),
-    }));
+    return buildFormStreamResponses(this.prisma, tenantId, sections);
   }
 
   async getFormRankings(

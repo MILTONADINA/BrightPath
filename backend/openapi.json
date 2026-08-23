@@ -1186,11 +1186,33 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
                   "properties": {
-                    "notifiedCount": {
-                      "type": "number"
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "properties": {
+                        "notifiedCount": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
                     }
-                  }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -1325,11 +1347,33 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
                   "properties": {
-                    "count": {
-                      "type": "number"
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
                     }
-                  }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -1500,6 +1544,24 @@
           }
         ],
         "summary": "Mark all notifications as read for the current user",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "NotificationController_deleteAllRead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Read notifications deleted"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete all read notifications for the current user",
         "tags": [
           "Notifications"
         ]
@@ -3407,35 +3469,6 @@
         ]
       }
     },
-    "/api/v1/users/{id}/max-role-level": {
-      "get": {
-        "operationId": "UsersAdminController_getMaxRoleLevel",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get a user's max (inverted) role level",
-        "tags": [
-          "Users"
-        ]
-      }
-    },
     "/api/v1/users/{id}": {
       "get": {
         "operationId": "UsersAdminController_findOne",
@@ -3921,6 +3954,58 @@
         ]
       }
     },
+    "/api/v1/security/sessions/me": {
+      "get": {
+        "operationId": "SecurityController_getMySessionDetails",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SessionWithDetailsDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get your own detailed active sessions",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
     "/api/v1/security/sessions/{userId}": {
       "get": {
         "operationId": "SecurityController_getUserSessions",
@@ -3961,7 +4046,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionPageResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SessionPageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -4256,7 +4363,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnableMfaResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnableMfaResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -4302,7 +4431,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VerifyMfaResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VerifyMfaResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -4338,7 +4489,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RegenerateBackupCodesResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RegenerateBackupCodesResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -5080,36 +5253,6 @@
           }
         ],
         "summary": "Remove one of the caller’s trusted devices",
-        "tags": [
-          "Security"
-        ]
-      }
-    },
-    "/api/v1/security/login-attempts": {
-      "post": {
-        "operationId": "SecurityWriteController_logLoginAttempt",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LogLoginAttemptDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Record a login attempt",
         "tags": [
           "Security"
         ]
@@ -8494,7 +8637,35 @@
     "/api/v1/finance/summary": {
       "get": {
         "operationId": "FinanceInvoicesController_getSummary",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-03-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-03-31",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -10132,6 +10303,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleFeeReminderRuleDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -11045,6 +11226,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigurePaymentGatewayDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -12342,17 +12533,23 @@
         "parameters": [
           {
             "name": "start_date",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "First tenant-local calendar day included in the report",
             "schema": {
+              "format": "date",
+              "example": "2026-01-01",
               "type": "string"
             }
           },
           {
             "name": "end_date",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Last tenant-local calendar day included in the report",
             "schema": {
+              "format": "date",
+              "example": "2026-12-31",
               "type": "string"
             }
           }
@@ -12493,7 +12690,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CommMessageStatsResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommMessageStatsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -12723,7 +12942,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CommMessageListResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommMessageListResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -13601,14 +13842,7 @@
     "/api/v1/communication/allowed-recipients": {
       "get": {
         "operationId": "CommunicationConfigController_allowedRecipients",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": false,
-            "in": "query",
-            "schema": {}
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
@@ -14000,14 +14234,7 @@
     "/api/v1/communications/announcements/student": {
       "get": {
         "operationId": "CommunicationsInboxController_studentAnnouncements",
-        "parameters": [
-          {
-            "name": "studentId",
-            "required": false,
-            "in": "query",
-            "schema": {}
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
@@ -16463,7 +16690,17 @@
     "/api/v1/staff/stats": {
       "get": {
         "operationId": "StaffController_getStats",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Staff statistics returned"
@@ -17655,8 +17892,9 @@
             "application/json": {
               "schema": {
                 "type": "array",
+                "maxItems": 500,
                 "items": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/UpsertAttendanceEntryDto"
                 }
               }
             }
@@ -18356,75 +18594,6 @@
         ]
       }
     },
-    "/api/v1/analytics/system/health": {
-      "get": {
-        "operationId": "AnalyticsMetricsController_fetchSystemHealthMetrics",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Success"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Fetch system health metrics",
-        "tags": [
-          "Analytics"
-        ]
-      }
-    },
-    "/api/v1/analytics/performance/metrics": {
-      "get": {
-        "operationId": "AnalyticsMetricsController_fetchPerformanceMetrics",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Success"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Fetch performance metrics",
-        "tags": [
-          "Analytics"
-        ]
-      }
-    },
-    "/api/v1/analytics/network/analytics": {
-      "get": {
-        "operationId": "AnalyticsMetricsController_getNetworkAnalytics",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Success"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get network analytics",
-        "tags": [
-          "Analytics"
-        ]
-      }
-    },
     "/api/v1/analytics/student/enrollment-stats": {
       "get": {
         "operationId": "AnalyticsMetricsController_getStudentEnrollmentStats",
@@ -18466,6 +18635,84 @@
           }
         ],
         "summary": "Get onboarding funnel data",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/system/health": {
+      "get": {
+        "operationId": "AnalyticsPlatformMetricsController_fetchSystemHealthMetrics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Fetch system health metrics",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/performance/metrics": {
+      "get": {
+        "operationId": "AnalyticsPlatformMetricsController_fetchPerformanceMetrics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Fetch performance metrics",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/network/analytics": {
+      "get": {
+        "operationId": "AnalyticsPlatformMetricsController_getNetworkAnalytics",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get network analytics",
         "tags": [
           "Analytics"
         ]
@@ -30449,7 +30696,18 @@
     "/api/v1/activities/houses/list": {
       "get": {
         "operationId": "ActivitiesHousesController_findHouses",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": false,
+            "in": "query",
+            "description": "School/organization whose houses to list; required when a tenant has multiple schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of houses"
@@ -35043,7 +35301,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DunningSettingsDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DunningSettingsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -35078,7 +35358,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DunningSettingsDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DunningSettingsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -37997,7 +38299,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AssessmentRosterResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssessmentRosterResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -39963,6 +40287,25 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -39993,6 +40336,25 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -46023,9 +46385,19 @@
         "parameters": [
           {
             "name": "search",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -46093,10 +46465,32 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/OwnerPlanInstanceDto"
-                  }
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OwnerPlanInstanceDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -46506,14 +46900,36 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/InvitationPreviewResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
-                    {
-                      "$ref": "#/components/schemas/InvitationLookupErrorResponseDto"
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/InvitationPreviewResponseDto"
+                        },
+                        {
+                          "$ref": "#/components/schemas/InvitationLookupErrorResponseDto"
+                        }
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
                     }
-                  ]
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -50872,6 +51288,54 @@
         ]
       }
     },
+    "/api/v1/consents/history": {
+      "get": {
+        "operationId": "UserConsentHistoryController_listOwn",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Newest-first append-only consent records."
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the signed-in user's consent history",
+        "tags": [
+          "Consents"
+        ]
+      },
+      "post": {
+        "operationId": "UserConsentHistoryController_recordOwn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordUserConsentsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The appended consent records."
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append consent decisions for the signed-in user",
+        "tags": [
+          "Consents"
+        ]
+      }
+    },
     "/api/v1/sync/offline-pack": {
       "post": {
         "operationId": "SyncOfflineController_getOfflinePack",
@@ -50939,6 +51403,29 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SyncPushAttendanceDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SyncPushGradeDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SyncPushClinicVisitDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SyncPushSecurityRoundDto"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Sync record pushed"
@@ -51003,6 +51490,29 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SyncPushAttendanceDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SyncPushGradeDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SyncPushClinicVisitDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SyncPushSecurityRoundDto"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Sync record updated"
@@ -51586,6 +52096,25 @@
       "post": {
         "operationId": "LmsMaterialsCreateController_uploadFile",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "File stored; URL returned"
@@ -52181,7 +52710,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UploadUrlResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UploadUrlResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -52250,7 +52801,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FileResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FileResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -52315,7 +52888,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FileResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FileResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -52379,7 +52974,23 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/UploadBodyDto"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UploadBodyDto"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "file"
+                    ],
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "format": "binary"
+                      }
+                    }
+                  }
+                ]
               }
             }
           }
@@ -52524,7 +53135,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MessageResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MessageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -52590,7 +53223,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaginatedMessagesResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PaginatedMessagesResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -52621,10 +53276,32 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ConversationResponseDto"
-                  }
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ConversationResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -52662,7 +53339,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConversationResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConversationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -52758,11 +53457,33 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
                   "properties": {
-                    "count": {
-                      "type": "number"
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
                     }
-                  }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -53273,7 +53994,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VersionCheckResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VersionCheckResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -53969,7 +54712,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DocumentResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -54007,7 +54779,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DocumentResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -54016,6 +54817,193 @@
           }
         ],
         "summary": "Update document metadata",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/v1/documents": {
+      "get": {
+        "operationId": "DocumentsManagerController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "documentType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "academic",
+                "administrative",
+                "financial",
+                "medical",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "relatedEntityType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          },
+          {
+            "name": "relatedEntityId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DocumentListResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List documents visible to the caller",
+        "tags": [
+          "Documents"
+        ]
+      },
+      "post": {
+        "operationId": "DocumentsUploadController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateDocumentDto"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "file"
+                    ],
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "format": "binary"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DocumentResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a document (multipart upload + metadata)",
         "tags": [
           "Documents"
         ]
@@ -54037,7 +55025,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DocumentDownloadResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -54067,7 +55084,39 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DocumentAccessLogResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -54085,9 +55134,57 @@
       "post": {
         "operationId": "DocumentsUploadController_uploadFile",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DocumentDownloadResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -54096,36 +55193,6 @@
           }
         ],
         "summary": "Upload a file to storage and return its URL",
-        "tags": [
-          "Documents"
-        ]
-      }
-    },
-    "/api/v1/documents": {
-      "post": {
-        "operationId": "DocumentsUploadController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateDocumentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a document (multipart upload + metadata)",
         "tags": [
           "Documents"
         ]
@@ -56332,6 +57399,29 @@
           "metadata": {
             "type": "object",
             "description": "Additional metadata"
+          },
+          "meetingPlatform": {
+            "type": "string",
+            "enum": [
+              "google_meet",
+              "zoom",
+              "teams",
+              "other"
+            ]
+          },
+          "syncToCalendar": {
+            "type": "boolean",
+            "default": false
+          },
+          "reminderEnabled": {
+            "type": "boolean",
+            "default": false
+          },
+          "reminderHoursBefore": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 168,
+            "default": 24
           }
         },
         "required": [
@@ -56387,6 +57477,26 @@
           "metadata": {
             "type": "object",
             "description": "Additional metadata"
+          },
+          "meetingPlatform": {
+            "type": "string",
+            "enum": [
+              "google_meet",
+              "zoom",
+              "teams",
+              "other"
+            ]
+          },
+          "syncToCalendar": {
+            "type": "boolean"
+          },
+          "reminderEnabled": {
+            "type": "boolean"
+          },
+          "reminderHoursBefore": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 168
           }
         }
       },
@@ -57124,6 +58234,72 @@
           }
         }
       },
+      "SessionWithDetailsDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "user_agent": {
+            "type": "string"
+          },
+          "device_type": {
+            "type": "string",
+            "enum": [
+              "desktop",
+              "mobile",
+              "tablet",
+              "unknown"
+            ]
+          },
+          "location": {
+            "type": "string"
+          },
+          "is_current": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_active_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user_name": {
+            "type": "string"
+          },
+          "user_email": {
+            "type": "string"
+          },
+          "tenant_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "ip_address",
+          "user_agent",
+          "device_type",
+          "is_current",
+          "created_at",
+          "last_active_at",
+          "expires_at"
+        ]
+      },
       "SessionListItemDto": {
         "type": "object",
         "properties": {
@@ -57262,10 +58438,6 @@
           "description": {
             "type": "string",
             "description": "Human-readable description of the event"
-          },
-          "ip_address": {
-            "type": "string",
-            "description": "IP address of the request origin"
           }
         },
         "required": [
@@ -57509,39 +58681,6 @@
         },
         "required": [
           "sessionIds"
-        ]
-      },
-      "LogLoginAttemptDto": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "description": "Email used in the attempt"
-          },
-          "success": {
-            "type": "boolean",
-            "description": "Whether the attempt succeeded"
-          },
-          "user_id": {
-            "type": "string",
-            "description": "User ID, when known"
-          },
-          "ip_address": {
-            "type": "string",
-            "description": "Source IP address"
-          },
-          "user_agent": {
-            "type": "string",
-            "description": "User agent string"
-          },
-          "failure_reason": {
-            "type": "string",
-            "description": "Reason for failure, when applicable"
-          }
-        },
-        "required": [
-          "email",
-          "success"
         ]
       },
       "LogSensitiveActionDto": {
@@ -58564,9 +59703,9 @@
             "description": "Invoice the payment is against"
           },
           "amount": {
-            "type": "number",
-            "description": "Payment amount",
-            "example": 5000
+            "type": "string",
+            "description": "Exact decimal payment amount",
+            "example": "5000.00"
           },
           "paymentIntentId": {
             "type": "string",
@@ -58583,9 +59722,9 @@
         "type": "object",
         "properties": {
           "amount": {
-            "type": "number",
-            "description": "Payment amount",
-            "example": 5000
+            "type": "string",
+            "description": "Exact decimal payment amount",
+            "example": "5000.00"
           },
           "status": {
             "type": "string",
@@ -58860,9 +59999,9 @@
             "maxLength": 50
           },
           "amount": {
-            "type": "number",
-            "description": "Fee amount",
-            "example": 25000
+            "type": "string",
+            "description": "Exact decimal fee amount",
+            "example": "25000.00"
           },
           "billing_frequency": {
             "type": "string",
@@ -58912,8 +60051,9 @@
             "maxLength": 50
           },
           "amount": {
-            "type": "number",
+            "type": "string",
             "description": "Total amount",
+            "example": "25000.00",
             "minimum": 0,
             "maximum": 10000000
           },
@@ -58951,9 +60091,9 @@
             "example": "Tuition Fee"
           },
           "amount": {
-            "type": "number",
-            "description": "Line item amount",
-            "example": 15000
+            "type": "string",
+            "description": "Exact decimal line item amount",
+            "example": "15000.00"
           },
           "fee_profile_id": {
             "type": "string",
@@ -58965,9 +60105,9 @@
             "example": 1
           },
           "unit_price": {
-            "type": "number",
-            "description": "Unit price",
-            "example": 15000
+            "type": "string",
+            "description": "Exact decimal unit price",
+            "example": "15000.00"
           }
         },
         "required": [
@@ -59009,19 +60149,19 @@
             "example": "2026-03-31"
           },
           "subtotal": {
-            "type": "number",
+            "type": "string",
             "description": "Subtotal before discounts",
-            "example": 30000
+            "example": "30000.00"
           },
           "discount_amount": {
-            "type": "number",
-            "description": "Discount amount",
-            "example": 2000
+            "type": "string",
+            "description": "Exact decimal discount amount",
+            "example": "2000.00"
           },
           "total_amount": {
-            "type": "number",
+            "type": "string",
             "description": "Total amount after discounts",
-            "example": 28000
+            "example": "28000.00"
           },
           "status": {
             "type": "string",
@@ -59100,9 +60240,9 @@
             "description": "Associated invoice UUID"
           },
           "amount": {
-            "type": "number",
+            "type": "string",
             "description": "Payment amount (minimum 1, maximum 10,000,000)",
-            "example": 5000
+            "example": "5000.00"
           },
           "payment_method": {
             "type": "string",
@@ -59190,8 +60330,9 @@
             "description": "Invoice this plan settles; installments credit it as they are paid"
           },
           "totalAmount": {
-            "type": "number",
-            "description": "Total amount for the plan",
+            "type": "string",
+            "description": "Exact decimal total amount for the plan",
+            "example": "1200.00",
             "minimum": 0,
             "maximum": 10000000
           },
@@ -59497,6 +60638,17 @@
           }
         }
       },
+      "ToggleFeeReminderRuleDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
       "CreateSubscriptionAddonDto": {
         "type": "object",
         "properties": {
@@ -59515,9 +60667,10 @@
             "maxLength": 100
           },
           "price": {
-            "type": "number",
-            "description": "Monthly price",
-            "maximum": 10000000
+            "type": "string",
+            "description": "Exact decimal monthly price",
+            "maximum": 10000000,
+            "example": "250.00"
           }
         },
         "required": [
@@ -59547,8 +60700,8 @@
             "type": "string"
           },
           "amount": {
-            "type": "number",
-            "example": 15000,
+            "type": "string",
+            "example": "15000.00",
             "maximum": 10000000
           },
           "description": {
@@ -59571,8 +60724,8 @@
         "type": "object",
         "properties": {
           "amount": {
-            "type": "number",
-            "example": 100,
+            "type": "string",
+            "example": "100.00",
             "maximum": 10000000
           },
           "description": {
@@ -59593,8 +60746,8 @@
         "type": "object",
         "properties": {
           "amount": {
-            "type": "number",
-            "example": 100,
+            "type": "string",
+            "example": "100.00",
             "maximum": 10000000
           },
           "method": {
@@ -59661,6 +60814,63 @@
           "is_enabled"
         ]
       },
+      "ConfigurePaymentGatewayDto": {
+        "type": "object",
+        "properties": {
+          "consumer_key": {
+            "type": "string",
+            "description": "M-Pesa consumer key"
+          },
+          "consumer_secret": {
+            "type": "string",
+            "description": "M-Pesa consumer secret"
+          },
+          "business_shortcode": {
+            "type": "string",
+            "description": "M-Pesa business short code"
+          },
+          "passkey": {
+            "type": "string",
+            "description": "M-Pesa passkey"
+          },
+          "publishable_key": {
+            "type": "string",
+            "description": "Stripe publishable key"
+          },
+          "secret_key": {
+            "type": "string",
+            "description": "Stripe secret key"
+          },
+          "webhook_secret": {
+            "type": "string",
+            "description": "Stripe webhook signing secret"
+          },
+          "api_key": {
+            "type": "string",
+            "description": "Mobile-money API key"
+          },
+          "subscription_key": {
+            "type": "string",
+            "description": "Mobile-money subscription key"
+          },
+          "collection_url": {
+            "type": "string",
+            "description": "Mobile-money request-to-pay collection endpoint (https)"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Gateway settlement currency (ISO 4217 alphabetic code)"
+          },
+          "is_sandbox": {
+            "type": "boolean",
+            "description": "Use the provider sandbox environment"
+          },
+          "is_test_mode": {
+            "type": "boolean",
+            "description": "Use the provider test environment"
+          }
+        }
+      },
       "ToggleGatewayDto": {
         "type": "object",
         "properties": {
@@ -59722,8 +60932,8 @@
             "type": "string"
           },
           "amount": {
-            "type": "number",
-            "example": 5000
+            "type": "string",
+            "example": "5000.00"
           }
         },
         "required": [
@@ -59742,8 +60952,8 @@
             "example": "256772123456"
           },
           "amount": {
-            "type": "number",
-            "example": 5000
+            "type": "string",
+            "example": "5000.00"
           },
           "reference": {
             "type": "string"
@@ -59763,8 +60973,8 @@
             "type": "string"
           },
           "amount": {
-            "type": "number",
-            "example": 5000
+            "type": "string",
+            "example": "5000.00"
           },
           "payment_reference": {
             "type": "string",
@@ -59800,8 +61010,8 @@
             "example": "256772123456"
           },
           "amount": {
-            "type": "number",
-            "example": 5000
+            "type": "string",
+            "example": "5000.00"
           },
           "currency": {
             "type": "string",
@@ -59827,9 +61037,9 @@
             "description": "Tenant-scoped invoice id to pay"
           },
           "amount": {
-            "type": "number",
-            "example": 5000,
-            "description": "Major-unit amount (<= balance)"
+            "type": "string",
+            "example": "5000.00",
+            "description": "Exact decimal major-unit amount (<= balance)"
           },
           "payment_method": {
             "type": "string",
@@ -59869,9 +61079,9 @@
             "description": "Stripe PaymentIntent id (pi_…)"
           },
           "amount": {
-            "type": "number",
-            "example": 5000,
-            "description": "Major-unit refund amount"
+            "type": "string",
+            "example": "5000.00",
+            "description": "Exact decimal major-unit refund amount"
           }
         },
         "required": [
@@ -60011,9 +61221,9 @@
             "example": "b1c2d3e4-f5a6-7890-abcd-ef1234567890"
           },
           "amount": {
-            "type": "number",
+            "type": "string",
             "description": "Refund amount (minimum 0.01, maximum 10,000,000)",
-            "example": 5000
+            "example": "5000.00"
           },
           "reason": {
             "type": "string",
@@ -60063,8 +61273,9 @@
             "description": "Invoice ID to apply payment to"
           },
           "amount": {
-            "type": "number",
+            "type": "string",
             "description": "Amount to reconcile",
+            "example": "1000.00",
             "minimum": 0,
             "maximum": 1000000000
           }
@@ -62355,39 +63566,6 @@
           }
         }
       },
-      "CreateAttendanceRecordDto": {
-        "type": "object",
-        "properties": {
-          "class_id": {
-            "type": "string",
-            "description": "Class ID",
-            "format": "uuid"
-          },
-          "date": {
-            "type": "string",
-            "description": "Date of attendance (must be within last 2 years, not future)",
-            "example": "2026-03-20"
-          },
-          "term_id": {
-            "type": "string",
-            "description": "Academic term ID",
-            "format": "uuid"
-          },
-          "subject_id": {
-            "type": "string",
-            "description": "Subject ID (if lesson-level attendance)",
-            "format": "uuid"
-          },
-          "notes": {
-            "type": "string",
-            "description": "Notes or comments"
-          }
-        },
-        "required": [
-          "class_id",
-          "date"
-        ]
-      },
       "UpsertAttendanceEntryDto": {
         "type": "object",
         "properties": {
@@ -62426,6 +63604,39 @@
           "attendance_record_id",
           "student_id",
           "status"
+        ]
+      },
+      "CreateAttendanceRecordDto": {
+        "type": "object",
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "description": "Class ID",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "description": "Date of attendance (must be within last 2 years, not future)",
+            "example": "2026-03-20"
+          },
+          "term_id": {
+            "type": "string",
+            "description": "Academic term ID",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "description": "Subject ID (if lesson-level attendance)",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Notes or comments"
+          }
+        },
+        "required": [
+          "class_id",
+          "date"
         ]
       },
       "BulkMarkAttendanceDto": {
@@ -62908,7 +64119,7 @@
           },
           "visit_date": {
             "type": "string",
-            "description": "Visit date (ISO, YYYY-MM-DD). Defaults to today.",
+            "description": "Tenant-local visit date (ISO, YYYY-MM-DD), captured by the client. Required because the database session date cannot represent every tenant timezone.",
             "example": "2026-06-04"
           },
           "visit_time": {
@@ -62963,7 +64174,8 @@
         },
         "required": [
           "student_id",
-          "complaint"
+          "complaint",
+          "visit_date"
         ]
       },
       "ClinicVisitPageMetaDto": {
@@ -63047,7 +64259,7 @@
           },
           "visit_date": {
             "type": "string",
-            "description": "Visit date (ISO, YYYY-MM-DD). Defaults to today.",
+            "description": "Tenant-local visit date (ISO, YYYY-MM-DD), captured by the client. Required because the database session date cannot represent every tenant timezone.",
             "example": "2026-06-04"
           },
           "visit_time": {
@@ -64365,8 +65577,8 @@
             "description": "Date of purchase"
           },
           "purchase_price": {
-            "type": "number",
-            "description": "Purchase price"
+            "type": "string",
+            "description": "Exact decimal purchase price"
           },
           "is_active": {
             "type": "boolean",
@@ -64459,8 +65671,8 @@
             "description": "Date of purchase"
           },
           "purchase_price": {
-            "type": "number",
-            "description": "Purchase price"
+            "type": "string",
+            "description": "Exact decimal purchase price"
           },
           "is_active": {
             "type": "boolean",
@@ -64920,8 +66132,9 @@
             "minimum": 1
           },
           "monthly_fee": {
-            "type": "number",
+            "type": "string",
             "description": "Monthly fee",
+            "example": "5000.00",
             "minimum": 0,
             "maximum": 10000000
           }
@@ -64967,8 +66180,9 @@
             "minimum": 1
           },
           "monthly_fee": {
-            "type": "number",
+            "type": "string",
             "description": "Monthly fee",
+            "example": "5000.00",
             "minimum": 0,
             "maximum": 10000000
           }
@@ -65401,9 +66615,9 @@
             "maxLength": 2000
           },
           "amount": {
-            "type": "number",
-            "description": "Amount",
-            "example": 50000
+            "type": "string",
+            "description": "Exact decimal amount",
+            "example": "50000.00"
           },
           "contribution_date": {
             "type": "string",
@@ -65967,14 +67181,14 @@
             "maxLength": 50
           },
           "total_amount": {
-            "type": "number",
-            "description": "Total bill amount",
-            "example": 15000
+            "type": "string",
+            "description": "Exact decimal total bill amount",
+            "example": "15000.00"
           },
           "amount_paid": {
-            "type": "number",
-            "description": "Amount already paid",
-            "default": 0
+            "type": "string",
+            "description": "Exact decimal amount already paid",
+            "default": "0.00"
           },
           "meals_consumed": {
             "type": "number",
@@ -66006,12 +67220,12 @@
             "maxLength": 50
           },
           "total_amount": {
-            "type": "number",
-            "description": "Total bill amount"
+            "type": "string",
+            "description": "Exact decimal total bill amount"
           },
           "amount_paid": {
-            "type": "number",
-            "description": "Amount already paid"
+            "type": "string",
+            "description": "Exact decimal amount already paid"
           },
           "meals_consumed": {
             "type": "number",
@@ -67653,9 +68867,9 @@
             "example": "reams"
           },
           "unit_price": {
-            "type": "number",
-            "description": "Unit price",
-            "example": 450
+            "type": "string",
+            "description": "Exact decimal unit price",
+            "example": "450.00"
           },
           "reorder_level": {
             "type": "number",
@@ -67701,8 +68915,8 @@
             "description": "Unit of measure"
           },
           "unit_price": {
-            "type": "number",
-            "description": "Unit price"
+            "type": "string",
+            "description": "Exact decimal unit price"
           },
           "reorder_level": {
             "type": "number",
@@ -67824,14 +69038,14 @@
             "description": "Purchase date"
           },
           "purchase_price": {
-            "type": "number",
-            "description": "Purchase price",
-            "example": 25000
+            "type": "string",
+            "description": "Exact decimal purchase price",
+            "example": "25000.00"
           },
           "current_value": {
-            "type": "number",
-            "description": "Current value",
-            "example": 20000
+            "type": "string",
+            "description": "Exact decimal current value",
+            "example": "20000.00"
           },
           "supplier": {
             "type": "string",
@@ -67907,12 +69121,12 @@
             "description": "Purchase date"
           },
           "purchase_price": {
-            "type": "number",
-            "description": "Purchase price"
+            "type": "string",
+            "description": "Exact decimal purchase price"
           },
           "current_value": {
-            "type": "number",
-            "description": "Current value"
+            "type": "string",
+            "description": "Exact decimal current value"
           },
           "supplier": {
             "type": "string",
@@ -69817,13 +71031,15 @@
             "maxLength": 50
           },
           "monthly_price": {
-            "type": "number",
+            "type": "string",
             "description": "Monthly price in USD",
+            "example": "100.00",
             "maximum": 10000000
           },
           "yearly_price": {
-            "type": "number",
+            "type": "string",
             "description": "Yearly price in USD",
+            "example": "1000.00",
             "maximum": 10000000
           }
         },
@@ -71790,8 +73006,8 @@
             "description": "Purchase date"
           },
           "purchase_price": {
-            "type": "number",
-            "description": "Purchase price"
+            "type": "string",
+            "description": "Exact decimal purchase price"
           },
           "warranty_expiry": {
             "type": "string",
@@ -72446,11 +73662,7 @@
           "permission": {
             "type": "string",
             "enum": [
-              "verify_grades",
-              "approve_courses",
-              "send_communications",
-              "view_reports",
-              "manage_staff"
+              "verify_grades"
             ]
           }
         },
@@ -72876,14 +74088,16 @@
             "maximum": 1000000
           },
           "unit_price": {
-            "type": "number",
-            "description": "Unit price",
+            "type": "string",
+            "description": "Exact decimal unit price",
             "minimum": 0,
-            "maximum": 10000000
+            "maximum": 10000000,
+            "example": "25.00"
           },
           "amount": {
-            "type": "number",
+            "type": "string",
             "description": "Extended line total",
+            "example": "100.00",
             "minimum": 0,
             "maximum": 10000000
           }
@@ -73195,10 +74409,10 @@
             "format": "uuid"
           },
           "amount": {
-            "type": "number",
+            "type": "string",
             "minimum": 0.01,
             "maximum": 10000000,
-            "multipleOf": 0.01
+            "example": "100.00"
           },
           "payment_method": {
             "type": "string",
@@ -74693,6 +75907,47 @@
           "type"
         ]
       },
+      "RecordUserConsentDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "privacy_policy",
+              "terms_of_service"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "example": "2026-05-29"
+          },
+          "accepted": {
+            "type": "boolean",
+            "description": "True accepts; false appends a withdrawal."
+          }
+        },
+        "required": [
+          "purpose",
+          "version",
+          "accepted"
+        ]
+      },
+      "RecordUserConsentsDto": {
+        "type": "object",
+        "properties": {
+          "consents": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordUserConsentDto"
+            }
+          }
+        },
+        "required": [
+          "consents"
+        ]
+      },
       "OfflinePackRequestDto": {
         "type": "object",
         "properties": {
@@ -74740,6 +75995,167 @@
           "student_id",
           "status"
         ]
+      },
+      "SyncPushRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "visit_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "visit_time": {
+            "type": "string",
+            "example": "14:30"
+          },
+          "round_time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "approved",
+              "observation",
+              "discharged",
+              "admitted",
+              "referred",
+              "clear",
+              "issue"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "entries": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncAttendanceEntryDto"
+            }
+          },
+          "marks_obtained": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999.99
+          },
+          "max_marks": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 9999
+          },
+          "letter_grade": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "points": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "remarks": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "complaint": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "diagnosis": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "treatment": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prescription": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "temperature": {
+            "type": "number",
+            "minimum": 25,
+            "maximum": 45
+          },
+          "blood_pressure": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "referred_to": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "return_to_class": {
+            "type": "boolean"
+          },
+          "checkpoint": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "_base_updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "_version": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "_client_intent": {
+            "type": "string",
+            "enum": [
+              "overwrite",
+              "create"
+            ]
+          },
+          "_client_created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "_tombstone_token": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
       },
       "SyncPushAttendanceDto": {
         "type": "object",
@@ -74897,7 +76313,7 @@
           },
           "visit_date": {
             "type": "string",
-            "description": "Date the visit actually happened (YYYY-MM-DD), captured on-device at creation. Without it a visit logged offline would be stamped with the SYNC date (DB default CURRENT_DATE), corrupting clinic history.",
+            "description": "Date the visit actually happened (YYYY-MM-DD), captured on-device at creation. It is required so replay never falls through to the database session date, which may differ from the tenant-local calendar day.",
             "example": "2026-06-10"
           },
           "visit_time": {
@@ -74952,7 +76368,8 @@
         "required": [
           "id",
           "student_id",
-          "complaint"
+          "complaint",
+          "visit_date"
         ]
       },
       "SyncPushSecurityRoundDto": {
@@ -75852,6 +77269,11 @@
             "type": "string",
             "description": "Conversation this message belongs to"
           },
+          "clientMessageId": {
+            "type": "string",
+            "description": "Stable client-generated identity reused for every retry of this logical send",
+            "maxLength": 64
+          },
           "content": {
             "type": "string",
             "maxLength": 10000
@@ -75870,6 +77292,7 @@
           }
         },
         "required": [
+          "clientMessageId",
           "content"
         ]
       },
@@ -76120,6 +77543,207 @@
           "location"
         ]
       },
+      "DocumentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "document_type": {
+            "type": "string"
+          },
+          "file_url": {
+            "type": "string",
+            "description": "Empty; obtain a signed URL from the download route."
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "file_size": {
+            "type": "number"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "is_public": {
+            "type": "boolean"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "access_level": {
+            "type": "string"
+          },
+          "related_entity_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "related_entity_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "parent_document_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "title",
+          "document_type",
+          "file_url",
+          "file_name",
+          "file_size",
+          "mime_type",
+          "tags",
+          "is_public",
+          "uploaded_by",
+          "access_level",
+          "version",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "DocumentPageInfoDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "hasMore"
+        ]
+      },
+      "DocumentListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentResponseDto"
+            }
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/DocumentPageInfoDto"
+          }
+        },
+        "required": [
+          "items",
+          "pageInfo"
+        ]
+      },
+      "DocumentDownloadResponseDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "DocumentAccessLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "viewed",
+              "downloaded",
+              "shared",
+              "deleted"
+            ]
+          },
+          "ip_address": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "document_id",
+          "user_id",
+          "action",
+          "created_at"
+        ]
+      },
       "UpdateDocumentDto": {
         "type": "object",
         "properties": {
@@ -76326,9 +77950,10 @@
             "description": "e.g. bank_transfer"
           },
           "amount": {
-            "type": "number",
-            "description": "Amount (>= 0)",
-            "maximum": 10000000
+            "type": "string",
+            "description": "Exact decimal amount (>= 0)",
+            "maximum": 10000000,
+            "example": "100.00"
           },
           "currency": {
             "type": "string",
@@ -76898,6 +78523,32 @@
         "required": [
           "requestedCount"
         ]
+      },
+      "BrightPathResponseMeta": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": true
       }
     }
   }

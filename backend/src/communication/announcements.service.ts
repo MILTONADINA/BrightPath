@@ -13,14 +13,20 @@ import {
   announcementDepartmentScope,
   mergeAnnouncementDepartmentScope,
 } from './announcement-department-scope.helper';
+import { ANNOUNCEMENTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 @Injectable()
 export class AnnouncementsService {
   constructor(private prisma: PrismaService) {}
 
   async create(data: Prisma.announcementsUncheckedCreateInput, userId: string) {
+    // INV-CONTRACT-008: unprojected reads SELECT `profiles.school_id` and
+    // RETURNING `announcements.department_id` — neither is an applied column
+    // (dropped by 20260528000001 / added only by the unapplied 20260817021000),
+    // so every announcement read and write 42703'd → P2022 → 500. Project.
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
+      select: { tenant_id: true },
     });
     if (!user?.tenant_id)
       throw new ForbiddenException('User not found or no tenant assigned');
@@ -31,6 +37,7 @@ export class AnnouncementsService {
         tenant_id: user.tenant_id,
         author_id: userId,
       },
+      omit: ANNOUNCEMENTS_UNAPPLIED_OMIT,
     });
   }
 
@@ -41,8 +48,10 @@ export class AnnouncementsService {
     targetAudience?: string,
     includeUnpublished = false,
   ) {
+    // Projected: profiles.school_id is not an applied column (see create()).
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
+      select: { tenant_id: true },
     });
     if (!user?.tenant_id)
       throw new ForbiddenException('User not found or no tenant assigned');
@@ -81,6 +90,7 @@ export class AnnouncementsService {
         skip: (page - 1) * limit,
         take: limit,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        omit: ANNOUNCEMENTS_UNAPPLIED_OMIT,
         include: {
           users: { select: { first_name: true, last_name: true } },
         },
@@ -142,6 +152,7 @@ export class AnnouncementsService {
           : { is_published: true, publish_at: { lte: now } }),
         ...viewerScope,
       },
+      omit: ANNOUNCEMENTS_UNAPPLIED_OMIT,
     });
     if (!announcement) throw new NotFoundException('Announcement not found');
     return announcement;
@@ -169,7 +180,11 @@ export class AnnouncementsService {
       update.target_audience = data.target_audience;
     if (data.is_published !== undefined)
       update.is_published = data.is_published;
-    return this.prisma.announcements.update({ where: { id }, data: update });
+    return this.prisma.announcements.update({
+      where: { id },
+      data: update,
+      omit: ANNOUNCEMENTS_UNAPPLIED_OMIT,
+    });
   }
 
   async remove(id: string, tenantId: string) {

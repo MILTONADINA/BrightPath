@@ -24,22 +24,24 @@ interface Session { id: string; session_date: string; start_time?: string; end_t
 interface Stats { totalActivities: number; activeActivities: number; totalParticipation: number; totalSessions: number; upcomingSessions: number; }
 
 export default function ExtraCurricularManager() {
-  const { data: activities, isLoading, error, } = useActivities();
-  const { data: sessions, } = useActivitySessions({ upcoming: true });
-  const { data: stats, } = useActivitiesStats();
+  const { data: activities, isLoading, error, refetch } = useActivities();
+  const { data: sessions, isLoading: sessionsLoading, error: sessionsError, refetch: refetchSessions } = useActivitySessions({ upcoming: true });
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useActivitiesStats();
 
-  if (isLoading) {
+  if (isLoading || sessionsLoading || statsLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
-  if (error) {
+  const readError = error ?? sessionsError ?? statsError;
+  if (readError) {
+    // INV-TRUTH-001: rejected activity/session/stat reads are unknown, not empty tabs or zero KPIs.
     return (
       <ErrorState
-        error={error}
-        title="Failed to load"
+        error={readError}
+        title="Extra-curricular data unavailable"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetch(), refetchSessions(), refetchStats()])}
       />
     );
   }

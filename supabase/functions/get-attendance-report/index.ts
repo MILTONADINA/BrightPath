@@ -3,7 +3,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { CURRENT_ENROLLMENT_STATUSES } from "../_shared/enrollment-status.ts";
+import { MaterializationLimitExceededError } from "../_shared/materialization-limit.ts";
 import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
+import { parseReportDateWindow } from "../_shared/report-date-window.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import {
   hasAttendanceReportPrivilege,
@@ -100,10 +102,8 @@ export function createAttendanceReportHandler(
       // Read params from POST body
       const body = await req.json().catch(() => ({}));
       const classSectionId = body.class_section_id;
-      const startDate = body.start_date;
-      const endDate = body.end_date;
 
-      if (!classSectionId || !startDate || !endDate) {
+      if (!classSectionId || !body.start_date || !body.end_date) {
         return new Response(
           JSON.stringify({
             success: false,
@@ -118,6 +118,29 @@ export function createAttendanceReportHandler(
           },
         );
       }
+
+      // INV-TRUTH-006: the date window is the ONLY dimension of this read that
+      // grows without bound, and it came straight from the request body through
+      // a presence check into `.gte("attendance_records.date", startDate)`. A
+      // widened range ({"start_date":"1900-01-01","end_date":"2999-12-31"})
+      // therefore drove the exhaustive pager below with a caller-chosen total.
+      // Validate the shape and bound the span BEFORE any row is read; the
+      // materialisation ceiling inside fetchAllPaginatedRows is the backstop,
+      // not the plan.
+      const dateWindow = parseReportDateWindow(body.start_date, body.end_date);
+      if (!dateWindow.ok) {
+        return new Response(
+          JSON.stringify({ success: false, error: dateWindow.error }),
+          {
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+            status: 400,
+          },
+        );
+      }
+      const { startDate, endDate } = dateWindow;
 
       // 0. Authorize: the requested class section MUST belong to the caller's tenant.
       //    404 (not 403) so we never leak the existence of another tenant's section.
@@ -217,20 +240,23 @@ export function createAttendanceReportHandler(
       //    inner-embed on the parent record. If the section has no class_id there
       //    can be no attendance, so we short-circuit to an empty result.
       const attendanceEntries = studentIds.length > 0 && section.class_id
-        ? await fetchAllPaginatedRows((from, to) =>
-          supabase
-            .from("attendance_entries")
-            .select(
-              "student_id, status, attendance_records!inner(class_id, date, tenant_id)",
-            )
-            .in("student_id", studentIds)
-            .eq("tenant_id", tenantId)
-            .eq("attendance_records.tenant_id", tenantId)
-            .eq("attendance_records.class_id", section.class_id)
-            .gte("attendance_records.date", startDate)
-            .lte("attendance_records.date", endDate)
-            .order("id", { ascending: true })
-            .range(from, to)
+        ? await fetchAllPaginatedRows(
+          (from, to) =>
+            supabase
+              .from("attendance_entries")
+              .select(
+                "student_id, status, attendance_records!inner(class_id, date, tenant_id)",
+              )
+              .in("student_id", studentIds)
+              .eq("tenant_id", tenantId)
+              .eq("attendance_records.tenant_id", tenantId)
+              .eq("attendance_records.class_id", section.class_id)
+              .gte("attendance_records.date", startDate)
+              .lte("attendance_records.date", endDate)
+              .order("id", { ascending: true })
+              .range(from, to),
+          500,
+          "Class attendance report",
         )
         : [];
 
@@ -304,6 +330,19 @@ export function createAttendanceReportHandler(
         },
       );
     } catch (error) {
+      // INV-TRUTH-006: a bounded refusal, never a partial answer or an outage.
+      if (error instanceof MaterializationLimitExceededError) {
+        return new Response(
+          JSON.stringify({ success: false, error: error.publicMessage }),
+          {
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+            status: 413,
+          },
+        );
+      }
       return new Response(
         JSON.stringify({ success: false, error: "Internal server error" }),
         {

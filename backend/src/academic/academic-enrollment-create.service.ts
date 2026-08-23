@@ -4,9 +4,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AcademicCreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 
 /**
  * Creates an initial class-placement row (enrollment_history) — the bare
@@ -63,27 +63,25 @@ export class AcademicEnrollmentCreateService {
     }
     const enrolledAt = dto.enrolled_at ? new Date(dto.enrolled_at) : new Date();
 
-    // Idempotency: a double-submit must not open a second live placement on the
-    // same class. Reuse the existing open row if one is already there.
-    const existing = await this.prisma.enrollment_history.findFirst({
-      where: {
-        tenant_id: tenantId,
-        student_id: dto.student_id,
-        class_id: dto.class_id,
-        exited_at: null,
-        deleted_at: null,
-      },
-      orderBy: { enrolled_at: 'desc' },
-    });
-    if (existing) return existing;
-
-    // Capacity: classes.capacity (Int? @default(40)) caps the roster; the tenant
-    // + idempotency guards never bound it. Recount OPEN placements (exited_at
-    // null, non-deleted) and block when full, INSIDE a Serializable tx so two
-    // concurrent last-seat submits cannot both read count<capacity and
-    // over-fill (mirrors boarding-allocations.allocateBed). null = unlimited.
-    return this.prisma.$transaction(
+    // One class-scoped database lock serializes both the duplicate decision and
+    // the last-seat count, including unlimited-capacity classes where SSI would
+    // otherwise have no predicate read to conflict on.
+    return withNaturalKeyLock(
+      this.prisma,
+      'class-enrollment',
+      [tenantId, dto.class_id],
       async (tx) => {
+        const existing = await tx.enrollment_history.findFirst({
+          where: {
+            tenant_id: tenantId,
+            student_id: dto.student_id,
+            class_id: dto.class_id,
+            exited_at: null,
+            deleted_at: null,
+          },
+          orderBy: { enrolled_at: 'desc' },
+        });
+        if (existing) return existing;
         if (capacity != null) {
           const open = await tx.enrollment_history.count({
             where: {
@@ -110,7 +108,6 @@ export class AcademicEnrollmentCreateService {
           },
         });
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
   }
 }

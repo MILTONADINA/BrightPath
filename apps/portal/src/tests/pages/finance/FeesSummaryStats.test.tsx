@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -24,5 +24,19 @@ describe('FeesSummaryStats', () => {
   it('renders FeesSummaryStats without crashing', () => {
     const { container } = wrap(<FeesSummaryStats stats={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders missing measurements as unavailable instead of plausible zeroes', () => {
+    wrap(<FeesSummaryStats stats={undefined} />);
+    expect(screen.getAllByText('—')).toHaveLength(4);
+    expect(screen.queryByText('+0%')).toBeNull();
+  });
+
+  it('preserves the sign of measured collection impact', () => {
+    const { rerender } = wrap(<FeesSummaryStats stats={{ collectionImpact: -7 }} />);
+    expect(screen.getByText('-7%')).toBeTruthy();
+    expect(screen.queryByText('+-7%')).toBeNull();
+    rerender(<QueryClientProvider client={qc}><MemoryRouter><FeesSummaryStats stats={{ collectionImpact: 4 }} /></MemoryRouter></QueryClientProvider>);
+    expect(screen.getByText('+4%')).toBeTruthy();
   });
 });

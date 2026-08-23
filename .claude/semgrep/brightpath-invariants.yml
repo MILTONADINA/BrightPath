@@ -13,7 +13,12 @@ rules:
       include: ["apps/portal/src", "apps/marketing/src"]
       exclude: ["*.test.*", "**/tests/**"]
     patterns:
-      - pattern: supabase.from(...)
+      # INV-VERIFY-011: the receiver's local NAME is not part of the
+      # architecture boundary. This catches imported, injected, cast and
+      # wrapped PostgREST clients (`supabase.from`, `this.client.from`, ...).
+      - pattern: $CLIENT.from(...)
+      - pattern-not: Array.from(...)
+      - pattern-not: Uint8Array.from(...)
 
   - id: brightpath-no-float-money
     languages: [ts]
@@ -53,7 +58,8 @@ rules:
       parseFloat on a monetary field loses precision — keep money as Decimal
       (string in transit) end to end.
     paths:
-      include: ["backend/src"]
+      include: ["backend/src", "apps/portal/src", "supabase/functions"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     patterns:
       # `\w*` cannot cross a `.` or a `[`, so the DOMINANT spelling of money in
       # this codebase — `parseFloat(invoice.amount)`, `parseFloat(row['total'])`
@@ -71,6 +77,9 @@ rules:
       @SkipRoles endpoints with a per-entity :id MUST tenant-scope any non-self
       id (the audited IDOR pattern — see grades-tenant-guard.ts). Verify this
       handler derives tenant from the caller, not the request.
+    # This is a narrow IDOR canary. It does not pretend to prove the broader
+    # INV-TENANCY-001 claim over every Prisma call; the L21 mutation corpus
+    # demonstrates that a service-layer query remains outside this rule.
     paths:
       include: ["backend/src"]
     patterns:
@@ -106,6 +115,38 @@ rules:
             this.resolveTenant(...)
             ...
           }
+
+  - id: brightpath-tenant-scope-on-service-id-lookups
+    languages: [ts]
+    severity: ERROR
+    message: >
+      A service method already carrying tenantId performs a tenant-table ID
+      lookup without tenant_id. Prisma runs as service_role, so the ID alone is
+      an IDOR boundary failure.
+    paths:
+      include: ["backend/src"]
+      exclude: ["**/*.spec.ts", "**/*.test.ts"]
+    patterns:
+      # Mutation canary for the structural L21 blind spot: unlike the narrow
+      # @SkipRoles controller rule, this reaches ordinary service methods.
+      - pattern-inside: |
+          async $METHOD(..., tenantId: string, ...) {
+            ...
+          }
+      - pattern-either:
+          - pattern: |
+              this.prisma.$MODEL.findFirst({ where: { id: $ID }, ... })
+          - pattern: |
+              this.prisma.$MODEL.findUnique({ where: { id: $ID }, ... })
+      # Intersect the structural match with an ID-only where object. Semgrep's
+      # object matching is subset-based, so the AST pattern alone would also
+      # flag `{ id, tenant_id }` and relation-scoped `{ id, alumni: {...} }`.
+      - pattern-regex: 'where\s*:\s*\{\s*id(?:\s*:\s*[^,}\r\n]+)?\s*\}'
+      # Platform-owned global metadata and identity/bootstrap records are
+      # deliberately looked up before a tenant can be resolved.
+      - metavariable-regex:
+          metavariable: $MODEL
+          regex: '^(?!tenants$|subscription_plans$|country_presets$|feature_flags$|profiles$|plan_catalog$|verification_codes$).+'
 
   - id: brightpath-no-unguarded-console-log
     languages: [ts]
@@ -194,13 +235,13 @@ rules:
       an instant. Render through formatDbDate and compare against a day resolved
       by tenantToday; new Date(...) applies the viewer/device offset.
     paths:
-      include: ["apps/portal/src"]
+      include: ["backend/src", "apps/portal/src", "supabase/functions"]
       exclude:
-        - "*.test.*"
+        - "**/*.test.*"
+        - "**/*.spec.*"
         - "**/tests/**"
         # These fields resolve to @db.Timestamptz(6), not @db.Date.
         - "**/pages/hod/DepartmentDelegations.tsx"
-        - "**/pages/primary/HomeworkTracker.tsx"
         - "**/pages/teacher/LMSDashboard.tsx"
         - "**/pages/teacher/AssignmentCard.tsx"
         - "**/pages/student/StudentAssignmentInfo.tsx"
@@ -216,7 +257,21 @@ rules:
         - "**/pages/student/hooks/useStudentAssignmentDetail.ts"
         - "**/pages/teacher/hooks/useCreateAssignmentForm.ts"
     patterns:
-      - pattern: new Date($X.$FIELD)
-      - metavariable-regex:
-          metavariable: $FIELD
-          regex: '^(exam_date|due_date|payment_date|visit_date|start_date|end_date|borrowed_date|returned_date|issue_date|admission_date)$'
+      # Conversion alone is required at the Prisma write boundary and is not a
+      # defect. It becomes wrong when a DB calendar field is compared with or
+      # rendered through the device/server clock, so keep the consumer in the
+      # match and verify the field spelling separately.
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: new Date($X.$FIELD) < new Date()
+                  - pattern: new Date($X.$FIELD) <= new Date()
+                  - pattern: new Date() > new Date($X.$FIELD)
+                  - pattern: new Date() >= new Date($X.$FIELD)
+                  - pattern: new Date($X.$FIELD).toLocaleDateString(...)
+                  - pattern: format(new Date($X.$FIELD), ...)
+                  - pattern: isPast(new Date($X.$FIELD))
+              - metavariable-regex:
+                  metavariable: $FIELD
+                  regex: '^(exam_date|due_date|payment_date|visit_date|start_date|end_date|borrowed_date|returned_date|issue_date|admission_date)$'
+          - pattern: new Date().toISOString().slice(0, 10)

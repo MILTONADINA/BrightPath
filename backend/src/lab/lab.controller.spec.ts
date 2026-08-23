@@ -227,6 +227,7 @@ describe('LabController', () => {
       );
       expect(service.createEquipment).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: '' }),
+        'u1',
       );
     });
   });
@@ -462,6 +463,7 @@ describe('LabController', () => {
       controller.createEquipment({ name: 'Microscope' } as any, reqNoUser());
       expect(service.createEquipment).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: '' }),
+        '',
       );
     });
 

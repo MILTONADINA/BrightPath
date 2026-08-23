@@ -15,7 +15,6 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { studentPortalService } from "@/lib/api/student-portal";
-import { formatCurrency } from "@/lib/utils";
 import { PaymentHistoryTimeline } from "@/components/fees/PaymentHistoryTimeline";
 import { useGenerateReceiptPDF } from "@/hooks/usePdf";
 import { useInvoices } from "@/hooks/useFinance";
@@ -28,6 +27,7 @@ import Box from "@mui/material/Box";
 import { FeesSummaryStats } from "./FeesSummaryStats";
 import { FeesPaymentDialogs, type InvoiceWithDetails } from "./FeesPaymentDialogs";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 
 export default function ParentFees() {
   const { profile } = useAuth();
@@ -70,7 +70,9 @@ export default function ParentFees() {
   const isLoading = childrenLoading || invoicesLoading;
   const totalOutstanding = invoices?.reduce((sum, inv) => sum + inv.balance, 0) || 0;
   const totalPaid = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
-  const currency = profile?.currency || "KES";
+  // INV-CONTRACT-004 + INV-MONEY-003: /users/me/profile has no currency, and
+  // invoice currency is per row; a mixed ledger must never acquire one label.
+  const aggregateCurrency = resolveFeeAggregateCurrency(invoices);
 
   const handlePayNow = (invoice: InvoiceWithDetails) => {
     setSelectedInvoice(invoice);
@@ -153,7 +155,7 @@ export default function ParentFees() {
         totalOutstanding={totalOutstanding}
         totalPaid={totalPaid}
         invoiceCount={invoices?.length || 0}
-        currency={currency}
+        currencyResolution={aggregateCurrency}
       />
 
       {/* Invoices List */}
@@ -188,15 +190,15 @@ export default function ParentFees() {
                         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, fontSize: '0.875rem' }}>
                           <div>
                             <Box component="p" sx={{ color: 'text.secondary' }}>Total</Box>
-                            <Box component="p" sx={{ fontWeight: 600 }}>{formatCurrency(invoice.total_amount, currency)}</Box>
+                            <Box component="p" sx={{ fontWeight: 600 }}>{formatStoredFeeMoney(invoice.total_amount, invoice.currency)}</Box>
                           </div>
                           <div>
                             <Box component="p" sx={{ color: 'text.secondary' }}>Paid</Box>
-                            <Box component="p" sx={{ fontWeight: 600, color: 'success.main' }}>{formatCurrency(invoice.paid_amount || 0, currency)}</Box>
+                            <Box component="p" sx={{ fontWeight: 600, color: 'success.main' }}>{formatStoredFeeMoney(invoice.paid_amount || 0, invoice.currency)}</Box>
                           </div>
                           <div>
                             <Box component="p" sx={{ color: 'text.secondary' }}>Balance</Box>
-                            <Box component="p" sx={{ fontWeight: 600, color: 'warning.main' }}>{formatCurrency(invoice.balance, currency)}</Box>
+                            <Box component="p" sx={{ fontWeight: 600, color: 'warning.main' }}>{formatStoredFeeMoney(invoice.balance, invoice.currency)}</Box>
                           </div>
                         </Box>
                       </Box>

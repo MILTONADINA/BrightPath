@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -64,25 +64,18 @@ describe('EmailTemplatesManager', () => {
     expect(container).toBeTruthy();
   });
 
-  it('does not persist fixture templates on the first save or delete (INV-TRUTH-005)', () => {
+  it('does not expose disconnected template persistence controls (INV-TRUTH-003)', () => {
     templateState.data = null;
     saveTemplate.mockClear();
     deleteTemplate.mockClear();
     wrap(<EmailTemplatesManager />);
 
-    fireEvent.click(screen.getByText('New Template'));
-    fireEvent.click(screen.getByText('Author template'));
-    fireEvent.click(screen.getByText('Save template'));
-    expect(saveTemplate.mock.calls[0][0]).toMatchObject({
-      existingItems: [],
-      item: expect.objectContaining({ name: 'Authored Template', variables: ['name'] }),
-    });
-
-    fireEvent.click(screen.getByText('Delete template'));
-    expect(deleteTemplate.mock.calls[0][0]).toEqual({
-      key: 'email_templates',
-      existingItems: [],
-      itemId: 'missing-template',
-    });
+    expect(screen.getByTestId('template-backend-unavailable')).toHaveTextContent(
+      'notification delivery does not read platform settings',
+    );
+    expect(screen.queryByText('New Template')).not.toBeInTheDocument();
+    expect(screen.queryByText('Delete template')).not.toBeInTheDocument();
+    expect(saveTemplate).not.toHaveBeenCalled();
+    expect(deleteTemplate).not.toHaveBeenCalled();
   });
 });

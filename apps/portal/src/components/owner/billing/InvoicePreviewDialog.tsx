@@ -8,9 +8,12 @@ import { format } from "date-fns";
 import { BillingInvoice, Organization } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatSubscriptionMoney } from "@/lib/subscription-currency";
+
+type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
 
 interface InvoicePreviewDialogProps {
-  invoice: BillingInvoice;
+  invoice: CurrencyBillingInvoice;
   organization: Organization;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -25,6 +28,9 @@ export function InvoicePreviewDialog({
   onConfirm,
 }: InvoicePreviewDialogProps) {
   if (!invoice) return null;
+
+  const formatInvoiceMoney = (amount: number | undefined) =>
+    formatSubscriptionMoney(amount, invoice.currency);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -125,10 +131,7 @@ export function InvoicePreviewDialog({
                     </div>
                   </th>
                   <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format((invoice.base_amount || invoice.total_amount) || 0)}
+                    {formatInvoiceMoney((invoice.base_amount || invoice.total_amount) || 0)}
                   </td>
                 </tr>
 
@@ -143,10 +146,7 @@ export function InvoicePreviewDialog({
                       </div>
                     </th>
                     <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.usage_charges || 0)}
+                    {formatInvoiceMoney(invoice.usage_charges || 0)}
                   </td>
                   </tr>
                 )}
@@ -162,10 +162,7 @@ export function InvoicePreviewDialog({
                       </div>
                     </th>
                     <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.addon_charges || 0)}
+                    {formatInvoiceMoney(invoice.addon_charges || 0)}
                   </td>
                   </tr>
                 )}
@@ -179,11 +176,7 @@ export function InvoicePreviewDialog({
                       </div>
                     </th>
                     <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                      -
-                      {new Intl.NumberFormat("en-KE", {
-                        style: "currency",
-                        currency: "KES",
-                      }).format(invoice.discount_amount || 0)}
+                      {formatInvoiceMoney(-(invoice.discount_amount || 0))}
                     </td>
                   </tr>
                 )}
@@ -194,10 +187,7 @@ export function InvoicePreviewDialog({
                       <Box component="p" sx={{ fontWeight: 500 }}>VAT (16%)</Box>
                     </td>
                     <td sx={{ textAlign: 'right', py: 1.5 }}>
-                      {new Intl.NumberFormat("en-KE", {
-                        style: "currency",
-                        currency: "KES",
-                      }).format(invoice.tax_amount || 0)}
+                      {formatInvoiceMoney(invoice.tax_amount || 0)}
                     </td>
                   </tr>
                 )}
@@ -208,10 +198,7 @@ export function InvoicePreviewDialog({
                     Total Amount Due:
                   </td>
                   <td sx={{ py: 2, textAlign: 'right', fontWeight: 700, fontSize: '1.5rem', color: 'primary.main' }}>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.total_amount)}
+                    {formatInvoiceMoney(invoice.total_amount)}
                   </td>
                 </tr>
               </Box>

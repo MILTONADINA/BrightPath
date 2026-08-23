@@ -10,6 +10,7 @@ import TaskAltIcon from "@mui/icons-material/TaskAlt";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useImportHistory, useDataHealthChecks, useStaffImport, useStudentsImport } from "@/hooks/useDataTools";
@@ -25,8 +26,13 @@ export default function DataTools() {
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
   const _fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: recentImports, isLoading: importsLoading } = useImportHistory();
-  const { data: healthChecks, isLoading: healthLoading, refetch: refetchHealth } = useDataHealthChecks();
+  const {
+    data: recentImports,
+    isLoading: importsLoading,
+    error: importsError,
+    refetch: refetchImports,
+  } = useImportHistory();
+  const { data: healthChecks, isLoading: healthLoading, error: healthError, refetch: refetchHealth } = useDataHealthChecks();
   const staffImportMutation = useStaffImport();
   const studentsImportMutation = useStudentsImport();
 
@@ -72,7 +78,14 @@ export default function DataTools() {
           <CardDescription>Track your data import operations</CardDescription>
         </CardHeader>
         <CardContent>
-          {importsLoading ? (
+          {/* INV-TRUTH-001: query failure precedes the genuine "No imports" state. */}
+          {importsError ? (
+            <ErrorState
+              error={importsError}
+              title="Failed to load import history"
+              retry={() => void refetchImports()}
+            />
+          ) : importsLoading ? (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Loading import history...</Box>
           ) : !recentImports || recentImports.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
@@ -147,7 +160,10 @@ export default function DataTools() {
           </Box>
         </CardHeader>
         <CardContent>
-          {healthLoading ? (
+          {/* INV-TRUTH-001: a rejected health-check read is not a clean, blank report. */}
+          {healthError ? (
+            <ErrorState error={healthError} title="Failed to load data health" retry={() => void refetchHealth()} />
+          ) : healthLoading ? (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Running health checks...</Box>
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

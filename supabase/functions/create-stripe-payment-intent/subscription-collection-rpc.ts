@@ -1,3 +1,4 @@
+import { missingSettlementContract } from "../_shared/missing-database-contract.ts";
 import {
   buildStripeSubscriptionCollectionReference,
 } from "./subscription-collection-lifecycle.ts";
@@ -44,9 +45,19 @@ export async function reserveStripeSubscriptionCollection(
     { p_invoice_id: invoiceId, p_tenant_id: tenantId },
   );
   if (error) {
-    throw new Error(
-      error.message ?? "Stripe subscription reservation RPC failed",
-    );
+    // The reservation is what stops one invoice being collected twice. When the
+    // RPC itself is absent from this database (its migration is still queued),
+    // proceeding unreserved would risk charging a payer twice, so this stays a
+    // refusal — but one that names the missing contract instead of surfacing as
+    // an anonymous "reservation RPC failed" on every card attempt.
+    throw missingSettlementContract(
+      error,
+      "reserve_stripe_subscription_collection",
+      `subscription invoice ${invoiceId}`,
+    ) ??
+      new Error(
+        error.message ?? "Stripe subscription reservation RPC failed",
+      );
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("Stripe subscription reservation RPC returned no state");

@@ -9,6 +9,7 @@ import {
   batchTooLargeMessage,
   MAX_BULK_ACCOUNTS,
 } from "../_shared/batch-limits.ts";
+import { batchRecordRef, redactPii } from "../_shared/log-redaction.ts";
 import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
 import { type ProvisionedUserResources } from "../_shared/provisioning-rollback.ts";
 import { canProvisionRoleInOrganization } from "../_shared/scoped-provisioning-authz.ts";
@@ -75,13 +76,21 @@ serve(async (req: Request) => {
       );
     }
 
-    // Get the caller's profile for tenant/school scoping. The profiles table has
-    // NO `role` column — the canonical role source is the user_roles table (see
-    // get-integration-credentials / sync-bank-account). We resolve tenant first
-    // from the profile, then the caller's role(s) from user_roles below.
+    // Get the caller's profile for tenant/organization scoping. The profiles
+    // table has NO `role` column — the canonical role source is the user_roles
+    // table (see get-integration-credentials / sync-bank-account). We resolve
+    // tenant first from the profile, then the caller's role(s) from user_roles
+    // below.
+    //
+    // INV-CONTRACT-008: it has no `school_id` column either. The applied DDL
+    // drops it (`backend/prisma/applied-ddl.sql`: ALTER TABLE public.profiles
+    // DROP COLUMN IF EXISTS school_id), so asking for it errored the whole
+    // PostgREST query with 42703 and this function answered 503 "Unable to
+    // verify user profile" for EVERY import. organization_id is the canonical
+    // FK and carries the same organizations.id the transition column held.
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("tenant_id, school_id, organization_id, status")
+      .select("tenant_id, organization_id, status")
       .eq("id", userData.user.id)
       .maybeSingle();
 
@@ -153,8 +162,7 @@ serve(async (req: Request) => {
       tenant.timezone || "UTC",
     );
 
-    const targetOrganizationId = profile.organization_id ??
-      profile.school_id ?? null;
+    const targetOrganizationId = profile.organization_id ?? null;
 
     // Resolve the caller's role(s) from the canonical user_roles table, scoped to
     // their tenant. This function runs under the service-role key (RLS bypassed),
@@ -280,7 +288,16 @@ serve(async (req: Request) => {
     const frontendUrl = Deno.env.get("FRONTEND_URL") ?? "";
 
     // Process each user
-    for (const userRecord of validatedUsers.valid) {
+    //
+    // INV-SEC-005: the per-record log lines below MUST NOT name the account.
+    // Supabase edge logs are retained and queryable in the dashboard, so
+    // `console.error(`… failed for ${userRecord.email}`)` published every
+    // failing importee's address to everyone with dashboard access — while the
+    // RESPONSE in the same branch was already generic. `batchRecordRef` gives
+    // ops the row that failed; `redactPii` strips the address a provider or
+    // Postgres error can embed (`Key (email)=(…) already exists`).
+    for (const [recordIndex, userRecord] of validatedUsers.valid.entries()) {
+      const recordRef = batchRecordRef(recordIndex);
       let provisioned: ProvisionedUserResources | null = null;
       try {
         // Per-user role gate (R7-11): the caller may only mint a role whose
@@ -318,8 +335,8 @@ serve(async (req: Request) => {
 
         if (authError) {
           console.error(
-            `Auth user creation failed for ${userRecord.email}:`,
-            authError.message,
+            `Auth user creation failed for ${recordRef}:`,
+            redactPii(authError.message),
           );
           results.errors.push({
             email: userRecord.email,
@@ -355,7 +372,10 @@ serve(async (req: Request) => {
             full_name: userRecord.full_name,
             phone: userRecord.phone || null,
             tenant_id: profile.tenant_id,
-            school_id: profile.school_id,
+            // INV-CONTRACT-008: NO `school_id` either — the applied DDL dropped
+            // that column, so writing it failed every insert with 42703/PGRST204
+            // and sent each just-created auth user straight down the rollback
+            // path. organization_id is the canonical FK.
             organization_id: targetOrganizationId,
           });
 
@@ -364,8 +384,8 @@ serve(async (req: Request) => {
           // Confirm the compensation: supabase-js resolves delete failures as
           // `{ error }`, which the previous bare await silently ignored.
           console.error(
-            `Profile creation failed for ${userRecord.email}:`,
-            profileInsertError.message,
+            `Profile creation failed for ${recordRef}:`,
+            redactPii(profileInsertError.message),
           );
           await rollbackProvisionedUserWithStudent(supabase, {
             userId: authData.user.id,
@@ -394,8 +414,8 @@ serve(async (req: Request) => {
 
         if (roleError) {
           console.error(
-            `Role assignment failed for ${userRecord.email}:`,
-            roleError.message,
+            `Role assignment failed for ${recordRef}:`,
+            redactPii(roleError.message),
           );
           await rollbackProvisionedUserWithStudent(supabase, {
             userId: authData.user.id,
@@ -474,8 +494,8 @@ serve(async (req: Request) => {
 
           if (studentError) {
             console.error(
-              `Student record creation failed for ${userRecord.email}:`,
-              studentError.message,
+              `Student record creation failed for ${recordRef}:`,
+              redactPii(studentError.message),
             );
             await rollbackProvisionedUserWithStudent(supabase, {
               userId: authData.user.id,
@@ -520,8 +540,8 @@ serve(async (req: Request) => {
           );
         } catch (setupError) {
           console.error(
-            `Account setup delivery failed for ${userRecord.email}:`,
-            setupError,
+            `Account setup delivery failed for ${recordRef}:`,
+            redactPii(setupError),
           );
           results.errors.push({
             email: userRecord.email,
@@ -533,7 +553,7 @@ serve(async (req: Request) => {
         provisioned = null;
         results.success.push(userRecord.email);
       } catch (error: unknown) {
-        console.error(`Failed to create user ${userRecord.email}:`, error);
+        console.error(`Failed to create user ${recordRef}:`, redactPii(error));
         if (provisioned) {
           await rollbackProvisionedUserWithStudent(supabase, provisioned);
         }

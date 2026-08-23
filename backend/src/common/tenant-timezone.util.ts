@@ -1,4 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
+
+type TenantTimezoneReader = Pick<PrismaService, 'tenants'>;
 import { isValidIanaTimezone } from './decorators/is-iana-timezone.decorator';
 
 /**
@@ -12,7 +14,7 @@ import { isValidIanaTimezone } from './decorators/is-iana-timezone.decorator';
  * attendance/timetable workflow. Pass the result as `{ timeZone }`.
  */
 export async function resolveTenantTimezone(
-  prisma: PrismaService,
+  prisma: TenantTimezoneReader,
   tenantId: string,
 ): Promise<string> {
   const tenant = await prisma.tenants.findUnique({
@@ -146,6 +148,68 @@ export function tenantWallClockToUtc(tz: string, value: string): Date {
   }
 }
 
+function parseCalendarDay(
+  value: string,
+  label: string,
+): {
+  year: number;
+  month: number;
+  day: number;
+} {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw new RangeError(`${label} must be a valid YYYY-MM-DD date`);
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    throw new RangeError(`${label} must be a valid YYYY-MM-DD date`);
+  }
+  return { year, month, day };
+}
+
+function nextCalendarDay(value: string): string {
+  const { year, month, day } = parseCalendarDay(value, 'end_date');
+  const next = new Date(Date.UTC(year, month - 1, day + 1));
+  return [
+    next.getUTCFullYear(),
+    String(next.getUTCMonth() + 1).padStart(2, '0'),
+    String(next.getUTCDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+/**
+ * Convert inclusive tenant-local report days into a half-open Timestamptz
+ * range. `lt` is the next tenant midnight, not `23:59:59.999`, so database
+ * timestamps with sub-millisecond precision cannot leak out of the last day.
+ */
+export async function tenantLocalDateInstantRange(
+  prisma: TenantTimezoneReader,
+  tenantId: string,
+  startDate?: string,
+  endDate?: string,
+): Promise<{ gte?: Date; lt?: Date }> {
+  if (!startDate && !endDate) return {};
+  if (startDate) parseCalendarDay(startDate, 'start_date');
+  if (endDate) parseCalendarDay(endDate, 'end_date');
+
+  const timezone = await resolveTenantTimezone(prisma, tenantId);
+  const gte = startDate
+    ? tenantWallClockToUtc(timezone, `${startDate}T00:00:00`)
+    : undefined;
+  const lt = endDate
+    ? tenantWallClockToUtc(timezone, `${nextCalendarDay(endDate)}T00:00:00`)
+    : undefined;
+  if (gte && lt && gte >= lt) {
+    throw new RangeError('start_date must be on or before end_date');
+  }
+  return { ...(gte ? { gte } : {}), ...(lt ? { lt } : {}) };
+}
+
 /**
  * Prisma-aware wrapper: resolve the tenant zone, then interpret `value` in it.
  * Use this for every client-supplied datetime that lands in a `@db.Timestamptz`
@@ -177,12 +241,41 @@ export async function resolveTenantInstant(
  * plain string avoids the UTC-midnight reconstruction ambiguity of `new Date()`.
  */
 export async function resolveTenantLocalDate(
-  prisma: PrismaService,
+  prisma: TenantTimezoneReader,
   tenantId: string,
   at: Date = new Date(),
 ): Promise<string> {
   const tz = await resolveTenantTimezone(prisma, tenantId);
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(at);
+}
+
+const DATE_ONLY_INPUT = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Resolve a client-supplied calendar-day value for an `@db.Date` column.
+ *
+ * A bare YYYY-MM-DD already names a calendar day and must survive unchanged.
+ * A date-time names either an instant (when it has an offset) or a tenant wall
+ * clock (when it has none); convert that value to the calendar day observed in
+ * the tenant's configured IANA timezone before constructing UTC midnight for
+ * Prisma. This prevents `2026-08-23T00:00:00+03:00` becoming August 22 when
+ * PostgreSQL truncates its UTC representation to DATE.
+ */
+export async function resolveTenantCalendarDateInput(
+  prisma: PrismaService,
+  tenantId: string,
+  value: string,
+): Promise<Date> {
+  const input = value.trim();
+  if (DATE_ONLY_INPUT.test(input)) {
+    return new Date(`${input}T00:00:00.000Z`);
+  }
+  const timezone = await resolveTenantTimezone(prisma, tenantId);
+  const instant = tenantWallClockToUtc(timezone, input);
+  const localDate = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+  }).format(instant);
+  return new Date(`${localDate}T00:00:00.000Z`);
 }
 
 /**
@@ -240,5 +333,30 @@ export async function tenantLocalMonthBounds(
     monthEnd: new Date(Date.UTC(y, m, 0)),
     nextMonthStart: new Date(Date.UTC(y, m, 1)),
     prevMonthStart: new Date(Date.UTC(y, m - 2, 1)),
+  };
+}
+
+/** Tenant-local calendar month as true UTC instants for Timestamptz columns. */
+export async function tenantLocalMonthInstantBounds(
+  prisma: PrismaService,
+  tenantId: string,
+  at: Date = new Date(),
+): Promise<{ periodStart: Date; periodEnd: Date; nextPeriodStart: Date }> {
+  const timezone = await resolveTenantTimezone(prisma, tenantId);
+  const localToday = await resolveTenantLocalDate(prisma, tenantId, at);
+  const [year, month] = localToday.split('-').map(Number);
+  const nextYear = month === 12 ? year + 1 : year;
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const wall = (y: number, m: number) =>
+    `${y}-${String(m).padStart(2, '0')}-01T00:00:00`;
+  const periodStart = tenantWallClockToUtc(timezone, wall(year, month));
+  const nextPeriodStart = tenantWallClockToUtc(
+    timezone,
+    wall(nextYear, nextMonth),
+  );
+  return {
+    periodStart,
+    periodEnd: new Date(nextPeriodStart.getTime() - 1),
+    nextPeriodStart,
   };
 }

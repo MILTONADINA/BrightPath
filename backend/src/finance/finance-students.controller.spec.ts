@@ -50,11 +50,13 @@ describe('FinanceStudentsController', () => {
     await controller.listForStatements(req('u-1'), {
       limit: 40,
       after: 'student-cursor',
+      school_id: 'school-1',
     } as any);
     expect(students.listForStatements).toHaveBeenCalledWith(
       'u-1',
       40,
       'student-cursor',
+      'school-1',
     );
   });
 

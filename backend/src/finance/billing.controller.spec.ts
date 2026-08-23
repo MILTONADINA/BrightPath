@@ -13,7 +13,11 @@ describe('BillingController', () => {
   let prismaRef: any;
 
   beforeEach(async () => {
-    prismaRef = {};
+    prismaRef = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
+    };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [BillingController, BillingRateLimitController],
       providers: [
@@ -157,17 +161,31 @@ describe('BillingController', () => {
 
     it('should return success true on successful upsert', async () => {
       let sqlText = '';
-      prismaRef.$executeRaw = jest.fn((strings: TemplateStringsArray) => {
-        sqlText = strings.join('?');
-        return Promise.resolve(1);
+      let sqlValues: unknown[] = [];
+      prismaRef.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
       });
-      const result = await controller.incrementUsage(mockReq(), {
-        featureKey: 'students',
-        increment: 5,
-      } as any);
-      expect(result).toEqual({ success: true });
-      expect(sqlText).toContain("INTERVAL '1 month'");
-      expect(sqlText).not.toContain('1 month - 1 day');
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-08-31T22:30:00.000Z'));
+      prismaRef.$executeRaw = jest.fn(
+        (strings: TemplateStringsArray, ...values: unknown[]) => {
+          sqlText = strings.join('?');
+          sqlValues = values;
+          return Promise.resolve(1);
+        },
+      );
+      try {
+        const result = await controller.incrementUsage(mockReq(), {
+          featureKey: 'students',
+          increment: 5,
+        } as any);
+        expect(result).toEqual({ success: true });
+        expect(sqlText).not.toContain('INTERVAL');
+        expect(sqlValues).toContain('2026-08-31T21:00:00.000Z');
+        expect(sqlValues).toContain('2026-09-30T20:59:59.999Z');
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('does not acknowledge a lost usage write as successful', async () => {
@@ -334,12 +352,11 @@ describe('BillingController', () => {
       expect(result.percent_used).toBe(0);
     });
 
-    it('should handle query error gracefully', async () => {
+    it('should fail rather than report zero when the query fails', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue(new Error('db'));
-      const result = await controller.getUsageStats(mockReq(), 'export');
-      expect(result.current).toBe(0);
-      expect(result.limit).toBe(50);
-      expect(result.unlimited).toBe(false);
+      await expect(
+        controller.getUsageStats(mockReq(), 'export'),
+      ).rejects.toMatchObject({ status: 503 });
     });
   });
 

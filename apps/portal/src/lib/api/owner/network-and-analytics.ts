@@ -1,5 +1,5 @@
 import { backendApi } from '../backendApi';
-import { prodConsole } from '@/lib/production-logger';
+import { fetchOrganizationSchools } from './context-and-org';
 import type {
   NetworkStats,
   NetworkSubscription,
@@ -61,6 +61,27 @@ type RawOwnerSchool = OrganizationSchool & {
   principal_id?: string | null;
 };
 
+function mergeSchoolStats(
+  schools: RawOwnerSchool[],
+  stats: DashboardSchoolItem[],
+): SchoolDirectoryItem[] {
+  const statsById = new Map(stats.map((school) => [school.id, school]));
+  return schools.map((school) => {
+    const stat = statsById.get(school.id);
+    const status =
+      stat?.status ?? (school.is_active === false ? 'suspended' : 'active');
+    return {
+      ...school,
+      school_type: school.school_type ?? school.type ?? null,
+      status: status === 'inactive' ? 'suspended' : status,
+      principal_name: stat?.principal_name ?? null,
+      principal_id: school.principal_id ?? null,
+      student_count: stat?.student_count ?? 0,
+      staff_count: stat?.staff_count ?? 0,
+    };
+  });
+}
+
 /**
  * Fetch schools directory list with stats (student_count, staff_count, principal).
  * This is the primary function for SchoolsDirectory.tsx and OwnerDashboard.tsx.
@@ -80,31 +101,38 @@ export async function fetchSchoolsDirectoryList(
     }),
     fetchDashboardSchools(search),
   ]);
-  const statsById = new Map(stats.map((s) => [s.id, s]));
-  return rawRes.data.map((school) => {
-    const stat = statsById.get(school.id);
-    const status =
-      stat?.status ?? (school.is_active === false ? 'suspended' : 'active');
-    return {
-      ...school,
-      school_type: school.school_type ?? school.type ?? null,
-      status: status === 'inactive' ? 'suspended' : status,
-      principal_name: stat?.principal_name ?? null,
-      principal_id: school.principal_id ?? null,
-      student_count: stat?.student_count ?? 0,
-      staff_count: stat?.staff_count ?? 0,
-    };
-  });
+  return mergeSchoolStats(rawRes.data, stats);
 }
 
 /**
- * Fetch schools list with stats (alias for fetchSchoolsDirectoryList).
+ * Fetch schools list with stats, scoped to ONE organization when the caller
+ * names one.
+ *
+ * INV-TENANCY-003: this used to be a bare alias for fetchSchoolsDirectoryList
+ * with the organization id discarded (`_organizationId`), so the
+ * organization-scoped owner view (useSchoolsListWithStats(organizationId))
+ * listed every school in the TENANT — the other organization's schools, their
+ * principals and their student/staff counts.
+ *
+ * Both raw rows and enriched stats are server-filtered by the organization.
+ * If either scoped read fails, the error propagates; an unscoped list must
+ * never be the fallback for an unknown scope.
  */
 export async function fetchSchoolsListWithStats(
-  _organizationId?: string,
+  organizationId?: string,
   searchQuery?: string
 ): Promise<SchoolWithStats[]> {
-  return fetchSchoolsDirectoryList(searchQuery);
+  if (!organizationId) return fetchSchoolsDirectoryList(searchQuery);
+
+  const [orgSchools, stats] = await Promise.all([
+    fetchOrganizationSchools(organizationId),
+    fetchDashboardSchools(searchQuery, organizationId),
+  ]);
+  const term = searchQuery?.trim().toLocaleLowerCase();
+  const visible = term
+    ? orgSchools.filter((school) => school.name.toLocaleLowerCase().includes(term))
+    : orgSchools;
+  return mergeSchoolStats(visible as RawOwnerSchool[], stats);
 }
 
 /**
@@ -129,18 +157,24 @@ export async function fetchSchoolById(
  * Backend endpoint: GET /owner/dashboard/schools
  */
 export async function fetchDashboardSchools(
-  search?: string
+  search?: string,
+  organizationId?: string,
 ): Promise<DashboardSchoolItem[]> {
-  try {
-    const { data } = await backendApi.get<DashboardSchoolItem[]>(
-      '/owner/dashboard/schools',
-      { params: search ? { search } : undefined }
-    );
-    return data;
-  } catch (error) {
-    prodConsole.warn('[OwnerAPI] Failed to fetch dashboard schools:', error);
-    return [];
-  }
+  // A failed dashboard read is not a network with zero schools; propagate it
+  // to preserve the UI's error-versus-empty distinction (INV-TRUTH-001).
+  const { data } = await backendApi.get<DashboardSchoolItem[]>(
+    '/owner/dashboard/schools',
+    {
+      params:
+        search || organizationId
+          ? {
+              ...(search ? { search } : {}),
+              ...(organizationId ? { organizationId } : {}),
+            }
+          : undefined,
+    }
+  );
+  return data;
 }
 
 /**
@@ -148,13 +182,10 @@ export async function fetchDashboardSchools(
  * Backend endpoint: GET /owner/dashboard/metrics
  */
 export async function fetchDashboardMetrics(): Promise<DashboardMetrics | null> {
-  try {
-    const { data } = await backendApi.get<DashboardMetrics>(
-      '/owner/dashboard/metrics'
-    );
-    return data;
-  } catch (error) {
-    prodConsole.warn('[OwnerAPI] Failed to fetch dashboard metrics:', error);
-    return null;
-  }
+  // Null is reserved for a genuine no-metrics response; transport failures
+  // must remain observable to the routed dashboard (INV-TRUTH-001).
+  const { data } = await backendApi.get<DashboardMetrics>(
+    '/owner/dashboard/metrics'
+  );
+  return data;
 }

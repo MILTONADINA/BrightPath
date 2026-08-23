@@ -703,4 +703,9 @@ class AppLocalizationsSw extends AppLocalizations {
   String daysAgo(int count) {
     return 'siku $count zilizopita';
   }
+
+  @override
+  String partialResultsNotice(int count) {
+    return 'Inaonyesha matokeo $count ya kwanza. Huenda mengine yapo.';
+  }
 }

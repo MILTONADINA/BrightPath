@@ -689,4 +689,9 @@ class AppLocalizationsAm extends AppLocalizations {
   String daysAgo(int count) {
     return 'ከ$count ቀን በፊት';
   }
+
+  @override
+  String partialResultsNotice(int count) {
+    return 'የመጀመሪያዎቹ $count ውጤቶች እየታዩ ነው። ተጨማሪ ሊኖሩ ይችላሉ።';
+  }
 }

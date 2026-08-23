@@ -22,10 +22,19 @@ export class AdvancedClassComparisonService {
     // could read another tenant's class/grade aggregates (cross-tenant leak).
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
-      select: { tenant_id: true },
+      select: { tenant_id: true, organization_id: true, school_id: true },
     });
     const tenantId = profile?.tenant_id;
     if (!tenantId) return [];
+    const organizationId = profile.organization_id ?? profile.school_id ?? null;
+    const organizationWhere = organizationId
+      ? {
+          OR: [
+            { classes: { organization_id: organizationId } },
+            { programs: { organization_id: organizationId } },
+          ],
+        }
+      : {};
 
     const classSections: Array<{ id: string; name: string }> = [];
     let sectionCursor: CreatedAtCursor | null = null;
@@ -38,6 +47,7 @@ export class AdvancedClassComparisonService {
             academic_year_id: academicYearId,
             tenant_id: tenantId,
             is_active: true,
+            ...organizationWhere,
           },
           select: { id: true, name: true },
           orderBy: { id: 'asc' },

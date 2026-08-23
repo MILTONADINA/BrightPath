@@ -45,7 +45,7 @@ void main() {
       await service.processQueue();
 
       expect(api.calls.any((c) => c.startsWith('PATCH /sync/record/grades')),
-          isTrue);
+          isTrue,);
     });
 
     test('processes a delete operation and calls DELETE', () async {
@@ -58,7 +58,7 @@ void main() {
       await service.processQueue();
 
       expect(api.calls.any((c) => c.startsWith('DELETE /sync/record/grades')),
-          isTrue);
+          isTrue,);
     });
 
     test('marks failed when API throws and increments retries', () async {

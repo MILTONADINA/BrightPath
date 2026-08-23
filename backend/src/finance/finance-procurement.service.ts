@@ -11,13 +11,13 @@ import {
 } from './dto/requisition.dto';
 import {
   assertRequisitionTransition,
-  findRecentDuplicateRequisition,
   toReqDto,
 } from './finance-procurement.helpers';
 import {
   procurementStats,
   EMPTY_PROCUREMENT_STATS,
 } from './finance-procurement-analytics.helper';
+import { createRequisitionSerialized } from './requisition-create.helper';
 
 const n = (v: unknown) => Number(v ?? 0);
 /** Procurement: requisitions (CRUD-lite), purchase orders, suppliers, stats. */
@@ -50,26 +50,7 @@ export class FinanceProcurementService {
   async createRequisition(userId: string, dto: CreateRequisitionDto) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const dup = await findRecentDuplicateRequisition(
-      this.prisma,
-      t,
-      userId,
-      dto,
-    );
-    if (dup) return toReqDto(dup);
-    const row = await this.prisma.purchase_requisitions.create({
-      data: {
-        tenant_id: t,
-        title: dto.title,
-        category: dto.category,
-        description: dto.description ?? null,
-        estimated_cost: dto.estimated_cost,
-        priority: dto.priority,
-        status: 'pending',
-        requested_by: userId,
-      },
-    });
-    return toReqDto(row);
+    return createRequisitionSerialized(this.prisma, t, userId, dto);
   }
 
   async updateRequisitionStatus(

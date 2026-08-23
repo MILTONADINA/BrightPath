@@ -21,6 +21,7 @@ import {
   type DailyReportFormData,
 } from '@/hooks/useDailyReports';
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 const DailyReports: React.FC = () => {
   const { today: reportDay } = useDailyReportDay();
   const [selectedChild, setSelectedChild] = useState<string>('');
@@ -35,11 +36,11 @@ const DailyReports: React.FC = () => {
   };
   const [reportForm, setReportForm] = useState<DailyReportFormData>(emptyForm);
 
-  const { data: children } = useEcdChildrenForReports();
-  const { data: todaysReports } = useTodaysReports();
-  const { data: existingReport } = useChildReport(selectedChild || undefined);
-  const saveReportMutation = useSaveDailyReport(selectedChild);
-  const sendReportMutation = useSendReportToParent(selectedChild);
+  const { data: children, error: childrenError, refetch: refetchChildren } = useEcdChildrenForReports();
+  const { data: todaysReports, error: reportsError, refetch: refetchReports } = useTodaysReports(reportDay);
+  const { data: existingReport, error: childReportError, refetch: refetchChildReport } = useChildReport(selectedChild || undefined, reportDay);
+  const saveReportMutation = useSaveDailyReport(selectedChild, reportDay);
+  const sendReportMutation = useSendReportToParent(selectedChild, reportDay);
 
   const moods = [
     { value: 'happy', label: '😊 Happy', tint: 'success.light' },
@@ -55,23 +56,20 @@ const DailyReports: React.FC = () => {
     sent: todaysReports?.filter(r => r.sent_to_parent).length || 0
   };
 
-  // Serialize save→send so the row persists before sent_to_parent flips.
   const handleSend = async () => {
     try {
       await saveReportMutation.mutateAsync(reportForm);
       await sendReportMutation.mutateAsync();
     } catch {
-      /* onError toasts surface the failure */
+      /* mutation toasts surface the failure */
     }
   };
-
   const getReportStatus = (childId: string) => {
     const report = todaysReports?.find(r => r.student_id === childId);
     if (!report) return 'pending';
     if (report.sent_to_parent) return 'sent';
     return 'draft';
   };
-
   React.useEffect(() => {
     if (existingReport) {
       setReportForm({
@@ -88,6 +86,8 @@ const DailyReports: React.FC = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingReport, selectedChild]);
+  // INV-TRUTH-001: failed report reads are unavailable, not zero completed/sent reports.
+  if (childrenError || reportsError || childReportError) return <ErrorState error={childrenError || reportsError || childReportError} retry={() => { void refetchChildren(); void refetchReports(); if (selectedChild) void refetchChildReport(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

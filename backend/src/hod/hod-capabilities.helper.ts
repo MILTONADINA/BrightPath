@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { DEPARTMENTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import {
   findAuthorizedDepartmentIds,
   resolveCallerStaffId,
@@ -14,6 +15,7 @@ export async function findCallerHodDepartment(
   if (staffId) {
     const headed = await prisma.departments.findFirst({
       where: { tenant_id: tenantId, head_of_department_id: staffId },
+      omit: DEPARTMENTS_UNAPPLIED_OMIT,
     });
     if (headed) return headed;
   }
@@ -27,6 +29,7 @@ export async function findCallerHodDepartment(
   return departmentId
     ? prisma.departments.findFirst({
         where: { id: departmentId, tenant_id: tenantId },
+        omit: DEPARTMENTS_UNAPPLIED_OMIT,
       })
     : null;
 }

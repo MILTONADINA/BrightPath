@@ -6,7 +6,6 @@ import {
   IsBoolean,
   IsInt,
   IsUUID,
-  IsNumber,
   IsEnum,
   IsUrl,
   MaxLength,
@@ -14,6 +13,7 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // ============ BOOKS ============
 
@@ -140,12 +140,13 @@ export class CreateBookDto {
   @IsDateString()
   purchase_date?: string;
 
-  @ApiPropertyOptional({ description: 'Purchase price' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal purchase price',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  purchase_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  purchase_price?: string;
 
   @ApiPropertyOptional({
     description: 'Whether the book is active',
@@ -261,12 +262,13 @@ export class UpdateBookDto {
   @IsDateString()
   purchase_date?: string;
 
-  @ApiPropertyOptional({ description: 'Purchase price' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal purchase price',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  purchase_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  purchase_price?: string;
 
   @ApiPropertyOptional({ description: 'Whether the book is active' })
   @IsOptional()

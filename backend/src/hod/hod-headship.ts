@@ -12,6 +12,11 @@ import {
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import {
+  DEPARTMENTS_UNAPPLIED_OMIT,
+  PENDING_MIGRATION,
+  requireAppliedSchema,
+} from '../common/pending-schema.helper';
 
 /**
  * Object-level authorization for HOD department/grade writes.
@@ -147,6 +152,9 @@ export async function findHeadedDepartment(
   }
   const department = await prisma.departments.findFirst({
     where: { id: departmentId, tenant_id: tenantId },
+    // Same class as DepartmentsService: an unprojected read SELECTs school_id,
+    // which is not an applied column.
+    omit: DEPARTMENTS_UNAPPLIED_OMIT,
   });
   if (!department) throw new NotFoundException('Department not found');
   return department;
@@ -176,23 +184,34 @@ export async function findAuthorizedDepartmentIds(
           }),
         )
       : [],
-    completeIdScan((cursorArgs, take) =>
-      prisma.department_delegations.findMany({
-        ...cursorArgs,
-        where: {
-          tenant_id: tenantId,
-          delegate_id: userId,
-          permission_key: permissionKey,
-          is_active: true,
-          AND: [
-            { OR: [{ start_date: null }, { start_date: { lte: now } }] },
-            { OR: [{ end_date: null }, { end_date: { gte: now } }] },
-          ],
-        },
-        select: { id: true, department_id: true, created_at: true },
-        orderBy: { id: 'asc' },
-        take,
-      }),
+    // INV-CONTRACT-008: `department_delegations.permission_key` exists only in
+    // the unapplied 20260817021000. Treating P2022 as an empty grant set would
+    // make "schema unavailable" indistinguishable from a real authorization
+    // denial. Preserve that distinction with the shared actionable 503 while
+    // still refusing to drop the permission predicate (which would grant every
+    // active delegation regardless of the permission it carries).
+    requireAppliedSchema(
+      'Department permission delegation',
+      PENDING_MIGRATION.HOD_AUTHORITY_AND_SCOPING,
+      () =>
+        completeIdScan((cursorArgs, take) =>
+          prisma.department_delegations.findMany({
+            ...cursorArgs,
+            where: {
+              tenant_id: tenantId,
+              delegate_id: userId,
+              permission_key: permissionKey,
+              is_active: true,
+              AND: [
+                { OR: [{ start_date: null }, { start_date: { lte: now } }] },
+                { OR: [{ end_date: null }, { end_date: { gte: now } }] },
+              ],
+            },
+            select: { id: true, department_id: true, created_at: true },
+            orderBy: { id: 'asc' },
+            take,
+          }),
+        ),
     ),
   ]);
   return [
@@ -251,15 +270,20 @@ export async function assertCanVerifyGrades(
       'You can only verify grades for a department you head',
     );
   }
-  const foreign = await prisma.grades.count({
-    where: {
-      deleted_at: null,
-      id: { in: gradeIds },
-      tenant_id: tenantId,
-      // Negate positive membership so a missing subject/department fails closed.
-      NOT: { subjects: { is: { department_id: { in: departmentIds } } } },
-    },
-  });
+  const foreign = await requireAppliedSchema(
+    'HOD grade verification',
+    PENDING_MIGRATION.HOD_AUTHORITY_AND_SCOPING,
+    () =>
+      prisma.grades.count({
+        where: {
+          deleted_at: null,
+          id: { in: gradeIds },
+          tenant_id: tenantId,
+          // Negate membership so a missing subject/department fails closed.
+          NOT: { subjects: { is: { department_id: { in: departmentIds } } } },
+        },
+      }),
+  );
   if (foreign > 0) {
     throw new ForbiddenException(
       'You can only verify grades for a department you head',
@@ -289,36 +313,49 @@ export async function createDelegationIdempotent(
     );
   }
 
-  if (data.department_id) {
-    const dupe = await prisma.department_delegations.findFirst({
-      where: {
-        tenant_id: data.tenant_id,
-        department_id: data.department_id,
-        delegate_id: data.delegate_id,
-        permission_key: data.permission_key,
-        is_active: true,
-      },
-    });
-    if (dupe) return dupe;
-  }
-  try {
-    return await prisma.department_delegations.create({ data });
-  } catch (error) {
-    if ((error as { code?: string }).code !== 'P2002' || !data.department_id) {
-      throw error;
-    }
-    const winner = await prisma.department_delegations.findFirst({
-      where: {
-        tenant_id: data.tenant_id,
-        department_id: data.department_id,
-        delegate_id: data.delegate_id,
-        permission_key: data.permission_key,
-        is_active: true,
-      },
-    });
-    if (!winner) throw error;
-    return winner;
-  }
+  // INV-CONTRACT-008: a delegation IS its permission_key — a row written
+  // without one would be an unscoped grant, so there is no honest degraded
+  // write. Fail closed with a 503 that names the missing migration rather than
+  // a 500 that names nothing.
+  return requireAppliedSchema(
+    'Department permission delegation',
+    PENDING_MIGRATION.HOD_AUTHORITY_AND_SCOPING,
+    async () => {
+      if (data.department_id) {
+        const dupe = await prisma.department_delegations.findFirst({
+          where: {
+            tenant_id: data.tenant_id,
+            department_id: data.department_id,
+            delegate_id: data.delegate_id,
+            permission_key: data.permission_key,
+            is_active: true,
+          },
+        });
+        if (dupe) return dupe;
+      }
+      try {
+        return await prisma.department_delegations.create({ data });
+      } catch (error) {
+        if (
+          (error as { code?: string }).code !== 'P2002' ||
+          !data.department_id
+        ) {
+          throw error;
+        }
+        const winner = await prisma.department_delegations.findFirst({
+          where: {
+            tenant_id: data.tenant_id,
+            department_id: data.department_id,
+            delegate_id: data.delegate_id,
+            permission_key: data.permission_key,
+            is_active: true,
+          },
+        });
+        if (!winner) throw error;
+        return winner;
+      }
+    },
+  );
 }
 
 /**

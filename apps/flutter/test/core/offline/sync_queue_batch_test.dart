@@ -71,7 +71,7 @@ void main() {
 
     expect(queue, hasLength(2));
     expect(
-        queue.map((op) => op.id), containsAll(['other-pending', 'new-edit']));
+        queue.map((op) => op.id), containsAll(['other-pending', 'new-edit']),);
     expect(queue.map((op) => op.id), isNot(contains('old-conflict')));
   });
 }

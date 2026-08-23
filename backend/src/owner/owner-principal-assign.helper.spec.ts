@@ -107,6 +107,15 @@ describe('assignSchoolPrincipal (F1001)', () => {
     });
     expect(prisma.user_roles.create).not.toHaveBeenCalled();
     expect(prisma.schools.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.user_roles.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT,
+        user_id: USER,
+        role: { in: ['principal', 'tvet_principal'] },
+        OR: [{ organization_id: ORG }, { organization_id: null }],
+      },
+      select: { id: true },
+    });
   });
 
   it('accepts a role-holder whose HR designation is not "principal"', async () => {

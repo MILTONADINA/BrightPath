@@ -17,6 +17,7 @@ import {
   ApiParam,
   ApiConsumes,
   ApiBearerAuth,
+  ApiBody,
 } from '@nestjs/swagger';
 import {
   AssignmentFileUploadsService,
@@ -46,6 +47,13 @@ export class AssignmentFileUploadsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
   @ApiOperation({ summary: 'Upload an attachment for an assignment' })
   @ApiParam({ name: 'assignmentId', format: 'uuid' })
   uploadAssignmentFile(
@@ -72,6 +80,13 @@ export class AssignmentFileUploadsController {
   )
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
   @ApiOperation({ summary: 'Upload an attachment for a submission' })
   @ApiParam({ name: 'submissionId', format: 'uuid' })
   uploadSubmissionFile(

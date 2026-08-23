@@ -22,7 +22,7 @@ export function useCommunicationTemplates() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: templates, isLoading, error, refetch } = useQuery({
+  const { data: templates, isLoading: templatesLoading, error: templatesError, refetch: refetchTemplates } = useQuery({
     queryKey: ["communication-templates", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [] as CommunicationTemplate[];
@@ -31,7 +31,7 @@ export function useCommunicationTemplates() {
     enabled: !!profile?.tenant_id,
   });
 
-  const { data: pendingApprovals } = useQuery({
+  const { data: pendingApprovals, isLoading: approvalsLoading, error: approvalsError, refetch: refetchApprovals } = useQuery({
     queryKey: ["pending-approvals", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [] as MessageApproval[];
@@ -116,7 +116,12 @@ export function useCommunicationTemplates() {
   });
 
   return {
-    templates: templates ?? [], pendingApprovals: pendingApprovals ?? [], isLoading, error, refetch,
+    // INV-TRUTH-001: both reads feed visible empty states/KPIs; preserve one
+    // aggregate error/loading/retry contract rather than hiding approvals loss.
+    templates: templates ?? [], pendingApprovals: pendingApprovals ?? [],
+    isLoading: templatesLoading || approvalsLoading,
+    error: templatesError ?? approvalsError,
+    refetch: () => Promise.all([refetchTemplates(), refetchApprovals()]),
     createTemplate: createTemplateMutation.mutate, requestApproval: requestApprovalMutation.mutate, reviewApproval: reviewApprovalMutation.mutate,
     isCreating: createTemplateMutation.isPending, isRequesting: requestApprovalMutation.isPending, isReviewing: reviewApprovalMutation.isPending,
   };

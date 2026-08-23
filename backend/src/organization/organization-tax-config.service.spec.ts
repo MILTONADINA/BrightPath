@@ -40,14 +40,15 @@ describe('OrganizationTaxConfigService', () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
       const cfg = await service.getTaxConfig('u1');
       expect(cfg.type).toBe('vat');
-      expect(cfg.rate).toBe(16);
+      expect(cfg).toMatchObject({ enabled: false, rate: 0 });
       expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
     });
 
     it('returns defaults when tenant has no stored taxConfig', async () => {
       prisma.tenants.findUnique.mockResolvedValue({ settings: {} });
       const cfg = await service.getTaxConfig('u1', 't1');
-      expect(cfg.enabled).toBe(true);
+      // INV-MONEY-005: no stored payer choice means no tax, not Kenyan VAT.
+      expect(cfg).toMatchObject({ enabled: false, rate: 0 });
       expect(cfg.taxNumber).toBe('');
     });
 
@@ -65,7 +66,7 @@ describe('OrganizationTaxConfigService', () => {
       });
       const cfg = await service.getTaxConfig('u1', 't1');
       expect(cfg.type).toBe('vat');
-      expect(cfg.rate).toBe(16);
+      expect(cfg).toMatchObject({ enabled: false, rate: 0 });
     });
 
     it.each([-1, 101, Number.POSITIVE_INFINITY])(
@@ -75,7 +76,7 @@ describe('OrganizationTaxConfigService', () => {
           settings: { taxConfig: { rate } },
         });
         await expect(service.getTaxConfig('u1', 't1')).resolves.toMatchObject({
-          rate: 16,
+          rate: 0,
         });
       },
     );

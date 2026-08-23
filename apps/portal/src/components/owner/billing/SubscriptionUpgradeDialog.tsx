@@ -10,9 +10,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { PlanInstance } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
+
+type CurrencyPlanInstance = PlanInstance & { currency?: string | null };
 
 interface SubscriptionUpgradeDialogProps {
-  currentPlan: PlanInstance;
+  currentPlan: CurrencyPlanInstance;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -23,6 +26,10 @@ export function SubscriptionUpgradeDialog({
   onOpenChange,
 }: SubscriptionUpgradeDialogProps) {
   const [selectedPlan, setSelectedPlan] = useState<string>("");
+
+  const planCurrency = resolveNamedFeeCurrency(currentPlan.currency);
+  const formatPlanMoney = (amount: number) =>
+    formatFeeAggregate(amount, planCurrency);
 
   const upgradePlans = [
     {
@@ -82,10 +89,7 @@ export function SubscriptionUpgradeDialog({
                 </Box>
               </div>
               <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {new Intl.NumberFormat("en-KE", {
-                  style: "currency",
-                  currency: "KES",
-                }).format(currentPlan?.monthly_price || 0)}
+                {formatPlanMoney(currentPlan?.monthly_price || 0)}
                 <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 400, color: 'text.secondary' }}>
                   /month
                 </Box>
@@ -114,10 +118,7 @@ export function SubscriptionUpgradeDialog({
                         )}
                       </Box>
                       <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
-                        {new Intl.NumberFormat("en-KE", {
-                          style: "currency",
-                          currency: "KES",
-                        }).format(plan.price)}
+                        {formatPlanMoney(plan.price)}
                         <Box component="span" sx={{ fontSize: '1rem', fontWeight: 400, color: 'text.secondary' }}>
                           /month
                         </Box>
@@ -141,10 +142,7 @@ export function SubscriptionUpgradeDialog({
                           <BoltIcon sx={{ height: 16, width: 16 }} />
                           <Box component="span" sx={{ fontWeight: 500 }}>
                             Additional cost:{" "}
-                            {new Intl.NumberFormat("en-KE", {
-                              style: "currency",
-                              currency: "KES",
-                            }).format(plan.price - currentPlan.monthly_price)}
+                            {formatPlanMoney(plan.price - currentPlan.monthly_price)}
                             /month
                           </Box>
                         </Box>

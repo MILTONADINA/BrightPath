@@ -5,11 +5,12 @@ import {
   CallHandler,
   ConflictException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { Observable, from, of, throwError } from 'rxjs';
-import { catchError, switchMap, tap } from 'rxjs/operators';
+import { catchError, concatMap, map, switchMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /**
@@ -25,9 +26,25 @@ import { PrismaService } from '../../prisma/prisma.service';
  * the handler runs. Only the request that wins the insert executes the
  * mutation; a concurrent duplicate sees the reservation and gets 409 (rather
  * than both executing — the previous check-then-act allowed double execution).
- * A crashed request's reservation has a short TTL so the key is not locked for
- * 24h. All DB errors fail OPEN (run the handler) so a store hiccup can never
- * block a mutation.
+ * A DB error on the RESERVE side fails CLOSED. Running without the durable
+ * marker would make the interceptor itself authorize an untracked effect.
+ *
+ * INV-CONC-002 — the record that suppresses a re-execution must be durable
+ * before the response is released, and an expired reservation is NOT evidence
+ * that the mutation did not run:
+ *  - complete() is AWAITED inside the response stream. It used to be a
+ *    fire-and-forget `tap`, and this repo documents (audit.service.ts) that on
+ *    Vercel serverless a post-response write is dropped when the instance
+ *    freezes — so the only durable trace of an executed mutation could vanish.
+ *  - an EXPIRED pending reservation is no longer taken over. The 60s TTL is a
+ *    lease on the caller, not proof the handler never committed (the same
+ *    reasoning as reserveInvoicePaymentAttempt). Taking it over re-ran the
+ *    mutation: a retried partial payment was recorded twice. It is now promoted
+ *    to an INDETERMINATE marker held for the full 24h dedup horizon and every
+ *    retry is refused with 409 — fail closed, because the outcome is genuinely
+ *    unknown and inventing "it did not run" is the defect.
+ *  - a handler that THREW still releases its reservation (release() deletes the
+ *    pending sentinel), so a genuinely failed mutation stays retryable.
  *
  * Tenant isolation: `key` is a GLOBAL primary key, but the X-Idempotency-Key
  * header is client-supplied and frequently non-random (`invoice-123`,
@@ -42,8 +59,12 @@ import { PrismaService } from '../../prisma/prisma.service';
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
   private readonly logger = new Logger(IdempotencyInterceptor.name);
-  private static readonly DONE_TTL_MS = 24 * 60 * 60 * 1000; // completed: 24h
-  private static readonly PENDING_TTL_MS = 60 * 1000; // reserved-but-unfinished: 60s
+  private static readonly DONE_TTL_MS = 24 * 60 * 60 * 1000;
+  // The ordinary expired-row reaper deletes by expires_at alone. A 60-second
+  // pending expiry therefore reopened the key before a retry could mark the
+  // ambiguous outcome. Keep reservations for the same documented 24h horizon
+  // as completed results; a failed handler explicitly releases its own row.
+  private static readonly PENDING_TTL_MS = IdempotencyInterceptor.DONE_TTL_MS;
   private static readonly MUTATIONS = ['POST', 'PATCH', 'PUT', 'DELETE'];
   // Namespace for callers with no resolved tenant (unauthenticated). It can
   // never collide with a real tenant_id (UUID), so anonymous keys are isolated
@@ -52,6 +73,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
   // Sentinel stored as the response while the handler is still running, so an
   // in-progress reservation is distinguishable from a completed null response.
   private static readonly PENDING = { __idempotencyPending: true };
+  // Stored in place of PENDING once a reservation's lease has lapsed without a
+  // recorded outcome. Distinguishable from PENDING so the 409 can say WHY.
+  private static readonly INDETERMINATE = { __idempotencyIndeterminate: true };
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -93,20 +117,33 @@ export class IdempotencyInterceptor implements NestInterceptor {
             'A request with this idempotency key is already being processed',
           );
         }
+        if (res.state === 'indeterminate') {
+          // INV-CONC-002: a prior request reserved this key and never recorded
+          // an outcome. Re-running could duplicate a committed mutation, and
+          // assuming it did not run would be inventing state we do not have.
+          throw new ConflictException(
+            'A previous request with this idempotency key did not record an ' +
+              'outcome. Confirm whether it applied before retrying with a new key.',
+          );
+        }
         // state === 'reserved' — we own the key; run the handler then persist.
         return next.handle().pipe(
-          tap((response) => {
-            void this.complete(storageKey, response);
-          }),
-          catchError((err: unknown) => {
-            // The mutation genuinely FAILED. Release our PENDING reservation so
-            // a legitimate retry of the failed request is not misleadingly
-            // 409'd for its 60s TTL. complete() runs only on success, so on
-            // this path the row is still PENDING — release() deletes only the
-            // pending sentinel, never a row a prior call already COMPLETED.
-            void this.release(storageKey);
-            return throwError(() => err);
-          }),
+          // This catch MUST stay before completion. It handles only a handler
+          // failure, where the effect did not complete and releasing is safe.
+          // A completion-write failure happens downstream and must retain the
+          // pending claim because the mutation may already have committed.
+          catchError((err: unknown) =>
+            from(this.release(storageKey)).pipe(
+              switchMap(() => throwError(() => err)),
+            ),
+          ),
+          // INV-CONC-002: AWAIT the completion write before the response is
+          // released. Un-awaited, it is dropped whenever the serverless
+          // instance freezes after responding, and the mutation then looks
+          // un-executed to the next retry.
+          concatMap((response: unknown) =>
+            from(this.complete(storageKey, response)).pipe(map(() => response)),
+          ),
         );
       }),
     );
@@ -133,10 +170,11 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
   /**
    * Atomically reserve the key. Returns:
-   *  - 'reserved'    we won the insert (or took over an expired row); run handler
-   *  - 'completed'   a prior request already finished; return its response
-   *  - 'in_progress' a concurrent request holds the key; caller should 409
-   * Fails OPEN ('reserved') on any unexpected DB error.
+   *  - 'reserved'      we won the insert (or took over a lapsed COMPLETED row)
+   *  - 'completed'     a prior request already finished; return its response
+   *  - 'in_progress'   a concurrent request holds a LIVE reservation; 409
+   *  - 'indeterminate' a prior reservation lapsed with no recorded outcome; 409
+   * Fails CLOSED on any unexpected DB error: no marker means no safe effect.
    */
   private async reserve(
     key: string,
@@ -144,7 +182,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     method: string,
     path: string,
   ): Promise<{
-    state: 'reserved' | 'completed' | 'in_progress';
+    state: 'reserved' | 'completed' | 'in_progress' | 'indeterminate';
     response?: unknown;
   }> {
     const now = Date.now();
@@ -157,16 +195,15 @@ export class IdempotencyInterceptor implements NestInterceptor {
           method,
           path,
           response: IdempotencyInterceptor.PENDING,
+          status_code: 102,
           expires_at: pendingExpiry,
         },
       });
       return { state: 'reserved' };
     } catch (error) {
       if ((error as { code?: string })?.code !== 'P2002') {
-        this.logger.warn(
-          `Idempotency reserve failed (fail-open): ${String(error)}`,
-        );
-        return { state: 'reserved' };
+        this.logger.warn('Idempotency reservation write failed');
+        throw this.storageUnavailable();
       }
     }
 
@@ -176,35 +213,103 @@ export class IdempotencyInterceptor implements NestInterceptor {
         where: { key },
         select: { response: true, expires_at: true },
       });
-      if (!row || (row.expires_at && row.expires_at.getTime() <= now)) {
-        // Expired (crashed request) or vanished — take over with a fresh
-        // reservation so the key is not locked for 24h.
-        await this.prisma.idempotency_keys.update({
-          where: { key },
-          data: {
-            tenant_id: tenantId ?? null,
-            method,
-            path,
-            response: IdempotencyInterceptor.PENDING,
-            expires_at: pendingExpiry,
-          },
-        });
+      if (!row) {
+        // Vanished between the failed insert and this read. Only release()
+        // deletes rows, and it deletes ONLY a reservation whose handler THREW —
+        // nothing was applied, so re-reserving cannot duplicate an effect.
+        await this.takeOver(key, tenantId, method, path, pendingExpiry);
         return { state: 'reserved' };
       }
-      const resp = row.response as { __idempotencyPending?: boolean } | null;
-      if (resp && resp.__idempotencyPending === true) {
-        return { state: 'in_progress' };
+      const resp = row.response as {
+        __idempotencyPending?: boolean;
+        __idempotencyIndeterminate?: boolean;
+      } | null;
+      const lapsed = !!row.expires_at && row.expires_at.getTime() <= now;
+
+      if (resp?.__idempotencyIndeterminate === true) {
+        return { state: 'indeterminate' };
+      }
+      if (resp?.__idempotencyPending === true) {
+        // A LIVE reservation: a concurrent request owns the key.
+        if (!lapsed) return { state: 'in_progress' };
+        // INV-CONC-002: the lease lapsed with no recorded outcome. The handler
+        // may well have committed (the completion write is exactly what a
+        // frozen serverless instance drops), so re-running it is not safe and
+        // "it never ran" is not a fact we have. Hold the key for the full dedup
+        // horizon and refuse every retry until an operator reconciles it.
+        await this.markIndeterminate(key);
+        return { state: 'indeterminate' };
+      }
+      if (lapsed) {
+        // A COMPLETED response past its 24h dedup horizon — the key is free
+        // again by design.
+        await this.takeOver(key, tenantId, method, path, pendingExpiry);
+        return { state: 'reserved' };
       }
       return { state: 'completed', response: resp ?? null };
-    } catch (error) {
-      this.logger.warn(
-        `Idempotency inspect failed (fail-open): ${String(error)}`,
-      );
-      return { state: 'reserved' };
+    } catch {
+      this.logger.warn('Idempotency reservation lookup failed');
+      throw this.storageUnavailable();
     }
   }
 
-  /** Persist the real response under the key with the 24h TTL. Best-effort. */
+  private storageUnavailable(): ServiceUnavailableException {
+    return new ServiceUnavailableException({
+      code: 'IDEMPOTENCY_STORAGE_UNAVAILABLE',
+      message:
+        'The request could not be safely reserved. Please try again shortly.',
+    });
+  }
+
+  /** Re-reserve an existing row for this request. */
+  private async takeOver(
+    key: string,
+    tenantId: string | undefined,
+    method: string,
+    path: string,
+    pendingExpiry: Date,
+  ): Promise<void> {
+    await this.prisma.idempotency_keys.update({
+      where: { key },
+      data: {
+        tenant_id: tenantId ?? null,
+        method,
+        path,
+        response: IdempotencyInterceptor.PENDING,
+        status_code: 102,
+        expires_at: pendingExpiry,
+      },
+    });
+  }
+
+  /**
+   * Promote a lapsed reservation to the INDETERMINATE marker and hold it for
+   * the full dedup horizon, so the expired-row reaper does not delete it and
+   * hand the next retry a clean slate. Conditional on the row still being
+   * PENDING so a concurrent completion is never clobbered. Best-effort: if the
+   * write fails the caller still refuses this request (fail closed).
+   */
+  private async markIndeterminate(key: string): Promise<void> {
+    try {
+      await this.prisma.idempotency_keys.updateMany({
+        where: {
+          key,
+          response: { equals: IdempotencyInterceptor.PENDING },
+        },
+        data: {
+          response: IdempotencyInterceptor.INDETERMINATE,
+          status_code: 409,
+          expires_at: new Date(Date.now() + IdempotencyInterceptor.DONE_TTL_MS),
+        },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Idempotency indeterminate mark failed: ${String(error)}`,
+      );
+    }
+  }
+
+  /** Persist the real response under the key before acknowledging success. */
   private async complete(key: string, response: unknown): Promise<void> {
     const jsonResponse =
       response === undefined
@@ -215,11 +320,20 @@ export class IdempotencyInterceptor implements NestInterceptor {
         where: { key },
         data: {
           response: jsonResponse,
+          status_code: 200,
           expires_at: new Date(Date.now() + IdempotencyInterceptor.DONE_TTL_MS),
         },
       });
-    } catch (error) {
-      this.logger.warn(`Idempotency complete failed: ${String(error)}`);
+    } catch {
+      // The mutation may already have committed. Keep PENDING intact so the
+      // same key cannot repeat it, and do not acknowledge a success whose
+      // durable replay record was not written.
+      this.logger.warn('Idempotency completion write failed');
+      throw new ServiceUnavailableException({
+        code: 'IDEMPOTENCY_COMPLETION_FAILED',
+        message:
+          'The request outcome could not be recorded. Confirm its status before retrying.',
+      });
     }
   }
 

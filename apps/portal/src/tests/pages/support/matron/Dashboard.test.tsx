@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -10,9 +10,15 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 (globalThis as any).Bed = () => null;
 
 const { createWelfareMutate } = vi.hoisted(() => ({ createWelfareMutate: vi.fn() }));
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Matron data unavailable</button>,
+}));
 
 vi.mock('@/hooks/useMatron', () => ({
   useMatronStats: () => ({
+    ...reads,
     data: { dormitories: 4, students: 280, welfareIssues: 3, incidents: 1 },
     isLoading: false,
   }),
@@ -20,6 +26,7 @@ vi.mock('@/hooks/useMatron', () => ({
   // _count.bed_allocations occupancy count (canonical status 'occupied').
   // There is NO boarding_allocations array / 'active' status (R25-10).
   useMatronDormitories: () => ({
+    ...reads,
     data: [
       {
         id: 'dorm1',
@@ -33,6 +40,7 @@ vi.mock('@/hooks/useMatron', () => ({
     isLoading: false,
   }),
   useWelfareRecords: () => ({
+    ...reads,
     data: [
       {
         id: 'wr1',
@@ -46,6 +54,7 @@ vi.mock('@/hooks/useMatron', () => ({
     ],
   }),
   useBoardingStudents: () => ({
+    ...reads,
     data: [
       {
         id: 'st1',
@@ -119,7 +128,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+afterEach(() => {
+  reads.error = null;
+  reads.refetch.mockClear();
+});
+
 describe('MatronDashboard', () => {
+  it('renders an outage instead of zero boarding KPIs and empty welfare claims', () => {
+    reads.error = new Error('matron offline');
+    const { getByTestId, queryByText } = wrap(<MatronDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    getByTestId('read-error').click();
+    expect(reads.refetch).toHaveBeenCalledTimes(5);
+    expect(queryByText('Dormitories')).toBeNull();
+    expect(queryByText('No welfare issues recorded')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<MatronDashboard />);
     expect(container).toBeTruthy();

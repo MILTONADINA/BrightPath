@@ -27,6 +27,13 @@ describe('GuardiansService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    // INV-TENANCY-003: findAll now resolves an organization scope before it
+    // lists. A single-organization tenant keeps the tenant-wide behaviour these
+    // cases assert.
+    organizations: {
+      count: jest.fn().mockResolvedValue(1),
+      findFirst: jest.fn(),
+    },
     // R9-14: linkToStudent / updateStudentGuardianLink now wrap demote + write
     // in $transaction. The mock proxies student_guardians so existing
     // assertions on create/update/updateMany continue to hold.

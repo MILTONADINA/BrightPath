@@ -43,12 +43,13 @@ describe('LibraryFinesController', () => {
     it('should pay a fine', () => {
       mockService.payFine.mockResolvedValue({ paid: true });
       expect(controller.payFine('f1', req)).resolves.toEqual({ paid: true });
+      expect(mockService.payFine).toHaveBeenCalledWith('f1', 't1', 'u1');
     });
 
     it('should list fines with filters', async () => {
       mockService.findFines.mockResolvedValue([]);
       const result = await controller.findFines(req, 's1', 'pending');
-      expect(mockService.findFines).toHaveBeenCalledWith('t1', {
+      expect(mockService.findFines).toHaveBeenCalledWith('t1', 'u1', {
         studentId: 's1',
         status: 'pending',
       });
@@ -79,7 +80,11 @@ describe('LibraryFinesController', () => {
     it('should fall back to empty string', async () => {
       getSvc().findFines = jest.fn().mockResolvedValue([]);
       await controller.findFines(noTenantReq());
-      expect(getSvc().findFines).toHaveBeenCalledWith('', expect.any(Object));
+      expect(getSvc().findFines).toHaveBeenCalledWith(
+        '',
+        'u1',
+        expect.any(Object),
+      );
     });
   });
 
@@ -87,7 +92,7 @@ describe('LibraryFinesController', () => {
     it('should fall back to empty string', async () => {
       getSvc().payFine = jest.fn().mockResolvedValue({});
       await controller.payFine('f1', noTenantReq());
-      expect(getSvc().payFine).toHaveBeenCalledWith('f1', '');
+      expect(getSvc().payFine).toHaveBeenCalledWith('f1', '', 'u1');
     });
   });
 
@@ -107,7 +112,7 @@ describe('LibraryFinesController', () => {
   it('findFines with undefined req.user', () => {
     getSvc().findFines = jest.fn().mockResolvedValue([]);
     controller.findFines(reqNoUser());
-    expect(getSvc().findFines).toHaveBeenCalledWith('', {
+    expect(getSvc().findFines).toHaveBeenCalledWith('', '', {
       studentId: undefined,
       status: undefined,
     });
@@ -116,7 +121,7 @@ describe('LibraryFinesController', () => {
   it('payFine with undefined req.user', () => {
     getSvc().payFine = jest.fn().mockResolvedValue({});
     controller.payFine('f1', reqNoUser());
-    expect(getSvc().payFine).toHaveBeenCalledWith('f1', '');
+    expect(getSvc().payFine).toHaveBeenCalledWith('f1', '', '');
   });
 
   it('waiveFine with undefined req.user', () => {
@@ -129,7 +134,7 @@ describe('LibraryFinesController', () => {
   it('should pass studentId and status to findFines', () => {
     getSvc().findFines = jest.fn().mockResolvedValue([]);
     controller.findFines(req, 'stu1', 'pending');
-    expect(getSvc().findFines).toHaveBeenCalledWith('t1', {
+    expect(getSvc().findFines).toHaveBeenCalledWith('t1', 'u1', {
       studentId: 'stu1',
       status: 'pending',
     });

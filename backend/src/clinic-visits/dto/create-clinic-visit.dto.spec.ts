@@ -18,8 +18,18 @@ async function errorsFor(payload: Record<string, unknown>) {
 describe('CreateClinicVisitDto', () => {
   it('accepts a minimal valid payload', async () => {
     expect(
-      await errorsFor({ student_id: STUDENT, complaint: 'Headache' }),
+      await errorsFor({
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+      }),
     ).toEqual([]);
+  });
+
+  it('requires the tenant-local visit date instead of guessing from DB time', async () => {
+    expect(
+      await errorsFor({ student_id: STUDENT, complaint: 'Headache' }),
+    ).toContain('visit_date');
   });
 
   it('accepts a full valid payload', async () => {
@@ -140,13 +150,18 @@ describe('CreateClinicVisitDto', () => {
         id: '22222222-2222-4222-8222-222222222222',
         student_id: STUDENT,
         complaint: 'Headache',
+        visit_date: '2026-06-04',
       }),
     ).toEqual([]);
   });
 
   it('is valid with no id at all (id is optional)', async () => {
     expect(
-      await errorsFor({ student_id: STUDENT, complaint: 'Headache' }),
+      await errorsFor({
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+      }),
     ).toEqual([]);
   });
 

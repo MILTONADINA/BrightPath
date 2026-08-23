@@ -30,6 +30,7 @@ import {
   generateAndEmailInvoicePDF,
   generateEnrollmentReport,
 } from '@/lib/api/reports';
+import type { FinancialReport } from '@/lib/api/reports';
 
 describe('api/reports', () => {
   beforeEach(() => {
@@ -42,15 +43,41 @@ describe('api/reports', () => {
 
   // ---- Report Generation ----
 
-  it('generateFinancialReport calls GET /reports/finance/summary with date params', async () => {
-    const report = { totalInvoiced: 1000, totalCollected: 800, outstanding: 200, collectionRate: 80, byPaymentMethod: {} };
-    mockGet.mockResolvedValue({ data: report });
+  it('generateFinancialReport returns the actual /finance/summary contract with scoped date params', async () => {
+    const report = {
+      currency: 'KES',
+      totalInvoiced: 1000,
+      totalCollected: 800,
+      totalPending: 200,
+      totalInvoices: 4,
+      paidCount: 2,
+      pendingCount: 1,
+      overdueCount: 1,
+    };
+    type ExactKeys<Actual, Expected> =
+      Exclude<keyof Actual, keyof Expected> extends never
+        ? Exclude<keyof Expected, keyof Actual> extends never
+          ? Actual
+          : never
+        : never;
+    // Compile-time exact-key proof: a stale transport type that requires OR
+    // merely permits fabricated collectionRate/byPaymentMethod fields cannot
+    // accept the real payload.
+    const contract: ExactKeys<FinancialReport, typeof report> = report;
+    mockGet.mockResolvedValue({ data: contract });
 
     const result = await generateFinancialReport('org1', '2026-01-01', '2026-03-31');
     expect(mockGet).toHaveBeenCalledWith('/finance/summary', {
-      params: { startDate: '2026-01-01', endDate: '2026-03-31' },
+      params: {
+        organizationId: 'org1',
+        startDate: '2026-01-01',
+        endDate: '2026-03-31',
+      },
     });
-    expect(result.collectionRate).toBe(80);
+    expect(result).toEqual(contract);
+    expect(result).not.toHaveProperty('outstanding');
+    expect(result).not.toHaveProperty('collectionRate');
+    expect(result).not.toHaveProperty('byPaymentMethod');
   });
 
   // The official report-card response owns student identity, term, weighted
@@ -218,6 +245,7 @@ describe('api/reports', () => {
     const result = await createReportTemplate({
       name: 'Finance',
       organization_id: null,
+      description: null,
       report_type: 'finance',
       query_config: {},
       visualization_config: {},

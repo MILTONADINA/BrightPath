@@ -91,4 +91,13 @@ describe('WebhookManager', () => {
     fireEvent.click(getByLabelText('Test Slack'));
     expect(testMutate).toHaveBeenCalledWith('wh-1');
   });
+
+  it('does not claim automatic dispatch state that no dispatcher implements', () => {
+    const { getByText, queryByText } = wrap(<WebhookManager />);
+    expect(getByText('Saved Probe Targets')).toBeTruthy();
+    expect(queryByText('Active')).toBeNull();
+    expect(queryByText('Failing')).toBeNull();
+    expect(queryByText('Events')).toBeNull();
+    expect(queryByText('Status')).toBeNull();
+  });
 });

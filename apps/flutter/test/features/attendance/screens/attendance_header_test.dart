@@ -51,7 +51,7 @@ void main() {
       await tester.pumpWidget(buildHeader(
         locale: const Locale('fr'),
         date: DateTime(2026, 8, 14),
-      ));
+      ),);
       await tester.pump();
 
       expect(find.text('14 août 2026'), findsOneWidget);
@@ -70,7 +70,7 @@ void main() {
       await tester.pumpWidget(buildHeader(
         locale: const Locale('ar'),
         date: DateTime(2026, 8, 14),
-      ));
+      ),);
       await tester.pump();
 
       final localizedDate = find.text('14 أغسطس 2026');

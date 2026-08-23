@@ -22,6 +22,7 @@ import { Request } from 'express';
 import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
 import {
   CreateFeeReminderRuleDto,
+  ToggleFeeReminderRuleDto,
   UpdateFeeReminderRuleDto,
 } from './dto/fee-reminder-rule.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -74,9 +75,9 @@ export class FinanceFeeRemindersController {
   toggleRule(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('enabled') enabled?: boolean,
+    @Body() dto: ToggleFeeReminderRuleDto,
   ) {
-    return this.reminders.toggleRule(this.sub(req), id, enabled ?? false);
+    return this.reminders.toggleRule(this.sub(req), id, dto.enabled);
   }
 
   @Delete('rules/:id')

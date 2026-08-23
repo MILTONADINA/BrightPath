@@ -6,6 +6,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import WarningIcon from "@mui/icons-material/Warning";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useMedicalRecords } from "@/hooks/useMedicalRecords";
 import { useClinicVisits } from "@/hooks/useClinicVisits";
 import { Button } from "@/components/ui/button";
@@ -17,8 +18,8 @@ import { tenantToday } from "@/lib/date/tenant-day";
 export default function NurseDashboard() {
     const navigate = useNavigate();
     // Use the existing hooks to fetch stats
-    const { data: records } = useMedicalRecords();
-    const { data: visits } = useClinicVisits();
+    const { data: records, error: recordsError, refetch: refetchRecords } = useMedicalRecords();
+    const { data: visits, error: visitsError, refetch: refetchVisits } = useClinicVisits();
     const { locale } = useTenantConfig();
 
     const today = tenantToday(locale.timezone);
@@ -33,6 +34,14 @@ export default function NurseDashboard() {
         allergiesFlagged: records?.filter(r => r.known_allergies).length || 0,
         visitsToday: visitsTodayCount,
     };
+
+    const readError = recordsError ?? visitsError;
+    // INV-TRUTH-001: failed clinical reads are not zero medical/allergy/visit
+    // totals. INV-TRUTH-002: recent activity below is derived from real visits.
+    if (readError) {
+        return <ErrorState error={readError} title="Failed to load clinic dashboard"
+            retry={() => void Promise.all([refetchRecords(), refetchVisits()])} />;
+    }
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -145,10 +154,23 @@ export default function NurseDashboard() {
                         <CardTitle>Recent Clinic Visits</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                            <TimelineIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1.5, opacity: 0.2 }} />
-                            <p>No recent visits booked</p>
-                        </Box>
+                        {visits && visits.length > 0 ? (
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                                {visits.slice(0, 5).map((visit) => (
+                                    <Box key={visit.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                                        <Box component="span">{visit.complaint}</Box>
+                                        <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
+                                            {visit.visit_date}
+                                        </Box>
+                                    </Box>
+                                ))}
+                            </Box>
+                        ) : (
+                            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                                <TimelineIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1.5, opacity: 0.2 }} />
+                                <p>No recent visits recorded</p>
+                            </Box>
+                        )}
                     </CardContent>
                 </Card>
             </Box>

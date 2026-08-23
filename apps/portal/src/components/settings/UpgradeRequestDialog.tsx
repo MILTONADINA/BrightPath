@@ -23,6 +23,20 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/useToast";
 import type { PlanInstance } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatCurrency } from "@/lib/utils";
+
+function monthlyPriceLabel(pricing: unknown): string | null {
+  if (!pricing || typeof pricing !== "object" || !("base_monthly" in pricing)) return null;
+  const record = pricing as Record<string, unknown>;
+  const amount = Number(record.base_monthly);
+  const currency = typeof record.currency === "string"
+    ? record.currency.trim().toUpperCase()
+    : "";
+  if (!Number.isFinite(amount) || !/^[A-Z]{3}$/.test(currency)) {
+    return "Currency unavailable";
+  }
+  return `${formatCurrency(amount, currency)}/mo`;
+}
 
 type UpgradeRequestDialogProps = {
   open: boolean;
@@ -115,9 +129,9 @@ export function UpgradeRequestDialog({
                 {templates?.map((template) => (
                   <SelectItem key={template.id} value={template.id}>
                     {template.name}
-                    {typeof template.pricing === 'object' && template.pricing !== null && 'base_monthly' in template.pricing && (
+                    {monthlyPriceLabel(template.pricing) && (
                       <Box component="span" sx={{ color: 'text.secondary', ml: 1 }}>
-                        - KES {Number((template.pricing as Record<string, unknown>).base_monthly).toLocaleString()}/mo
+                        - {monthlyPriceLabel(template.pricing)}
                       </Box>
                     )}
                   </SelectItem>

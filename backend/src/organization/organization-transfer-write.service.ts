@@ -10,6 +10,20 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { decidePrincipalTransfer } from './principal-transfer-transition.helper';
 
+const APPLIED_TRANSFER_SELECT = {
+  id: true,
+  tenant_id: true,
+  from_principal_id: true,
+  to_principal_id: true,
+  reason: true,
+  effective_date: true,
+  status: true,
+  approved_by: true,
+  approved_at: true,
+  created_at: true,
+  updated_at: true,
+} as const;
+
 /**
  * Caller-tenant principal-transfer-request decisions, backed by the existing
  * `principal_transfer_requests` table. Mirrors the platform-level review logic
@@ -27,6 +41,8 @@ export class OrganizationTransferWriteService {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     const request = await this.prisma.principal_transfer_requests.findFirst({
       where: { id: requestId, tenant_id: tenantId },
+      // school_id exists only in a pending migration, not the applied contract.
+      select: APPLIED_TRANSFER_SELECT,
     });
     if (!request) {
       throw new NotFoundException('Transfer request not found');
@@ -55,6 +71,7 @@ export class OrganizationTransferWriteService {
     }
     return this.prisma.principal_transfer_requests.findFirst({
       where: { id: requestId, tenant_id: tenantId },
+      select: APPLIED_TRANSFER_SELECT,
     });
   }
 

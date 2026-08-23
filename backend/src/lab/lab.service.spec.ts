@@ -30,6 +30,11 @@ describe('LabService', () => {
     organizations: {
       findFirst: jest.fn(),
     },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     // F-040: array-form $transaction resolves each PrismaPromise in the batch.
     // deleteEquipment uses the CALLBACK form: it holds the equipment row locked
     // (SELECT ... FOR UPDATE) across the maintenance guard and the delete, so a
@@ -79,7 +84,7 @@ describe('LabService', () => {
         ...data,
       });
 
-      const result = await service.createEquipment(data as any);
+      const result = await service.createEquipment(data as any, 'actor-1');
 
       expect(mockPrismaService.lab_equipment.create).toHaveBeenCalledWith({
         data,
@@ -95,11 +100,14 @@ describe('LabService', () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createEquipment({
-          name: 'Microscope',
-          tenant_id: 'tenant-a',
-          organization_id: 'org-of-tenant-b',
-        } as any),
+        service.createEquipment(
+          {
+            name: 'Microscope',
+            tenant_id: 'tenant-a',
+            organization_id: 'org-of-tenant-b',
+          } as any,
+          'actor-1',
+        ),
       ).rejects.toThrow('Organization not found');
 
       expect(mockPrismaService.lab_equipment.create).not.toHaveBeenCalled();

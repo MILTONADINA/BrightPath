@@ -19,7 +19,7 @@ import { useGenerateReceiptPDF, type Payment } from "@/hooks/useFees";
 import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
 import { PAYMENT_METHODS } from "@/lib/constants/finance";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface PaymentsTableProps {
@@ -132,7 +132,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                     {payment.invoices?.invoice_number}
                   </TableCell>
                   <TableCell sx={{ fontWeight: 600 }}>
-                    {formatCurrency(payment.amount, payment.currency ?? "KES")}
+                    {formatStoredFeeMoney(payment.amount, payment.currency)}
                   </TableCell>
                   <TableCell>{getMethodBadge(payment.payment_method || "")}</TableCell>
                   <TableCell sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>

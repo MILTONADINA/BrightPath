@@ -107,6 +107,9 @@ export class CreateTermDto {
   @ApiProperty({ description: 'Term number', example: 1 })
   @IsInt()
   @Min(1)
+  // INV-CONTRACT-007 / INV-VERIFY-013: terms.number is int4; a practical cap
+  // rejects an overflow before Prisma turns this create into an opaque 500.
+  @Max(100)
   number!: number;
 
   @ApiProperty({ description: 'Start date', example: '2026-01-15' })
@@ -137,6 +140,7 @@ export class UpdateTermDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(100)
   number?: number;
 
   @ApiPropertyOptional({ description: 'Start date' })

@@ -696,4 +696,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String daysAgo(int count) {
     return 'منذ $count ي';
   }
+
+  @override
+  String partialResultsNotice(int count) {
+    return 'يتم عرض أول $count نتيجة. قد توجد نتائج أخرى.';
+  }
 }

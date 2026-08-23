@@ -14,10 +14,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const mockFeeMutateAsync = vi.fn().mockResolvedValue({ id: 'fs1' });
+const yearsRead = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock('@/hooks/useFees', () => ({
   useFeeStructures: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }),
   useCreateFeeStructure: () => ({ mutateAsync: mockFeeMutateAsync, isPending: false }),
-  useAcademicYearsDirect: () => ({ data: [{ id: 'ay1', name: '2026', is_current: true }] }),
+  useAcademicYearsDirect: () => yearsRead.current,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -62,6 +63,14 @@ const wrap = (ui: React.ReactElement) => render(
 describe('FeeStructureManagement', () => {
   beforeEach(() => {
     mockFeeMutateAsync.mockClear();
+    yearsRead.current = { data: [{ id: 'ay1', name: '2026', is_current: true }], error: null, refetch: vi.fn() };
+  });
+
+  it('renders an error instead of a zero-year create flow when academic years fail', () => {
+    yearsRead.current = { data: undefined, error: new Error('offline'), refetch: vi.fn() };
+    const { getByTestId, queryByText } = wrap(<FeeStructureManagement />);
+    expect(getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(queryByText('Add Fee')).toBeNull();
   });
 
   it('renders without crashing', () => {

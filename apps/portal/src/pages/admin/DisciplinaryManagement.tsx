@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useIncidents, useCreateIncident, useUpdateIncident, useHearings, useSanctions, useDisciplinaryStats } from '@/hooks/useDisciplinary';
 import { useStudents } from '@/hooks/useStudents';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { formatWallClockTime } from '@/lib/format-wall-clock-time';
 import Box from "@mui/material/Box";
 import { DisciplinaryStats } from './disciplinary/DisciplinaryStats';
@@ -38,14 +39,14 @@ export default function DisciplinaryManagement() {
     const [formData, setFormData] = useState<IncidentFormData>(getDefaultFormData());
 
     // Data hooks
-    const { data: incidents, isLoading: incidentsLoading } = useIncidents({
+    const { data: incidents, isLoading: incidentsLoading, error: incidentsError, refetch: refetchIncidents } = useIncidents({
         severity: severityFilter || undefined,
         status: statusFilter || undefined,
     });
-    const { data: hearings } = useHearings({ upcoming: true });
-    const { data: sanctions } = useSanctions({ active: true });
-    const { data: stats, isLoading: statsLoading } = useDisciplinaryStats();
-    const { data: students } = useStudents();
+    const { data: hearings, error: hearingsError, refetch: refetchHearings } = useHearings({ upcoming: true });
+    const { data: sanctions, error: sanctionsError, refetch: refetchSanctions } = useSanctions({ active: true });
+    const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useDisciplinaryStats();
+    const { data: students, error: studentsError, refetch: refetchStudents } = useStudents();
 
     const createIncidentMutation = useCreateIncident();
     const updateIncidentMutation = useUpdateIncident();
@@ -122,6 +123,9 @@ export default function DisciplinaryManagement() {
 
     const isSubmitting = createIncidentMutation.isPending || updateIncidentMutation.isPending;
     const pendingReviewCount = incidents?.filter((i) => i.status === 'reported').length || 0;
+    const readError = incidentsError ?? hearingsError ?? sanctionsError ?? statsError ?? studentsError;
+    // INV-TRUTH-001: failed inventories/counts/selectors are unknown, not empty tabs, zero KPIs, or an empty student picker.
+    if (readError) return <ErrorState error={readError} title="Disciplinary data unavailable" retry={() => void Promise.all([refetchIncidents(), refetchHearings(), refetchSanctions(), refetchStats(), refetchStudents()])} />;
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -140,6 +144,8 @@ export default function DisciplinaryManagement() {
                 stats={stats}
                 pendingReviewCount={pendingReviewCount}
                 isLoading={statsLoading}
+                error={statsError}
+                retry={() => void refetchStats()}
             />
 
             <Tabs defaultValue="incidents" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

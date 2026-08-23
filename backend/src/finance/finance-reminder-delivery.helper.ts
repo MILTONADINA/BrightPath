@@ -161,10 +161,10 @@ export async function deliverInvoiceReminder(
       text: payload.message ?? 'You have an outstanding fee invoice.',
     });
     return { status: 'sent' };
-  } catch (err) {
+  } catch {
     return {
       status: 'failed',
-      message: (err as Error)?.message ?? 'Reminder delivery failed',
+      message: 'Reminder delivery failed',
     };
   }
 }
@@ -388,11 +388,12 @@ export async function sendResolvedInvoiceReminder(
     studentId: invoice.student_id,
     channel,
   });
-  if (claimed.status === 'sent' || claimed.status === 'failed') {
+  if (!claimed.acquired) {
+    const status = claimed.status ?? 'queued';
     return {
-      success: claimed.status === 'sent',
+      success: status !== 'failed',
       log_id: claimed.id,
-      status: claimed.status,
+      status,
     };
   }
   const log = claimed;
@@ -407,7 +408,7 @@ export async function sendResolvedInvoiceReminder(
     subject: dto.subject ?? `Reminder: Invoice ${invoice.invoice_number}`,
     message:
       dto.message ??
-      `Reminder: Invoice ${invoice.invoice_number} for ${studentName} has an outstanding balance of ${invoice.currency ?? 'KES'} ${outstanding.toFixed(2)}.`,
+      `Reminder: Invoice ${invoice.invoice_number} for ${studentName} has an outstanding balance of ${invoice.currency ?? 'KES'} ${outstanding}.`,
   });
   let reportingPending = false;
   try {
@@ -421,8 +422,8 @@ export async function sendResolvedInvoiceReminder(
     });
   } catch {
     // Delivery already has an authoritative provider outcome. Keep the durable
-    // queued claim for a safe replay and report maintenance as pending instead
-    // of turning an accepted send into an error-driven duplicate.
+    // queued claim so a retry observes it without repeating an ambiguous
+    // external effect; report the maintenance state explicitly.
     reportingPending = true;
   }
   return {
@@ -442,7 +443,11 @@ type DispatchClaimInput = {
   channel: string;
 };
 
-type DispatchLog = { id: string; status?: string | null };
+type DispatchLog = {
+  id: string;
+  status?: string | null;
+  acquired: boolean;
+};
 
 async function claimReminderDispatch(
   prisma: PrismaService,
@@ -453,30 +458,24 @@ async function claimReminderDispatch(
       where: { id: input.claimId, tenant_id: input.tenantId },
       select: { id: true, status: true },
     });
-    if (replay) return replay;
+    if (replay) return { ...replay, acquired: false };
   }
 
-  // A phone row can remain queued only before delivery, while a delivery is in
-  // flight, or when the post-send reporting update failed. Reusing that durable
-  // claim makes all three cases converge on the same provider identity, even if
-  // the UI minted a different outer key for its retry.
-  if (input.channel === 'sms' || input.channel === 'whatsapp') {
-    const queued = await prisma.fee_reminder_logs.findFirst({
-      where: {
-        tenant_id: input.tenantId,
-        invoice_id: input.invoiceId,
-        student_id: input.studentId,
-        channel: input.channel,
-        status: 'queued',
-      },
-      orderBy: { created_at: 'desc' },
-      select: { id: true, status: true },
-    });
-    if (queued) return queued;
-  }
+  const naturalWhere = {
+    tenant_id: input.tenantId,
+    invoice_id: input.invoiceId,
+    student_id: input.studentId,
+    channel: input.channel,
+  };
+  const queued = await prisma.fee_reminder_logs.findFirst({
+    where: { ...naturalWhere, status: 'queued' },
+    orderBy: { created_at: 'desc' },
+    select: { id: true, status: true },
+  });
+  if (queued) return { ...queued, acquired: false };
 
   try {
-    return await prisma.fee_reminder_logs.create({
+    const created = await prisma.fee_reminder_logs.create({
       data: {
         ...(input.claimId ? { id: input.claimId } : {}),
         tenant_id: input.tenantId,
@@ -487,15 +486,26 @@ async function claimReminderDispatch(
         sent_at: null,
       },
     });
+    return { ...created, acquired: true };
   } catch (error) {
-    // Concurrent retries with the same request claim race safely: the loser
-    // reads the row created by the winner and uses its provider identity.
-    if (input.claimId && (error as { code?: unknown })?.code === 'P2002') {
-      const replay = await prisma.fee_reminder_logs.findFirst({
-        where: { id: input.claimId, tenant_id: input.tenantId },
-        select: { id: true, status: true },
-      });
-      if (replay) return replay;
+    // The primary key serializes one request key; the partial natural-key
+    // index serializes unkeyed/differently-keyed in-flight sends. Only the
+    // INSERT winner receives acquired:true and may perform provider I/O.
+    if ((error as { code?: unknown })?.code === 'P2002') {
+      const exact = input.claimId
+        ? await prisma.fee_reminder_logs.findFirst({
+            where: { id: input.claimId, tenant_id: input.tenantId },
+            select: { id: true, status: true },
+          })
+        : null;
+      const winner =
+        exact ??
+        (await prisma.fee_reminder_logs.findFirst({
+          where: naturalWhere,
+          orderBy: { created_at: 'desc' },
+          select: { id: true, status: true },
+        }));
+      if (winner) return { ...winner, acquired: false };
     }
     throw error;
   }

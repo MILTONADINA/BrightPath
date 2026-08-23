@@ -247,7 +247,7 @@ export function useStudentAnnouncements(studentId: string) {
     queryKey: ["student_announcements", studentId],
     queryFn: async () => {
       if (!studentId || !profile?.tenant_id) return [];
-      const announcements = await fetchStudentAnnouncements(studentId);
+      const announcements = await fetchStudentAnnouncements();
       
       return announcements.map((comm: StudentAnnouncement) => ({
         id: comm.id,

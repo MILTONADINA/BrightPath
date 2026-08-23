@@ -26,6 +26,7 @@ import type { Alumni, AlumniEvent, AlumniDonation } from "@/lib/api/alumni";
 import { Box } from "@mui/material";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function AlumniDashboard() {
   const [activeTab, setActiveTab] = useState("directory");
@@ -33,11 +34,16 @@ export default function AlumniDashboard() {
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false);
   const [newEvent, setNewEvent] = useState({ title: "", date: "", location: "", description: "", type: "reunion" });
 
-  const { data: stats, isLoading, } = useAlumniStats();
-  const { data: alumni, isLoading: alumniLoading, } = useAlumniDirectory(searchTerm);
-  const { data: events, } = useAlumniEvents();
-  const { data: donations, } = useAlumniDonations();
+  const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useAlumniStats();
+  const { data: alumni, isLoading: alumniLoading, error: alumniError, refetch: refetchAlumni } = useAlumniDirectory(searchTerm);
+  const { data: events, error: eventsError, refetch: refetchEvents } = useAlumniEvents();
+  const { data: donations, error: donationsError, refetch: refetchDonations } = useAlumniDonations();
   const createEventMutation = useCreateAlumniEvent();
+  // INV-TRUTH-001: rejected alumni reads are not zero alumni/donations and do
+  // not prove that the event, directory, or donation histories are empty.
+  const readError = statsError || alumniError || eventsError || donationsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchAlumni(), refetchEvents(), refetchDonations()])} />;
+
 
   const handleCreate = () => { createEventMutation.mutate(newEvent, { onSuccess: () => { setIsEventDialogOpen(false); setNewEvent({ title: "", date: "", location: "", description: "", type: "reunion" }); } }); };
   // Donations are recorded per row in their own currency. The backend returns

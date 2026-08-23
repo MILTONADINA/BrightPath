@@ -7,11 +7,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const borrowMutate = vi.fn();
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Library data unavailable</button>,
+}));
 
 // Student picker source — the dialog renders a Select over the tenant's students
 // and submits the chosen student's UUID (NOT a typed admission number).
 vi.mock('@/hooks/queries/useStudents', () => ({
   useStudents: () => ({
+    ...reads,
     data: [
       { id: '11111111-1111-1111-1111-111111111111', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'ADM/2024/001' },
     ],
@@ -20,10 +26,12 @@ vi.mock('@/hooks/queries/useStudents', () => ({
 
 vi.mock('@/hooks/queries/useLibrary', () => ({
   useLibraryStats: () => ({
+    ...reads,
     data: { totalBooks: 1200, activeLoans: 45, overdueItems: 0, activeBorrowers: 38, totalBorrowed: 45, overdueBorrowings: 0 },
     isLoading: false,
   }),
   useLibraryBooks: () => ({
+    ...reads,
     data: [
       { id: 'b1', title: 'Things Fall Apart', author: 'Chinua Achebe', isbn: '978-0', category: 'Fiction', available_copies: 3, total_copies: 5 },
     ],
@@ -33,6 +41,7 @@ vi.mock('@/hooks/queries/useLibrary', () => ({
   // `include: { library_books: true }` relation. No borrowed_at/issued_at/
   // returned_at columns and no student include.
   useLibraryBorrowings: () => ({
+    ...reads,
     data: [
       {
         id: 'loan1',
@@ -48,7 +57,7 @@ vi.mock('@/hooks/queries/useLibrary', () => ({
       },
     ],
   }),
-  useOverdueBooks: () => ({ data: [] }),
+  useOverdueBooks: () => ({ data: [], ...reads }),
   useBorrowBook: () => ({ mutate: borrowMutate, isPending: false }),
   useReturnBook: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -128,7 +137,21 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LibrarianDashboard', () => {
-  beforeEach(() => borrowMutate.mockClear());
+  beforeEach(() => {
+    borrowMutate.mockClear();
+    reads.error = null;
+    reads.refetch.mockClear();
+  });
+
+  it('renders an outage instead of zero inventory and empty loan claims', () => {
+    reads.error = new Error('library offline');
+    const { getByTestId, queryByText } = wrap(<LibrarianDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    getByTestId('read-error').click();
+    expect(reads.refetch).toHaveBeenCalledTimes(5);
+    expect(queryByText('Total Books')).toBeNull();
+    expect(queryByText('No overdue items')).toBeNull();
+  });
 
   it('renders without crashing', () => {
     const { container } = wrap(<LibrarianDashboard />);

@@ -350,6 +350,13 @@ describe('StaffDirectoryTab', () => {
     expect(screen.queryByText('Jane Smith')).toBeNull();
   });
 
+  it.each(['admin', 'support'])('does not translate nonexistent %s staff into all non-teaching staff', (role) => {
+    renderTab({ initialRoleFilter: role });
+    expect(mockUseStaffPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ isTeachingStaff: undefined }),
+    );
+  });
+
   it('re-applies the filter when initialRoleFilter prop changes after mount', () => {
     // Regression: the prop->state sync must run on every prop change, not just
     // on first mount (was a misused useState lazy initializer that never re-ran).
@@ -368,7 +375,7 @@ describe('StaffDirectoryTab', () => {
     expect(screen.getByText('John Doe')).toBeTruthy();
     expect(screen.queryByText('Jane Smith')).toBeNull();
 
-    // Change the prop -> the effect must re-sync roleFilter to 'admin'
+    // Change the prop -> the effect must re-sync to the real non-teaching split.
     rerender(
       React.createElement(
         MuiThemeProvider,
@@ -376,11 +383,11 @@ describe('StaffDirectoryTab', () => {
         React.createElement(
           QueryClientProvider,
           { client: queryClient },
-          React.createElement(StaffDirectoryTab, { initialRoleFilter: 'admin' }),
+          React.createElement(StaffDirectoryTab, { initialRoleFilter: 'non_teaching' }),
         ),
       ),
     );
-    // Admin filter: Jane Smith shown, John Doe (Teaching) hidden
+    // Non-teaching filter: Jane Smith shown, John Doe (Teaching) hidden
     expect(screen.getByText('Jane Smith')).toBeTruthy();
     expect(screen.queryByText('John Doe')).toBeNull();
   });

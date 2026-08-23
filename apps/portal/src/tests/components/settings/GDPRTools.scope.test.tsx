@@ -1,8 +1,8 @@
 /**
  * F1167 — the admin GDPR tools must act on the TENANT, not on the caller.
  *
- * Both cards in this component are labelled tenant-wide ("Export All Tenant
- * Data", "Delete All Tenant Data") and are mounted behind
+ * Both cards in this component are tenant-wide ("Export All Tenant Data",
+ * "Request Tenant Data Erasure") and are mounted behind
  * `manage_system_settings`. They used to invoke the `gdpr-export-data` /
  * `gdpr-delete-data` edge functions, which are SELF-SERVICE ONLY: the export
  * collects the caller's own profile/roles/notifications/sessions, and the delete
@@ -72,7 +72,7 @@ vi.mock('sonner', () => ({
 
 import { GDPRTools } from '@/components/settings/GDPRTools';
 
-const CONFIRM_PHRASE = 'DELETE MY DATA';
+const CONFIRM_PHRASE = 'REQUEST TENANT ERASURE';
 
 function renderTools() {
   const queryClient = new QueryClient({
@@ -90,9 +90,9 @@ function renderTools() {
 /** Type the confirmation phrase, open the dialog, confirm. */
 async function submitTenantDeletion(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByPlaceholderText(CONFIRM_PHRASE), CONFIRM_PHRASE);
-  await user.click(screen.getByRole('button', { name: /delete all data/i }));
+  await user.click(screen.getByRole('button', { name: /request tenant erasure/i }));
   await user.click(
-    screen.getByRole('button', { name: /submit deletion request/i })
+    screen.getByRole('button', { name: /record erasure request/i })
   );
 }
 
@@ -109,7 +109,7 @@ describe('GDPRTools tenant-wide scope (F1167)', () => {
   });
 
   // ---------------------------------------------------------------- REGRESSION
-  it('REGRESSION: "Delete All Tenant Data" records a TENANT request and never calls the self-erasure edge function', async () => {
+  it('REGRESSION: the tenant erasure control records a TENANT request and never calls the self-erasure edge function', async () => {
     const user = userEvent.setup();
     renderTools();
 
@@ -134,7 +134,7 @@ describe('GDPRTools tenant-wide scope (F1167)', () => {
     expect(invokeEdgeFunction).not.toHaveBeenCalled();
   });
 
-  it('REGRESSION: success is reported as a recorded request, never as a completed deletion', async () => {
+  it('INV-TRUTH-003: success reports only the durable request and audit log', async () => {
     const user = userEvent.setup();
     renderTools();
 
@@ -142,13 +142,16 @@ describe('GDPRTools tenant-wide scope (F1167)', () => {
 
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(1));
     const message = String(toastSuccess.mock.calls[0][0]);
-    expect(message).toMatch(/recorded/i);
-    expect(message).not.toMatch(/deleted successfully|submitted successfully/i);
+    expect(message).toBe(
+      'Tenant erasure request recorded and audit-logged. No automatic data erasure is currently scheduled; contact support to arrange completion.'
+    );
+    expect(message).not.toMatch(/within 30 days|will be deleted/i);
     expect(toastError).not.toHaveBeenCalled();
   });
 
-  it('REGRESSION: the warning no longer promises the operator will lose their own access', () => {
+  it('INV-TRUTH-003: warning says the request itself does not delete data', () => {
     renderTools();
+    expect(screen.getByText(/the request itself does not delete data/i)).toBeVisible();
     expect(
       screen.getByText(/your own\s+account is not closed/i)
     ).toBeInTheDocument();
@@ -164,16 +167,16 @@ describe('GDPRTools tenant-wide scope (F1167)', () => {
 
     // Disabled, so the confirm dialog cannot be opened at all (the MUI button
     // carries pointer-events: none — user-event refuses to click it).
-    expect(screen.getByRole('button', { name: /delete all data/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /request tenant erasure/i })).toBeDisabled();
     expect(
-      screen.queryByRole('button', { name: /submit deletion request/i })
+      screen.queryByRole('button', { name: /record erasure request/i })
     ).not.toBeInTheDocument();
 
     // A near-miss phrase must not unlock it either.
-    await user.type(screen.getByPlaceholderText(CONFIRM_PHRASE), 'delete my data');
-    expect(screen.getByRole('button', { name: /delete all data/i })).toBeDisabled();
+    await user.type(screen.getByPlaceholderText(CONFIRM_PHRASE), 'request tenant erasure');
+    expect(screen.getByRole('button', { name: /request tenant erasure/i })).toBeDisabled();
     expect(
-      screen.queryByRole('button', { name: /submit deletion request/i })
+      screen.queryByRole('button', { name: /record erasure request/i })
     ).not.toBeInTheDocument();
     expect(requestDataDeletion).not.toHaveBeenCalled();
     expect(invokeEdgeFunction).not.toHaveBeenCalled();
@@ -185,12 +188,12 @@ describe('GDPRTools tenant-wide scope (F1167)', () => {
 
     await user.type(screen.getByPlaceholderText(CONFIRM_PHRASE), CONFIRM_PHRASE);
     expect(
-      screen.getByRole('button', { name: /delete all data/i })
+      screen.getByRole('button', { name: /request tenant erasure/i })
     ).not.toBeDisabled();
 
-    await user.click(screen.getByRole('button', { name: /delete all data/i }));
+    await user.click(screen.getByRole('button', { name: /request tenant erasure/i }));
     await user.click(
-      screen.getByRole('button', { name: /submit deletion request/i })
+      screen.getByRole('button', { name: /record erasure request/i })
     );
 
     await waitFor(() => expect(requestDataDeletion).toHaveBeenCalledTimes(1));

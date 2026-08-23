@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,9 +25,14 @@ vi.mock('@/lib/exportUtils', () => ({
   exportPayments: vi.fn(),
 }));
 
+const fetchInvoiceRows = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/financial/invoice-list-pages', () => ({
+  fetchInvoiceRows: (...args: unknown[]) => fetchInvoiceRows(...args),
+}));
+
 vi.mock('@/components/fees/paymentExportSchema', () => ({
   exportSchema: {
-    parse: vi.fn().mockReturnValue({ startDate: undefined, endDate: undefined }),
+    parse: vi.fn((value: unknown) => value),
   },
 }));
 
@@ -107,6 +112,7 @@ vi.stubGlobal('CalendarIcon', () => React.createElement('span', { 'data-testid':
 import { PaymentExportDialog } from '@/components/fees/PaymentExportDialog';
 import { backendApi } from '@/lib/backend-api';
 import { toast } from 'sonner';
+import { exportPayments } from '@/lib/exportUtils';
 import axios from 'axios';
 
 const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -126,6 +132,7 @@ const wrap = (ui: React.ReactElement) =>
 describe('PaymentExportDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    fetchInvoiceRows.mockResolvedValue([]);
   });
 
   it('renders without crashing when open', () => {
@@ -242,5 +249,33 @@ describe('PaymentExportDialog', () => {
         'start_date must be a valid ISO 8601 date string',
       ),
     );
+  });
+
+  it('uses decoded invoice rows when filtering payments by class', async () => {
+    vi.mocked(backendApi.get).mockImplementation((url: string) => {
+      if (url === '/exams/completeness/class-sections') {
+        return Promise.resolve({ data: [{ id: 'class-1', name: 'Class A' }] } as never);
+      }
+      if (url.startsWith('/finance/payments')) {
+        return Promise.resolve({ data: [{ id: 'payment-1', invoice_id: 'invoice-1' }] } as never);
+      }
+      if (url === '/student-enrollments') {
+        return Promise.resolve({ data: [{ student_id: 'student-1' }] } as never);
+      }
+      return Promise.resolve({ data: [] } as never);
+    });
+    fetchInvoiceRows.mockResolvedValue([
+      { id: 'invoice-1', student_id: 'student-1' },
+    ]);
+    wrap(<PaymentExportDialog {...defaultProps} />);
+    await screen.findByText('Class A');
+    const classSelect = screen.getAllByTestId('select')[0].querySelector('select')!;
+    fireEvent.change(classSelect, { target: { value: 'class-1' } });
+    fireEvent.click(screen.getByText('Export'));
+
+    await waitFor(() => expect(fetchInvoiceRows).toHaveBeenCalledWith());
+    expect(exportPayments).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'payment-1', invoice_id: 'invoice-1' }),
+    ]);
   });
 });

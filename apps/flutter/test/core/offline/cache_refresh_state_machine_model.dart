@@ -10,6 +10,8 @@ import 'package:brightpath/core/offline/cache_refresh_contract.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_replay_actions.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/core/time/tenant_clock.dart';
+import 'package:brightpath/core/time/tenant_clock_provider.dart';
 import 'package:brightpath/features/attendance/data/attendance_snapshot_cache.dart';
 import 'package:brightpath/features/attendance/data/attendance_pending_overlay.dart';
 import 'package:brightpath/core/offline/sync_payloads.dart';
@@ -24,7 +26,6 @@ import 'package:brightpath/features/messaging/repositories/messages_repository.d
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState, Headers;
 
 import '../../helpers/fake_secure_storage.dart';
@@ -37,6 +38,18 @@ const stateMachineAttendanceA = 'aaaaaaaa-1111-4111-8111-111111111111';
 const stateMachineAttendanceB = 'bbbbbbbb-2222-4222-8222-222222222222';
 const stateMachineAttendanceClass = '30000000-0000-4000-8000-000000000003';
 const stateMachineAttendanceRecord = '40000000-0000-4000-8000-000000000004';
+
+final _stateMachineClock = TenantClock(
+  'Africa/Nairobi',
+  instant: () => DateTime.utc(2026, 8, 13, 12),
+);
+
+String _stateMachineDay([int offset = 0]) {
+  final date = _stateMachineClock.now.add(Duration(days: offset));
+  return '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+}
 
 enum CacheOperationKind {
   serverInsert,
@@ -199,6 +212,7 @@ ProviderContainer clinicContainer(
           ),
         ),
         authProvider.overrideWith(_NurseAuth.new),
+        tenantClockProvider.overrideWithValue(_stateMachineClock),
       ],
     );
 
@@ -228,34 +242,44 @@ Future<void> proveD1(int seed) => runPropertyTrace(seed, (trace) async {
       final client = ControlledClinicClient();
       final container = clinicContainer(client, database);
       try {
-        final today = DateTime.now().toIso8601String().split('T').first;
+        final today = _stateMachineDay();
         await seedClinicCache(database, [
           clinicVisit('deleted', date: today),
           clinicVisit('retained', date: today, payload: 'stale'),
         ]);
-        trace.add(const CacheOperation(
-          CacheOperationKind.serverSoftDelete,
-          'clinic:deleted',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.serverSoftDelete,
+            'clinic:deleted',
+          ),
+        );
         final load = container.read(todayClinicVisitsProvider.future);
-        trace.add(const CacheOperation(
-          CacheOperationKind.beginLoad,
-          'todayClinic',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.beginLoad,
+            'todayClinic',
+          ),
+        );
         await client.requested.future;
-        client.response.complete(clinicEnvelope([
-          clinicVisit('retained', date: today, payload: 'fresh'),
-        ]));
-        trace.add(const CacheOperation(
-          CacheOperationKind.completeLoad,
-          'todayClinic:success:complete',
-        ));
+        client.response.complete(
+          clinicEnvelope([
+            clinicVisit('retained', date: today, payload: 'fresh'),
+          ]),
+        );
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.completeLoad,
+            'todayClinic:success:complete',
+          ),
+        );
         await load;
         final offline = await readClinicCache(container);
-        trace.add(const CacheOperation(
-          CacheOperationKind.readOfflineView,
-          'todayClinic',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.readOfflineView,
+            'todayClinic',
+          ),
+        );
         // P1 guards D1: a successful complete refresh cannot leave a
         // server-deleted row readable offline.
         if (offline.any((visit) => visit.id == 'deleted')) {
@@ -274,65 +298,77 @@ Future<void> proveD2(int seed) => runPropertyTrace(seed, (trace) async {
       final broadContainer = clinicContainer(broadClient, database);
       final todayContainer = clinicContainer(todayClient, database);
       try {
-        final today = DateTime.now().toIso8601String().split('T').first;
-        final yesterday = DateTime.now()
-            .subtract(const Duration(days: 1))
-            .toIso8601String()
-            .split('T')
-            .first;
+        final today = _stateMachineDay();
+        final yesterday = _stateMachineDay(-1);
         await seedClinicCache(database, [
           clinicVisit('yesterday', date: yesterday, payload: 'stale'),
         ]);
         final broad = broadContainer.read(clinicVisitsProvider.future);
-        trace.add(const CacheOperation(
-          CacheOperationKind.beginLoad,
-          'allClinicHistory',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.beginLoad,
+            'allClinicHistory',
+          ),
+        );
         await broadClient.requested.future;
         final narrow = todayContainer.read(todayClinicVisitsProvider.future);
-        trace.add(const CacheOperation(
-          CacheOperationKind.beginLoad,
-          'todayClinic',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.beginLoad,
+            'todayClinic',
+          ),
+        );
         await todayClient.requested.future;
-        todayClient.response.complete(clinicEnvelope([
-          clinicVisit('today', date: today, payload: 'narrow-newer-today'),
-        ]));
-        trace.add(const CacheOperation(
-          CacheOperationKind.completeLoad,
-          'todayClinic:success:complete',
-        ));
+        todayClient.response.complete(
+          clinicEnvelope([
+            clinicVisit('today', date: today, payload: 'narrow-newer-today'),
+          ]),
+        );
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.completeLoad,
+            'todayClinic:success:complete',
+          ),
+        );
         await narrow;
         final afterNarrow = await readClinicCache(todayContainer);
-        trace.add(const CacheOperation(
-          CacheOperationKind.readOfflineView,
-          'todayClinic:covered-range',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.readOfflineView,
+            'todayClinic:covered-range',
+          ),
+        );
         if (!afterNarrow.any((visit) => visit.id == 'yesterday')) {
           _fail('P2', seed, trace, 'today refresh pruned other-day history');
         }
-        broadClient.response.complete(clinicEnvelope([
-          clinicVisit(
-            'today',
-            date: today,
-            payload: 'broad-stale-early-page',
+        broadClient.response.complete(
+          clinicEnvelope([
+            clinicVisit(
+              'today',
+              date: today,
+              payload: 'broad-stale-early-page',
+            ),
+            clinicVisit(
+              'yesterday',
+              date: yesterday,
+              payload: 'broad-fresh-late-page',
+            ),
+          ]),
+        );
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.completeLoad,
+            'allClinicHistory:success:complete',
           ),
-          clinicVisit(
-            'yesterday',
-            date: yesterday,
-            payload: 'broad-fresh-late-page',
-          ),
-        ]));
-        trace.add(const CacheOperation(
-          CacheOperationKind.completeLoad,
-          'allClinicHistory:success:complete',
-        ));
+        );
         final visible = await broad;
         final offline = await readClinicCache(broadContainer);
-        trace.add(const CacheOperation(
-          CacheOperationKind.readOfflineView,
-          'allClinicHistory',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.readOfflineView,
+            'allClinicHistory',
+          ),
+        );
         final visibleById = {for (final visit in visible) visit.id: visit};
         final offlineById = {for (final visit in offline) visit.id: visit};
         // P4 guards D2: the broad response was captured before the narrow
@@ -422,7 +458,7 @@ class MemoryMessageHistory {
   }
 }
 
-class ControlledMessagesRepository implements MessagesRepository {
+class _ControlledMessagesRepository implements MessagesRepository {
   final List<Completer<PaginatedMessages>> pending = [];
   final List<({String? after, int limit})> listCalls = [];
   bool offline = false;
@@ -450,8 +486,11 @@ class ControlledMessagesRepository implements MessagesRepository {
     String? attachmentUrl,
     String? replyToId,
   }) async {
-    final sent = message('sent-${serverRows.length}', serverRows.length,
-        clientMessageId: clientMessageId);
+    final sent = message(
+      'sent-${serverRows.length}',
+      serverRows.length,
+      clientMessageId: clientMessageId,
+    );
     serverRows.add(sent);
     return sent;
   }
@@ -467,11 +506,19 @@ class ControlledMessagesRepository implements MessagesRepository {
       Future.error(UnsupportedError('not used by state machine'));
 
   @override
+  Future<CappedListResult<Conversation>> listConversationsPage() =>
+      Future.error(UnsupportedError('not used by state machine'));
+
+  @override
   Future<Conversation> getConversation(String conversationId) =>
       Future.error(UnsupportedError('not used by state machine'));
 
   @override
   Future<List<MessageRecipient>> availableRecipients() =>
+      Future.error(UnsupportedError('not used by state machine'));
+
+  @override
+  Future<CappedListResult<MessageRecipient>> availableRecipientsPage() =>
       Future.error(UnsupportedError('not used by state machine'));
 
   @override
@@ -490,8 +537,8 @@ typedef _MessagePageCall = ({String? after, int limit});
 ///
 /// The production reconnect callback still owns pagination. This fake only
 /// supplies lawful pages and records whether that caller exceeded its budget.
-class BoundedSnapshotMessagesRepository implements MessagesRepository {
-  BoundedSnapshotMessagesRepository({
+class _BoundedSnapshotMessagesRepository implements MessagesRepository {
+  _BoundedSnapshotMessagesRepository({
     required Iterable<Message> snapshot,
     this.repeatCursor = false,
   }) : _snapshot = List<Message>.of(snapshot)
@@ -582,11 +629,19 @@ class BoundedSnapshotMessagesRepository implements MessagesRepository {
       Future.error(UnsupportedError('not used by backfill proof'));
 
   @override
+  Future<CappedListResult<Conversation>> listConversationsPage() =>
+      Future.error(UnsupportedError('not used by backfill proof'));
+
+  @override
   Future<Conversation> getConversation(String conversationId) =>
       Future.error(UnsupportedError('not used by backfill proof'));
 
   @override
   Future<List<MessageRecipient>> availableRecipients() =>
+      Future.error(UnsupportedError('not used by backfill proof'));
+
+  @override
+  Future<CappedListResult<MessageRecipient>> availableRecipientsPage() =>
       Future.error(UnsupportedError('not used by backfill proof'));
 
   @override
@@ -610,7 +665,7 @@ Future<void> drainEvents([int count = 30]) async {
 }
 
 Future<void> proveD3(int seed) => runPropertyTrace(seed, (trace) async {
-      final repository = ControlledMessagesRepository();
+      final repository = _ControlledMessagesRepository();
       final history = MemoryMessageHistory()
         ..rows['deleted-before-start'] = message('deleted-before-start', -1)
         ..available = true;
@@ -622,36 +677,46 @@ Future<void> proveD3(int seed) => runPropertyTrace(seed, (trace) async {
         historyStore: history.store,
       );
       final initial = controller.loadInitialPage();
-      trace.add(const CacheOperation(
-        CacheOperationKind.beginLoad,
-        'initialMessages',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.beginLoad,
+          'initialMessages',
+        ),
+      );
       await drainEvents(2);
       final live = message('live', 2);
       controller.handleRealtimeInsert(realtimeRecord(live));
-      trace.add(const CacheOperation(
-        CacheOperationKind.realtimeInsert,
-        'messages:live',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.realtimeInsert,
+          'messages:live',
+        ),
+      );
       await drainEvents();
       repository.pending.single.complete(
         PaginatedMessages(data: [message('history', 1)]),
       );
-      trace.add(const CacheOperation(
-        CacheOperationKind.completeLoad,
-        'initialMessages:success:complete',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.completeLoad,
+          'initialMessages:success:complete',
+        ),
+      );
       await initial;
-      trace.add(const CacheOperation(
-        CacheOperationKind.appRestart,
-        'messages',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.appRestart,
+          'messages',
+        ),
+      );
       controller.dispose();
       final offline = (await history.read()).messages;
-      trace.add(const CacheOperation(
-        CacheOperationKind.readOfflineView,
-        'messages',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.readOfflineView,
+          'messages',
+        ),
+      );
       // P5 guards D3: an additive row must not invalidate the in-flight full
       // refresh that establishes durable conversation history.
       if (offline.where((row) => row.id == 'history').single.content !=
@@ -672,7 +737,7 @@ Future<void> proveD3(int seed) => runPropertyTrace(seed, (trace) async {
 
 Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
       final history = MemoryMessageHistory();
-      final seedRepository = ControlledMessagesRepository();
+      final seedRepository = _ControlledMessagesRepository();
       final seedController = ConversationMessagesController.forTesting(
         repo: seedRepository,
         conversationId: stateMachineConversation,
@@ -681,33 +746,41 @@ Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
         historyStore: history.store,
       );
       final initial = seedController.loadInitialPage();
-      trace.add(const CacheOperation(
-        CacheOperationKind.beginLoad,
-        'initialMessages:m000',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.beginLoad,
+          'initialMessages:m000',
+        ),
+      );
       await drainEvents(2);
       seedRepository.pending.single.complete(
         PaginatedMessages(data: [message('m000', 0)]),
       );
-      trace.add(const CacheOperation(
-        CacheOperationKind.completeLoad,
-        'initialMessages:success:complete',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.completeLoad,
+          'initialMessages:success:complete',
+        ),
+      );
       await initial;
       final outlier = message('m102', 102);
       seedController.handleRealtimeInsert(realtimeRecord(outlier));
-      trace.add(const CacheOperation(
-        CacheOperationKind.realtimeInsert,
-        'messages:m102',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.realtimeInsert,
+          'messages:m102',
+        ),
+      );
       await drainEvents();
       seedController.dispose();
-      trace.add(const CacheOperation(
-        CacheOperationKind.appRestart,
-        'messages',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.appRestart,
+          'messages',
+        ),
+      );
 
-      final repository = ControlledMessagesRepository()..offline = true;
+      final repository = _ControlledMessagesRepository()..offline = true;
       late void Function() reconnect;
       final controller = ConversationMessagesController(
         repo: repository,
@@ -722,17 +795,21 @@ Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
       );
       trace.add(const CacheOperation(CacheOperationKind.goOffline, 'messages'));
       await drainEvents();
-      trace.add(const CacheOperation(
-        CacheOperationKind.readOfflineView,
-        'messages:m000,m102',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.readOfflineView,
+          'messages:m000,m102',
+        ),
+      );
       repository.offline = false;
       trace.add(const CacheOperation(CacheOperationKind.goOnline, 'messages'));
       reconnect();
-      trace.add(const CacheOperation(
-        CacheOperationKind.beginLoad,
-        'backfillMessages',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.beginLoad,
+          'backfillMessages',
+        ),
+      );
       await drainEvents(2);
       repository.pending.removeAt(0).complete(
             PaginatedMessages(
@@ -745,10 +822,12 @@ Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
               hasMore: true,
             ),
           );
-      trace.add(const CacheOperation(
-        CacheOperationKind.completeLoad,
-        'backfillMessages:newest-page:capped',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.completeLoad,
+          'backfillMessages:newest-page:capped',
+        ),
+      );
       await drainEvents();
       if (repository.pending.isNotEmpty) {
         repository.pending.removeAt(0).complete(
@@ -761,10 +840,12 @@ Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
                 hasMore: true,
               ),
             );
-        trace.add(const CacheOperation(
-          CacheOperationKind.completeLoad,
-          'backfillMessages:bridge:capped',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.completeLoad,
+            'backfillMessages:bridge:capped',
+          ),
+        );
       }
       await drainEvents();
       if (repository.pending.isNotEmpty) {
@@ -776,18 +857,22 @@ Future<void> proveD4(int seed) => runPropertyTrace(seed, (trace) async {
                 ],
               ),
             );
-        trace.add(const CacheOperation(
-          CacheOperationKind.completeLoad,
-          'backfillMessages:oldest:complete',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.completeLoad,
+            'backfillMessages:oldest:complete',
+          ),
+        );
       }
       await drainEvents();
       final cachedIds = history.rows.keys.toSet();
       controller.dispose();
-      trace.add(const CacheOperation(
-        CacheOperationKind.readOfflineView,
-        'messages:after-backfill',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.readOfflineView,
+          'messages:after-backfill',
+        ),
+      );
       // P6 guards D4: terminating backfill must leave no gap inside the
       // server's contiguous m000..m102 range.
       final missing = [
@@ -823,10 +908,12 @@ Future<void> proveD5(int seed) => runPropertyTrace(seed, (trace) async {
         final token = beginScopedCacheLoad(
           'attendance:$stateMachineTenant:class:2026-08-14',
         );
-        trace.add(const CacheOperation(
-          CacheOperationKind.beginLoad,
-          'attendance:stale-server-snapshot',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.beginLoad,
+            'attendance:stale-server-snapshot',
+          ),
+        );
         final pending = SyncPayloads.attendanceOp(
           classId: 'class',
           date: '2026-08-14',
@@ -838,10 +925,12 @@ Future<void> proveD5(int seed) => runPropertyTrace(seed, (trace) async {
           userId: stateMachineUser,
           baseUpdatedAt: staleSnapshot.baseUpdatedAt,
         );
-        trace.add(const CacheOperation(
-          CacheOperationKind.localAttendanceSave,
-          'student-a:absent|student-b:late',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.localAttendanceSave,
+            'student-a:absent|student-b:late',
+          ),
+        );
         await applyAttendanceSnapshotResponse(
           dao: database.attendanceDao,
           tenantId: stateMachineTenant,
@@ -852,10 +941,12 @@ Future<void> proveD5(int seed) => runPropertyTrace(seed, (trace) async {
           loadToken: token,
         );
         token.invalidate();
-        trace.add(const CacheOperation(
-          CacheOperationKind.completeLoad,
-          'attendance:stale-server-snapshot',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.completeLoad,
+            'attendance:stale-server-snapshot',
+          ),
+        );
         final cached = await readCachedAttendanceSnapshot(
           database.attendanceDao,
           stateMachineTenant,
@@ -870,10 +961,12 @@ Future<void> proveD5(int seed) => runPropertyTrace(seed, (trace) async {
           classId: 'class',
           date: '2026-08-14',
         );
-        trace.add(const CacheOperation(
-          CacheOperationKind.readOfflineView,
-          'attendance:queued-roster-overlay',
-        ));
+        trace.add(
+          const CacheOperation(
+            CacheOperationKind.readOfflineView,
+            'attendance:queued-roster-overlay',
+          ),
+        );
         if (visible.length != 2 ||
             visible[stateMachineAttendanceA] != 'absent' ||
             visible[stateMachineAttendanceB] != 'late' ||
@@ -1020,10 +1113,12 @@ Future<void> proveD7(int seed) => runPropertyTrace(seed, (trace) async {
       );
       await queue.enqueue(chat);
       await queue.enqueue(incident);
-      trace.add(const CacheOperation(
-        CacheOperationKind.serverInsert,
-        'queue:chat+security-incident',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.serverInsert,
+          'queue:chat+security-incident',
+        ),
+      );
       var chatRequests = 0;
       var incidentRequests = 0;
       Future<void> replay(SyncOperation operation) async {
@@ -1056,15 +1151,19 @@ Future<void> proveD7(int seed) => runPropertyTrace(seed, (trace) async {
         messageReplay: replay,
       );
       await service.processQueue();
-      trace.add(const CacheOperation(
-        CacheOperationKind.completeLoad,
-        'queue:chat-rate-limited',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.completeLoad,
+          'queue:chat-rate-limited',
+        ),
+      );
       await service.processQueue();
-      trace.add(const CacheOperation(
-        CacheOperationKind.goOnline,
-        'queue:security-incident-replay',
-      ));
+      trace.add(
+        const CacheOperation(
+          CacheOperationKind.goOnline,
+          'queue:security-incident-replay',
+        ),
+      );
       if (chatRequests != 1 ||
           incidentRequests != 1 ||
           queue.all.length != 1 ||
@@ -1126,10 +1225,12 @@ Future<void> proveD8(int seed) => runPropertyTrace(seed, (trace) async {
       trace.add(const CacheOperation(CacheOperationKind.goOffline, 'queue'));
       await service.processQueue();
       await service.processQueue();
-      trace.add(CacheOperation(
-        CacheOperationKind.completeLoad,
-        'queue:offline-requests=${api.requests}',
-      ));
+      trace.add(
+        CacheOperation(
+          CacheOperationKind.completeLoad,
+          'queue:offline-requests=${api.requests}',
+        ),
+      );
       if (api.requests != 1 ||
           queue.all.length != 3 ||
           queue.all.any((operation) => operation.retries != 0)) {
@@ -1236,22 +1337,22 @@ class _ClinicRangeRevision {
 /// Stateful oracle used by the random budget. The server maps retain tombstones,
 /// the Drift/message stores are the durable implementation state, and the load
 /// records retain logical scope, monotonic generation, and completion semantics.
-class CacheRefreshStateMachine {
-  CacheRefreshStateMachine._(this.seed, this.random, this.database)
+class _CacheRefreshStateMachine {
+  _CacheRefreshStateMachine._(this.seed, this.random, this.database)
       : clinicCache = ClinicVisitHistoryCache(database.clinicVisitsDao),
         messageController = _newMessageController(
-          ControlledMessagesRepository(),
+          _ControlledMessagesRepository(),
           MemoryMessageHistory(),
         ) {
-    messageRepository = ControlledMessagesRepository();
+    messageRepository = _ControlledMessagesRepository();
     messageHistory = MemoryMessageHistory();
     messageController.dispose();
     messageController =
         _newMessageController(messageRepository, messageHistory);
   }
 
-  static Future<CacheRefreshStateMachine> create(int seed) async =>
-      CacheRefreshStateMachine._(
+  static Future<_CacheRefreshStateMachine> create(int seed) async =>
+      _CacheRefreshStateMachine._(
         seed,
         Random(seed),
         AppDatabase(NativeDatabase.memory()),
@@ -1273,7 +1374,7 @@ class CacheRefreshStateMachine {
   final List<_MessageLoad> messageLoads = [];
   final List<_AttendanceLoad> attendanceLoads = [];
   final Map<String, int> logicalGeneration = {};
-  late ControlledMessagesRepository messageRepository;
+  late _ControlledMessagesRepository messageRepository;
   late MemoryMessageHistory messageHistory;
   late ConversationMessagesController messageController;
   AttendanceDailySnapshot? attendanceServer;
@@ -1295,7 +1396,7 @@ class CacheRefreshStateMachine {
   bool _forceCap = false;
 
   static ConversationMessagesController _newMessageController(
-    ControlledMessagesRepository repository,
+    _ControlledMessagesRepository repository,
     MemoryMessageHistory history,
   ) =>
       ConversationMessagesController.forTesting(
@@ -1553,7 +1654,7 @@ class CacheRefreshStateMachine {
       history.rows[snapshot.first.id] = snapshot.first;
       history.rows[snapshot.last.id] = snapshot.last;
     }
-    final repository = BoundedSnapshotMessagesRepository(
+    final repository = _BoundedSnapshotMessagesRepository(
       snapshot: snapshot,
       repeatCursor: repeatsCursor,
     );
@@ -2173,13 +2274,9 @@ class CacheRefreshStateMachine {
     trace.add(CacheOperation(kind, detail));
   }
 
-  String get _today => DateTime.now().toIso8601String().split('T').first;
+  String get _today => _stateMachineDay();
 
-  String get _yesterday => DateTime.now()
-      .subtract(const Duration(days: 1))
-      .toIso8601String()
-      .split('T')
-      .first;
+  String get _yesterday => _stateMachineDay(-1);
 }
 
 bool _sameClinicMap(
@@ -2224,7 +2321,7 @@ Future<void> runRandomStateMachineBudget({
   var generatedChangingHeadProofs = 0;
   for (var index = 0; index < sequences; index++) {
     final seed = 900000 + index;
-    final machine = await CacheRefreshStateMachine.create(seed);
+    final machine = await _CacheRefreshStateMachine.create(seed);
     try {
       await machine.run(operations);
     } on CachePropertyFailure catch (failure) {

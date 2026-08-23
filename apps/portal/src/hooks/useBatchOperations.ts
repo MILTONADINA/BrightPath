@@ -13,7 +13,7 @@ export function useBatchOperations() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: operations, isLoading } = useQuery({
+  const { data: operations, isLoading, error, refetch } = useQuery({
     queryKey: ["batch-operations"],
     queryFn: async () => {
       // fetchBatchOperations(type?, status?) — the first arg is the operation
@@ -79,7 +79,9 @@ export function useBatchOperations() {
   });
 
   return {
-    operations, isLoading,
+    // INV-TRUTH-001: expose the read failure/retry contract so list consumers
+    // cannot turn a rejected batch read into a genuine empty queue.
+    operations, isLoading, error, refetch,
     createBatchOperation: createBatchOperation.mutate,
     cancelBatchOperation: cancelBatchOperation.mutate,
   };

@@ -1,4 +1,4 @@
-import { IsEnum, IsInt, IsOptional, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { QuotaCounterKey } from '../quota-counter-key';
 
@@ -19,5 +19,9 @@ export class EntitlementsIncrementUsageDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  // INV-CONTRACT-007 / INV-VERIFY-013: raw SQL adds this JS number into the
+  // usage_counters BIGINT columns; values above the safe ceiling are rounded
+  // before interpolation and cannot represent the caller's increment exactly.
+  @Max(9_007_199_254_740_991)
   incrementBy?: number;
 }

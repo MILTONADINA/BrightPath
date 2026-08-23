@@ -21,19 +21,19 @@ export async function updateRoleContextWithCeiling(
   id: string,
   data: UpdateRoleContextDto,
 ) {
-  const replacement =
-    data.role === undefined
-      ? null
-      : await resolveRoleReplacement(
-          prisma,
-          tenantId,
-          actorUserId,
-          id,
-          data.role,
-        );
+  // Resolve the row and its organization even for a metadata-only PATCH.
+  // Otherwise omitting `role` skipped the ceiling entirely and a school-A
+  // admin could still rewrite the department/title on a school-B context.
+  const replacement = await resolveRoleReplacement(
+    prisma,
+    tenantId,
+    actorUserId,
+    id,
+    data.role,
+  );
   return prisma.$transaction(async (tx) => {
     if (
-      replacement &&
+      data.role !== undefined &&
       isCanonicalOwnerRole(replacement.currentRole) &&
       !isCanonicalOwnerRole(replacement.nextRole)
     ) {
@@ -43,11 +43,12 @@ export async function updateRoleContextWithCeiling(
       where: {
         id,
         tenant_id: tenantId,
-        ...(replacement ? { role: replacement.currentRole } : {}),
+        role: replacement.currentRole,
+        organization_id: replacement.organizationId,
       },
       data: {
         ...data,
-        ...(replacement ? { role: replacement.nextRole } : {}),
+        ...(data.role !== undefined ? { role: replacement.nextRole } : {}),
       },
     });
     if (result.count === 0) {

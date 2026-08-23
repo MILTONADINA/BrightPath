@@ -4,6 +4,7 @@ import {
   DepartmentPreset,
   getDepartmentPresets,
 } from './staff-department-presets';
+import { loadAllEligibleHodStaff } from './staff-hod-complete-read.helper';
 
 /** Portal-facing shape for a HOD assignment row. */
 export interface HodAssignmentView {
@@ -66,7 +67,7 @@ export class StaffHodService {
     const profiles = userIds.length
       ? await this.prisma.profiles.findMany({
           // prisma-scan-allow-unbounded: bounded by the in:userIds set (rows take:100)
-          where: { id: { in: userIds } },
+          where: { id: { in: userIds }, tenant_id: tenantId },
           select: { id: true, full_name: true },
         })
       : [];
@@ -99,7 +100,7 @@ export class StaffHodService {
     const userIds = [...new Set(rows.map((r) => r.user_id))];
     const existing = await this.prisma.profiles.findMany({
       // prisma-scan-allow-unbounded: bounded by the in:userIds set
-      where: { id: { in: userIds } },
+      where: { id: { in: userIds }, tenant_id: tenantId },
       select: { id: true },
     });
     const existingSet = new Set(existing.map((p) => p.id));
@@ -112,18 +113,11 @@ export class StaffHodService {
     schoolId?: string,
   ): Promise<EligibleHodView[]> {
     if (!tenantId) return [];
-    const staff = await this.prisma.staff.findMany({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        employment_status: 'active',
-        ...(schoolId ? { organization_id: schoolId } : {}),
-      },
-      include: {
-        profiles: { select: { id: true, full_name: true, email: true } },
-      },
-      take: 100,
-    });
+    const staff = await loadAllEligibleHodStaff(
+      this.prisma,
+      tenantId,
+      schoolId,
+    );
 
     const userIds = staff.map((s) => s.user_id);
     const roles = userIds.length

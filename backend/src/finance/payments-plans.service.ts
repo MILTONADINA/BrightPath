@@ -3,19 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolvePlanInvoiceId } from './payment-plan-invoice-link.helper';
 import { toDateOnly } from '../counseling/counseling.helpers';
 import { reconcileCompletedPaymentPlans } from './payment-plan-status-reconciliation.helper';
-// Native setUTCMonth rolls Jan 31 straight into March. Clamp to the target
-// month's last day so a monthly installment never silently skips February.
-function addUtcMonthsClamped(source: Date, months: number): Date {
-  const result = new Date(source);
-  const intendedDay = result.getUTCDate();
-  result.setUTCDate(1);
-  result.setUTCMonth(result.getUTCMonth() + months);
-  const lastDay = new Date(
-    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  result.setUTCDate(Math.min(intendedDay, lastDay));
-  return result;
-}
+import { Prisma } from '@prisma/client';
+import { addUtcMonthsClamped } from './payment-plan-date.helper';
 
 @Injectable()
 export class PaymentsPlansService {
@@ -42,13 +31,13 @@ export class PaymentsPlansService {
       id: p.id,
       tenant_id: p.tenant_id,
       student_id: p.student_id,
-      total_amount: Number(p.total_amount ?? 0),
+      total_amount: new Prisma.Decimal(p.total_amount ?? 0).toFixed(2),
       // INV-MONEY-001: the unit is per plan; dropping it made every Decimal obligation unitless.
       currency: p.currency,
       installments: p.installments_count,
       frequency: p.frequency,
       status: p.status,
-      payment_schedule: [] as Array<{ due_date: string; amount: number }>, // justified: response shape only; amounts are formatted at the edge, never summed here
+      payment_schedule: [] as Array<{ due_date: string; amount: string }>,
     }));
   }
 
@@ -56,9 +45,7 @@ export class PaymentsPlansService {
     tenantId: string,
     data: {
       studentId: string;
-      // justified: validated DTO number; the installment rows it derives are
-      // written to @db.Decimal columns.
-      totalAmount: number; // justified: validated DTO number; rows written as Decimal
+      totalAmount: string;
       installmentsCount: number;
       frequency: string;
       startDate: string;
@@ -157,12 +144,19 @@ export class PaymentsPlansService {
         },
       });
 
-      // Safe integer arithmetic to avoid floating-point errors
-      const totalCents = Math.round(data.totalAmount * 100);
+      // The request arrives as an exact decimal string. Convert to safe integer
+      // cents with Decimal before splitting the schedule.
+      const totalCents = new Prisma.Decimal(data.totalAmount)
+        .times(100)
+        .toNumber();
       const baseCents = Math.floor(totalCents / data.installmentsCount);
       const lastCents = totalCents - baseCents * (data.installmentsCount - 1);
-      const baseAmount = baseCents / 100;
-      const lastAmount = lastCents / 100;
+      const baseAmount = new Prisma.Decimal(baseCents)
+        .dividedBy(100)
+        .toFixed(2);
+      const lastAmount = new Prisma.Decimal(lastCents)
+        .dividedBy(100)
+        .toFixed(2);
 
       // F-019: build all installment rows up-front and insert them with a single
       // createMany instead of N per-row creates inside the transaction.

@@ -4,7 +4,7 @@ export type MomoRequestToPayArgs = {
   collectionUrl: string;
   apiKey: string;
   subscriptionKey?: string;
-  amount: number; // justified: validated invoice charge forwarded unchanged to the provider boundary
+  amount: string;
   currency: string;
   phone: string;
   reference: string;
@@ -13,7 +13,7 @@ export type MomoRequestToPayArgs = {
 export function momoRequestToPayArgs(
   config: Record<string, unknown>,
   request: {
-    amount: number; // justified: validated invoice amount forwarded to the provider
+    amount: string;
     phone: string;
     reference: string;
   },

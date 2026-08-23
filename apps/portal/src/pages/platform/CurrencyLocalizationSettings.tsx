@@ -69,13 +69,13 @@ export default function CurrencyLocalizationSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: savedCurrencies, isLoading: loadingCurrencies } =
+  const { data: savedCurrencies, isLoading: loadingCurrencies, error: currenciesError, refetch: refetchCurrencies } =
     usePlatformSettingsValue<CodeToggleSetting[]>("currencies");
-  const { data: savedLanguages, isLoading: loadingLanguages } =
+  const { data: savedLanguages, isLoading: loadingLanguages, error: languagesError, refetch: refetchLanguages } =
     usePlatformSettingsValue<CodeToggleSetting[]>("languages");
-  const { data: savedDefaultCurrency } =
+  const { data: savedDefaultCurrency, isLoading: loadingDefaultCurrency, error: defaultCurrencyError, refetch: refetchDefaultCurrency } =
     usePlatformSettingsValue<string>("default_currency");
-  const { data: savedDefaultLanguage, error } =
+  const { data: savedDefaultLanguage, isLoading: loadingDefaultLanguage, error: defaultLanguageError, refetch: refetchDefaultLanguage } =
     usePlatformSettingsValue<string>("default_language");
   const saveMutation = useSavePlatformSettingsValue();
 
@@ -114,7 +114,7 @@ export default function CurrencyLocalizationSettings() {
   // quote currency, and blocking the languages tab and the enablement toggles
   // behind an FX lookup would be a worse page. The rate inputs stay disabled
   // until it arrives, and the save path fails closed without it.
-  const isLoading = loadingCurrencies || loadingLanguages;
+  const isLoading = loadingCurrencies || loadingLanguages || loadingDefaultCurrency || loadingDefaultLanguage;
 
   useEffect(() => {
     const toMap = (rows: CodeToggleSetting[]) =>
@@ -226,12 +226,16 @@ export default function CurrencyLocalizationSettings() {
     );
   }
 
-  if (error) {
+  // INV-TRUTH-001: failed settings reads may not become disabled toggles or
+  // blank defaults; FX failures remain distinct in CurrenciesTabContent.
+  const readError = currenciesError ?? languagesError ?? defaultCurrencyError ?? defaultLanguageError;
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchCurrencies(), refetchLanguages(), refetchDefaultCurrency(), refetchDefaultLanguage()]); }}
       />
     );
   }

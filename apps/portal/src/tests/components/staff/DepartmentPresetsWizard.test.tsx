@@ -29,22 +29,30 @@ vi.mock('@/contexts/AuthContext', () => ({
   }),
 }));
 
+const presetFx = vi.hoisted(() => ({ useDepartmentPresets: vi.fn(), refetch: vi.fn() }));
+
 vi.mock('@/hooks/useDepartmentPresets', () => ({
-  useDepartmentPresets: () => ({
-    data: [
-      { id: 'p1', name: 'Mathematics', code: 'MATH', type: 'academic', description: 'Math dept', tags: ['core', 'STEM'] },
-      { id: 'p2', name: 'English', code: 'ENG', type: 'academic', description: 'English dept', tags: ['core'] },
-      { id: 'p3', name: 'Physics', code: 'PHY', type: 'academic', description: 'Physics dept', tags: ['STEM'] },
-      { id: 'p4', name: 'Chemistry', code: 'CHEM', type: 'academic', description: 'Chemistry dept', tags: [] },
-      { id: 'p5', name: 'Biology', code: 'BIO', type: 'academic', description: 'Biology dept', tags: [] },
-      { id: 'p6', name: 'History', code: 'HIST', type: 'academic', description: 'History dept', tags: [] },
-      { id: 'p7', name: 'Administration', code: 'ADM', type: 'administrative', description: 'Admin dept', tags: [] },
-      { id: 'p8', name: 'Examinations', code: 'EXAM', type: 'administrative', description: 'Exams dept', tags: [] },
-      { id: 'p9', name: 'Guidance & Counseling', code: 'GC', type: 'administrative', description: 'GC dept', tags: [] },
-      { id: 'p10', name: 'Finance', code: 'FIN', type: 'administrative', description: 'Finance dept', tags: [] },
-    ],
-  }),
+  useDepartmentPresets: presetFx.useDepartmentPresets,
 }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div data-testid="presets-error"><span>{title}</span><button onClick={retry}>Retry presets</button></div>
+  ),
+}));
+
+const presetRows = [
+  { id: 'p1', name: 'Mathematics', code: 'MATH', type: 'academic', description: 'Math dept', tags: ['core', 'STEM'] },
+  { id: 'p2', name: 'English', code: 'ENG', type: 'academic', description: 'English dept', tags: ['core'] },
+  { id: 'p3', name: 'Physics', code: 'PHY', type: 'academic', description: 'Physics dept', tags: ['STEM'] },
+  { id: 'p4', name: 'Chemistry', code: 'CHEM', type: 'academic', description: 'Chemistry dept', tags: [] },
+  { id: 'p5', name: 'Biology', code: 'BIO', type: 'academic', description: 'Biology dept', tags: [] },
+  { id: 'p6', name: 'History', code: 'HIST', type: 'academic', description: 'History dept', tags: [] },
+  { id: 'p7', name: 'Administration', code: 'ADM', type: 'administrative', description: 'Admin dept', tags: [] },
+  { id: 'p8', name: 'Examinations', code: 'EXAM', type: 'administrative', description: 'Exams dept', tags: [] },
+  { id: 'p9', name: 'Guidance & Counseling', code: 'GC', type: 'administrative', description: 'GC dept', tags: [] },
+  { id: 'p10', name: 'Finance', code: 'FIN', type: 'administrative', description: 'Finance dept', tags: [] },
+];
 
 import { DepartmentPresetsWizard } from '@/components/staff/DepartmentPresetsWizard';
 
@@ -58,6 +66,7 @@ describe('DepartmentPresetsWizard', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    presetFx.useDepartmentPresets.mockReturnValue({ data: presetRows, isLoading: false, error: null, refetch: presetFx.refetch });
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -177,5 +186,15 @@ describe('DepartmentPresetsWizard', () => {
   it('should not render when closed', () => {
     renderWizard({ open: false });
     expect(screen.queryByText('Set Up Your Departments')).not.toBeInTheDocument();
+  });
+
+  it('INV-TRUTH-001: renders a preset read error before empty zero-count tabs', () => {
+    presetFx.useDepartmentPresets.mockReturnValue({ data: undefined, isLoading: false, error: new Error('presets unavailable'), refetch: presetFx.refetch });
+    renderWizard();
+
+    expect(screen.getByTestId('presets-error')).toHaveTextContent('Failed to load department presets');
+    expect(screen.queryByText('Academic (0)')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Retry presets'));
+    expect(presetFx.refetch).toHaveBeenCalledTimes(1);
   });
 });

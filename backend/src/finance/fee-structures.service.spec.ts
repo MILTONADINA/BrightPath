@@ -12,6 +12,8 @@ describe('FeeStructuresService', () => {
   let service: FeeStructuresService;
 
   const mockPrismaService = {
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    $transaction: jest.fn(),
     fee_structures: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -33,6 +35,10 @@ describe('FeeStructuresService', () => {
   };
 
   beforeEach(async () => {
+    mockPrismaService.$transaction.mockImplementation(
+      async (work: (tx: typeof mockPrismaService) => unknown) =>
+        work(mockPrismaService),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FeeStructuresService,
@@ -67,6 +73,8 @@ describe('FeeStructuresService', () => {
       const result = await service.create('user-1', { name: 'Term 1' } as any);
 
       expect(result.id).toBe('fs-1');
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
       expect(mockPrismaService.fee_structures.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ tenant_id: 'tenant-1' }),

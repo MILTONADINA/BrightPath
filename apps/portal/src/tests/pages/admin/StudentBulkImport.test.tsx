@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const studentStats = vi.hoisted(() => ({
+  current: { data: { total: 0 }, isLoading: false, error: null as Error | null, refetch: vi.fn() },
+}));
 vi.mock('@/hooks/queries/useStudentServices', () => ({
   useBulkImportStudents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useStudentStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudentStats: () => studentStats.current,
 }));
 
 vi.mock('@/hooks/useTenantConfig', () => ({
@@ -24,6 +27,9 @@ vi.mock('@/hooks/useTenantConfig', () => ({
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+}));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div data-testid="student-stats-error">{title}<button onClick={retry}>Retry</button></div>,
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -47,6 +53,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentBulkImport', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    studentStats.current = { data: { total: 0 }, isLoading: false, error: null, refetch: vi.fn() };
+  });
+
   it('passes the caller-resolved tenant day to missing enrollment dates', () => {
     expect(rowToStudentInput({ first_name: 'A', last_name: 'B' }, 0, '2031-07-09'))
       .toEqual(expect.objectContaining({
@@ -58,5 +69,14 @@ describe('StudentBulkImport', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<StudentBulkImport />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders and retries a stats rejection before zero student KPIs and import controls', () => {
+    studentStats.current.error = new Error('stats outage');
+    wrap(<StudentBulkImport />);
+    expect(screen.getByTestId('student-stats-error')).toHaveTextContent('Student totals unavailable');
+    expect(screen.queryByText('Total Students')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(studentStats.current.refetch).toHaveBeenCalledTimes(1);
   });
 });

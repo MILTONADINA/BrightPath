@@ -3,14 +3,12 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsNumber,
   IsBoolean,
   IsUUID,
   IsDateString,
-  Min,
-  Max,
   MaxLength,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // Shared monetary cap mirroring create-invoice.dto.ts / create-payment.dto.ts
 // (MONEY_MAX). These amounts feed fee/invoice ledger rows; without an upper
@@ -25,11 +23,9 @@ export class CreateFeeProfileDto {
   @MaxLength(200)
   name!: string;
 
-  @ApiProperty({ example: 15000, maximum: MONEY_MAX })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
-  amount!: number; // justified: INV-MONEY-002 — stored only in fee_profiles.fee_structures JSON; no Decimal binding or arithmetic.
+  @ApiProperty({ example: '15000.00', maximum: MONEY_MAX, type: String })
+  @IsExactMoney({ min: '0', max: '10000000' })
+  amount!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -50,11 +46,9 @@ export class CreateFeeProfileDto {
 
 /** Generate a subscription invoice for a tenant (platform admin). */
 export class CreateTenantInvoiceDto {
-  @ApiProperty({ example: 100, maximum: MONEY_MAX })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
-  amount!: number;
+  @ApiProperty({ example: '100.00', maximum: MONEY_MAX, type: String })
+  @IsExactMoney({ min: '0', max: '10000000' })
+  amount!: string;
 
   @ApiProperty()
   @IsNotEmpty()
@@ -74,11 +68,9 @@ export class CreateTenantInvoiceDto {
  * { amount, method, transactionId } — forbidNonWhitelisted rejects anything else.
  */
 export class RecordSubscriptionPaymentDto {
-  @ApiProperty({ example: 100, maximum: MONEY_MAX })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0.01, { message: 'amount must be greater than zero' })
-  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
-  amount!: number;
+  @ApiProperty({ example: '100.00', maximum: MONEY_MAX, type: String })
+  @IsExactMoney({ min: '0.01', max: '10000000' })
+  amount!: string;
 
   @ApiProperty({ example: 'mpesa' })
   @IsNotEmpty()

@@ -9,6 +9,7 @@ import {
   Req,
   ParseUUIDPipe,
   BadRequestException,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -26,6 +27,7 @@ import {
   CreateHouseDto,
   UpdateHouseDto,
   AssignStudentToHouseDto,
+  ListHousesQueryDto,
 } from './dto/activities.dto';
 
 @ApiTags('Activities')
@@ -44,9 +46,11 @@ export class ActivitiesHousesController {
   @ApiOperation({ summary: 'List all houses' })
   @ApiResponse({ status: 200, description: 'List of houses' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  findHouses(@Req() req: Request) {
+  findHouses(@Req() req: Request, @Query() query: ListHousesQueryDto = {}) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.findHouses(tenantId);
+    return query.organization_id
+      ? this.activitiesService.findHouses(tenantId, query.organization_id)
+      : this.activitiesService.findHouses(tenantId);
   }
 
   @Post('houses')

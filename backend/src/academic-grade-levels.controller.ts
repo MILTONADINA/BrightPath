@@ -101,7 +101,12 @@ export class AcademicGradeLevelsController {
     @Body() data: AcademicUpdateGradeLevelDto,
     @Request() req: Express.Request,
   ) {
-    return this.gradeLevelsService.update(id, req.user!.tenant_id || '', data);
+    return this.gradeLevelsService.update(
+      id,
+      req.user!.tenant_id || '',
+      data,
+      req.user!.sub,
+    );
   }
 
   @Delete('grade-levels/:id')

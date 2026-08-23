@@ -15,6 +15,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Response } from 'express';
 import { buildFinanceReportWorkbook } from './finance-report-workbook.helper';
 import { loadCompleteFinanceReportData } from './finance-report-data.helper';
+import { FinanceReportExportQueryDto } from './dto/finance-report-export-query.dto';
+import { tenantLocalDateInstantRange } from '../common/tenant-timezone.util';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -33,8 +35,7 @@ export class FinanceReportsController {
   async exportReport(
     @Request() req: AuthenticatedRequest,
     @Res() res: Response,
-    @Query('start_date') startDate?: string,
-    @Query('end_date') endDate?: string,
+    @Query() query: FinanceReportExportQueryDto = {},
   ) {
     const userId = req.user.sub;
     const profile = await this.prisma.profiles.findUnique({
@@ -44,32 +45,28 @@ export class FinanceReportsController {
     const tenantId = profile?.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant not found');
 
-    // A malformed ?start_date/?end_date yields an Invalid Date whose RangeError
-    // surfaces from the Prisma filter as a 500 — reject it as a clean 400.
-    const parseDate = (
-      v: string | undefined,
-      label: string,
-    ): Date | undefined => {
-      if (!v) return undefined;
-      const d = new Date(v);
-      if (Number.isNaN(d.getTime()))
-        throw new BadRequestException(`${label} must be a valid date`);
-      return d;
-    };
-    const dateFilter: { gte?: Date; lte?: Date } = {};
-    const gte = parseDate(startDate, 'start_date');
-    const lte = parseDate(endDate, 'end_date');
-    // A date-only ?end_date parses to UTC midnight; without extending it to the
-    // end of that day, every created_at Timestamptz row from the final day is
-    // dropped (created_at > 00:00:00). Cover the whole UTC day.
-    if (lte) lte.setUTCHours(23, 59, 59, 999);
-    if (gte) dateFilter.gte = gte;
-    if (lte) dateFilter.lte = lte;
+    const { start_date: startDate, end_date: endDate } = query;
+    let dateFilter: { gte?: Date; lt?: Date } | undefined;
+    if (startDate || endDate) {
+      try {
+        dateFilter = await tenantLocalDateInstantRange(
+          this.prisma,
+          tenantId,
+          startDate,
+          endDate,
+        );
+      } catch (error) {
+        if (error instanceof RangeError) {
+          throw new BadRequestException(error.message);
+        }
+        throw error;
+      }
+    }
 
     const { invoices, payments } = await loadCompleteFinanceReportData(
       this.prisma,
       tenantId,
-      startDate || endDate ? dateFilter : undefined,
+      dateFilter,
     );
 
     const workbook = buildFinanceReportWorkbook(invoices, payments);

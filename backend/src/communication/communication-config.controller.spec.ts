@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { Request } from 'express';
 import { CommunicationConfigController } from './communication-config.controller';
+import { DECORATORS } from '@nestjs/swagger';
 import { CommunicationTemplatesService } from './communication-templates.service';
 import { CommunicationDeliveryService } from './communication-delivery.service';
 import { CommunicationRolePermissionsService } from './communication-role-permissions.service';
@@ -99,6 +100,17 @@ describe('CommunicationConfigController', () => {
   it('allowedRecipients delegates to the permissions list', async () => {
     await controller.allowedRecipients(req());
     expect(permissions.list).toHaveBeenCalledWith('t-1');
+  });
+
+  it('does not advertise the ignored userId query parameter', () => {
+    const parameters =
+      Reflect.getMetadata(
+        DECORATORS.API_PARAMETERS,
+        CommunicationConfigController.prototype.allowedRecipients,
+      ) ?? [];
+    expect(
+      parameters.map((parameter: { name?: string }) => parameter.name),
+    ).not.toContain('userId');
   });
 
   it('deliveryStatus + track delegate', async () => {

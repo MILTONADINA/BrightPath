@@ -102,7 +102,7 @@ export class MTNMoMoProvider implements PaymentProvider {
 
       return {
         provider: this.name, transactionId: data.referenceId, status,
-        amount: parseFloat(data.amount || "0"), currency: data.currency || "UGX",
+        amount: Number(data.amount || "0"), currency: data.currency || "UGX",
         reference: data.externalId || data.referenceId, timestamp: new Date().toISOString(), raw: payload,
       };
     } catch (error) {

@@ -3,7 +3,23 @@ import { Prisma } from '@prisma/client';
 import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import {
+  isMissingSchemaError,
+  PENDING_MIGRATION,
+  PendingMigrationException,
+} from '../common/pending-schema.helper';
 import { DunningLevel } from './dunning-ladder';
+
+/**
+ * INV-CONTRACT-008: the whole `dunning_dispatches` table ships only in the
+ * unapplied 20260817014000_durable_dunning_dispatches.sql. The reservation row
+ * IS the idempotency record, so dispatching without it would re-send the same
+ * overdue notice on every cron tick. Fail CLOSED — send nothing — but say so
+ * ONCE and precisely, instead of logging a misleading per-recipient "delivery
+ * failed" for an audience of any size while the real cause (a table this
+ * database does not have) never appears anywhere.
+ */
+const DUNNING_NOTICES = 'Dunning notices';
 
 interface DispatchInput {
   tenantId: string;
@@ -40,6 +56,14 @@ async function reserveDispatch(
     });
     return created.id;
   } catch (error) {
+    // P2021 is ALSO a PrismaClientKnownRequestError, so the P2002 guard below
+    // rethrew it as an anonymous failure. Name it before that happens.
+    if (isMissingSchemaError(error)) {
+      throw new PendingMigrationException(
+        DUNNING_NOTICES,
+        PENDING_MIGRATION.DURABLE_DUNNING_DISPATCHES,
+      );
+    }
     if (
       !(error instanceof Prisma.PrismaClientKnownRequestError) ||
       error.code !== 'P2002'
@@ -147,6 +171,10 @@ export async function dispatchDunningNotifications(
         },
       });
     } catch (error) {
+      // A deployment that cannot record dispatches cannot dispatch ANY of them
+      // idempotently, so stop the whole episode rather than retrying every
+      // recipient against the same absent table.
+      if (error instanceof PendingMigrationException) throw error;
       if (dispatchId) {
         await deps.prisma.dunning_dispatches.updateMany({
           where: { id: dispatchId, status: 'dispatching' },

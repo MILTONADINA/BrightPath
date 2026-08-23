@@ -10,6 +10,7 @@ import {
 } from './tvet-attachments.helpers';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { createIndustryAttachmentOnce } from './tvet-attachment-create.helper';
 
 // R55-sib: the only mutable industry_attachments columns the portal PATCH sends.
 // Matches UpdateAttachmentDto exactly so the controller body flows in untyped
@@ -40,17 +41,7 @@ export class TvetAttachmentsService {
     // @@unique, so a retry/double-click/offline-replay would insert a duplicate.
     // Dedup on the tenant-scoped natural key (tenant_id, enrollment_id,
     // company_name, start_date), limited to active statuses (NOT terminal) so a fresh placement is allowed. Prior row wins.
-    const existing = await this.prisma.industry_attachments.findFirst({
-      where: {
-        tenant_id: createData.tenant_id,
-        enrollment_id: createData.enrollment_id,
-        company_name: createData.company_name,
-        start_date: createData.start_date,
-        status: { notIn: ['completed', 'rejected', 'cancelled'] },
-      },
-    });
-    if (existing) return existing;
-    return this.prisma.industry_attachments.create({ data: createData });
+    return createIndustryAttachmentOnce(this.prisma, createData);
   }
 
   async findAttachments(

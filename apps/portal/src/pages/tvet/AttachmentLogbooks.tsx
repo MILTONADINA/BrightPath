@@ -11,6 +11,7 @@ import PendingIcon from "@mui/icons-material/Pending";
 import CircularProgress from "@mui/material/CircularProgress";
 import { IconButton, Tooltip } from "@mui/material";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -62,7 +63,7 @@ export default function AttachmentLogbooks() {
   const [formData, setFormData] = useState(() => emptyLogbookForm());
 
   // Use existing hook instead of inline query
-  const { data: entries, isLoading } = useLogbookEntries(attachmentId || "");
+  const { data: entries, isLoading, error, refetch } = useLogbookEntries(attachmentId || "");
 
   // Create logbook entry mutation
   const createMutation = useMutation({
@@ -117,6 +118,9 @@ export default function AttachmentLogbooks() {
       </Box>
     );
   }
+  // INV-TRUTH-001: a failed entry read is not zero entries/hours/approvals or
+  // a genuinely empty logbook. Retry the same scoped read.
+  if (error) return <ErrorState error={error} retry={() => void refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

@@ -30,14 +30,17 @@ serve(async (req: Request) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
+    const authClient = createClient(supabaseUrl, supabaseServiceKey, {
       global: { headers: { Authorization: authHeader } },
+    });
+    const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
     });
 
     const {
       data: { user },
       error: authError,
-    } = await supabase.auth.getUser();
+    } = await authClient.auth.getUser();
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
@@ -47,7 +50,7 @@ serve(async (req: Request) => {
         },
       });
     }
-    const { data: profile, error: profileError } = await supabase
+    const { data: profile, error: profileError } = await serviceClient
       .from("profiles")
       .select("status")
       .eq("id", user.id)
@@ -81,7 +84,7 @@ serve(async (req: Request) => {
     // Confirm persistence BEFORE returning options. supabase-js resolves DB
     // failures as `{ error }`; returning an unpersisted challenge makes the
     // authenticator ceremony succeed locally but verification always dead-end.
-    await persistRegistrationChallenge(supabase, {
+    await persistRegistrationChallenge(serviceClient, {
       user_id: user.id,
       challenge: challengeB64,
       type: "registration",
@@ -89,7 +92,7 @@ serve(async (req: Request) => {
     });
 
     // Get existing credentials to exclude
-    const { data: existingCreds, error: credentialsError } = await supabase
+    const { data: existingCreds, error: credentialsError } = await serviceClient
       .from("webauthn_credentials")
       .select("credential_id")
       .eq("user_id", user.id);

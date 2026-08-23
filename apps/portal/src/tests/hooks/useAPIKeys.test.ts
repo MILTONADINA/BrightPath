@@ -44,11 +44,12 @@ describe('useAPIKeys', () => {
     expect(result.current).toBeDefined();
   });
 
-  it('exposes apiKeys, isLoading, error, createAPIKey, revokeAPIKey', () => {
+  it('exposes apiKeys, isLoading, error, refetch, createAPIKey, revokeAPIKey', () => {
     const { result } = renderHook(() => useAPIKeys(), { wrapper });
     expect(result.current).toHaveProperty('apiKeys');
     expect(result.current).toHaveProperty('isLoading');
     expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('refetch');
     expect(result.current).toHaveProperty('createAPIKey');
     expect(result.current).toHaveProperty('revokeAPIKey');
   });

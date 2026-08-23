@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -60,6 +60,7 @@ import {
   TermSelector,
   GradeLevelSelector,
 } from '@/components/shared/Selectors';
+import { backendApi } from '@/lib/backend-api';
 
 // Each test gets its own QueryClient to avoid cross-test state
 const makeWrap = () => {
@@ -128,10 +129,16 @@ describe('Selectors', () => {
     expect(screen.getByTestId('select')).toBeTruthy();
   });
 
-  it('ClassSelector with filters renders', () => {
+  it('ClassSelector sends only the academic-year filter accepted by the backend', async () => {
+    vi.mocked(backendApi.get).mockClear();
     const wrap = makeWrap();
-    const { container } = wrap(<ClassSelector onValueChange={vi.fn()} gradeLevelId="gl1" academicYearId="ay1" />);
+    const { container } = wrap(<ClassSelector onValueChange={vi.fn()} academicYearId="ay1" />);
     expect(container).toBeTruthy();
+    await waitFor(() =>
+      expect(backendApi.get).toHaveBeenCalledWith(
+        '/classes?academic_year_id=ay1',
+      ),
+    );
   });
 
   it('HouseSelector renders a select', () => {

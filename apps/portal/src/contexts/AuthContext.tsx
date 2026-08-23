@@ -121,7 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshToken = async () => {
     try {
-      await supabase.auth.refreshSession();
+      const { error } = await supabase.auth.refreshSession();
+      if (error) throw error;
     } catch (error) {
       prodConsole.error("Error refreshing token:", error);
       await signOut();

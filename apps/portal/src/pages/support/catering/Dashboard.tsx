@@ -29,9 +29,9 @@ import {
 
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function CateringDashboard() {
-
   const [activeTab, setActiveTab] = useState("menu");
   const [isMenuDialogOpen, setIsMenuDialogOpen] = useState(false);
   const [newMenu, setNewMenu] = useState<CreateMealPlanInput>({
@@ -41,14 +41,16 @@ export default function CateringDashboard() {
     sides: "",
     dessert: "",
   });
-
-  // Use hooks
-  const { data: stats, isLoading: statsLoading, } = useCateringStats();
-  const { data: mealPlans, isLoading: mealsLoading } = useMealPlans(14);
-  const { data: inventory, } = useKitchenInventory();
-  const { data: dietary, isLoading: dietaryLoading } = useDietaryRequirements();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useCateringStats();
+  const { data: mealPlans, isLoading: mealsLoading, error: mealsError, refetch: refetchMeals } = useMealPlans(14);
+  const { data: inventory, error: inventoryError, refetch: refetchInventory } = useKitchenInventory();
+  const { data: dietary, isLoading: dietaryLoading, error: dietaryError, refetch: refetchDietary } = useDietaryRequirements();
 
   const createMenuMutation = useCreateMealPlan();
+  // INV-TRUTH-001: rejected catering reads are not zero meals/stock and do not
+  // prove that menus, inventory, or dietary requirements are absent.
+  const readError = statsError || mealsError || inventoryError || dietaryError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchMeals(), refetchInventory(), refetchDietary()])} />;
 
   const handleCreateMenu = () => {
     createMenuMutation.mutate(newMenu, {

@@ -5,6 +5,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 import SearchIcon from "@mui/icons-material/Search";
 import UploadIcon from "@mui/icons-material/Upload";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,12 +52,12 @@ const Materials = () => {
   const [fileDescription, setFileDescription] = useState("");
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
-  const { data: staffRecord } = useStaffRecord(user?.id, profile?.tenant_id);
-  const { data: teacherCourses, isLoading: coursesLoading } = useTeacherClassSubjects(
+  const { data: staffRecord, error: staffError, refetch: refetchStaff } = useStaffRecord(user?.id, profile?.tenant_id);
+  const { data: teacherCourses, isLoading: coursesLoading, error: coursesError, refetch: refetchCourses } = useTeacherClassSubjects(
     staffRecord?.id,
     profile?.tenant_id
   );
-  const { data: materials, isLoading: materialsLoading } = useTeacherMaterials(staffRecord?.id);
+  const { data: materials, isLoading: materialsLoading, error: materialsError, refetch: refetchMaterials } = useTeacherMaterials(staffRecord?.id);
 
   const uploadMutation = useUploadCourseMaterial();
   const deleteMutation = useDeleteCourseMaterial();
@@ -141,6 +142,10 @@ const Materials = () => {
   };
 
   const isLoading = coursesLoading || materialsLoading;
+
+  const readError = staffError || coursesError || materialsError;
+  // INV-TRUTH-001: failed staff/class/material reads are unavailable, not an empty library.
+  if (readError) return <ErrorState error={readError} retry={() => { void refetchStaff(); if (staffRecord?.id) { void refetchCourses(); void refetchMaterials(); } }} />;
 
   if (isLoading) {
     return (

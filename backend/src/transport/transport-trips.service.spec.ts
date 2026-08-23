@@ -51,9 +51,12 @@ describe('TransportTripsService', () => {
   it('is defined', () => expect(service).toBeDefined());
 
   describe('list', () => {
-    it('returns [] with no tenant', async () => {
+    it('fails distinctly with no tenant', async () => {
       noTenant();
-      expect(await service.list('u1')).toEqual([]);
+      await expect(service.list('u1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.transport_trips.findMany).not.toHaveBeenCalled();
     });
 
     it('scopes by tenant and caps take', async () => {
@@ -68,9 +71,12 @@ describe('TransportTripsService', () => {
   });
 
   describe('today', () => {
-    it('returns [] with no tenant', async () => {
+    it('fails distinctly with no tenant', async () => {
       noTenant();
-      expect(await service.today('u1')).toEqual([]);
+      await expect(service.today('u1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.transport_trips.findMany).not.toHaveBeenCalled();
     });
 
     it('filters trip_date to a same-day [gte, lt) window', async () => {

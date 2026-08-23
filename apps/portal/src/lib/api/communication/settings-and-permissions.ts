@@ -115,10 +115,8 @@ export async function updateCommunicationPermission(
   return data;
 }
 
-export async function fetchAllowedRecipients(userId: string, _tenantId?: string) {
-  const { data } = await backendApi.get('/communication/allowed-recipients', {
-    params: { userId },
-  });
+export async function fetchAllowedRecipients() {
+  const { data } = await backendApi.get('/communication/allowed-recipients');
   return data;
 }
 

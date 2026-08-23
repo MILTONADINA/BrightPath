@@ -138,6 +138,9 @@ describe('SecurityTab', () => {
     expect(queryByText('Firewall')).toBeNull();
     expect(queryByText('Up to date')).toBeNull();
     expect(document.body.textContent).not.toContain('Today 03:00 AM');
+    expect(queryByText('Security Audit')).toBeNull();
+    expect(queryByText('Threat Alerts')).toBeNull();
+    expect(queryByText('Access Logs')).toBeNull();
   });
 });
 

@@ -11,6 +11,7 @@ import {
   createTimetableEntryInTransaction,
   updateTimetableEntryInTransaction,
 } from './timetable-entry-write.helper';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 /**
  * A legal 1,000-row import bounds request-side work to four parallel FK reads,
@@ -77,7 +78,7 @@ export class TimetableEntriesService {
       where: { id, tenant_id: tenantId },
       include: {
         class_sections: true,
-        subjects: true,
+        subjects: { select: SUBJECT_APPLIED_SELECT },
         staff: { select: STAFF_IDENTITY_SELECT },
         timetables: true,
       },

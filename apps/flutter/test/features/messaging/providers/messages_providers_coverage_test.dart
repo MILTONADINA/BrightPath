@@ -191,6 +191,22 @@ void main() {
       expect(result, isEmpty);
     });
 
+    test('publishes the server-cap completeness signal with the inbox',
+        () async {
+      final api = _FakeApiClient(
+        conversations: [
+          for (var index = 0; index < conversationListServerCap; index++)
+            _conversationJson('conversation-$index'),
+        ],
+      );
+      final container = _containerWith(api);
+      addTearDown(container.dispose);
+
+      final result = await container.read(conversationsProvider.future);
+      expect(result, hasLength(conversationListServerCap));
+      expect(container.read(conversationsMayBeTruncatedProvider), isTrue);
+    });
+
     test('account switch cannot retain the previous inbox', () async {
       final api = _FakeApiClient(
         conversations: [_conversationJson('conversation-a')],
@@ -213,8 +229,11 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       final signedOut = await container.read(conversationsProvider.future);
       expect(signedOut, isEmpty);
-      expect(api.getCount, 1,
-          reason: 'signed-out state must not fetch an inbox');
+      expect(
+        api.getCount,
+        1,
+        reason: 'signed-out state must not fetch an inbox',
+      );
 
       auth.switchTo('user-b');
       await Future<void>.delayed(Duration.zero);

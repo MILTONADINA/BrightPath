@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePrimaryHomeworkDto } from '../dto/create-primary-homework.dto';
+import { resolveTenantInstant } from '../../common/tenant-timezone.util';
 
 export interface HomeworkAssignmentView {
   id: string;
@@ -143,7 +144,9 @@ export class InstitutionPrimaryHomeworkService {
         subject_id: dto.subject_id,
         title: dto.title,
         description: dto.description ?? '',
-        due_date: dto.due_date ? new Date(dto.due_date) : null,
+        due_date: dto.due_date
+          ? await resolveTenantInstant(this.prisma, tenantId, dto.due_date)
+          : null,
         max_score: dto.max_points ?? null,
         created_by: userId,
       },

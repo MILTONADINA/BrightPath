@@ -1166,7 +1166,11 @@ describe('InvoicesService', () => {
         where: {
           tenant_id: profileWithTenant.tenant_id,
           deleted_at: null,
-          status: { in: ['pending', 'draft'] },
+          status: {
+            in: OUTSTANDING_INVOICE_STATUSES.filter(
+              (status) => status !== 'overdue',
+            ),
+          },
           OR: [{ currency: 'KES' }, { currency: null }],
         },
       });
@@ -1330,18 +1334,19 @@ describe('InvoicesService', () => {
       );
       // getCollectionByGrade now aggregates server-side via a raw LATERAL query
       // (unbounded — a take:100 findMany silently undercounted collection); the
-      // SQL returns one {grade, amount} row per grade bucket.
+      // INV-MONEY-003: SQL returns one {grade, currency, amount} row per
+      // denomination bucket; grade alone would merge KES and USD.
       mockPrismaService.$queryRaw.mockResolvedValue([
-        { grade: 'Grade 1', amount: 8000 },
-        { grade: 'Unknown', amount: 2000 },
+        { grade: 'Grade 1', currency: 'KES', amount: 8000 },
+        { grade: 'Unknown', currency: 'USD', amount: 2000 },
       ]);
 
       const result = await service.getCollectionByGrade(userId);
 
       expect(result).toEqual(
         expect.arrayContaining([
-          { grade: 'Grade 1', amount: 8000 },
-          { grade: 'Unknown', amount: 2000 },
+          { grade: 'Grade 1', currency: 'KES', amount: 8000 },
+          { grade: 'Unknown', currency: 'USD', amount: 2000 },
         ]),
       );
     });
@@ -1556,6 +1561,8 @@ describe('InvoicesService', () => {
         pendingCount: 4,
         overdueCount: 2,
         totalOutstanding: 1500,
+        // INV-MONEY-003: the sums and counts are narrowed to this unit.
+        currency: 'KES',
       });
     });
 
@@ -1636,7 +1643,13 @@ describe('InvoicesService', () => {
       const total = await service.sumTotalForStudent('u-1', 's-1');
       expect(total).toBe(250000);
       expect(mockPrismaService.invoices.aggregate).toHaveBeenCalledWith({
-        where: { tenant_id: 't-1', student_id: 's-1', deleted_at: null },
+        where: {
+          tenant_id: 't-1',
+          student_id: 's-1',
+          deleted_at: null,
+          // INV-MONEY-003: a scalar total is one resolved denomination.
+          OR: [{ currency: 'KES' }, { currency: null }],
+        },
         _sum: { total_amount: true },
       });
     });

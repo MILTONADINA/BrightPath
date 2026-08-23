@@ -78,7 +78,10 @@ export class TeacherActivityService {
         'teacher activity-feed query failed',
         error instanceof Error ? error.message : error,
       );
-      return [];
+      // INV-TRUTH-001: a failed audit-log read is not an empty activity feed;
+      // propagate the failure so callers can distinguish an outage from a
+      // teacher who genuinely has no activity.
+      throw error;
     }
   }
 

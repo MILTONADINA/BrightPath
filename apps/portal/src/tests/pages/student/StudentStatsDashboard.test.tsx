@@ -1,8 +1,12 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const h = vi.hoisted(() => ({
+  statsResult: { data: [] as unknown, isLoading: false, error: null as unknown, refetch: vi.fn() },
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,7 +18,13 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useStudentStats', () => ({
-  useStudentStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudentStats: () => h.statsResult,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <button data-testid="error-state" data-retryable={typeof retry === 'function'}>error-state</button>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -47,7 +57,7 @@ vi.mock('@/components/ui/progress', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -62,8 +72,22 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentStatsDashboard', () => {
+  beforeEach(() => {
+    h.statsResult.error = null;
+    h.statsResult.isLoading = false;
+    h.statsResult.data = [];
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<StudentStatsDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a retryable error instead of zero statistics when the read fails', () => {
+    h.statsResult.error = new Error('statistics unavailable');
+    const { getByTestId, queryByText } = wrap(<StudentStatsDashboard />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'student-1' } });
+    expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('Assessments')).toBeNull();
   });
 });

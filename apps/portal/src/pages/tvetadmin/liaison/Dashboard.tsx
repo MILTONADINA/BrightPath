@@ -10,7 +10,6 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import PlaceIcon from "@mui/icons-material/Place";
 import StarIcon from "@mui/icons-material/Star";
 import WorkIcon from "@mui/icons-material/Work";
-
 import { toast } from "sonner";
 import { sanitizeUrl } from "@/lib/security";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,9 +19,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
-
 import { AddPartnerDialog } from "./AddPartnerDialog";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
@@ -30,13 +28,15 @@ export default function LiaisonDashboard() {
   const tenantId = useAuth().getCurrentTenantId() ?? undefined;
   const [activeTab, setActiveTab] = useState("partners");
   const [addPartnerOpen, setAddPartnerOpen] = useState(false);
-
   // Use hooks instead of inline queries
-  const { data: stats, isLoading, } = useTVETLiaisonStats(tenantId);
-  const { data: partners, isLoading: partnersLoading, } = useTVETPartners(tenantId);
-  const { data: placements, } = useTVETPlacements(tenantId);
-
-
+  const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useTVETLiaisonStats(tenantId);
+  const { data: partners, isLoading: partnersLoading, error: partnersError, refetch: refetchPartners } = useTVETPartners(tenantId);
+  const { data: placements, error: placementsError, refetch: refetchPlacements } = useTVETPlacements(tenantId);
+  const readError = statsError || partnersError || placementsError;
+  // INV-TRUTH-001: failed liaison reads are not zero KPIs or genuinely empty
+  // partner/placement records.
+  if (readError) return <ErrorState error={readError} title="Failed to load liaison dashboard"
+    retry={() => void Promise.all([refetchStats(), refetchPartners(), refetchPlacements()])} />;
   const statCards = [
     { label: "Total Partners", value: stats?.totalPartners || 0, icon: BusinessIcon, color: "info.main" },
     { label: "Active Partners", value: stats?.activePartners || 0, icon: HandshakeIcon, color: "success.main" },

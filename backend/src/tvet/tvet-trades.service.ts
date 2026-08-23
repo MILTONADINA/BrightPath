@@ -11,6 +11,7 @@ import {
   tvetPageLimit,
   TvetPageQuery,
 } from './tvet-catalog-pagination.helper';
+import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 
 // Trade-department CRUD extracted from TvetIndustryService for Q-10.
 // `trade_departments` are the academic-side concept (carpentry, masonry,
@@ -163,21 +164,26 @@ export class TvetTradesService {
   }
 
   async deleteTrade(id: string, tenantId: string) {
-    const existing = await this.prisma.trade_departments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing) throw new NotFoundException(`Trade with ID ${id} not found`);
-    // justified: child FK is RESTRICT (ON DELETE NO ACTION) — no cascade race.
-    const placementCount = await this.prisma.attachment_placements.count({
-      where: { trade_department_id: id },
-    });
-    if (placementCount > 0)
-      throw new BadRequestException(
-        `Cannot delete trade with ${placementCount} active placements. Remove them first.`,
-      );
-    await this.prisma.trade_departments.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
-    return { success: true, message: 'Trade deleted successfully' };
+    return deleteParentWithLockedGuard(
+      this.prisma,
+      'trade_departments',
+      id,
+      tenantId,
+      () => new NotFoundException(`Trade with ID ${id} not found`),
+      async (tx) => {
+        const placementCount = await tx.attachment_placements.count({
+          where: { trade_department_id: id, tenant_id: tenantId },
+        });
+        if (placementCount > 0) {
+          throw new BadRequestException(
+            `Cannot delete trade with ${placementCount} active placements. Remove them first.`,
+          );
+        }
+        await tx.trade_departments.deleteMany({
+          where: { id, tenant_id: tenantId },
+        });
+        return { success: true, message: 'Trade deleted successfully' };
+      },
+    );
   }
 }

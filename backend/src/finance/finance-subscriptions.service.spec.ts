@@ -287,6 +287,7 @@ describe('FinanceSubscriptionsService', () => {
         invoice_id: 'i1',
         tenant_id: T,
         amount: 50,
+        currency: 'GHS',
         payment_method: 'card',
         payment_reference: 'tx_1',
         status: 'completed',
@@ -299,6 +300,7 @@ describe('FinanceSubscriptionsService', () => {
       method: 'card',
       transaction_id: 'tx_1',
       amount: 50,
+      currency: 'GHS',
       processed_at: processedAt,
       created_at: createdAt,
     });
@@ -620,6 +622,7 @@ describe('FinanceSubscriptionsService', () => {
         invoice_id: 'i2',
         tenant_id: T,
         amount: null,
+        currency: null,
         payment_method: 'cash',
         payment_reference: null,
         status: null,
@@ -627,7 +630,13 @@ describe('FinanceSubscriptionsService', () => {
       },
     ]);
     const res = await service.listPayments(U);
-    expect(res[0]).toMatchObject({ amount: 0, status: 'pending' });
+    // INV-MONEY-001: legacy NULL is the platform-billing schema default (USD),
+    // never an omitted unit that leaves the portal to guess.
+    expect(res[0]).toMatchObject({
+      amount: 0,
+      currency: 'USD',
+      status: 'pending',
+    });
     expect(res[0].transaction_id).toBeUndefined();
     // no status filter applied when status omitted
     expect(

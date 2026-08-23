@@ -23,6 +23,7 @@ import { HOUSES, emptyPrefectForm, type PrefectFormData } from '@/components/sec
 import { PrefectStatsCards } from './PrefectStatsCards';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { tenantToday } from '@/lib/date/tenant-day';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
@@ -37,14 +38,12 @@ const PrefectBoard: React.FC = () => {
   const openAppointDialog = () => { setNewAppointment(emptyPrefectForm(tenantToday(locale.timezone))); setIsAppointDialogOpen(true); };
 
   const academicYearId = '00000000-0000-0000-0000-000000000001';
-
-  const { data: students } = useQuery({
+  const { data: students, error: studentsError, refetch: refetchStudents } = useQuery({
     queryKey: ['secondary-students', tenantId],
     queryFn: () => fetchActiveStudents(),
     enabled: !!tenantId
   });
-
-  const { data: prefects, isLoading } = useQuery({
+  const { data: prefects, isLoading, error: prefectsError, refetch: refetchPrefects } = useQuery({
     queryKey: ['prefect-board', tenantId, academicYearId, selectedCategory],
     queryFn: () => fetchPrefectBoard(
       tenantId!,
@@ -53,8 +52,7 @@ const PrefectBoard: React.FC = () => {
     ),
     enabled: !!tenantId
   });
-
-  const { data: dutyRoster } = useQuery({
+  const { data: dutyRoster, error: dutyError, refetch: refetchDutyRoster } = useQuery({
     queryKey: ['prefect-duty-roster', tenantId],
     queryFn: () => fetchPrefectDutyRoster(tenantId!),
     enabled: !!tenantId
@@ -110,6 +108,10 @@ const PrefectBoard: React.FC = () => {
     if (position.includes('House')) return HomeIcon;
     return PeopleIcon;
   };
+
+  const readError = studentsError || prefectsError || dutyError;
+  // INV-TRUTH-001: failed leadership reads are unavailable, not an empty board/roster.
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchStudents(), refetchPrefects(), refetchDutyRoster()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

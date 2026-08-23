@@ -26,11 +26,11 @@ import { useState } from "react";
 // Bank transactions are per-account (GET /finance/bank-accounts/:id/transactions),
 // so an account must be selected before any transactions can load.
 export default function BankAccountsPage() {
-  const { data: accounts, isLoading, error, } = useBankAccounts();
+  const { data: accounts, isLoading, error: accountsError, refetch: refetchAccounts } = useBankAccounts();
   const [selectedAccountId, setSelectedAccountId] = useState<string>("");
   // Default to the first account so the Recent Transactions card is populated.
   const effectiveAccountId = selectedAccountId || accounts?.[0]?.id;
-  const { data: transactions, } = useBankTransactions(effectiveAccountId);
+  const { data: transactions, error: transactionsError, refetch: refetchTransactions } = useBankTransactions(effectiveAccountId);
   const syncAccount = useSyncBankAccount();
 
   if (isLoading) {
@@ -39,12 +39,16 @@ export default function BankAccountsPage() {
 
 
   // Error state
-  if (error) {
+  const readError = accountsError || transactionsError;
+  // INV-TRUTH-001: failed account/transaction reads are not zero accounts,
+  // zero recent transactions, or genuine empty tables.
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetchAccounts(), refetchTransactions()])}
       />
     );
   }

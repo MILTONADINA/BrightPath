@@ -21,6 +21,7 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import FormGroup from "@mui/material/FormGroup";
 import Typography from "@mui/material/Typography";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -59,13 +60,13 @@ export default function BulkOperationsManager() {
   const bulkInvoice = useBulkGenerateInvoices();
   const bulkPromote = useBulkPromoteStudents();
 
-  const { data: students = [] } = useStudents();
-  const { data: classes = [] } = useClasses();
-  const { data: gradeLevels = [] } = useGradeLevels();
-  const { data: academicYears = [] } = useAcademicYears();
-  const { data: terms = [] } = useTerms();
-  const { data: feeProfiles = [] } = useFeeStructures();
-  const { data: sourceEnrollments = [] } = useClassEnrollments(sourceClass);
+  const { data: students = [], error: studentsError, refetch: refetchStudents } = useStudents();
+  const { data: classes = [], error: classesError, refetch: refetchClasses } = useClasses();
+  const { data: gradeLevels = [], error: gradesError, refetch: refetchGrades } = useGradeLevels();
+  const { data: academicYears = [], error: yearsError, refetch: refetchYears } = useAcademicYears();
+  const { data: terms = [], error: termsError, refetch: refetchTerms } = useTerms();
+  const { data: feeProfiles = [], error: feesError, refetch: refetchFees } = useFeeStructures();
+  const { data: sourceEnrollments = [], error: enrollmentsError, refetch: refetchEnrollments } = useClassEnrollments(sourceClass);
 
   const isPending = bulkEnroll.isPending || bulkInvoice.isPending || bulkPromote.isPending;
 
@@ -84,6 +85,10 @@ export default function BulkOperationsManager() {
     promoteEnrollmentIds.length === 0 || !newClass || !newGrade || !newYear || bulkPromote.isPending;
 
   const yearOptions = useMemo(() => academicYears.map((y) => ({ id: y.id, name: y.name })), [academicYears]);
+
+  const readError = studentsError ?? classesError ?? gradesError ?? yearsError ?? termsError ?? feesError ?? enrollmentsError;
+  // INV-TRUTH-001: selector/enrollment outages must not become empty pickers or "No ... found" workflow facts.
+  if (readError) return <ErrorState error={readError} title="Bulk-operation data unavailable" retry={() => void Promise.all([refetchStudents(), refetchClasses(), refetchGrades(), refetchYears(), refetchTerms(), refetchFees(), ...(sourceClass ? [refetchEnrollments()] : [])])} />;
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>

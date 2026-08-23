@@ -144,6 +144,7 @@ export interface SubscriptionPayment {
   invoice_id: string;
   tenant_id: string;
   amount: number;
+  currency: string;
   method: string;
   status: 'pending' | 'completed' | 'failed';
   transaction_id?: string;

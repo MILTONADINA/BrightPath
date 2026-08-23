@@ -11,6 +11,12 @@ describe('EntitlementsService', () => {
   let service: EntitlementsService;
 
   const mockPrismaService = {
+    tenants: {
+      findUnique: jest.fn(),
+    },
+    audit_logs: {
+      create: jest.fn(),
+    },
     subscriptions: {
       findFirst: jest.fn(),
     },
@@ -40,6 +46,8 @@ describe('EntitlementsService', () => {
   };
 
   beforeEach(async () => {
+    mockPrismaService.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
+    mockPrismaService.audit_logs.create.mockResolvedValue({ id: 'audit-1' });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         EntitlementsService,
@@ -251,6 +259,9 @@ describe('EntitlementsService', () => {
         .fn()
         .mockResolvedValue({ data: null, error: { message: 'rpc missing' } });
       mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        max_students: 100,
+      });
       mockPrismaService.students.count.mockResolvedValue(80);
 
       const result = await service.checkQuotaAvailable(
@@ -271,6 +282,9 @@ describe('EntitlementsService', () => {
         .fn()
         .mockResolvedValue({ data: null, error: { message: 'rpc missing' } });
       mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        max_students: 100,
+      });
       mockPrismaService.students.count.mockResolvedValue(100);
 
       const result = await service.checkQuotaAvailable(
@@ -383,6 +397,21 @@ describe('EntitlementsService', () => {
       ).resolves.toBeUndefined();
       expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
     });
+
+    it('writes the Nairobi-local September bucket during the UTC August tail', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-08-31T22:30:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
+
+      await service.incrementUsageRequired('tenant-1', 'max_students', 1);
+
+      const params = mockPrismaService.$executeRaw.mock.calls[0].slice(1);
+      expect(params).toContain('2026-08-31T21:00:00.000Z');
+      expect(params).toContain('2026-09-30T20:59:59.999Z');
+    });
   });
 
   // =========================================================================
@@ -471,6 +500,38 @@ describe('EntitlementsService', () => {
       );
       expect(result).toBe(0);
     });
+
+    it('reads the Nairobi-local September bucket during the UTC August tail', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-08-31T22:30:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      const maybeSingle = jest
+        .fn()
+        .mockResolvedValue({ data: { count_value: 7 }, error: null });
+      const lte = jest.fn().mockReturnValue({ maybeSingle });
+      const gte = jest.fn().mockReturnValue({ lte });
+      const secondEq = jest.fn().mockReturnValue({ gte });
+      const firstEq = jest.fn().mockReturnValue({ eq: secondEq });
+      mockSupabaseService.getClient.mockReturnValue({
+        from: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnValue({ eq: firstEq }),
+        }),
+      });
+
+      await expect(
+        service.getCurrentUsage('tenant-1', 'max_students'),
+      ).resolves.toBe(7);
+      expect(gte).toHaveBeenCalledWith(
+        'period_start',
+        '2026-08-31T21:00:00.000Z',
+      );
+      expect(lte).toHaveBeenCalledWith(
+        'period_end',
+        '2026-09-30T20:59:59.999Z',
+      );
+    });
   });
 
   // =========================================================================
@@ -479,14 +540,6 @@ describe('EntitlementsService', () => {
 
   describe('logEntitlementDenial', () => {
     it('should insert denial record', async () => {
-      const mockInsert = jest.fn().mockResolvedValue({ error: null });
-      const chainedClient = {
-        from: jest.fn().mockReturnValue({
-          insert: mockInsert,
-        }),
-      };
-      mockSupabaseService.getClient.mockReturnValue(chainedClient);
-
       await service.logEntitlementDenial(
         'tenant-1',
         'user-1',
@@ -496,25 +549,24 @@ describe('EntitlementsService', () => {
         { attempted: 101 },
       );
 
-      expect(mockInsert).toHaveBeenCalledWith({
-        tenant_id: 'tenant-1',
-        user_id: 'user-1',
-        feature_key: 'student_management',
-        denial_reason: 'Quota exceeded',
-        requested_action: 'create_student',
-        metadata: { attempted: 101 },
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          user_id: 'user-1',
+          action: 'entitlement_denied',
+          resource_type: 'entitlement',
+          status: 'denied',
+          changes: expect.objectContaining({
+            feature_key: 'student_management',
+            denial_reason: 'Quota exceeded',
+            requested_action: 'create_student',
+            metadata: { attempted: 101 },
+          }),
+        }),
       });
     });
 
     it('should default metadata to empty object', async () => {
-      const mockInsert = jest.fn().mockResolvedValue({ error: null });
-      const chainedClient = {
-        from: jest.fn().mockReturnValue({
-          insert: mockInsert,
-        }),
-      };
-      mockSupabaseService.getClient.mockReturnValue(chainedClient);
-
       await service.logEntitlementDenial(
         'tenant-1',
         null,
@@ -522,9 +574,12 @@ describe('EntitlementsService', () => {
         'Not allowed',
       );
 
-      expect(mockInsert).toHaveBeenCalledWith(
-        expect.objectContaining({ metadata: {}, user_id: null }),
-      );
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: null,
+          changes: expect.objectContaining({ metadata: {} }),
+        }),
+      });
     });
   });
 

@@ -164,11 +164,24 @@ describe('api/students', () => {
 
   // ---- Export / Lists ----
 
-  it('fetchStudentsForExport calls GET /export/students/json with tenantId param', async () => {
+  // INV-TENANCY-003: the old assertion pinned a SCHOOL uuid being transmitted
+  // under the name `tenantId` to an endpoint that binds no query parameter,
+  // i.e. a tenant-wide dump behind a school label. The export is now honestly
+  // unscoped, and a school-scoped request is refused rather than answered with
+  // the other school's rows.
+  it('fetchStudentsForExport calls GET /export/students/json unscoped', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 's1', full_name: 'Alice' }] });
-    const result = await fetchStudentsForExport('sc1');
-    expect(mockGet).toHaveBeenCalledWith('/export/students/json', { params: { tenantId: 'sc1' } });
+    const result = await fetchStudentsForExport();
+    expect(mockGet).toHaveBeenCalledWith('/export/students/json');
     expect(result[0].full_name).toBe('Alice');
+  });
+
+  it('fetchStudentsForExport refuses a school-scoped export', async () => {
+    mockGet.mockClear();
+    await expect(fetchStudentsForExport('sc1')).rejects.toThrow(
+      /cannot be scoped to a single school/,
+    );
+    expect(mockGet).not.toHaveBeenCalled();
   });
 
   it('fetchStudentsBasicList derives the list from GET /students', async () => {
@@ -236,11 +249,11 @@ describe('api/students', () => {
     expect(result[0].invoice_number).toBe('INV-001');
   });
 
-  it('fetchStudentMessages calls GET /communication/messages and partitions client-side', async () => {
+  it('fetchStudentMessages requests the authoritative inbox page', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'msg1', subject: 'Hello', body: 'Test', created_at: '2026-01-01', sender: { id: 'other' } }] });
     const result = await fetchStudentMessages('p1');
     expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
-      params: { limit: 50 },
+      params: { folder: 'inbox', page: 1, limit: 50 },
     });
     expect(result[0].subject).toBe('Hello');
   });

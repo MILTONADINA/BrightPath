@@ -36,7 +36,7 @@ export async function updateBook(id: string, updates: Partial<LibraryBook>): Pro
     const { data } = await backendApi.patch(`/library/books/${id}`, updates); return data;
 }
 
-export async function fetchBooks(params?: { search?: string; category?: string; organizationId?: string; available?: boolean }): Promise<LibraryBook[]> {
+export async function fetchBooks(params?: { search?: string; category?: string; available?: boolean }): Promise<LibraryBook[]> {
     const { data } = await backendApi.get('/library/books', { params: { search: params?.search, category: params?.category, available: params?.available } }); return data;
 }
 

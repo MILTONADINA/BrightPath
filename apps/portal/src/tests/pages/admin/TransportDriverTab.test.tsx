@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -30,13 +30,20 @@ vi.mock('lucide-react', () => ({
 const IconStub = () => null;
 (globalThis as any).Users = IconStub;
 
+const driverQueries = vi.hoisted(() => ({
+  studentsError: null as Error | null,
+  assignmentsError: null as Error | null,
+  refetchStudents: vi.fn(),
+  refetchAssignments: vi.fn(),
+}));
+
 vi.mock('@/hooks/useTransport', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/useTransport')>();
   return {
     ...actual,
     useAssignStudentToRoute: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useRemoveStudentFromRoute: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useRouteAssignments: () => ({ data: [], isLoading: false }),
+    useRouteAssignments: () => ({ data: [], isLoading: false, error: driverQueries.assignmentsError, refetch: driverQueries.refetchAssignments }),
     useRouteStops: () => ({ data: [], isLoading: false }),
     useAddRouteStop: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useDeleteRouteStop: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -47,7 +54,7 @@ vi.mock('@/hooks/useStudents', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/useStudents')>();
   return {
     ...actual,
-    useStudents: () => ({ data: [], isLoading: false }),
+    useStudents: () => ({ data: [], isLoading: false, error: driverQueries.studentsError, refetch: driverQueries.refetchStudents }),
   };
 });
 
@@ -70,6 +77,7 @@ vi.mock('@/components/ui/tabs', () => ({
   TabsTrigger: ({ children, ...props }: any) => <button {...props}>{children}</button>,
   TabsContent: ({ children }: any) => <div>{children}</div>,
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ retry }: any) => <button data-testid="errorstate" onClick={retry}>Assignments unavailable</button> }));
 
 // Mock RouteStopsDialog re-export
 vi.mock('@/pages/admin/RouteStopsDialog', () => ({
@@ -82,6 +90,13 @@ const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
+
+beforeEach(() => {
+  driverQueries.studentsError = null;
+  driverQueries.assignmentsError = null;
+  driverQueries.refetchStudents.mockReset();
+  driverQueries.refetchAssignments.mockReset();
+});
 
 describe('AssignStudentsDialog', () => {
   it('renders without crashing', () => {
@@ -103,5 +118,20 @@ describe('AssignStudentsDialog', () => {
       <AssignStudentsDialog routeId="route-1" routeName="Route A - North" onClose={vi.fn()} />
     );
     expect(getByText('Route A - North')).toBeTruthy();
+  });
+
+  it.each([
+    ['studentsError', 'refetchStudents'],
+    ['assignmentsError', 'refetchAssignments'],
+  ] as const)('REGRESSION INV-TRUTH-001: guards a rejected %s read', (errorKey, refetchKey) => {
+    driverQueries[errorKey] = new Error(`${errorKey} unavailable`);
+    const { getByTestId, queryByText } = wrap(
+      <AssignStudentsDialog routeId="route-1" routeName="Route A" onClose={vi.fn()} />
+    );
+
+    expect(getByTestId('errorstate')).toHaveTextContent('Assignments unavailable');
+    expect(queryByText('All students are already assigned')).toBeNull();
+    fireEvent.click(getByTestId('errorstate'));
+    expect(driverQueries[refetchKey]).toHaveBeenCalledTimes(1);
   });
 });

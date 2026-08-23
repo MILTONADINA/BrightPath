@@ -87,10 +87,23 @@ describe('api/classes-import', () => {
   // ---- Lookups ----
 
   it('getProgramForClass resolves a grade level id by name (case-insensitive)', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'g1', name: 'Form 1' }] });
-    const result = await getProgramForClass('  form 1 ', 'sc1');
+    mockGet.mockResolvedValue({
+      data: [{ id: 'g1', name: 'Form 1', organization_id: 'org1' }],
+    });
+    const result = await getProgramForClass('  form 1 ', 'org1');
     expect(mockGet).toHaveBeenCalledWith('/academic/grade-levels');
     expect(result).toEqual({ id: 'g1' });
+  });
+
+  it('does not resolve a same-named grade level from another organization', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'g-other', name: 'Form 1', organization_id: 'org-other' },
+        { id: 'g-own', name: 'Form 1', organization_id: 'org1' },
+      ],
+    });
+
+    await expect(getProgramForClass('Form 1', 'org1')).resolves.toEqual({ id: 'g-own' });
   });
 
   it('getProgramForClass returns null when grade level not found', async () => {

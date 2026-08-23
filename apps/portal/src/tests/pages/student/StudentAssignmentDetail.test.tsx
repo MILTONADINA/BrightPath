@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -27,8 +27,10 @@ vi.mock('@/components/ui/alert', () => ({
   AlertTitle: ({ children, ...props }: any) => <div data-testid="alerttitle" {...props}>{children}</div>
 }));
 
-vi.mock('@/pages/student/hooks/useStudentAssignmentDetail', () => ({
-  useStudentAssignmentDetail: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const detail = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+vi.mock('@/pages/student/hooks/useStudentAssignmentDetail', () => ({ useStudentAssignmentDetail: () => detail.current }));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: any) => <div data-testid="assignment-error">{title}</div>,
 }));
 
 vi.mock('@/pages/student/StudentAssignmentInfo', () => ({
@@ -51,9 +53,23 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  detail.current = {
+    navigate: vi.fn(), assignment: null, submission: null, isLoading: false,
+    readError: null, refetch: vi.fn(),
+  };
+});
+
 describe('StudentAssignmentDetail', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<StudentAssignmentDetail />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders an error instead of assignment-not-found when a submission read fails', () => {
+    detail.current = { ...detail.current, readError: new Error('draft unavailable') };
+    const { getByTestId, queryByText } = wrap(<StudentAssignmentDetail />);
+    expect(getByTestId('assignment-error')).toHaveTextContent('Failed to load assignment');
+    expect(queryByText('Assignment not found')).toBeNull();
   });
 });

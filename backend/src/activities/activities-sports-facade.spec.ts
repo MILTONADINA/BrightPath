@@ -4,13 +4,17 @@ import { ActivitiesHousesService } from './activities-houses.service';
 import { ActivitiesHousePointsService } from './activities-house-points.service';
 import { ActivitiesSportsService } from './activities-sports.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { BadRequestException } from '@nestjs/common';
 
 describe('ActivitiesSportsFacadeService', () => {
   let facade: ActivitiesSportsFacadeService;
 
   const mockPrismaService = {
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
     organizations: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
     },
     houses: {
       findMany: jest.fn(),
@@ -60,6 +64,10 @@ describe('ActivitiesSportsFacadeService', () => {
   };
 
   beforeEach(async () => {
+    mockPrismaService.$transaction.mockImplementation(
+      (callback: (tx: typeof mockPrismaService) => unknown) =>
+        callback(mockPrismaService),
+    );
     mockPrismaService.tenants.findUnique.mockResolvedValue({
       timezone: 'Africa/Nairobi',
     });
@@ -162,9 +170,26 @@ describe('ActivitiesSportsFacadeService', () => {
         { id: 'h1', name: 'Red' },
       ]);
 
-      const result = await facade.findHouses('tenant-1');
+      const result = await facade.findHouses('tenant-1', 'org-1');
 
       expect(result).toHaveLength(1);
+      expect(mockPrismaService.houses.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', organization_id: 'org-1' },
+        }),
+      );
+    });
+
+    it('refuses to merge houses when a tenant has multiple schools', async () => {
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+        { id: 'org-2' },
+      ]);
+
+      await expect(facade.findHouses('tenant-1')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(mockPrismaService.houses.findMany).not.toHaveBeenCalled();
     });
   });
 

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,13 +13,20 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const assetQueries = vi.hoisted(() => ({
+  assetsError: null as Error | null,
+  categoriesError: null as Error | null,
+  refetchAssets: vi.fn(),
+  refetchCategories: vi.fn(),
+}));
+
 vi.mock('@/hooks/useAssets', () => ({
-  useAssets: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAssetCategories: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAssets: () => ({ data: { data: [] }, isLoading: false, error: assetQueries.assetsError, refetch: assetQueries.refetchAssets }),
+  useAssetCategories: () => ({ data: [], isLoading: false, error: assetQueries.categoriesError, refetch: assetQueries.refetchCategories })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, retry }: any) => <button data-testid="errorstate" onClick={retry}>{title}</button>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -61,9 +68,27 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  assetQueries.assetsError = null;
+  assetQueries.categoriesError = null;
+  assetQueries.refetchAssets.mockReset();
+  assetQueries.refetchCategories.mockReset();
+});
+
 describe('AssetsDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<AssetsDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('REGRESSION INV-TRUTH-001: renders and retries a category outage before empty tabs', () => {
+    assetQueries.categoriesError = new Error('categories unavailable');
+    const { getByTestId, queryByText } = wrap(<AssetsDashboard />);
+
+    expect(getByTestId('errorstate')).toHaveTextContent('Failed to load');
+    expect(queryByText('No categories')).toBeNull();
+    fireEvent.click(getByTestId('errorstate'));
+    expect(assetQueries.refetchAssets).toHaveBeenCalledTimes(1);
+    expect(assetQueries.refetchCategories).toHaveBeenCalledTimes(1);
   });
 });

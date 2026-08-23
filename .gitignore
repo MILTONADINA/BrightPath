@@ -27,6 +27,9 @@ playwright-report/
 # Production
 dist/
 build/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
 
 # Logs
 *.log

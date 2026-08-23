@@ -1,20 +1,34 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
-import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { applyBookUpdate, normalizeBookStockOnCreate } from './library.helpers';
 import { deleteUnusedLibraryBook } from './library-book-delete.helper';
+import { readAllLibraryBooks } from './library-complete-reads.helper';
+import {
+  assertLibraryBookOrganization,
+  libraryBookOrganizationWhere,
+  resolveLibraryActorScope,
+} from './library-organization-scope.helper';
+import { readLibraryStats } from './library-stats.helper';
 
 @Injectable()
 export class LibraryBooksService {
   constructor(private prisma: PrismaService) {}
 
-  async createBook(data: Prisma.library_booksUncheckedCreateInput) {
+  async createBook(
+    data: Prisma.library_booksUncheckedCreateInput,
+    actorUserId: string,
+  ) {
     await assertOrganizationInTenant(
       this.prisma,
       data.tenant_id,
       data.organization_id,
+      actorUserId,
     );
     return this.prisma.library_books.create({
       data: normalizeBookStockOnCreate(data),
@@ -23,6 +37,7 @@ export class LibraryBooksService {
 
   async findAllBooks(
     tenantId: string,
+    actorUserId: string,
     filters?: { category?: string; available?: boolean; search?: string },
   ) {
     // Retired titles are hidden from the catalogue. `is_active` is the
@@ -32,9 +47,15 @@ export class LibraryBooksService {
     // or damaged title changed nothing: it stayed listed, counted and
     // borrowable. The index idx_library_books_category is already
     // [tenant_id, category, is_active].
+    const scope = await resolveLibraryActorScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+    );
     const where: Prisma.library_booksWhereInput = {
       tenant_id: tenantId,
       is_active: true,
+      ...libraryBookOrganizationWhere(scope),
     };
 
     if (filters?.category) where.category = filters.category;
@@ -49,16 +70,23 @@ export class LibraryBooksService {
       ];
     }
 
-    return this.prisma.library_books.findMany({
-      where,
-      orderBy: { title: 'asc' },
-      take: 100,
-    });
+    // INV-TRUTH-004: the portal reduces this array into tenant-wide stock
+    // totals, so a `take` would report page one's sums as the library's.
+    return readAllLibraryBooks(this.prisma, where);
   }
 
-  async findBookById(id: string, tenantId: string) {
+  async findBookById(id: string, tenantId: string, actorUserId: string) {
+    const scope = await resolveLibraryActorScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+    );
     const book = await this.prisma.library_books.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...libraryBookOrganizationWhere(scope),
+      },
     });
     if (!book) throw new NotFoundException('Book not found');
     return book;
@@ -67,8 +95,17 @@ export class LibraryBooksService {
   async updateBook(
     id: string,
     tenantId: string,
+    actorUserId: string,
     data: Prisma.library_booksUncheckedUpdateInput,
   ) {
+    if ('tenant_id' in data || 'organization_id' in data || 'id' in data) {
+      throw new BadRequestException('Book ownership cannot be changed');
+    }
+    const scope = await resolveLibraryActorScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+    );
     const patch: Prisma.library_booksUncheckedUpdateInput = {
       ...data,
       updated_at: new Date(),
@@ -91,14 +128,20 @@ export class LibraryBooksService {
     // which serializes this edit against those atomic mutations.
     return this.prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<
-        Array<{ total_copies: number | null; available_copies: number | null }>
+        Array<{
+          total_copies: number | null;
+          available_copies: number | null;
+          organization_id: string;
+        }>
       >(Prisma.sql`
-        SELECT total_copies, available_copies FROM public.library_books
+        SELECT total_copies, available_copies, organization_id
+        FROM public.library_books
         WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
         FOR UPDATE
       `);
       if (!locked.length) throw new NotFoundException('Book not found');
       const row = locked[0];
+      assertLibraryBookOrganization(scope, row.organization_id);
       if (newTotal !== undefined) {
         const oldTotal = Number(row.total_copies ?? 0);
         const base =
@@ -115,75 +158,21 @@ export class LibraryBooksService {
     });
   }
 
-  async deleteBook(id: string, tenantId: string) {
-    return deleteUnusedLibraryBook(this.prisma, id, tenantId);
+  async deleteBook(id: string, tenantId: string, actorUserId: string) {
+    const scope = await resolveLibraryActorScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+    );
+    return deleteUnusedLibraryBook(this.prisma, id, tenantId, scope);
   }
 
-  async getLibraryStats(tenantId: string) {
-    // due_date is @db.Date: compare against the tenant-local start-of-today so a
-    // book due TODAY is not counted overdue. { lt: startOfToday } EXCLUDES today.
-    const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
-    const [
-      totalBooks,
-      totalBorrowed,
-      overdueBorrowings,
-      pendingFines,
-      copiesAgg,
-      totalTransactions,
-      borrowerGroups,
-    ] = await Promise.all([
-      this.prisma.library_books.count({
-        where: { tenant_id: tenantId, is_active: true },
-      }),
-      this.prisma.library_borrowings.count({
-        where: { tenant_id: tenantId, returned_date: null },
-      }),
-      this.prisma.library_borrowings.count({
-        where: {
-          tenant_id: tenantId,
-          returned_date: null,
-          due_date: { lt: startOfToday },
-        },
-      }),
-      this.prisma.library_fines.aggregate({
-        where: { tenant_id: tenantId, status: 'pending' },
-        _sum: { amount: true },
-        _count: true,
-      }),
-      this.prisma.library_books.aggregate({
-        // Retired titles are not on the shelf, so they must not inflate the
-        // "available copies" figure the dashboard shows.
-        where: { tenant_id: tenantId, is_active: true },
-        _sum: { available_copies: true },
-      }),
-      this.prisma.library_borrowings.count({ where: { tenant_id: tenantId } }),
-      this.prisma.library_borrowings.groupBy({
-        by: ['borrower_id'],
-        where: { tenant_id: tenantId },
-      }),
-    ]);
-
-    const availableBooks = copiesAgg._sum.available_copies ?? 0;
-    // The Library Statistics tab reads these aliases; without them every extra
-    // tile rendered blank. Keep the original keys for existing consumers.
-    return {
-      totalBooks,
-      totalBorrowed,
-      overdueBorrowings,
-      pendingFinesCount: pendingFines._count,
-      // Prisma Decimal serializes to a JSON string; coerce so the stats
-      // contract stays numeric (matches the finance-service convention).
-      pendingFinesAmount: Number(pendingFines._sum.amount ?? 0),
-      availableBooks,
-      issuedBooks: totalBorrowed,
-      activeIssues: totalBorrowed,
-      overdueBooks: overdueBorrowings,
-      totalTransactions,
-      uniqueBorrowers: borrowerGroups.length,
-      circulationRate:
-        totalBooks > 0
-          ? `${((totalBorrowed / totalBooks) * 100).toFixed(1)}%`
-          : '0%',
-    };
+  async getLibraryStats(tenantId: string, actorUserId: string) {
+    const scope = await resolveLibraryActorScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+    );
+    return readLibraryStats(this.prisma, tenantId, scope);
   }
 }

@@ -13,6 +13,9 @@ describe('FinancePlatformWritesService', () => {
 
   beforeEach(async () => {
     prisma = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       // recordSubscriptionPayment is platform-side only: default the caller to
       // a platform_admin so the settlement paths below exercise the happy path.
@@ -125,6 +128,22 @@ describe('FinancePlatformWritesService', () => {
     const b =
       prisma.subscription_invoices.create.mock.calls[1][0].data.invoice_number;
     expect(a).not.toBe(b);
+  });
+
+  it('stores a Nairobi subscription period as its local @db.Date day', async () => {
+    prisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
+    await service.createTenantInvoice(
+      'tenant-9',
+      { amount: 100, description: 'September', due_date: '2026-09-15' },
+      Date.parse('2026-08-31T22:30:00.000Z'),
+    );
+
+    const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+    expect(data.billing_period_start).toEqual(
+      new Date('2026-09-01T00:00:00.000Z'),
+    );
   });
 
   it('recordSubscriptionPayment writes a tenant-scoped payment + settles a fully-covered invoice', async () => {

@@ -137,7 +137,7 @@ describe('PlanSelector', () => {
 
   it('renders monthly price', () => {
     wrap(<PlanSelector {...defaultProps} />);
-    expect(screen.getByText('KES 5000/month')).toBeTruthy();
+    expect(screen.getByText('5000/month (currency unavailable)')).toBeTruthy();
   });
 
   it('renders max_classes', () => {

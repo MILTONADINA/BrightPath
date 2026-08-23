@@ -127,6 +127,7 @@ export class AlumniEventsService {
         registerForEventTx(tx, {
           alumniId,
           eventId,
+          tenantId,
           maxAttendees: event.max_attendees ?? null,
         }),
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },

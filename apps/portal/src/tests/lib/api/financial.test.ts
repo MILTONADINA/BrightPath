@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { feeLedgerMatchesSummary } from '@/lib/fee-currency';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
@@ -121,10 +122,10 @@ describe('Financial API Service', () => {
   });
 
   describe('fetchStudentInvoices', () => {
-    it('should get invoices with student_id param', async () => {
+    it('preserves exact Decimal strings when getting invoices by student', async () => {
       mockGet.mockResolvedValue({
         data: {
-          data: [{ id: 'inv1', total_amount: '100', amount_paid: '20' }],
+          data: [{ id: 'inv1', total_amount: '100.10', amount_paid: '20.05' }],
           meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
         },
       });
@@ -132,7 +133,13 @@ describe('Financial API Service', () => {
       expect(mockGet).toHaveBeenCalledWith('/finance/invoices', {
         params: { student_id: 's1', limit: 100 },
       });
-      expect(result).toEqual([{ id: 'inv1', total_amount: 100, paid_amount: 20 }]);
+      expect(result).toEqual([
+        expect.objectContaining({
+          id: 'inv1',
+          total_amount: '100.10',
+          paid_amount: '20.05',
+        }),
+      ]);
     });
   });
 
@@ -169,8 +176,8 @@ describe('Financial API Service', () => {
       expect(rows.at(-1)).toMatchObject({
         id: 'invoice-tagged-101',
         invoice_number: 'INV-OLDER-TAGGED',
-        total_amount: 900,
-        paid_amount: 900,
+        total_amount: '900',
+        paid_amount: '900',
       });
       expect(mockGet).toHaveBeenNthCalledWith(1, '/finance/invoices', { params: { limit: 100 } });
       expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/invoices', {
@@ -184,7 +191,7 @@ describe('Financial API Service', () => {
       });
 
       await expect(fetchInvoices({ status: 'paid', limit: 10 })).resolves.toEqual([
-        expect.objectContaining({ id: 'invoice-limited', total_amount: 10, paid_amount: 2 }),
+        expect.objectContaining({ id: 'invoice-limited', total_amount: '10', paid_amount: '2' }),
       ]);
       expect(mockGet).toHaveBeenCalledTimes(1);
       expect(mockGet).toHaveBeenCalledWith('/finance/invoices', {
@@ -492,10 +499,7 @@ describe('Financial API Service', () => {
       expect(result.payments).toHaveLength(250);
       expect(result.invoices.at(-1)?.id).toBe('invoice-250');
       expect(result.payments.at(-1)?.id).toBe('payment-250');
-      expect(result.invoices.reduce((sum, row) => sum + row.total_amount, 0))
-        .toBe(result.summary.totalInvoiced);
-      expect(result.invoices.reduce((sum, row) => sum + row.paid_amount, 0))
-        .toBe(result.summary.totalPaid);
+      expect(feeLedgerMatchesSummary(result.invoices, result.summary)).toBe(true);
       expect(mockGet).toHaveBeenCalledTimes(1);
     });
 

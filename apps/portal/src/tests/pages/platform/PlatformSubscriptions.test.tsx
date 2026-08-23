@@ -40,10 +40,11 @@ vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
-const summary = vi.hoisted(() => ({ value: null as unknown }));
+const summary = vi.hoisted(() => ({ value: null as unknown, error: null as Error | null }));
 vi.mock('@/lib/api/platform', () => ({
-  fetchPlatformSubscriptionSummary: () => Promise.resolve(summary.value),
+  fetchPlatformSubscriptionSummary: () => summary.error ? Promise.reject(summary.error) : Promise.resolve(summary.value),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ error }: any) => <div data-testid="errorstate">{error.message}</div> }));
 
 import PlatformSubscriptions from '@/pages/platform/PlatformSubscriptions';
 
@@ -59,6 +60,7 @@ describe('PlatformSubscriptions', () => {
   beforeEach(() => {
     navigateSpy.mockClear();
     currentSearch = new URLSearchParams();
+    summary.error = null;
   });
 
   it('renders without crashing', () => {
@@ -113,5 +115,12 @@ describe('PlatformSubscriptions', () => {
       wrap(<PlatformSubscriptions />);
       expect(await screen.findByTestId('plan-mix-empty')).toBeTruthy();
     });
+  });
+
+  it('surfaces a summary outage instead of empty plan mix and zero renewals', async () => {
+    summary.error = new Error('summary offline');
+    wrap(<PlatformSubscriptions />);
+    expect(await screen.findByTestId('errorstate')).toHaveTextContent('summary offline');
+    expect(screen.queryByTestId('renewals-this-month')).not.toBeInTheDocument();
   });
 });

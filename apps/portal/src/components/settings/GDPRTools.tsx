@@ -39,12 +39,12 @@ import { downloadBlob } from "@/lib/utils/download";
  * SCOPE (F1167). Every control here is tenant-wide, so every control targets a
  * tenant-scoped backend route whose tenant_id comes from the JWT:
  *   - Export  -> POST /backup/export                          (all tenant data)
- *   - Delete  -> POST /settings/data-privacy/deletion-request  (recorded, reviewed)
+ *   - Request -> POST /settings/data-privacy/deletion-request  (recorded, reviewed)
  *
  * Both cards used to invoke the `gdpr-*-data` edge functions, which are
- * SELF-SERVICE ONLY — they read and erase the caller's own profile/roles/
- * notifications/sessions and nothing else. An admin clicking "Delete All Tenant
- * Data" therefore got a self-erasure that archived THEIR OWN account (the
+ * SELF-SERVICE ONLY — export reads the caller's data, while deletion records
+ * the caller's request and archives their profile. An admin clicking "Delete
+ * All Tenant Data" therefore archived THEIR OWN account (the
  * opposite of the intent, and a self-lockout) while the UI reported "Data
  * deletion request submitted successfully" and the tenant workflow had no
  * request to process. The per-user equivalents live on /settings/privacy
@@ -77,13 +77,13 @@ export function GDPRTools() {
     // Tenant-wide erasure is server-authoritative: the backend derives tenant_id
     // from the JWT and atomically records the pending request plus its audit
     // entry. It must NOT go through the gdpr-delete-data edge function, which
-    // can only erase the caller's own account — see the scope note above.
+    // only records the caller's request and archives them — see the scope note.
     mutationFn: async (reason: string) => requestDataDeletion({ reason }),
     onSuccess: () => {
-      // The backend records a PENDING request reviewed out of band; it does not
-      // delete anything yet, so do not claim data has been removed.
+      // INV-TRUTH-003: only report the pending row and audit log written here;
+      // no deployed consumer schedules or performs tenant erasure.
       toast.success(
-        "Tenant data deletion request recorded — our team will process it within 30 days"
+        "Tenant erasure request recorded and audit-logged. No automatic data erasure is currently scheduled; contact support to arrange completion."
       );
       setConfirmText("");
     },
@@ -92,7 +92,7 @@ export function GDPRTools() {
     },
   });
 
-  const isDeleteConfirmed = confirmText === "DELETE MY DATA";
+  const isDeleteConfirmed = confirmText === "REQUEST TENANT ERASURE";
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -135,38 +135,38 @@ export function GDPRTools() {
         </CardContent>
       </Card>
 
-      {/* Delete Data */}
+      {/* Request Data Erasure */}
       <Card sx={{ borderColor: 'error.main', border: 1 }}>
         <CardHeader>
           <CardTitle sx={{ color: 'error.main' }}>
-            Delete All Tenant Data
+            Request Tenant Data Erasure
           </CardTitle>
           <CardDescription>
-            Permanently delete all data associated with your organization
+            Record a tenant-wide erasure request for administrative review
           </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert variant="destructive">
             <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
-              <strong>Warning: This cannot be undone once processed!</strong>
+              <strong>The request itself does not delete data.</strong>
               <Box component="p" sx={{ mt: 1 }}>
                 This records a tenant-wide erasure request for every student,
                 grade, financial record and all other data belonging to your
-                organization. Nothing is deleted immediately and your own
-                account is not closed — the request is audit-logged and
-                processed by our team within 30 days.
+                organization. Nothing is deleted automatically or immediately,
+                and your own account is not closed. Contact support to arrange
+                completion after administrative review.
               </Box>
             </AlertDescription>
           </Alert>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="confirm-delete">
-              Type <strong>DELETE MY DATA</strong> to confirm
+              Type <strong>REQUEST TENANT ERASURE</strong> to confirm
             </Label>
             <Input
               id="confirm-delete"
-              placeholder="DELETE MY DATA"
+              placeholder="REQUEST TENANT ERASURE"
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
             />
@@ -181,22 +181,16 @@ export function GDPRTools() {
                 <DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 {deleteTenantData.isPending
                   ? "Processing..."
-                  : "Delete All Data"}
+                  : "Request Tenant Erasure"}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will permanently delete all data for your organization.
-                  This action cannot be undone. All users will lose access
-                  immediately.
-                  <br />
-                  <br />
-                  <strong>
-                    This request will be processed by our team within 30 days as
-                    required by GDPR.
-                  </strong>
+                  This records and audit-logs a tenant-wide erasure request. It
+                  does not delete data or revoke access. No automatic erasure is
+                  scheduled; contact support to arrange reviewed completion.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -207,7 +201,7 @@ export function GDPRTools() {
                   }
                   sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
                 >
-                  Submit Deletion Request
+                  Record Erasure Request
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

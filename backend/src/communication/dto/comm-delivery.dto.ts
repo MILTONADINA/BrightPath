@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -42,7 +43,26 @@ export class TrackDeliveryDto {
 
 /** Body for PATCH /communication/broadcasts/:id (delivery counters). */
 export class UpdateBroadcastDto {
-  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) sentCount?: number;
-  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) deliveredCount?: number;
-  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) failedCount?: number;
+  // INV-CONTRACT-007 / INV-VERIFY-013: all three values write broadcast_logs
+  // INTEGER counters. Explicit caps keep PATCH overflow in validation (400).
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2_147_483_647)
+  sentCount?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2_147_483_647)
+  deliveredCount?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2_147_483_647)
+  failedCount?: number;
 }

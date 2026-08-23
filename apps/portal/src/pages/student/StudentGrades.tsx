@@ -36,8 +36,18 @@ const StudentGrades = () => {
   useAuth();
   const [selectedTermId, setSelectedTermId] = useState<string>("all");
 
-  const { data: studentData, isLoading: studentLoading } = useStudentProfile();
-  const { data: terms, isLoading: termsLoading } = useStudentTerms();
+  const {
+    data: studentData,
+    isLoading: studentLoading,
+    error: profileError,
+    refetch: refetchProfile,
+  } = useStudentProfile();
+  const {
+    data: terms,
+    isLoading: termsLoading,
+    error: termsError,
+    refetch: refetchTerms,
+  } = useStudentTerms();
   const {
     data: grades,
     isLoading: gradesLoading,
@@ -79,18 +89,20 @@ const StudentGrades = () => {
     );
   }
 
-  // A failed grades fetch used to be indistinguishable from "no grades yet":
-  // the page rendered "Overall Average 0%", a zeroed progress bar and
-  // "Based on 0 subjects" — a fabricated figure the student had no way to
-  // recognise as an outage.
-  if (gradesError) {
+  const readError = profileError || termsError || gradesError;
+  // INV-TRUTH-001: failed profile, term, or grade reads are not a missing
+  // student, an empty term selector, or a genuine zero-grade result.
+  if (readError) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="My Grades & Progress"
           description="View your released grades and track progress"
         />
-        <ErrorState error={gradesError} retry={() => refetchGrades()} />
+        <ErrorState
+          error={readError}
+          retry={() => void Promise.all([refetchProfile(), refetchTerms(), refetchGrades()])}
+        />
       </Box>
     );
   }

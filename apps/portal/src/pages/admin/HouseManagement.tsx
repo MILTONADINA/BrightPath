@@ -31,8 +31,8 @@ export default function HouseManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newHouse, setNewHouse] = useState({ name: "", color: "#3b82f6" });
 
-  const { data: houses, isLoading, error, } = useHouses();
-  const { data: leaderboard, } = useHouseLeaderboard();
+  const { data: houses, isLoading, error, refetch } = useHouses();
+  const { data: leaderboard, isLoading: leaderboardLoading, error: leaderboardError, refetch: refetchLeaderboard } = useHouseLeaderboard();
   const createHouse = useCreateHouse();
 
   const handleCreate = () => {
@@ -41,17 +41,19 @@ export default function HouseManagement() {
     });
   };
 
-  if (isLoading) {
+  if (isLoading || leaderboardLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-  // Error state
-  if (error) {
+  const readError = error ?? leaderboardError;
+  if (readError) {
+    // INV-TRUTH-001: a rejected house/leaderboard read is not an empty school or zero-point standings.
     return (
       <ErrorState
-        error={error}
-        title="Failed to load"
+        error={readError}
+        title="House data unavailable"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetch(), refetchLeaderboard()])}
       />
     );
   }

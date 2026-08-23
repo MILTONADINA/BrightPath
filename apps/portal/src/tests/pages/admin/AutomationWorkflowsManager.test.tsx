@@ -85,13 +85,13 @@ describe('AutomationWorkflowsManager', () => {
     expect(switches[1].getAttribute('data-checked')).toBe('false');
   });
 
-  it('toggle still sends the is_active payload key the hook expects', () => {
+  it('toggle sends the canonical enabled payload key the hook expects', () => {
     mockWorkflows = [
       { id: 'w1', name: 'Enabled Flow', trigger_type: 'event', is_enabled: true, execution_count: 0, created_at: '2026-01-01T00:00:00Z' },
     ];
     mockToggle.mockClear();
     const { getAllByTestId } = wrap(<AutomationWorkflowsManager />);
     getAllByTestId('switch')[0].click();
-    expect(mockToggle).toHaveBeenCalledWith({ id: 'w1', is_active: false });
+    expect(mockToggle).toHaveBeenCalledWith({ id: 'w1', enabled: false });
   });
 });

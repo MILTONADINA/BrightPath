@@ -51,7 +51,10 @@ export interface AttendancePagination {
     hasMore: boolean;
 }
 
-export function useAttendance(filters?: { classId?: string; date?: string; page?: number; limit?: number }) {
+export function useAttendance(
+    filters?: { classId?: string; date?: string; page?: number; limit?: number },
+    options?: { enabled?: boolean },
+) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
@@ -76,6 +79,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
                     : body.meta,
             };
         },
+        enabled: options?.enabled ?? true,
     });
 
     const createMutation = useMutation({

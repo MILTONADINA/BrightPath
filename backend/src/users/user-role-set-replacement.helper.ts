@@ -2,8 +2,16 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeRole } from '../auth/app-roles';
-import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
+import {
+  resolveActorRoleRows,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
+import {
+  assertActorCanMutateRoleInOrganization,
+  resolveGrantOrganizationId,
+  roleRowWriteScopeWhere,
+} from '../auth/role-grant-scope.helper';
 
 export interface UserAccountProfilePatch {
   full_name?: string;
@@ -53,24 +61,25 @@ async function replaceInsideTransaction(
   });
   if (!target) throw new NotFoundException('User not found in tenant');
 
-  const [currentRows, actorRows] = await Promise.all([
-    tx.user_roles.findMany({
-      // prisma-scan-allow-unbounded: one user's roles in one tenant. A `take`
-      // here would DROP a held role from an authorization decision — the actor
-      // could lose the role that permits the change, or the target could keep a
-      // privileged role the replacement was meant to revoke. Truncation is the
-      // security bug, not the protection.
-      where: { user_id: userId, tenant_id: tenantId },
-      select: { role: true },
-    }),
-    tx.user_roles.findMany({
-      // prisma-scan-allow-unbounded: same reason — this is the ACTOR's authority
-      // set; a truncated read can silently under-authorize or over-authorize.
-      where: { user_id: actorUserId, tenant_id: tenantId },
-      select: { role: true },
-      distinct: ['role'],
-    }),
-  ]);
+  // INV-TENANCY-002: the actor's authority is read WITH the school each row
+  // belongs to. The replacement then happens inside that school only: a
+  // school-A admin must not delete school B's rows, and must not mint the
+  // tenant-wide (organization_id NULL) grant, which would widen their own
+  // authority from one school to every school in the tenant.
+  const actorRows = await resolveActorRoleRows(tx, tenantId, actorUserId);
+  const actorScope = scopeFromRoleRows(actorRows);
+  const writeOrganizationId = resolveGrantOrganizationId(actorScope);
+  const writeScope = roleRowWriteScopeWhere(actorScope);
+
+  const currentRows = await tx.user_roles.findMany({
+    // prisma-scan-allow-unbounded: one user's roles in one tenant. A `take`
+    // here would DROP a held role from an authorization decision — the actor
+    // could lose the role that permits the change, or the target could keep a
+    // privileged role the replacement was meant to revoke. Truncation is the
+    // security bug, not the protection.
+    where: { user_id: userId, tenant_id: tenantId, ...writeScope },
+    select: { role: true },
+  });
   const current = new Set(
     currentRows.map((row) => canonicalStoredRole(row.role)),
   );
@@ -81,9 +90,12 @@ async function replaceInsideTransaction(
     .filter((row) => toRemove.includes(canonicalStoredRole(row.role)))
     .map((row) => row.role);
 
-  const actorRoles = actorRows.map((row) => row.role);
   for (const role of new Set([...toAdd, ...toRemove])) {
-    assertActorCanMutateRole(actorRoles, role);
+    assertActorCanMutateRoleInOrganization(
+      actorRows,
+      writeOrganizationId,
+      role,
+    );
   }
 
   if (toRemove.some((role) => role === 'owner') && !desiredSet.has('owner')) {
@@ -108,6 +120,7 @@ async function replaceInsideTransaction(
       where: {
         user_id: userId,
         tenant_id: tenantId,
+        ...writeScope,
         role: { in: rawRolesToRemove },
       },
     });
@@ -117,6 +130,7 @@ async function replaceInsideTransaction(
       data: toAdd.map((role) => ({
         user_id: userId,
         tenant_id: tenantId,
+        organization_id: writeOrganizationId,
         role,
       })),
       skipDuplicates: true,
@@ -129,15 +143,23 @@ async function replaceInsideTransaction(
       // prisma-scan-allow-unbounded: the post-write role set returned to the
       // caller. A cap would report a user as holding fewer roles than they do,
       // so the UI would show a role as revoked while it is still live.
-      where: { user_id: userId, tenant_id: tenantId },
-      select: { id: true, role: true, tenant_id: true },
+      where: { user_id: userId, tenant_id: tenantId, ...writeScope },
+      select: {
+        id: true,
+        role: true,
+        tenant_id: true,
+        organization_id: true,
+      },
     }),
   ]);
+  // Deduplicate on (role, school): the same role held in two schools is two
+  // distinct grants, and collapsing them would hide one school's row.
   const seen = new Set<string>();
   const roles = updatedRows.flatMap((row) => {
     const role = canonicalStoredRole(row.role);
-    if (seen.has(role)) return [];
-    seen.add(role);
+    const key = `${role}::${row.organization_id ?? ''}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
     return [{ ...row, role }];
   });
   return { profile: updatedProfile, roles };

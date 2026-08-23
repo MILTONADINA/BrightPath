@@ -32,7 +32,9 @@ const PAGE_SIZE = 25;
 
 function supportedRoleFilter(value: string): "all" | "teacher" | "non_teaching" {
   if (value === "teacher") return "teacher";
-  if (value === "non_teaching" || value === "admin" || value === "support") {
+  // INV-TRUTH-002: only the backend's real teaching/non-teaching split may be
+  // selected; "admin" and "support" have no applied-schema classification.
+  if (value === "non_teaching") {
     return "non_teaching";
   }
   return "all";

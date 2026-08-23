@@ -1,12 +1,24 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: vi.fn().mockResolvedValue({ data: [] }),
-    post: vi.fn().mockResolvedValue({ data: { id: 'evt-1', tenantId: 't1', getCurrentTenantId: () => 't1', title: 'Test', startDate: new Date(), endDate: new Date(), type: 'academic' } }),
+    post: vi
+      .fn()
+      .mockResolvedValue({
+        data: {
+          id: 'evt-1',
+          tenantId: 't1',
+          getCurrentTenantId: () => 't1',
+          title: 'Test',
+          startDate: new Date(),
+          endDate: new Date(),
+          type: 'academic',
+        },
+      }),
     put: vi.fn().mockResolvedValue({ data: {} }),
     patch: vi.fn().mockResolvedValue({}),
     delete: vi.fn().mockResolvedValue({}),
@@ -72,9 +84,40 @@ describe('useCalendarEvents — query hooks', () => {
   it('useCalendarEvents accepts date range', () => {
     const { result } = renderHook(
       () => useCalendarEvents('2026-01-01', '2026-12-31'),
-      { wrapper }
+      { wrapper },
     );
     expect(result.current).toBeDefined();
+  });
+
+  it('maps persisted meeting and calendar preferences on reload', async () => {
+    const { backendApi } = await import('@/lib/backend-api');
+    const getMock = backendApi.get as unknown as ReturnType<typeof vi.fn>;
+    getMock.mockResolvedValueOnce({
+      data: [
+        {
+          id: 'event-1',
+          tenantId: 't1',
+          title: 'Meeting',
+          type: 'meeting',
+          startDate: '2026-07-01',
+          endDate: '2026-07-01',
+          metadata: { meeting_url: 'https://zoom.us/j/1' },
+          meetingPlatform: 'zoom',
+          syncToCalendar: false,
+          reminderEnabled: false,
+          reminderHoursBefore: 24,
+        },
+      ],
+    });
+    const { result } = renderHook(() => useCalendarEvents(), { wrapper });
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    expect(result.current.data?.[0]).toMatchObject({
+      meeting_url: 'https://zoom.us/j/1',
+      meeting_platform: 'zoom',
+      sync_to_calendar: false,
+      reminder_enabled: false,
+      reminder_hours_before: 24,
+    });
   });
 
   it('useCalendarSettings returns query object', () => {
@@ -84,24 +127,32 @@ describe('useCalendarEvents — query hooks', () => {
   });
 
   it('useStudentUpcomingEvents returns query object', () => {
-    const { result } = renderHook(() => useStudentUpcomingEvents('student-1'), { wrapper });
+    const { result } = renderHook(() => useStudentUpcomingEvents('student-1'), {
+      wrapper,
+    });
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('isLoading');
   });
 
   it('useStudentUpcomingEvents is disabled when no studentId', () => {
-    const { result } = renderHook(() => useStudentUpcomingEvents(''), { wrapper });
+    const { result } = renderHook(() => useStudentUpcomingEvents(''), {
+      wrapper,
+    });
     expect(result.current.fetchStatus).toBe('idle');
   });
 
   it('useEventAttendees returns query object', () => {
-    const { result } = renderHook(() => useEventAttendees('evt-1'), { wrapper });
+    const { result } = renderHook(() => useEventAttendees('evt-1'), {
+      wrapper,
+    });
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('isLoading');
   });
 
   it('useEventAttendees is disabled when no eventId', () => {
-    const { result } = renderHook(() => useEventAttendees(undefined), { wrapper });
+    const { result } = renderHook(() => useEventAttendees(undefined), {
+      wrapper,
+    });
     expect(result.current.fetchStatus).toBe('idle');
   });
 });
@@ -126,10 +177,17 @@ describe('useCalendarEvents — mutation hooks', () => {
         start_date: '2026-07-01',
         end_date: '2026-07-01',
         recurrence_rule: JSON.stringify({ freq: 'WEEKLY' }),
+        meeting_platform: 'zoom',
+        sync_to_calendar: false,
+        reminder_enabled: false,
+        reminder_hours_before: 24,
       } as never);
     });
 
-    expect(postMock).toHaveBeenCalledWith('/calendar/events', expect.any(Object));
+    expect(postMock).toHaveBeenCalledWith(
+      '/calendar/events',
+      expect.any(Object),
+    );
     const body = postMock.mock.calls[0][1] as Record<string, unknown>;
     // forbidNonWhitelisted 400s on any non-DTO key — tenantId (JWT-derived) and
     // recurrence must NOT be top-level; recurrence rides inside metadata.
@@ -139,7 +197,15 @@ describe('useCalendarEvents — mutation hooks', () => {
     // objects whose JSON serialization depends on a viewer-local instant.
     expect(body.startDate).toBe('2026-07-01');
     expect(body.endDate).toBe('2026-07-01');
-    expect((body.metadata as Record<string, unknown>).recurrence).toEqual({ freq: 'WEEKLY' });
+    expect(body).toMatchObject({
+      meetingPlatform: 'zoom',
+      syncToCalendar: false,
+      reminderEnabled: false,
+      reminderHoursBefore: 24,
+    });
+    expect((body.metadata as Record<string, unknown>).recurrence).toEqual({
+      freq: 'WEEKLY',
+    });
   });
 
   it('useUpdateCalendarEvent returns mutation', () => {

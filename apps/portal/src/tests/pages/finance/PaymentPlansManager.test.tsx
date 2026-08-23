@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -68,21 +69,22 @@ describe('PaymentPlansManager', () => {
   it('renders a detailed API-shaped plan without crashing', () => {
     paymentPlansState.plans = [
       {
-        id: 'p1', total_amount: 100, status: 'active',
+        id: 'p1', total_amount: 100, currency: 'GHS', status: 'active',
         student: { first_name: 'Brian', last_name: 'Mwangi', admission_number: 'S2' },
         installments: [{ id: 'i1', due_date: '2026-02-01', amount: 100, status: 'pending', paid_date: null }],
       },
     ];
-    const { getByText } = wrap(<PaymentPlansManager />);
+    const { getAllByText, getByText } = wrap(<PaymentPlansManager />);
     expect(getByText('Brian Mwangi')).toBeTruthy();
     expect(getByText('Feb 1, 2026')).toBeTruthy();
     expect(getByText('0/1')).toBeTruthy();
+    expect(getAllByText(formatStoredFeeMoney(100, 'GHS'))).toHaveLength(2);
   });
 
   it('derives paid progress from the detailed endpoint installment rows', () => {
     paymentPlansState.plans = [
       {
-        id: 'p2', total_amount: 300, status: 'active',
+        id: 'p2', total_amount: 300, currency: 'NGN', status: 'active',
         student: { first_name: 'Asha', last_name: 'Otieno', admission_number: 'S1' },
         installments: [
           { id: 'i1', due_date: '2026-01-01', amount: 100, status: 'paid', paid_date: '2026-01-01' },

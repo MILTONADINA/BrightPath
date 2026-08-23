@@ -7,7 +7,7 @@ import { formatDistanceToNow } from "date-fns";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
-import { formatKes } from "./referralPayout";
+import { formatReferralMoney } from "./referralPayout";
 
 export interface ReferralRow {
   id: string;
@@ -16,6 +16,7 @@ export interface ReferralRow {
   tenant_name: string;
   status: "pending" | "converted" | "expired";
   commission_amount: number;
+  currency?: string | null;
   created_at: string;
 }
 
@@ -46,7 +47,7 @@ export function ReferralsTable({ referrals }: { referrals: ReferralRow[] }) {
                 {referral.status}
               </Badge>
             </TableCell>
-            <TableCell>{formatKes(referral.commission_amount)}</TableCell>
+            <TableCell>{formatReferralMoney(referral.commission_amount, referral.currency)}</TableCell>
             <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               {formatDistanceToNow(new Date(referral.created_at), { addSuffix: true })}
             </TableCell>

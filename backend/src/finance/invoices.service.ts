@@ -9,6 +9,7 @@ import { InvoicesQueryService } from './invoices-query.service';
 import { InvoicesAnalyticsService } from './invoices-analytics.service';
 import { updateInvoice } from './invoice-update.helper';
 import { createFinanceInvoiceSerialized } from './invoice-create-serialized.helper';
+import type { InvoiceStatsScope } from './invoice-stats.helper';
 
 @Injectable()
 export class InvoicesService {
@@ -64,8 +65,8 @@ export class InvoicesService {
     return this.queryService.findUnpaidByStudent(userId, studentId);
   }
 
-  getStats(userId: string) {
-    return this.queryService.getStats(userId);
+  getStats(userId: string, scope: InvoiceStatsScope = {}) {
+    return this.queryService.getStats(userId, scope);
   }
 
   getSummaryStats(userId: string) {

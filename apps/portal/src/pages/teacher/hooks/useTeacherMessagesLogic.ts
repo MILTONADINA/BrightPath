@@ -70,7 +70,7 @@ export function useTeacherMessagesLogic() {
   const whatsappQuota = useQuota("whatsapp_messages");
   const { suggestMessage, isLoading: aiLoading } = useAIMessageDraft();
 
-  const { messages: sentMessagesList, isLoading: messagesLoading, sendMessage, isSending: isSendingMessageHook } = useMessages({ type: 'sent' });
+  const { messages: sentMessagesList, isLoading: messagesLoading, sendMessage, isSending: isSendingMessageHook, error: messagesError, refetch: refetchMessages } = useMessages({ type: 'sent' });
 
   const [channel, setChannel] = useState<MessageChannel>("email");
   const [recipientType, setRecipientType] = useState<RecipientType>("all_parents");
@@ -244,5 +244,6 @@ export function useTeacherMessagesLogic() {
     showSentMessages, setShowSentMessages, isLoading, isSendingMessage,
     teacherCourses, classParents, allParents, recipientCount, quotaBlocked,
     aiLoading, handleAISuggest, handleTemplateSelect, handleSend, allSentMessages,
+    messagesError, refetchMessages,
   };
 }

@@ -805,6 +805,47 @@ def check_zap_workflow() -> None:
             )
 
 
+def check_workflow_guard_proof_floors() -> None:
+    workflow_name = "workflow-guard-tests.yml"
+    workflow = read(f".github/workflows/{workflow_name}")
+    step = indented_block(
+        workflow,
+        "      - name: Production-license and RSC guard proofs stay non-vacuous",
+        6,
+    )
+    script = run_script(step)
+    if not script:
+        failures.append(f"{workflow_name}: non-vacuous proof step is missing")
+        return
+
+    real = subprocess.run(
+        ["/bin/bash", "-c", script],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if real.returncode != 0:
+        failures.append(
+            f"{workflow_name}: shipped proof step fails: "
+            f"{real.stderr.strip() or real.stdout.strip()}"
+        )
+
+    fake_node = """#!/bin/sh
+case "$*" in
+  *check-production-licenses.test.mjs*) tests=5 ;;
+  *) tests=2 ;;
+esac
+printf 'TAP version 13\\n1..%s\\n# tests %s\\n# pass %s\\n# fail 0\\n' \
+  "$tests" "$tests" "$tests"
+exit 0
+"""
+    shrunk = run_with_fake(script, "node", fake_node, cwd=REPO_ROOT)
+    if shrunk.returncode == 0:
+        failures.append(
+            f"{workflow_name}: proof step accepted suites below the 6/3 test floors"
+        )
+
+
 def require_scan_floor(minimum: int, label: str) -> None:
     if len(scanned_files) < minimum:
         failures.append(
@@ -836,8 +877,9 @@ def main() -> int:
     check_trigger_contracts()
     check_bundle_workflow()
     check_zap_workflow()
+    check_workflow_guard_proof_floors()
     check_branch_protection_workflow()
-    require_scan_floor(9, "verification workflow gate")
+    require_scan_floor(10, "verification workflow gate")
     if failures:
         for failure in failures:
             print(f"FAIL: {failure}")

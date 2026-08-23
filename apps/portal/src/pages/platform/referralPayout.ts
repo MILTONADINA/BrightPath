@@ -17,8 +17,9 @@
 export interface ReferralPayoutRecord {
   /** Deterministic from partner + reference, so a replay is detectable. */
   id: string;
-  /** Settled amount in KES (the display currency of this screen). */
+  /** Settled amount in the explicitly recorded ISO-4217 currency. */
   amount: number;
+  currency: string;
   /** External transfer reference — the proof the money actually moved. */
   reference: string;
   /** How the transfer was made (bank transfer, M-Pesa B2C, …). */
@@ -31,6 +32,7 @@ export interface ReferralPayoutRecord {
 
 export interface PayablePartner {
   id: string;
+  currency?: string | null;
   pending_payout: number;
   total_paid?: number;
   payouts?: ReferralPayoutRecord[];
@@ -57,8 +59,21 @@ function normalizeReference(reference: string): string {
   return reference.trim().replace(/\s+/g, ' ').toUpperCase();
 }
 
-export function formatKes(value: number): string {
-  return `KES ${roundMoney(value).toLocaleString()}`;
+export function normalizeReferralCurrency(currency: string | null | undefined): string | null {
+  const normalized = currency?.trim().toUpperCase() ?? '';
+  return /^[A-Z]{3}$/.test(normalized) ? normalized : null;
+}
+
+export function formatReferralMoney(
+  value: number,
+  currency: string | null | undefined,
+): string {
+  const code = normalizeReferralCurrency(currency);
+  if (!code) return 'Currency not recorded';
+  return `${code} ${roundMoney(value).toLocaleString('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 /**
@@ -69,6 +84,13 @@ export function recordPartnerPayout<T extends PayablePartner>(
   partner: T,
   input: RecordPayoutInput,
 ): RecordPayoutResult<T> {
+  const currency = normalizeReferralCurrency(partner.currency);
+  if (!currency) {
+    return {
+      ok: false,
+      error: 'Record the partner currency before recording a payout.',
+    };
+  }
   const reference = input.reference.trim();
   if (!reference) {
     return {
@@ -87,7 +109,7 @@ export function recordPartnerPayout<T extends PayablePartner>(
   if (amount > pending) {
     return {
       ok: false,
-      error: `Payout of ${formatKes(amount)} exceeds the ${formatKes(pending)} pending balance.`,
+      error: `Payout of ${formatReferralMoney(amount, currency)} exceeds the ${formatReferralMoney(pending, currency)} pending balance.`,
     };
   }
 
@@ -104,6 +126,7 @@ export function recordPartnerPayout<T extends PayablePartner>(
   const settlement: ReferralPayoutRecord = {
     id: `${partner.id}:${key}`,
     amount,
+    currency,
     reference,
     method: input.method.trim() || 'Bank transfer',
     paid_at: input.paidAt,

@@ -11,11 +11,23 @@ import { toast } from "sonner";
 import { Box } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchTaxConfig, saveTaxConfig, type TaxConfig } from "@/lib/api/owner";
+import { formatCurrency } from "@/lib/utils";
+import { SUBSCRIPTION_LEDGER_CURRENCY } from "@/lib/platform-billing";
 
-const DEFAULT_TAX_CONFIG: TaxConfig = {
-  enabled: true,
+/**
+ * INV-MONEY-005: an absent, unreadable or never-configured tax configuration
+ * resolves to NO tax. It must NEVER fall back to a jurisdiction-specific
+ * default — this card used to seed Kenyan VAT at 16%, display it as the
+ * tenant's current setting, and (because Save stayed enabled) let a Ghanaian
+ * or Nigerian owner POST it as their own choice on a failed read. The backend
+ * default was already corrected: organization-tax-config.helper.ts
+ * `DEFAULT_TAX_CONFIG = { enabled: false, rate: 0, ... }` — "absence is not
+ * consent to a statutory charge."
+ */
+const NO_TAX_CONFIG: TaxConfig = {
+  enabled: false,
   type: "vat",
-  rate: 16,
+  rate: 0,
   includedInPrice: false,
   taxNumber: "",
   displayOnInvoice: true,
@@ -23,19 +35,22 @@ const DEFAULT_TAX_CONFIG: TaxConfig = {
 
 export function TaxConfigurationCard() {
   const queryClient = useQueryClient();
-  const [taxSettings, setTaxSettings] = useState<TaxConfig>(DEFAULT_TAX_CONFIG);
+  const [taxSettings, setTaxSettings] = useState<TaxConfig>(NO_TAX_CONFIG);
+  const [configHydrated, setConfigHydrated] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["owner", "tax-config"],
     queryFn: fetchTaxConfig,
   });
 
   useEffect(() => {
-    if (data) setTaxSettings(data);
+    if (!data) return;
+    setTaxSettings(data);
+    setConfigHydrated(true);
   }, [data]);
 
   const saveMutation = useMutation({
-    mutationFn: () => saveTaxConfig(taxSettings),
+    mutationFn: (settings: TaxConfig) => saveTaxConfig(settings),
     onSuccess: (saved) => {
       queryClient.setQueryData(["owner", "tax-config"], saved);
       toast.success("Tax configuration saved successfully");
@@ -45,9 +60,33 @@ export function TaxConfigurationCard() {
     },
   });
 
+  // The stored configuration is unknown until the read succeeds. Saving then
+  // would not "keep the current settings" — it would CREATE them from whatever
+  // this editor happens to be showing.
+  // A successful query and the effect that copies it into the editable draft
+  // are separate renders. Enabling Save from `data !== undefined` alone opens
+  // a one-render race where a fast click persists NO_TAX_CONFIG before the
+  // tenant's fetched values reach `taxSettings`. Only the hydration marker may
+  // unlock the write path; later operator edits intentionally do not clear it.
+  const configUnread = isError || !configHydrated;
+
   const handleSave = () => {
-    saveMutation.mutate();
+    if (configUnread) {
+      toast.error(
+        "Could not load this organisation's tax configuration — nothing was saved. Reload before changing tax settings.",
+      );
+      return;
+    }
+    // Pass the click-time snapshot as the mutation variable. React Query may
+    // retain an earlier observer callback while the query hydration rerenders;
+    // closing over `taxSettings` here could therefore submit NO_TAX_CONFIG even
+    // though the card already displayed the fetched configuration.
+    saveMutation.mutate(taxSettings);
   };
+
+  // The example models a subscription invoice in the canonical USD ledger.
+  const exampleSubtotal = 10000;
+  const exampleTax = exampleSubtotal * taxSettings.rate / 100;
 
   return (
     <Card>
@@ -165,24 +204,32 @@ export function TaxConfigurationCard() {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Box component="span" sx={{ color: 'text.secondary' }}>Subtotal:</Box>
-                  <span>KES 10,000.00</span>
+                  <span>{formatCurrency(exampleSubtotal, SUBSCRIPTION_LEDGER_CURRENCY)}</span>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Box component="span" sx={{ color: 'text.secondary' }}>Tax ({taxSettings.rate}%):</Box>
-                  <span>KES {(10000 * taxSettings.rate / 100).toFixed(2)}</span>
+                  <span>{formatCurrency(exampleTax, SUBSCRIPTION_LEDGER_CURRENCY)}</span>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 500, pt: 0.5, borderTop: 1, borderColor: 'divider' }}>
                   <span>Total:</span>
-                  <span>KES {(10000 + (10000 * taxSettings.rate / 100)).toFixed(2)}</span>
+                  <span>{formatCurrency(exampleSubtotal + exampleTax, SUBSCRIPTION_LEDGER_CURRENCY)}</span>
                 </Box>
               </Box>
             </Box>
           </>
         )}
 
+        {configUnread && (
+          <Box data-testid="tax-config-unread" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
+            This organisation&apos;s tax configuration could not be loaded, so the
+            values above are not its stored settings. Saving is disabled until the
+            read succeeds — BrightPath will not assume a tax rate for you.
+          </Box>
+        )}
+
         <Button
           onClick={handleSave}
-          disabled={isLoading || saveMutation.isPending}
+          disabled={isLoading || saveMutation.isPending || configUnread}
           sx={{ width: '100%' }}
         >
           <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />

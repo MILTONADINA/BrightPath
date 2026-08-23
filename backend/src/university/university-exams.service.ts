@@ -2,7 +2,6 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
@@ -17,6 +16,10 @@ import {
   assertPeriodDates,
   examSlot,
 } from './university-exams.helpers';
+import {
+  createExamRegistration,
+  createExamTimetable,
+} from './university-exam-write.helper';
 
 /**
  * UniversityExamsService — tertiary exam periods, registrations and
@@ -129,31 +132,7 @@ export class UniversityExamsService {
       await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     }
 
-    // unique(exam_period_id, course_registration_id) — block duplicate.
-    const existing = await this.prisma.university_exam_registrations.findFirst({
-      where: {
-        tenant_id: tenantId,
-        exam_period_id: dto.exam_period_id,
-        course_registration_id: dto.course_registration_id,
-      },
-      select: { id: true },
-    });
-    if (existing) {
-      throw new ConflictException(
-        'This course is already registered for the exam period',
-      );
-    }
-
-    return this.prisma.university_exam_registrations.create({
-      data: {
-        tenant_id: tenantId,
-        exam_period_id: dto.exam_period_id,
-        course_registration_id: dto.course_registration_id,
-        student_id: dto.student_id ?? null,
-        status: dto.status ?? 'registered',
-        registered_at: new Date(),
-      },
-    });
+    return createExamRegistration(this.prisma, tenantId, dto);
   }
 
   // ---- Timetable ----
@@ -172,29 +151,6 @@ export class UniversityExamsService {
     // R86 business-logic: reject a negative-duration slot (end at/before start).
     const [startTime, endTime] = await examSlot(this.prisma, tenantId, dto);
 
-    // R86 idempotency: dedup on the natural key (tenant, exam period, course
-    // offering) so a retry returns the existing row instead of a duplicate.
-    // Durable backstop: partial unique index proposed in
-    // docs/audit/proposed-migrations/r86_assignment_unique_indexes.sql.
-    const existing = await this.prisma.university_exam_timetable.findFirst({
-      where: {
-        tenant_id: tenantId,
-        exam_period_id: dto.exam_period_id,
-        course_offering_id: dto.course_offering_id,
-      },
-    });
-    if (existing) return existing;
-
-    return this.prisma.university_exam_timetable.create({
-      data: {
-        tenant_id: tenantId,
-        exam_period_id: dto.exam_period_id,
-        course_offering_id: dto.course_offering_id,
-        exam_venue_id: dto.exam_venue_id ?? null,
-        exam_date: new Date(dto.exam_date),
-        start_time: startTime,
-        end_time: endTime,
-      },
-    });
+    return createExamTimetable(this.prisma, tenantId, dto, startTime, endTime);
   }
 }

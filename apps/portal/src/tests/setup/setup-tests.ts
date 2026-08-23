@@ -22,10 +22,7 @@ CSSStyleDeclaration.prototype.setProperty = function(
 
 // Extend global type to include our mocks
 declare global {
-  var mockDatabase: { students: Map<string, unknown> } | undefined;
-  var importLocks: Map<string, { userId: string; timestamp: number }> | undefined;
   var mockInsertedRecords: Map<string, Set<string>> | undefined;
-  var authAttempts: Map<string, { count: number; lastAttempt: number }> | undefined;
 }
 
 // Only extend expect if not running in Playwright (prevents conflict)
@@ -591,30 +588,17 @@ const mockSession = {
 let currentSession: typeof mockSession | null = null;
 let currentUser: typeof mockUser | null = null;
 
-// Mock database for bulk import tests
-if (!global.mockDatabase) {
-   
-    (global as { mockDatabase?: { students: Map<string, unknown> } }).mockDatabase = {
-     
-    students: new Map<string, unknown>([
-      ['STU999', { id: '999', admission_number: 'STU999', full_name: 'Existing Student', email: 'existing@example.com' }],
-    ]),
-  };
-}
-
-// Mock import locks for concurrency control
-if (!global.importLocks) {
-  (global as { importLocks?: Map<string, { userId: string; timestamp: number }> }).importLocks = new Map<string, { userId: string; timestamp: number }>();
-}
+// INV-VERIFY-023. Three global stores used to live here — `mockDatabase`
+// (a students table for the bulk-import fixture), `importLocks` (a backing store
+// for an `acquire_import_lock` RPC that exists in no migration) and
+// `authAttempts` (a login-lockout counter). Each existed only to let a fixture
+// re-implement branching its subject owns, so any suite reading them asserted
+// against the fixture rather than the product. They are gone with the fixtures
+// that used them.
 
 // Mock database for duplicate detection
 if (!global.mockInsertedRecords) {
   (global as { mockInsertedRecords?: Map<string, Set<string>> }).mockInsertedRecords = new Map<string, Set<string>>();
-}
-
-// Rate limiting tracking
-if (!global.authAttempts) {
-  (global as { authAttempts?: Map<string, { count: number; lastAttempt: number }> }).authAttempts = new Map<string, { count: number; lastAttempt: number }>();
 }
 
 // Mock function responses
@@ -624,166 +608,21 @@ const mockFunctionResponses: Record<string, unknown> = {
   'generate-pdf-report': { url: 'https://example.com/report.pdf' },
   'initiate-mpesa-payment': { checkout_request_id: 'mock-checkout-id' },
   'create-stripe-payment-intent': { client_secret: 'mock-secret' },
-  'bulk-import-validate': (body: unknown) => {
-    const bodyData = body as { rows?: unknown[]; entityType?: string };
-    const rows = bodyData.rows || [];
-    const entityType = bodyData.entityType;
-    const errors: unknown[] = [];
-    const seenKeys = new Map<string, number>(); // Track first occurrence index
-    const validRows: unknown[] = [];
-    const duplicates: unknown[] = [];
-    const warnings: unknown[] = [];
-    interface ImportRow {
-      full_name?: string;
-      admission_number?: string;
-      email?: string;
-      phone?: string;
-      [key: string]: unknown;
-    }
-    const mockDb = (global as { mockDatabase?: { students: Map<string, unknown> } }).mockDatabase;
-
-    rows.forEach((r: unknown, index: number) => {
-      const row = r as ImportRow;
-      const rowErrors: unknown[] = [];
-
-      // Validate required fields
-      if (entityType === 'students') {
-        if (!row.full_name) {
-          rowErrors.push({ row: index, field: 'full_name', message: 'full_name is required' });
-        }
-        if (!row.admission_number) {
-          rowErrors.push({ row: index, field: 'admission_number', message: 'admission_number is required' });
-        }
-      }
-
-      // Validate email format
-      if (row.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
-        rowErrors.push({ row: index, field: 'email', message: 'Invalid email format' });
-      }
-
-      // Validate phone format (E.164: +1234567890 or 1234567890, min 7 digits, max 15)
-      if (row.phone && !/^\+?[1-9]\d{6,14}$/.test(row.phone)) {
-        rowErrors.push({ row: index, field: 'phone', message: 'Invalid phone format (E.164)' });
-      }
-
-      // Detect duplicates within file
-      if (row.admission_number) {
-        const key = `${entityType}:${row.admission_number}`;
-        if (seenKeys.has(key)) {
-          const firstIndex = seenKeys.get(key)!;
-          duplicates.push({
-            row: index,
-            admission_number: row.admission_number,
-            duplicateOf: firstIndex,
-            message: 'Duplicate admission number in file',
-          });
-          rowErrors.push({ row: index, field: 'admission_number', message: 'Duplicate admission number in file' });
-        } else {
-          seenKeys.set(key, index);
-        }
-      }
-
-      // Check for existing records in database
-      if (entityType === 'students' && row.admission_number && mockDb?.students) {
-        if (mockDb.students.has(row.admission_number)) {
-          const existing = mockDb.students.get(row.admission_number);
-          duplicates.push({
-            row: index,
-            admission_number: row.admission_number,
-            existing: existing,
-            message: 'Record already exists in database',
-          });
-          warnings.push({
-            row: index,
-            admission_number: row.admission_number,
-            message: 'Will update existing record',
-          });
-        }
-      }
-
-      if (rowErrors.length > 0) {
-        errors.push(...rowErrors);
-      } else {
-        validRows.push(row);
-      }
-    });
-
-    return {
-      valid: errors.length === 0,
-      validRows: validRows.length,
-      invalidRows: errors.length > 0 ? rows.length - validRows.length : 0,
-      totalRows: rows.length,
-      errors,
-      duplicates: duplicates.length > 0 ? duplicates : undefined,
-      warnings: warnings.length > 0 ? warnings : undefined,
-    };
-  },
-  'bulk-import-execute': (body: unknown) => {
-    // Track idempotency keys for caching
-    if (!global.idempotencyCache) {
-      (global as { idempotencyCache?: Map<string, unknown> }).idempotencyCache = new Map();
-    }
-    const cache = (global as { idempotencyCache?: Map<string, unknown> }).idempotencyCache;
-
-    const idempotencyKey = body.idempotencyKey;
-    if (idempotencyKey && cache.has(idempotencyKey)) {
-      // Return cached result
-      return cache.get(idempotencyKey);
-    }
-
-    // Validate rows and count successes/failures
-    const rows = body.rows || [];
-    const errors: unknown[] = [];
-    const validRows = rows.filter((r: unknown, index: number) => {
-      const row = r as { full_name?: string; admission_number?: string; [key: string]: unknown };
-      if (body.entityType === 'students') {
-        if (!row.full_name || !row.admission_number) {
-          errors.push({
-            row: index,
-            field: !row.full_name ? 'full_name' : 'admission_number',
-            message: !row.full_name ? 'full_name is required' : 'admission_number is required',
-          });
-          return false;
-        }
-      }
-      return true;
-    });
-    const failedCount = rows.length - validRows.length;
-
-    const result = {
-      success: true,
-      imported: validRows.length,
-      created: validRows.length,
-      updated: 0,
-      failed: failedCount,
-      totalRows: rows.length,
-      errors: errors.length > 0 ? errors : undefined,
-      importId: `mock-import-${Date.now()}`,
-      auditLogId: `audit-log-${Date.now()}`,
-      idempotencyKey: idempotencyKey || `mock-key-${Date.now()}`,
-    };
-
-    if (idempotencyKey) {
-      cache.set(idempotencyKey, result);
-    }
-
-    // Also create a mock audit log entry
-    if (!global.mockAuditLogs) {
-      (global as { mockAuditLogs?: Map<string, unknown> }).mockAuditLogs = new Map();
-    }
-    const auditLogs = (global as { mockAuditLogs?: Map<string, unknown> }).mockAuditLogs;
-    auditLogs.set(result.auditLogId, {
-      id: result.auditLogId,
-      status: 'completed',
-      total_rows: rows.length,
-      imported_rows: validRows.length,
-      failed_rows: failedCount,
-      entity_type: body.entityType,
-      created_at: new Date().toISOString(),
-    });
-
-    return result;
-  },
+  // INV-VERIFY-023. `bulk-import-validate` and `bulk-import-execute` used to be
+  // 93- and 62-line FUNCTIONS here, re-implementing the edge functions'
+  // required-field rules, E.164 phone regex, in-file duplicate detection,
+  // idempotency cache and audit-log write — and answering with a shape the
+  // deployed functions never return (`duplicates`, `success`, `imported`,
+  // `importId`, `auditLogId`; see supabase/functions/bulk-import-validate/
+  // index.ts, which returns exactly {valid,totalRows,validRows,invalidRows,
+  // errors,warnings}). A global fixture that decides what its subject decides
+  // makes every assertion routed through it a statement about the fixture.
+  // Those rules are covered where they actually run:
+  // supabase/functions/_shared/import-contract_test.ts (envelope),
+  // import-date_test.ts / import-bounds_test.ts (field rules),
+  // import-idempotency_test.ts and bulk-import-execute/index_test.ts (replay).
+  // A suite that needs these function names must declare its own stub with the
+  // response it is testing against.
 };
 
 // Mock Supabase client with comprehensive methods
@@ -905,18 +744,10 @@ vi.mock('@/integrations/supabase/client', () => ({
           return this;
         }),
         single: vi.fn(function(this: unknown) {
-          // Handle import_audit_log queries
-          if (this._table === 'import_audit_log' && this._eqFilters) {
-            const auditLogs = (global as { mockAuditLogs?: Map<string, unknown> }).mockAuditLogs || new Map();
-            const idFilter = this._eqFilters.find((f: unknown) => f.column === 'id');
-            if (idFilter) {
-              const auditLog = auditLogs.get(idFilter.value);
-              if (auditLog) {
-                return Promise.resolve({ data: auditLog, error: null });
-              }
-            }
-          }
-
+          // INV-VERIFY-023: the `import_audit_log` branch that used to sit here
+          // replayed rows written by the removed bulk-import-execute fixture.
+          // No such table exists in supabase/migrations or applied-ddl.sql (the
+          // edge function writes `import_logs`), so it served a phantom schema.
           return Promise.resolve({
             data: this._operation === 'insert' || this._operation === 'update' ? this._data : { id: 'mock-id' },
             error: null
@@ -1093,100 +924,32 @@ vi.mock('@/integrations/supabase/client', () => ({
           error: null
         });
       }),
-      signInWithPassword: vi.fn(({ email, password }: unknown) => {
-        // Check rate limiting
-        const authAttempts = (global as { authAttempts?: Map<string, { count: number; lastAttempt: number }> }).authAttempts;
-        const now = Date.now();
-        const attemptKey = email || 'unknown';
-
-        if (!authAttempts.has(attemptKey)) {
-          authAttempts.set(attemptKey, { count: 0, lastAttempt: now });
-        }
-
-        const attemptData = authAttempts.get(attemptKey);
-        // Reset if more than 5 minutes have passed
-        if (now - attemptData.lastAttempt > 5 * 60 * 1000) {
-          attemptData.count = 0;
-        }
-        attemptData.lastAttempt = now;
-
-        // Simulate successful login for valid credentials
-        // Check for invalid emails or wrong passwords
-        const isInvalidEmail = email === 'invalid@test.com' ||
-                              email === 'nonexistent@a1.test' ||
-                              !email ||
-                              !email.includes('@');
-        const isWrongPassword = password === 'wrong-password' ||
-                               password === 'WrongPassword123!' ||
-                               password === 'wrongpassword' ||
-                               !password ||
-                               password.length < 6;
-
-        if (isInvalidEmail || isWrongPassword) {
-          attemptData.count++;
-
-          // Rate limit after 5 failed attempts
-          if (attemptData.count >= 5) {
-            return Promise.resolve({
-              data: { user: null, session: null },
-              error: {
-                message: 'Too many login attempts. Please try again later.',
-                name: 'AuthApiError',
-                status: 429,
-                code: 'rate_limit_exceeded'
-              }
-            });
-          }
-
-          currentSession = null;
-          currentUser = null;
-          return Promise.resolve({
-            data: { user: null, session: null },
-            error: {
-              message: 'Invalid login credentials',
-              name: 'AuthApiError',
-              status: 400,
-              code: 'invalid_credentials'
-            }
-          });
-        }
-
-        // Successful login - reset counter
-        attemptData.count = 0;
-
-        // Set user metadata based on email
-        // Extract tenant from email domain (a1.test -> tenant-a1, b1.test -> tenant-b1)
-        let tenantId = 'test-tenant-id';
-        if (email.includes('@a1.test')) {
-          tenantId = 'tenant-a1';
-        } else if (email.includes('@b1.test')) {
-          tenantId = 'tenant-b1';
-        }
-
-        const userWithMetadata = {
-          ...mockUser,
-          email: email,
-          user_metadata: {
-            ...mockUser.user_metadata,
-            role: email.includes('admin') ? 'admin' :
-                  email.includes('principal') ? 'principal' :
-                  email.includes('parent') ? 'parent' : 'teacher',
-            tenant_id: tenantId,
-            full_name: email.includes('admin') ? 'Admin User' :
-                      email.includes('principal') ? 'Principal User' : 'Test User',
-          }
-        };
-
-        currentUser = userWithMetadata;
-        const sessionWithUser = {
-          ...mockSession,
-          user: userWithMetadata,
-        };
-        currentSession = sessionWithUser;
-
+      // INV-VERIFY-023. A test double must not decide the identity provider's
+      // outcomes. This used to hold a hardcoded credential table
+      // (`password === 'wrong-password' || password.length < 6` …), a
+      // five-failure/five-minute lockout returning a 429
+      // `rate_limit_exceeded`, a tenant-from-email-domain rule
+      // (`@a1.test -> tenant-a1`) and a role-from-email-substring rule
+      // (`email.includes('admin') ? 'admin' : …`) — the last two are rules the
+      // product does not have at all. Supabase's real limiter and the portal's
+      // own `@/lib/rate-limiter` were absent from that path, so a suite
+      // asserting "the account locks out after five failed logins" was
+      // asserting that this file contains the branch it was written to contain
+      // (see src/tests/production-readiness/auth-rbac.test.ts, whose contents
+      // were deleted for exactly this reason).
+      //
+      // It is now a dumb double: it hands back the canned session and nothing
+      // else. A suite that needs a rejected login, a lockout or a specific
+      // tenant claim must state it explicitly with
+      // `vi.mocked(supabase.auth.signInWithPassword).mockResolvedValueOnce(...)`,
+      // which makes the expected outcome visible in the test that depends on it.
+      signInWithPassword: vi.fn(({ email }: { email?: string } = {}) => {
+        const user = { ...mockUser, email: email ?? mockUser.email };
+        currentUser = user;
+        currentSession = { ...mockSession, user };
         return Promise.resolve({
-          data: { user: userWithMetadata, session: sessionWithUser },
-          error: null
+          data: { user, session: currentSession },
+          error: null,
         });
       }),
       signUp: vi.fn(({ email, password }: unknown) => {
@@ -1273,7 +1036,21 @@ vi.mock('@/integrations/supabase/client', () => ({
     },
     functions: {
       invoke: vi.fn((functionName: string, options?: unknown) => {
-        const responseTemplate = mockFunctionResponses[functionName] || { success: true };
+        const responseTemplate = mockFunctionResponses[functionName];
+        // INV-VERIFY-023. An undeclared global fixture is not evidence that an
+        // edge function succeeded. In particular, after deleting the
+        // bulk-import reimplementation above, the old `|| { success: true }`
+        // fallback still made `bulk-import-validate` / `bulk-import-execute`
+        // resolve successfully for every body. Fail closed and require a suite
+        // to declare the dependency response it actually exercises.
+        if (responseTemplate === undefined) {
+          return Promise.resolve({
+            data: null,
+            error: new Error(
+              `No global edge-function fixture is declared for ${functionName}`,
+            ),
+          });
+        }
         const response = typeof responseTemplate === 'function'
           ? responseTemplate(options?.body || {})
           : responseTemplate;
@@ -1299,53 +1076,32 @@ vi.mock('@/integrations/supabase/client', () => ({
         remove: vi.fn(() => Promise.resolve({ data: null, error: null })),
       })),
     },
-    rpc: vi.fn((functionName: string, params?: unknown) => {
-      const locks = (global as { importLocks?: Map<string, { userId: string; timestamp: number }> }).importLocks;
-
-      if (functionName === 'acquire_import_lock') {
-        const { p_tenant_id, p_entity_type, p_user_id } = params || {};
-        const lockKey = `${p_tenant_id}:${p_entity_type}`;
-
-        // Check if lock already exists
-        if (locks.has(lockKey)) {
-          const existingLock = locks.get(lockKey);
-          // Check if lock is expired (30 minutes = 1800000 ms)
-          const lockAge = Date.now() - existingLock.timestamp;
-          if (lockAge > 1800000) {
-            // Lock expired, remove it
-            locks.delete(lockKey);
-          } else {
-            // Lock still active
-            return Promise.resolve({
-              data: {
-                success: false,
-                error: 'Import already in progress for this entity type',
-              },
-              error: null,
-            });
-          }
-        }
-
-        // Acquire lock
-        locks.set(lockKey, {
-          userId: p_user_id,
-          timestamp: Date.now(),
-        });
-
+    rpc: vi.fn((functionName: string, _params?: unknown) => {
+      // INV-VERIFY-023. `acquire_import_lock` / `release_import_lock` used to be
+      // fully implemented here — a lock map keyed on `${tenant}:${entityType}`
+      // with a 30-minute expiry sweep. Neither Postgres function exists: grep
+      // over supabase/migrations, backend/prisma/applied-ddl.sql, backend/src,
+      // supabase/functions and the portal's own source finds no definition and
+      // no caller. The double was therefore standing in for a subject that does
+      // not exist, and any assertion routed through it certified an exclusive-
+      // import-lock guarantee the product never made. Against the live database
+      // PostgREST answers PGRST202, so that is what the double answers now.
+      //
+      // What DOES serialise bulk imports is per-request idempotency:
+      // supabase/functions/_shared/import-idempotency.ts reserves the key in
+      // public.idempotency_keys and replays or 409s a concurrent claim. Two
+      // imports of the same file under DIFFERENT idempotency keys are NOT
+      // serialised — there is no entity-level lock — and no test here may imply
+      // otherwise.
+      if (functionName === 'acquire_import_lock' || functionName === 'release_import_lock') {
         return Promise.resolve({
-          data: { success: true },
-          error: null,
-        });
-      }
-
-      if (functionName === 'release_import_lock') {
-        const { p_tenant_id, p_entity_type } = params || {};
-        const lockKey = `${p_tenant_id}:${p_entity_type}`;
-        locks.delete(lockKey);
-
-        return Promise.resolve({
-          data: { success: true },
-          error: null,
+          data: null,
+          error: {
+            code: 'PGRST202',
+            message: `Could not find the function public.${functionName} in the schema cache`,
+            details: null,
+            hint: null,
+          },
         });
       }
 
@@ -1423,42 +1179,27 @@ const originalFetch = global.fetch;
 global.fetch = vi.fn((url: string | URL | Request, options?: RequestInit) => {
   const urlString = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
 
-  // Mock edge function webhook endpoints
+  // INV-VERIFY-023. A jsdom test cannot reach a deployed edge function, so this
+  // stub must not pretend to be one. It used to answer EVERY `/functions/v1/`
+  // request with `200 {"success": true}`, plus a stripe-webhook branch that
+  // returned 401 for a missing `stripe-signature` header and for the literal
+  // string 'invalid_signature_value' (every other forged signature got the 200).
+  // Deleting `stripe.webhooks.constructEventAsync` from
+  // supabase/functions/stripe-webhook/index.ts would not have moved either of
+  // the two portal tests that asserted those 401s, because this stub — not the
+  // function — produced them.
+  //
+  // It now fails loudly instead. Edge-function behaviour is tested where it
+  // runs: `deno test supabase/functions/<fn>/<test>.ts` for the handlers, and
+  // from the portal by importing the function's own pure module (as
+  // src/tests/webhooks/stripe-webhook.test.ts does with
+  // verifyStripeWebhookEvent from stripe-webhook/tenant-signing-secret.ts).
   if (urlString.includes('/functions/v1/')) {
-    const headers = options?.headers as Record<string, string> || {};
-    const hasStripeSignature = headers['stripe-signature'];
-
-    // Stripe webhook validation
-    if (urlString.includes('stripe-webhook')) {
-      if (!hasStripeSignature) {
-        return Promise.resolve(new Response(
-          JSON.stringify({ error: 'Missing signature' }),
-          { status: 401, headers: { 'Content-Type': 'application/json' } }
-        ));
-      }
-
-      if (hasStripeSignature === 'invalid_signature_value') {
-        return Promise.resolve(new Response(
-          JSON.stringify({ error: 'Invalid signature' }),
-          { status: 401, headers: { 'Content-Type': 'application/json' } }
-        ));
-      }
-    }
-
-    // NOTE: there is deliberately NO HMAC branch here. A jsdom test cannot
-    // exercise a deployed edge function, so any "HMAC validation" implemented in
-    // this stub would only ever assert against itself. The former branch keyed
-    // off x-webhook-signature / x-webhook-timestamp, headers no edge function has
-    // ever read (process-notifications/index.ts reads x-signature / x-timestamp),
-    // so the portal suite that asserted it passed while the real wiring was
-    // untested. The HMAC boundary is covered where it actually runs:
-    // supabase/functions/process-notifications/hmac-auth_test.ts (the primitive)
-    // and index-auth_test.ts (the handler wiring).
-
-    // Mock successful webhook response
-    return Promise.resolve(new Response(
-      JSON.stringify({ success: true }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    return Promise.reject(new Error(
+      `Refusing to fake a Supabase edge function response for ${urlString}. ` +
+      'A jsdom suite cannot exercise a deployed function; import the function\'s ' +
+      'own module and test it directly, or cover it with a Deno test under ' +
+      'supabase/functions/.'
     ));
   }
 
@@ -1498,4 +1239,3 @@ vi.mock('@/components/ui/button-variants', () => ({
     return `${base} ${variant} ${size}`;
   }),
 }));
-

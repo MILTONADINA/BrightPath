@@ -18,7 +18,7 @@ export const libraryKeys = { all: ['library'] as const, books: (params: LibraryQ
 export const transportKeys = { all: ['transport'] as const, routes: (orgId?: string) => [...transportKeys.all, 'routes', orgId] as const, assignments: (routeId: string) => [...transportKeys.all, 'assignments', routeId] as const, timetable: (classId: string) => [...transportKeys.all, 'timetable', classId] as const };
 
 // Queries
-export function useSearchBooks(params: { query?: string; category?: string; organizationId?: string; availableOnly?: boolean }) { return useQuery({ queryKey: libraryKeys.books(params), queryFn: () => searchBooks(params) }); }
+export function useSearchBooks(params: { search?: string; category?: string; available?: boolean }) { return useQuery({ queryKey: libraryKeys.books(params), queryFn: () => searchBooks(params) }); }
 export function useBorrowingHistory(params: { borrowerType?: 'student' | 'staff'; borrowerId?: string; status?: BorrowingStatus }) { return useQuery({ queryKey: libraryKeys.borrowing(params), queryFn: () => getBorrowingHistory(params) }); }
 export function useOverdueBooks() { return useQuery({ queryKey: libraryKeys.overdue(), queryFn: getOverdueBooks }); }
 export function useTransportRoutes(organizationId?: string) { return useQuery({ queryKey: transportKeys.routes(organizationId), queryFn: () => fetchTransportRoutes(organizationId) }); }

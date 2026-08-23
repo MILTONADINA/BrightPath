@@ -133,7 +133,7 @@ describe('deliverInvoiceReminder (R16-06)', () => {
     );
   });
 
-  it('email send failure => failed with the provider error surfaced', async () => {
+  it('email send failure => failed without exposing provider internals', async () => {
     process.env.SMTP_HOST = 'smtp.example';
     delete process.env.SMTP_PORT;
     delete process.env.SMTP_USER;
@@ -143,7 +143,8 @@ describe('deliverInvoiceReminder (R16-06)', () => {
       emails: ['a@example.com'],
     });
     expect(out.status).toBe('failed');
-    expect(out.message).toBe('smtp 550');
+    expect(out.message).toBe('Reminder delivery failed');
+    expect(out.message).not.toContain('550');
   });
 
   it('email uses safe subject/message defaults when omitted', async () => {
@@ -807,9 +808,11 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
   });
 
   it('a losing concurrent retry reuses the winner dispatch row, not a fresh identity', async () => {
+    const invoke = jest.fn();
     const prisma = claimPrisma();
     prisma.fee_reminder_logs.findFirst
       .mockResolvedValueOnce(null) // nothing claimed yet
+      .mockResolvedValueOnce(null) // no queued natural-key claim yet
       .mockResolvedValueOnce({ id: 'winner-log', status: 'queued' });
     prisma.fee_reminder_logs.create.mockRejectedValueOnce(
       prismaError('P2002', 'Unique constraint failed on the fields: (`id`)'),
@@ -817,7 +820,7 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
 
     const res = await sendResolvedInvoiceReminder(
       prisma as never,
-      { functions: { invoke: jest.fn() } } as never,
+      { functions: { invoke } } as never,
       TENANT,
       INVOICE,
       { channel: 'email' },
@@ -826,21 +829,14 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
 
     expect(prisma.fee_reminder_logs.create).toHaveBeenCalledTimes(1);
     expect(res).toEqual({
-      success: false,
+      success: true,
       log_id: 'winner-log',
-      status: 'failed',
-      message: 'Email provider not configured',
+      status: 'queued',
     });
-    // Reporting is written against the WINNER's id, tenant-scoped, and a
-    // failed delivery must never stamp sent_at.
-    expect(prisma.fee_reminder_logs.update).toHaveBeenCalledWith({
-      where: { id: 'winner-log', tenant_id: TENANT },
-      data: {
-        status: 'failed',
-        sent_at: null,
-        updated_at: expect.any(Date),
-      },
-    });
+    // Only the INSERT winner owns provider I/O. The loser observes its durable
+    // state and must not repeat either delivery or the reporting transition.
+    expect(invoke).not.toHaveBeenCalled();
+    expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
   });
 
   it('propagates a non-unique-constraint claim failure without writing a reporting row', async () => {
@@ -862,7 +858,7 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
 
     // A non-P2002 failure is NOT a race: no read-back, no reporting write, and
     // above all no success returned to the bursar.
-    expect(prisma.fee_reminder_logs.findFirst).toHaveBeenCalledTimes(1);
+    expect(prisma.fee_reminder_logs.findFirst).toHaveBeenCalledTimes(2);
     expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
   });
 
@@ -883,7 +879,34 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
       ),
     ).rejects.toMatchObject({ code: 'P2002' });
 
-    expect(prisma.fee_reminder_logs.findFirst).toHaveBeenCalledTimes(2);
+    expect(prisma.fee_reminder_logs.findFirst).toHaveBeenCalledTimes(4);
+    expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
+  });
+
+  it('an unkeyed natural-key race also leaves provider I/O to one writer', async () => {
+    const invoke = jest.fn();
+    const prisma = claimPrisma();
+    prisma.fee_reminder_logs.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'natural-winner', status: 'queued' });
+    prisma.fee_reminder_logs.create.mockRejectedValueOnce(
+      prismaError('P2002', 'queued reminder unique constraint'),
+    );
+
+    const result = await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke } } as never,
+      TENANT,
+      INVOICE,
+      { channel: 'sms' },
+    );
+
+    expect(result).toEqual({
+      success: true,
+      log_id: 'natural-winner',
+      status: 'queued',
+    });
+    expect(invoke).not.toHaveBeenCalled();
     expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
   });
 });

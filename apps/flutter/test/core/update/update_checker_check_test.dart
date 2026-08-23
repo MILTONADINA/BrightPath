@@ -134,8 +134,7 @@ void main() {
   group('UpdateChecker.check — cache behaviour', () {
     test('returns cached result when within check interval', () async {
       // Cache populated 30 minutes ago — under the 1-hour threshold.
-      final thirtyMinAgo =
-          DateTime.now().subtract(const Duration(minutes: 30));
+      final thirtyMinAgo = DateTime.now().subtract(const Duration(minutes: 30));
       // App is 1.0.0; cached current is 5.0.0, minimum is 0.5.0 — so we
       // expect an optional (not force) update.
       final cache = _FakeCache()
@@ -245,25 +244,50 @@ void main() {
   });
 
   group('UpdateChecker.check — failure handling', () {
-    test('returns upToDate when fetch throws (network outage)', () async {
+    test('reports unavailable when fetch throws and no evidence exists',
+        () async {
       final checker = _build(
         cache: _FakeCache(),
         fetch: (_, __) async => throw StateError('network unreachable'),
       );
 
-      final state = await checker.check();
-      expect(state.status, UpdateStatus.upToDate);
-      expect(state.appVersion, '1.0.0');
+      await expectLater(
+        checker.check(),
+        throwsA(isA<VersionCheckUnavailable>()),
+      );
     });
 
-    test('returns upToDate when fetch returns null', () async {
+    test('reports unavailable when fetch returns null', () async {
       final checker = _build(
         cache: _FakeCache(),
         fetch: (_, __) async => null,
       );
 
+      await expectLater(
+        checker.check(),
+        throwsA(isA<VersionCheckUnavailable>()),
+      );
+    });
+
+    test('uses stale cached force-update evidence during an outage', () async {
+      final cache = _FakeCache()
+        ..json = jsonEncode({
+          'currentVersion': '3.0.0',
+          'minimumVersion': '2.0.0',
+          'updateUrl': 'https://example.com/update',
+          'isForceUpdate': true,
+        })
+        ..timestamp = DateTime.now()
+            .subtract(const Duration(days: 30))
+            .millisecondsSinceEpoch;
+      final checker = _build(
+        cache: cache,
+        fetch: (_, __) async => throw StateError('network unreachable'),
+      );
+
       final state = await checker.check();
-      expect(state.status, UpdateStatus.upToDate);
+      expect(state.status, UpdateStatus.forceUpdate);
+      expect(state.result?.minimumVersion, '2.0.0');
     });
   });
 }

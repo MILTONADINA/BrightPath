@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -13,6 +14,11 @@ import { SyncUpsertResult } from './sync-upsert.runners';
 function parseVisitTime(t: string): Date {
   const full = /^\d{2}:\d{2}$/.test(t) ? `${t}:00` : t;
   return new Date(`1970-01-01T${full}Z`);
+}
+
+function parseVisitDate(value: string | undefined): Date {
+  if (!value) throw new BadRequestException('visit_date is required');
+  return new Date(`${value}T00:00:00Z`);
 }
 
 /**
@@ -65,12 +71,10 @@ function buildClinicUpdate(
     student_id: dto.student_id,
     complaint: dto.complaint,
     attended_by: userId,
-    // NOT NULL columns (`visit_date`/`visit_time` carry DB defaults) — absent
-    // OR explicitly null both mean "leave the stored capture time alone";
-    // there is no "cleared" state to write.
-    ...(dto.visit_date
-      ? { visit_date: new Date(`${dto.visit_date}T00:00:00Z`) }
-      : {}),
+    // The tenant-local business date is mandatory at ingress. Re-applying it
+    // on an update preserves the original capture date and can never fall
+    // through to the database session's CURRENT_DATE.
+    visit_date: parseVisitDate(dto.visit_date),
     ...(dto.visit_time ? { visit_time: parseVisitTime(dto.visit_time) } : {}),
   };
   const supplied = dto as unknown as Record<string, unknown>;
@@ -115,11 +119,9 @@ export async function upsertClinicVisit(
     complaint: dto.complaint,
     // The on-device capture time, NOT the sync time — a visit logged offline
     // and replayed hours/days later must keep its true date/time or the clinic
-    // history, today view, and daily stats report the wrong day. Absent (old
-    // clients), the DB defaults (CURRENT_DATE/CURRENT_TIME) apply.
-    ...(dto.visit_date
-      ? { visit_date: new Date(`${dto.visit_date}T00:00:00Z`) }
-      : {}),
+    // history, today view, and daily stats report the wrong day. The DTO and
+    // this runner both reject omission rather than guessing from a DB timezone.
+    visit_date: parseVisitDate(dto.visit_date),
     ...(dto.visit_time ? { visit_time: parseVisitTime(dto.visit_time) } : {}),
     diagnosis: dto.diagnosis ?? null,
     treatment: dto.treatment ?? null,

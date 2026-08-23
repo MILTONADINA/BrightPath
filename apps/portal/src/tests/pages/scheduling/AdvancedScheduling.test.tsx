@@ -30,6 +30,7 @@ vi.mock('@/components/ui/card', () => ({
 vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 import AdvancedScheduling from '@/pages/scheduling/AdvancedScheduling';
 import { fetchAllTimetableEntries } from '@/lib/api/scheduling';
@@ -42,6 +43,7 @@ const wrap = (ui: React.ReactElement) => {
 };
 
 describe('AdvancedScheduling', () => {
+  it('INV-TRUTH-001: distinguishes a schedule outage from an empty grid', async () => { vi.mocked(fetchAllTimetableEntries).mockRejectedValueOnce(new Error('offline')); const { findByTestId, queryByText } = wrap(<AdvancedScheduling />); expect(await findByTestId('read-error')).toBeTruthy(); expect(queryByText('Weekly Timetable')).toBeNull(); });
   it('renders without crashing', () => {
     vi.mocked(fetchAllTimetableEntries).mockResolvedValue([]);
     const { container } = wrap(<AdvancedScheduling />);

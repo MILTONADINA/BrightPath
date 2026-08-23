@@ -36,7 +36,7 @@ const mockWorkflow = {
   name: 'Daily Attendance Report',
   description: 'Sends daily attendance summary',
   trigger_type: 'schedule',
-  is_active: true,
+  is_enabled: true,
   execution_count: 42,
   last_executed_at: '2024-01-10T08:00:00Z',
 };
@@ -69,12 +69,14 @@ describe('AutomationWorkflowCard', () => {
     expect(screen.getByText('42')).toBeTruthy();
   });
 
-  it('calls onToggle when switch is changed', () => {
+  it('decodes is_enabled and forwards the switch\'s next state so an enabled workflow can be disabled', () => {
     const onToggle = vi.fn();
     wrap(<AutomationWorkflowCard workflow={mockWorkflow} onToggle={onToggle} onDelete={vi.fn()} />);
+    expect(screen.getByText('Active')).toBeInTheDocument();
     const toggle = screen.getByRole('checkbox');
+    expect(toggle).toBeChecked();
     fireEvent.click(toggle);
-    expect(onToggle).toHaveBeenCalledWith('wf-1', true);
+    expect(onToggle).toHaveBeenCalledWith('wf-1', false);
   });
 
   it('calls onDelete when delete button is clicked', () => {
@@ -85,7 +87,7 @@ describe('AutomationWorkflowCard', () => {
   });
 
   it('shows inactive badge when workflow is inactive', () => {
-    const inactiveWorkflow = { ...mockWorkflow, is_active: false };
+    const inactiveWorkflow = { ...mockWorkflow, is_enabled: false };
     wrap(<AutomationWorkflowCard workflow={inactiveWorkflow} onToggle={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByText('Inactive')).toBeTruthy();
   });

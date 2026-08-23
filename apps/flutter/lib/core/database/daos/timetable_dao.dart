@@ -167,7 +167,7 @@ class TimetableDao extends DatabaseAccessor<AppDatabase>
       transaction(() async {
         await (delete(cachedTimetableSlots)
               ..where((t) =>
-                  t.tenantId.equals(tenantId) & t.id.like('$feedScope::%')))
+                  t.tenantId.equals(tenantId) & t.id.like('$feedScope::%'),))
             .go();
         if (records.isNotEmpty) {
           await batch((b) {

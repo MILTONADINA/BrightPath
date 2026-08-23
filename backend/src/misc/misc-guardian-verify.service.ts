@@ -16,6 +16,7 @@ import {
   ValidateOtpDto,
 } from './dto/misc-guardian-verify.dto';
 import { resolveGuardianProfileId } from './misc-guardian-parent-key.helper';
+import { createOrResetGuardianVerification } from './misc-guardian-verification-create.helper';
 
 /**
  * Links a guardian to a student via OTP (parent_verifications).
@@ -59,36 +60,12 @@ export class MiscGuardianVerifyService {
       tenantId,
       dto.parent_id,
     );
-    const existing = await this.prisma.parent_verifications.findFirst({
-      where: {
-        tenant_id: tenantId,
-        parent_id: parentProfileId,
-        student_id: dto.student_id,
-      },
-      select: { id: true },
-    });
-    if (existing) {
-      return this.prisma.parent_verifications.update({
-        where: { id: existing.id },
-        // Clear any prior code/expiry on reset — a stale (consumed/superseded)
-        // OTP left on the row would otherwise be re-accepted (OTP replay).
-        data: {
-          status: 'pending',
-          verified_at: null,
-          verification_code: null,
-          expires_at: null,
-          updated_at: new Date(),
-        },
-      });
-    }
-    return this.prisma.parent_verifications.create({
-      data: {
-        tenant_id: tenantId,
-        parent_id: parentProfileId,
-        student_id: dto.student_id,
-        status: 'pending',
-      },
-    });
+    return createOrResetGuardianVerification(
+      this.prisma,
+      tenantId,
+      parentProfileId,
+      dto.student_id,
+    );
   }
 
   /**

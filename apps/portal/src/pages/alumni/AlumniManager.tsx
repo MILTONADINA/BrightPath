@@ -29,9 +29,9 @@ interface Alumni { id: string; full_name?: string | null; current_email?: string
 interface Event { id: string; title: string; event_date: string; event_type?: string; location?: string; }
 
 export default function AlumniManager() {
-  const { data: alumni, isLoading: alumniLoading, } = useAlumni();
-  const { data: events, isLoading: eventsLoading, error, } = useAlumniEvents();
-  const { data: stats, } = useAlumniStats();
+  const { data: alumni, isLoading: alumniLoading, error: alumniError, refetch: refetchAlumni } = useAlumni();
+  const { data: events, isLoading: eventsLoading, error: eventsError, refetch: refetchEvents } = useAlumniEvents();
+  const { data: stats, error: statsError, refetch: refetchStats } = useAlumniStats();
 
   const isLoading = alumniLoading || eventsLoading;
 
@@ -40,13 +40,15 @@ export default function AlumniManager() {
   }
 
 
-  // Error state
+  const error = alumniError || eventsError || statsError;
+  // INV-TRUTH-001: failed alumni/statistics reads are unavailable, not zero alumni.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchAlumni(), refetchEvents(), refetchStats()]); }}
       />
     );
   }

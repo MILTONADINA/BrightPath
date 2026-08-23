@@ -128,7 +128,13 @@ export async function transitionAssessmentStatus(
   // Atomic compare-and-set on the expected SOURCE status. A concurrent request
   // that already flipped the row between our read and write makes count===0.
   const claimed = await prisma.assessments.updateMany({
-    where: { id, tenant_id: tenantId, status: current },
+    where: {
+      id,
+      tenant_id: tenantId,
+      status: current,
+      class_section_id: assessment.class_section_id,
+      subject_id: assessment.subject_id,
+    },
     data,
   });
   if (claimed.count === 0) {

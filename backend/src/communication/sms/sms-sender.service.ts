@@ -125,9 +125,7 @@ export class SmsSenderService {
         }
 
         // Dev-only simulation, explicitly gated behind NODE_ENV !== production.
-        this.logger.log(
-          `[MOCK] (dev) Sending SMS to ${recipient.phone}: ${message.substring(0, 50)}...`,
-        );
+        this.logger.log('[MOCK] (dev) SMS delivery simulated');
         results.push({
           success: true,
           messageId: `mock-${Date.now()}`,
@@ -136,13 +134,9 @@ export class SmsSenderService {
         if (tenantId) {
           await this.logSms(tenantId, recipient.phone, message, 'sent');
         }
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : 'Unknown error';
-        this.logger.error(
-          `Failed to send SMS to ${recipient.phone?.replace(/\d(?=\d{4})/g, '*')}:`,
-          error,
-        );
+      } catch {
+        const errorMessage = 'SMS delivery failed';
+        this.logger.error('SMS delivery failed; provider detail suppressed');
         // envelope: intentional 200 — per-recipient outcome inside a bulk
         // send result; partial failure is data, not an HTTP error.
         results.push({ success: false, error: errorMessage });

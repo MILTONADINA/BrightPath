@@ -13,7 +13,7 @@ export function useAPIKeys() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: apiKeys, isLoading, error } = useQuery({
+  const { data: apiKeys, isLoading, error, refetch } = useQuery({
     queryKey: ["api-keys"],
     queryFn: async () => {
       return sessionsApi.fetchAPIKeys();
@@ -70,5 +70,5 @@ export function useAPIKeys() {
     },
   });
 
-  return { apiKeys, isLoading, error, createAPIKey: createAPIKey.mutate, revokeAPIKey: revokeAPIKey.mutate };
+  return { apiKeys, isLoading, error, refetch, createAPIKey: createAPIKey.mutate, revokeAPIKey: revokeAPIKey.mutate };
 }

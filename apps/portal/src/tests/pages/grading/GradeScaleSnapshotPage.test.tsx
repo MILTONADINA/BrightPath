@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,12 +13,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useGradeScaleSnapshot', () => ({
-  useGradeScaleSnapshot: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
+const fetchSnapshot = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useGradeScaleSnapshot', () => ({ useGradeScaleSnapshot: () => ({ fetchSnapshot }) }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title }: any) => <div data-testid="errorstate">{title}</div>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -53,9 +52,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  qc.clear();
+  fetchSnapshot.mockReset().mockResolvedValue([]);
+});
+
 describe('GradeScaleSnapshotPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<GradeScaleSnapshotPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders an error instead of a zero-grade scale when the snapshot read rejects', async () => {
+    fetchSnapshot.mockRejectedValue(new Error('offline'));
+    const { getByTestId, queryByText } = wrap(<GradeScaleSnapshotPage />);
+    await waitFor(() => expect(getByTestId('errorstate')).toHaveTextContent('Failed to load grade scale'));
+    expect(queryByText('No grade scale configured')).toBeNull();
+    expect(queryByText('Grades')).toBeNull();
   });
 });

@@ -59,9 +59,9 @@ const wrap = (ui: React.ReactElement) => (
 );
 
 const mockInvoices: any[] = [
-  { id: 'i1', created_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), paid_amount: 10000, status: 'paid' },
-  { id: 'i2', created_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(), paid_amount: 12000, status: 'paid' },
-  { id: 'i3', created_at: new Date().toISOString(), paid_amount: 15000, status: 'paid' },
+  { id: 'i1', created_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), paid_amount: 10000, currency: 'NGN', status: 'paid' },
+  { id: 'i2', created_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(), paid_amount: 12000, currency: 'NGN', status: 'paid' },
+  { id: 'i3', created_at: new Date().toISOString(), paid_amount: 15000, currency: 'NGN', status: 'paid' },
 ];
 
 describe('RevenueForecastCard', () => {
@@ -105,10 +105,10 @@ describe('RevenueForecastCard', () => {
     expect(screen.getByTestId('line-chart')).toBeTruthy();
   });
 
-  it('shows KES currency prefix in metrics', () => {
-    render(wrap(<RevenueForecastCard invoices={[]} />));
-    const kes = screen.getAllByText(/KES/);
-    expect(kes.length).toBeGreaterThanOrEqual(3);
+  it('shows the invoice rows currency in metrics', () => {
+    render(wrap(<RevenueForecastCard invoices={mockInvoices} />));
+    const ngn = screen.getAllByText(/^₦ /);
+    expect(ngn.length).toBeGreaterThanOrEqual(3);
   });
 
   it('shows footnote about forecast basis', () => {
@@ -129,18 +129,18 @@ describe('RevenueForecastCard', () => {
 
   it('does not render Infinity/NaN when the trailing baseline month has zero revenue', () => {
     // Only the current month has revenue; the baseline month (2 months ago) is 0.
-    // The buggy growthRate = (current - 0) / 0 = Infinity would render "KES Infinity".
+    // The buggy growthRate = (current - 0) / 0 = Infinity would render an infinite amount.
     const zeroBaselineInvoices: any[] = [
-      { id: 'z1', created_at: new Date().toISOString(), paid_amount: 50000, status: 'paid' },
+      { id: 'z1', created_at: new Date().toISOString(), paid_amount: 50000, currency: 'NGN', status: 'paid' },
     ];
     render(wrap(<RevenueForecastCard invoices={zeroBaselineInvoices} />));
     expect(screen.queryByText(/Infinity/)).toBeNull();
     expect(screen.queryByText(/NaN/)).toBeNull();
 
-    // Forecast metrics must be finite KES amounts.
-    const kesNodes = screen.getAllByText(/^KES /);
-    expect(kesNodes.length).toBeGreaterThanOrEqual(3);
-    for (const node of kesNodes) {
+    // Forecast metrics must be finite amounts in the invoice rows currency.
+    const ngnNodes = screen.getAllByText(/^₦ /);
+    expect(ngnNodes.length).toBeGreaterThanOrEqual(3);
+    for (const node of ngnNodes) {
       const numeric = Number((node.textContent || '').replace(/[^0-9.-]/g, ''));
       expect(Number.isFinite(numeric)).toBe(true);
     }

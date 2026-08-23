@@ -157,6 +157,13 @@ hr; echo "[7b] React Router RSC advisory applicability guard"
 node scripts/check-react-router-rsc-exposure.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[7c] Compatibility-sensitive transitive overrides stay exact and importable."
+echo "     INV-STRUCT-007: an open-ended security override may cross a module"
+echo "     boundary even when the advisory is fixed; bind both manifests and"
+echo "     locks, then smoke the real CommonJS consumers."
+node scripts/check-override-runtime-compat.mjs --selftest && node scripts/check-override-runtime-compat.mjs
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[8] Custom semgrep invariants (.claude/semgrep/) — ratchet."
 echo "     Floor: MIN_TARGETS in the ratchet — a walk delegated to a"
 echo "     SUBPROCESS is invisible to the meta-gate, and a scan that covers"
@@ -165,6 +172,9 @@ echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
 echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
 sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-invariants-ratchet.sh
+[ $? -ne 0 ] && fail=1
+node scripts/check-direct-db-calls.mjs --selftest \
+  && node scripts/check-direct-db-calls.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[9] Portal typecheck ratchet. The portal's own 'typecheck' script points"
@@ -194,20 +204,44 @@ echo "     instead of silent."
 # conjunction in source is a mutation-test artefact, never real config.
 # A grep over a missing tree returns nothing, which reads as PASS. Count the
 # files first so an absent checkout fails loudly instead of certifying clean.
-MUT_SCANNED=$(find backend/src apps/portal/src -name "*.ts" -o -name "*.tsx" 2>/dev/null | wc -l | tr -d ' ')
-require_files "mutation-stub scan" "$MUT_SCANNED" 1000 || MUT_SKIP=1
-STUBS=$(grep -rnE 'INERT[-_]CHECK|__INERT|process\.env\.__|if \(false( |\)|&)|if \(0 &&|&& false\)|enforcement temporarily (gutted|disabled)|MUTATION[- ]TEST STUB|TEMPORARILY DISABLED FOR TEST' \
-  backend/src apps/portal/src apps/flutter/lib supabase/functions 2>/dev/null \
-  | grep -vE '\.spec\.|\.test\.|_test\.' || true)
-if [ -n "$STUBS" ]; then
-  echo "FAIL: mutation-test stub left in source:"; echo "$STUBS"; fail=1
-else echo "PASS"; fi
+#
+# R122: the count covered TWO of the four grepped roots. 8,606 healthy
+# backend/portal files kept the single aggregate floor satisfied while
+# apps/flutter/lib and supabase/functions were asserted stub-free with no proof
+# they had ever been opened — rename either one and the gate still printed PASS
+# over an `if (false && ...)` in a payment edge function. Each root now carries
+# its own floor (INV-VERIFY-002), and a corpus that fails one is not scanned at
+# all rather than reported clean. (The old `|| MUT_SKIP=1` set a variable no
+# line ever read; require_files already sets fail=1 itself.)
+MUT_BACKEND=$(find backend/src -name "*.ts" 2>/dev/null | wc -l | tr -d ' ')
+MUT_PORTAL=$(find apps/portal/src \( -name "*.ts" -o -name "*.tsx" \) 2>/dev/null | wc -l | tr -d ' ')
+MUT_FLUTTER=$(find apps/flutter/lib -name "*.dart" 2>/dev/null | wc -l | tr -d ' ')
+MUT_EDGE=$(find supabase/functions -name "*.ts" 2>/dev/null | wc -l | tr -d ' ')
+MUT_CORPUS_OK=1
+require_files "mutation-stub scan (backend/src)" "$MUT_BACKEND" 3000 || MUT_CORPUS_OK=0
+require_files "mutation-stub scan (apps/portal/src)" "$MUT_PORTAL" 4000 || MUT_CORPUS_OK=0
+require_files "mutation-stub scan (apps/flutter/lib)" "$MUT_FLUTTER" 300 || MUT_CORPUS_OK=0
+require_files "mutation-stub scan (supabase/functions)" "$MUT_EDGE" 350 || MUT_CORPUS_OK=0
+if [ "$MUT_CORPUS_OK" -ne 1 ]; then
+  echo "FAIL: mutation-stub corpus incomplete — a root above is missing or was"
+  echo "      renamed, so its absence of matches proves nothing."
+else
+  STUBS=$(grep -rnE 'INERT[-_]CHECK|__INERT|process\.env\.__|if \(false( |\)|&)|if \(0 &&|&& false\)|enforcement temporarily (gutted|disabled)|MUTATION[- ]TEST STUB|TEMPORARILY DISABLED FOR TEST' \
+    backend/src apps/portal/src apps/flutter/lib supabase/functions 2>/dev/null \
+    | grep -vE '\.spec\.|\.test\.|_test\.' || true)
+  if [ -n "$STUBS" ]; then
+    echo "FAIL: mutation-test stub left in source:"; echo "$STUBS"; fail=1
+  else
+    echo "PASS ($MUT_BACKEND backend, $MUT_PORTAL portal, $MUT_FLUTTER flutter, $MUT_EDGE edge files scanned)"
+  fi
+fi
 
 hr; echo "[11] Assertion-free spec ratchet. 2,461 blocks of the form"
 echo "     try { await x(); } catch (_) {} execute code, swallow every"
 echo "     exception and assert NOTHING — they inflate the 99/99/99/80 coverage"
 echo "     gate while protecting nothing. Count may only go DOWN."
-sh scripts/assertion-free-spec-ratchet.sh
+sh scripts/assertion-free-spec-ratchet.sh --selftest \
+  && sh scripts/assertion-free-spec-ratchet.sh
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[12] Edge-function (Deno) test suite. NOTHING ran these — not CI, not"
@@ -304,6 +338,8 @@ echo "     run on any commit since: that hook is the staged-secret scan (service
 echo "     -role keys, live payment keys, private-key blocks) plus the backend"
 echo "     manifest/lock consistency check. A planted credential confirmed the"
 echo "     hook was inert, and confirmed it blocks again after chmod +x."
+sh .husky/pre-commit --selftest
+[ $? -ne 0 ] && fail=1
 # 2026-08-20: `[ -f "$h" ] || continue` also made ABSENCE pass. In a fresh
 # clone, after `pnpm install --ignore-scripts`, or after `rm -rf .husky/_`,
 # neither path exists, HOOK_BAD stays empty, and the gate certified a tree with
@@ -354,17 +390,43 @@ try:
         stdout=subprocess.PIPE,
     ).stdout.split(b"\0")
     candidates = [path for path in tracked if path and source_path.match(path)]
-    # FLOOR. Without it this gate fed git check-ignore an EMPTY list and
-    # printed PASS: a renamed tree (or a regex that stopped matching it) reads
-    # exactly like "no rule hides a source file". Measured 8,926 tracked paths
-    # across the four trees on 2026-08-20; the floor sits just under it, the
-    # same convention as MIN_BLOCKS.
-    if len(candidates) < 8000:
-        print(
-            f"FAIL: audited only {len(candidates)} tracked source paths "
-            "(floor 8000) — the source-path regex no longer matches the tree, "
-            "so an empty result is NOT a pass."
+    # PER-ROOT FLOORS. Without any floor this gate fed git check-ignore an EMPTY
+    # list and printed PASS: a renamed tree (or a regex that stopped matching
+    # it) reads exactly like "no rule hides a source file".
+    #
+    # R122: one AGGREGATE floor of 8,000 was the shape INV-VERIFY-002 forbids —
+    # 5,107 portal + 3,530 backend paths satisfy it on their own, so
+    # supabase/functions (442) or packages/shared/src (8) could vanish entirely
+    # and this gate would still certify that no ignore rule hides them. Each
+    # tree is now named and floored on its own, so a missing sibling FAILS
+    # instead of being absorbed by a healthy neighbour. Counts measured
+    # 2026-08-22; the floors sit just under them.
+    ROOT_FLOORS = (
+        (rb"apps/portal/src", 4500),
+        (rb"apps/marketing/src", 20),
+        (rb"backend/src", 3000),
+        (rb"packages/shared/src", 5),
+        (rb"supabase/functions", 350),
+    )
+    shortfalls = []
+    for root, floor in ROOT_FLOORS:
+        seen = sum(
+            1
+            for path in candidates
+            if path == root or path.startswith(root + b"/")
         )
+        if seen < floor:
+            shortfalls.append(
+                f"{root.decode()}: scanned only {seen} tracked paths "
+                f"(floor {floor})"
+            )
+    if shortfalls:
+        print(
+            "FAIL: the ignore audit did not see a source tree it claims to "
+            "cover, so its empty result is NOT a pass:"
+        )
+        for shortfall in shortfalls:
+            print(f"  {shortfall}")
         sys.exit(1)
     result = subprocess.run(
         ["git", "check-ignore", "--no-index", "--verbose", "-z", "--stdin"],
@@ -414,10 +476,18 @@ PY
 echo "     [14b] LOCAL ONLY working-tree audit (useful before pushing):"
 # This half catches ignored, untracked files that exist on a developer machine,
 # but it is necessarily empty in CI when the ignore rule prevented checkout.
+# The same absence-check floor: `git status -- <missing path>` writes to stderr
+# and prints nothing, and nothing printed reads as "no ignored source file".
+IGNORED_ROOTS_OK=1
+for ignored_root in apps/portal/src apps/marketing/src backend/src packages/shared/src supabase/functions; do
+  [ -d "$ignored_root" ] || { echo "FAIL: $ignored_root is missing — the working-tree ignore audit cannot cover it."; IGNORED_ROOTS_OK=0; fail=1; }
+done
 IGNORED_SRC=$(git status --porcelain --ignored \
   -- apps/*/src backend/src packages/*/src supabase/functions 2>/dev/null \
   | grep '^!!' | grep -v node_modules | sed 's/^!! //')
-if [ -n "$IGNORED_SRC" ]; then
+if [ "$IGNORED_ROOTS_OK" -ne 1 ]; then
+  echo "FAIL: working-tree ignore audit corpus incomplete (see above)."
+elif [ -n "$IGNORED_SRC" ]; then
   echo "FAIL: ignored path(s) inside a source tree — absent from a clean clone:"
   echo "$IGNORED_SRC" | sed 's/^/  /'
   echo "  Anchor the offending .gitignore rule (e.g. '/reports/' not 'reports/')."
@@ -506,9 +576,32 @@ node_test_floor() {
   return 0
 }
 
-hr; echo "[18] Dangerous-bash safety-rail regression suite."
+python_test_floor() {
+  _ptf_label="$1"; _ptf_floor="$2"; shift 2
+  _ptf_out=$(PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "$@" 2>&1)
+  _ptf_status=$?
+  _ptf_tests=$(printf '%s\n' "$_ptf_out" \
+    | awk '/^Ran [0-9]+ tests? in / {print $2}' | tail -1)
+  _ptf_tests=${_ptf_tests:-0}
+  if [ "$_ptf_status" -ne 0 ] || [ "$_ptf_tests" -lt "$_ptf_floor" ]; then
+    echo "FAIL: $_ptf_label (exit $_ptf_status, $_ptf_tests tests, floor $_ptf_floor):"
+    printf '%s\n' "$_ptf_out"
+    return 1
+  fi
+  echo "PASS ($_ptf_tests tests, floor $_ptf_floor)"
+  return 0
+}
+
+hr; echo "[18] PreToolUse safety-rail regression suites (dangerous-bash, god-files, invariants)."
 # This hook must inspect quoted/heredoc SQL without blocking harmless prose.
 # Gate both behavior and test count so the safety rail cannot silently go inert.
+# R122: the other two registered PreToolUse hooks had NO test in either
+# direction. god-files-guard.mjs classified paths relative to process.cwd(), so
+# it exited 0 for every over-limit write in any session not started at the repo
+# root (and in every worktree checkout); guard-invariants.mjs refused ordinary
+# `totalPages: number` declarations while admitting `amount!: number`, the
+# dominant spelling of the money field it exists to catch. A registered hook
+# that nothing exercises is the same dead check as an unrun suite.
 DANGEROUS_BASH_OUT=$(node --test --test-reporter=tap \
   .claude/hooks/guard-dangerous-bash.test.mjs 2>&1)
 DANGEROUS_BASH_STATUS=$?
@@ -527,6 +620,10 @@ if [ "$DANGEROUS_BASH_STATUS" -ne 0 ] \
 else
   echo "PASS ($DANGEROUS_BASH_PASSES/$DANGEROUS_BASH_TESTS)"
 fi
+node_test_floor 'god-file guard regression suite' .claude/hooks/god-files-guard.test.mjs 12
+[ $? -ne 0 ] && fail=1
+node_test_floor 'invariant guard regression suite' .claude/hooks/guard-invariants.test.mjs 9
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[19] Offline service-worker E2E policy regression suite."
 # R95 added a policy test that distinguishes a truthful skip from mandatory
@@ -653,6 +750,58 @@ if [ "$MOBILE_SDK_STATUS" -ne 0 ]; then
 else
   printf '%s\n' "$MOBILE_SDK_OUT"
 fi
+LEGACY_SDK_OUT=$(
+  bash packages/dart-sdk/tool/regenerate_contract_apis.sh --selftest \
+    && bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check 2>&1
+)
+LEGACY_SDK_STATUS=$?
+if [ "$LEGACY_SDK_STATUS" -ne 0 ]; then
+  echo "FAIL: legacy Dart SDK contract freshness (exit $LEGACY_SDK_STATUS):"
+  printf '%s\n' "$LEGACY_SDK_OUT"
+  fail=1
+else
+  printf '%s\n' "$LEGACY_SDK_OUT"
+fi
+# Freshness proves the generated client matches the spec it was generated from.
+# It says nothing about which URL that client actually posts to — and the one
+# real (non-stub) suite in packages/dart-sdk/test/ that asserts exactly that was
+# executed by NOTHING: flutter-ci.yml and gate [40] both run `flutter test` with
+# working-directory apps/flutter, which never reaches a path dependency's test/
+# directory, and there is no melos/Makefile/package script that does. The
+# directory's README justified the gap with "until at least one file contains an
+# expect() there is nothing here for CI to verify" — a precondition
+# generated_contract_routing_test.dart met when it was written.
+if ! command -v dart >/dev/null 2>&1; then
+  echo "FAIL: dart is not on PATH, so the generated-SDK contract suite cannot run."
+  echo "      A skipped check is the failure mode this file exists to prevent."
+  fail=1
+else
+  SDK_CONTRACT_SUITE=test/generated_contract_routing_test.dart
+  if [ ! -f packages/dart-sdk/.dart_tool/package_config.json ]; then
+    # packages/dart-sdk/.gitignore excludes pubspec.lock, so a fresh CI checkout
+    # has none to enforce; enforce it where it exists rather than pretending.
+    SDK_PUB_FLAGS=""
+    [ -f packages/dart-sdk/pubspec.lock ] && SDK_PUB_FLAGS="--enforce-lockfile"
+    SDK_PUB_OUT=$(cd packages/dart-sdk && FLUTTER_SUPPRESS_ANALYTICS=true dart pub get $SDK_PUB_FLAGS 2>&1)
+    if [ $? -ne 0 ]; then
+      echo "FAIL: dart pub get in packages/dart-sdk:"
+      printf '%s\n' "$SDK_PUB_OUT" | tail -20
+      fail=1
+    fi
+  fi
+  SDK_CONTRACT_OUT=$(cd packages/dart-sdk && FLUTTER_SUPPRESS_ANALYTICS=true dart test "$SDK_CONTRACT_SUITE" 2>&1)
+  SDK_CONTRACT_STATUS=$?
+  # `+N` is the running pass count; the last one is the total that passed.
+  SDK_CONTRACT_PASSES=$(printf '%s\n' "$SDK_CONTRACT_OUT" | grep -oE "\+[0-9]+" | tail -1 | tr -d '+')
+  SDK_CONTRACT_PASSES=${SDK_CONTRACT_PASSES:-0}
+  if [ "$SDK_CONTRACT_STATUS" -ne 0 ] || [ "$SDK_CONTRACT_PASSES" -lt 5 ]; then
+    echo "FAIL: generated Dart SDK contract routing suite (exit $SDK_CONTRACT_STATUS, $SDK_CONTRACT_PASSES passed, floor 5):"
+    printf '%s\n' "$SDK_CONTRACT_OUT" | tail -30
+    fail=1
+  else
+    echo "PASS: generated Dart SDK contract routing — $SDK_CONTRACT_PASSES tests"
+  fi
+fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed."
 # Uses a fake Docker binary and temporary Git repositories. It proves live
@@ -660,6 +809,14 @@ hr; echo "[28] Canonical backend verification receipt is fail-closed."
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
 # failed child all invalidate the receipt. It never runs the backend suite.
 node_test_floor 'canonical backend verification proof' scripts/canonical-backend-verification.test.mjs 18
+[ $? -ne 0 ] && fail=1
+# The receipt bound HEAD and tracked state but said NOTHING about the tree the
+# suite actually imported: /app/node_modules is the persistent named volume
+# bp_nm, mounted over the checkout, and nothing installed into it. A dependency
+# bump was therefore never loaded, and the gate certified a tree CI never runs.
+# The container now reinstalls from the lockfile whenever the volume's stamp
+# does not match the checkout's fingerprint, and the receipt records it.
+node_test_floor 'canonical backend dependency binding' scripts/canonical-backend-verification-deps.test.mjs 8
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[29] Portal CSP is singular, Stripe-capable, and not broadly widened."
@@ -686,6 +843,15 @@ else
   echo "PASS: vendored applied DDL is current."
 fi
 rm -f "$DDL_TMP"
+# The BASELINE half of the same evidence had no gate at all: vendor-applied-ddl
+# excludes baselines from what it regenerates, so a stale
+# backend/prisma/migrations/0_baseline/migration.sql could not be contradicted
+# by its canonical source, which does not exist inside the backend-only mount.
+# Compares the public-schema object contract the consumers actually read — the
+# vendored copy legitimately carries the auth schema and generated-column
+# clauses the Supabase dump does not.
+node scripts/check-vendored-baseline-freshness.mjs --selftest && node scripts/check-vendored-baseline-freshness.mjs
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[32] Auth-bypass e2e spec still asserts (static guard)."
 # R106: the auth-bypass loop in apps/portal/e2e/security.spec.ts did
@@ -825,7 +991,10 @@ echo "     brightpath-no-parsefloat-on-money was written with \\w*, which cannot
 echo "     cross a '.' or a '[' — so parseFloat(invoice.amount), the DOMINANT"
 echo "     spelling, never matched and the rule reported clean over exactly the"
 echo "     code it exists to find. The ratchet counted that zero as compliance."
-node scripts/check-semgrep-money-patterns.mjs --selftest && node scripts/check-semgrep-money-patterns.mjs
+node scripts/check-semgrep-money-patterns.mjs --selftest \
+  && node scripts/check-semgrep-money-patterns.mjs \
+  && python3 scripts/check-flutter-money-scale.py --selftest \
+  && python3 scripts/check-flutter-money-scale.py
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[39] Portal money is never formatted without saying WHICH money."
@@ -917,6 +1086,57 @@ echo "     stays green when the guard is neutered. Exported/injectable, hard-wir
 echo "     and unexported text-only handler buckets are independently ratcheted;"
 echo "     legitimate class/topology sweeps remain allowed."
 node scripts/check-behavioural-proofs.mjs --selftest && node scripts/check-behavioural-proofs.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[45] Supabase edge writes must inspect the resolved error result."
+echo "     INV-CONC-003: supabase-js resolves failed writes as { error }; it"
+echo "     does not throw. The detector walks every deployable edge source,"
+echo "     fails closed on a shrunken corpus, and is ratcheted at zero."
+node_test_floor 'edge unchecked-write detector proof' scripts/scan-edge-unchecked-writes.test.mjs 14
+[ $? -ne 0 ] && fail=1
+node scripts/scan-edge-unchecked-writes.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[46] Whole Nest request objects use runtime-validatable DTO classes."
+echo "     INV-CONTRACT-011: Record/any/interfaces disappear at runtime, so"
+echo "     the global ValidationPipe cannot whitelist or validate their fields."
+node scripts/check-controller-dto-bindings.mjs --selftest && node scripts/check-controller-dto-bindings.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[47] Prisma native date/money types match the applied DDL."
+echo "     INV-TIME-002: schema.prisma alone cannot prove the production column"
+echo "     precision/type; compare it to baseline plus vendored applied DDL."
+node scripts/check-prisma-applied-native-types.mjs --selftest && node scripts/check-prisma-applied-native-types.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[48] Clean-sweep state is derived from frozen, exclusive evidence."
+echo "     INV-VERIFY-026/027/028: exact lane + recovered-fleet receipts, every"
+echo "     manifest-derived <=40-file angle/surface, frozen repeat identity,"
+echo "     bounded detector fan-out, central finalize-under-lock, and atomic"
+echo "     publication reject mutations."
+python_test_floor 'masterpiece Python control-plane proofs' 43 \
+  scripts/masterpiece/test_control_plane.py \
+  scripts/masterpiece/test_coverage_contract.py \
+  scripts/masterpiece/test_loop_learning.py \
+  scripts/masterpiece/test_reachability.py \
+  scripts/masterpiece/test_fix_waves.py
+[ $? -ne 0 ] && fail=1
+node_test_floor 'masterpiece frozen-runner mutation proof' scripts/masterpiece/run-round.test.mjs 29
+[ $? -ne 0 ] && fail=1
+python3 scripts/masterpiece/loop.py --self-test
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[49] New web styling uses MUI sx/styled; Tailwind debt only shrinks."
+echo "     INV-STRUCT-008: an existing utility initializer is grandfathered"
+echo "     only at its exact path and normalized shape. Moving it into a new"
+echo "     component is new Tailwind code even when the total count is flat."
+node scripts/check-web-mui-only.mjs --selftest && node scripts/check-web-mui-only.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[50] Async Flutter tests wait for causes, not scheduler-turn counts."
+echo "     INV-VERIFY-029: a fixed number of event-loop turns is load-dependent;"
+echo "     causal waits remain bounded by a real elapsed-time deadline."
+node scripts/check-flutter-async-test-waits.mjs --selftest && node scripts/check-flutter-async-test-waits.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

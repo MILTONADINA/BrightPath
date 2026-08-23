@@ -35,6 +35,12 @@ const prisma = {
     update: jest.fn(),
   },
   $executeRaw: jest.fn().mockResolvedValue(0),
+  notifications: {
+    updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+  },
+  profiles: {
+    findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+  },
 };
 
 const setUser = {
@@ -96,5 +102,21 @@ describe('notifications route resolution (literal device-token vs :id)', () => {
     const sql = prisma.$executeRaw.mock.calls[0][0] as { values: unknown[] };
     expect(sql.values).toContain('device_tokens_u1');
     expect(sql.values).toContain('fcm-token-abc');
+  });
+
+  it('DELETE /notifications/read-all reaches the literal handler before :id', async () => {
+    await request(app.getHttpServer())
+      .delete('/api/v1/notifications/read-all')
+      .expect(200);
+
+    expect(prisma.notifications.updateMany).toHaveBeenCalledWith({
+      where: {
+        recipient_id: 'u1',
+        tenant_id: 't1',
+        status: 'read',
+        deleted_at: null,
+      },
+      data: { deleted_at: expect.any(Date) },
+    });
   });
 });

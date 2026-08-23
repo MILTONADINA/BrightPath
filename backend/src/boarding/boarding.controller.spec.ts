@@ -22,6 +22,11 @@ describe('BoardingController', () => {
   // client omits it (resolveTenantOrganizationId → organizations.findFirst).
   const mockPrisma = {
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: 'org-1' }]),
+    },
   };
 
   const mockReq = (
@@ -68,6 +73,7 @@ describe('BoardingController', () => {
           organization_id: 'org-1',
           tenant_id: 'tenant-1',
         }),
+        'user-1',
       );
     });
 
@@ -77,6 +83,7 @@ describe('BoardingController', () => {
       expect(mockPrisma.organizations.findFirst).not.toHaveBeenCalled();
       expect(mockBoardingService.createDormitory).toHaveBeenCalledWith(
         expect.objectContaining({ organization_id: 'org-x' }),
+        'user-1',
       );
     });
 

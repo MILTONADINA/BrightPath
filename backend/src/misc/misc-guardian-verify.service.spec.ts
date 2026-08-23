@@ -14,6 +14,8 @@ import { SmsService } from '../communication/sms/sms.service';
 describe('MiscGuardianVerifyService', () => {
   let service: MiscGuardianVerifyService;
   const prisma = {
+    $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+    $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
     profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     guardians: { findFirst: jest.fn() },
@@ -93,6 +95,7 @@ describe('MiscGuardianVerifyService', () => {
         status: 'pending',
       }),
     });
+    expect(prisma.$queryRaw).toHaveBeenCalled();
   });
 
   it('re-opens an existing verification instead of creating a duplicate', async () => {

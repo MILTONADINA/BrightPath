@@ -1,5 +1,4 @@
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
 
 /**
  * R86-01: idempotency lookup for POST /financial/fee-structures. createFeeStructure
@@ -16,7 +15,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * allowed. Tenant-scoped because the Prisma DB role bypasses RLS.
  */
 export async function findExistingFeeStructure(
-  prisma: PrismaService,
+  prisma: Pick<Prisma.TransactionClient, 'fee_structures'>,
   tenantId: string,
   data: Record<string, unknown>,
 ): Promise<{ id: string } | null> {

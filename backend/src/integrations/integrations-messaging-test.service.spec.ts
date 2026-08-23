@@ -277,15 +277,25 @@ describe('IntegrationsMessagingTestService', () => {
     });
 
     it('returns failure when the AT request throws', async () => {
+      const logError = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation();
       mockHttpService.get.mockReturnValue(
-        throwError(() => ({ message: 'Unauthorized' })),
+        throwError(() => ({
+          message: 'Unauthorized: apiKey=secret',
+          response: { data: { apiKey: 'secret', providerDetail: 'private' } },
+        })),
       );
       const result = await service.testSms('africas_talking', {
         apiKey: 'bad',
         username: 'u',
       });
       expect(result.success).toBe(false);
-      expect(result.error).toContain('Unauthorized');
+      expect(result.error).toBe(
+        'Connection failed: unable to reach SMS provider',
+      );
+      expect(JSON.stringify(result)).not.toContain('secret');
+      expect(logError).toHaveBeenCalledWith('AT SMS connection failed');
     });
 
     it('skips unimplemented providers', async () => {
@@ -326,15 +336,25 @@ describe('IntegrationsMessagingTestService', () => {
     });
 
     it('returns failure when the WhatsApp request throws', async () => {
+      const logError = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation();
       mockHttpService.get.mockReturnValue(
-        throwError(() => ({ message: 'Forbidden' })),
+        throwError(() => ({
+          message: 'Forbidden: token=secret',
+          response: { data: { accessToken: 'secret' } },
+        })),
       );
       const result = await service.testWhatsapp({
         accessToken: 'bad',
         phoneNumberId: 'phone-1',
       });
       expect(result.success).toBe(false);
-      expect(result.error).toContain('Forbidden');
+      expect(result.error).toBe(
+        'Connection failed: unable to reach WhatsApp provider',
+      );
+      expect(JSON.stringify(result)).not.toContain('secret');
+      expect(logError).toHaveBeenCalledWith('WhatsApp connection failed');
     });
   });
 });

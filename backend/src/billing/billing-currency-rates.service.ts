@@ -6,6 +6,7 @@ import {
   LatestCurrencyRatesQueryDto,
   UpsertCurrencyRateDto,
 } from './dto/currency-rate.dto';
+import { utcCalendarDay } from '../common/utc-calendar-day';
 
 /** One stored reference rate, as the platform screens render it. */
 export interface LatestCurrencyRate {
@@ -62,7 +63,7 @@ export class BillingCurrencyRatesService {
     const to = q.to.toUpperCase();
     // effective_date is @db.Date (a calendar day): bound the lookup so a
     // future-dated rate cannot be shown as today's.
-    const cutoff = new Date(q.date ?? new Date().toISOString().slice(0, 10));
+    const cutoff = new Date(q.date ?? utcCalendarDay());
     const rows = await this.prisma.$queryRaw<
       Array<{
         from_currency: string;
@@ -111,9 +112,7 @@ export class BillingCurrencyRatesService {
         'rate must be less than 10000 (currency_rates.rate is DECIMAL(10,6))',
       );
     }
-    const effective = new Date(
-      dto.effective_date ?? new Date().toISOString().slice(0, 10),
-    );
+    const effective = new Date(dto.effective_date ?? utcCalendarDay());
     const row = await this.prisma.currency_rates.upsert({
       where: {
         from_currency_to_currency_effective_date: {

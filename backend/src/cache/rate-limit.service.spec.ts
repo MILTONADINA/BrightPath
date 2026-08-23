@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { RateLimitService } from './rate-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -47,9 +48,32 @@ describe('RateLimitService', () => {
     expect(result.current).toBe(4);
   });
 
-  it('fails open when the query throws (limiter outage never blocks traffic)', async () => {
-    queryRaw.mockRejectedValue(new Error('db down'));
-    const result = await service.check('ip', 5, 60);
-    expect(result).toEqual({ allowed: true, current: 0, remaining: 5 });
+  it('surfaces a storage outage distinctly without logging raw diagnostics', async () => {
+    const warn = jest
+      .spyOn(
+        (service as unknown as { logger: { warn(message: string): void } })
+          .logger,
+        'warn',
+      )
+      .mockImplementation(() => undefined);
+    queryRaw.mockRejectedValue(
+      new Error('db down at 10.0.0.8 for user@example.test'),
+    );
+
+    await expect(
+      service.check('otp:user@example.test', 5, 60),
+    ).rejects.toMatchObject({
+      constructor: ServiceUnavailableException,
+      response: {
+        code: 'RATE_LIMIT_STORAGE_UNAVAILABLE',
+        message: 'Request limits could not be verified. Please try again.',
+      },
+    });
+    expect(warn).toHaveBeenCalledWith(
+      'Rate-limit storage unavailable; request rejected',
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('10.0.0.8');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('user@example.test');
+    warn.mockRestore();
   });
 });

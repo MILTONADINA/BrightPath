@@ -22,10 +22,15 @@ import Box from "@mui/material/Box";
 const IMPERSONATION_LOG_WINDOW = 50;
 
 export default function ImpersonationAuditDashboard() {
-  const { data: logs, isLoading, error, } = useImpersonationAudit({ limit: IMPERSONATION_LOG_WINDOW });
+  const { data: logs, isLoading, error, canAudit } = useImpersonationAudit({ limit: IMPERSONATION_LOG_WINDOW });
   const { data: stats, } = useImpersonationStats("30d");
   const endImpersonation = useEndImpersonation();
 
+  // INV-TRUTH-001 + INV-CONTRACT-004: a role-disabled query is not a
+  // successful empty audit trail; render its distinct authorization state.
+  if (!canAudit) {
+    return <ErrorState title="Administrator access required" message="Impersonation audit is restricted to tenant administrators and owners." />;
+  }
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }

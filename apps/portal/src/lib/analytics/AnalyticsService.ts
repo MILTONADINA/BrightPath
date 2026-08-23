@@ -31,7 +31,9 @@ export class AnalyticsService {
     try {
       const {
         data: { user },
+        error: authError,
       } = await supabase.auth.getUser();
+      if (authError) throw authError;
 
       // Skip profile lookup and edge function if no user is authenticated
       if (!user?.id) {
@@ -82,15 +84,20 @@ export class AnalyticsService {
       }
 
       try {
-        supabase.functions.invoke('track-analytics-event', {
+        const { error } = await supabase.functions.invoke('track-analytics-event', {
           body: eventData,
-        }).catch((_e) => {
-          if (import.meta.env.DEV) {
-             prodConsole.warn('[Analytics] Edge function tracking skipped (not deployed/reachable)');
-          }
         });
+        if (error && import.meta.env.DEV) {
+          prodConsole.warn(
+            '[Analytics] Edge function tracking skipped (not deployed/reachable)',
+          );
+        }
       } catch {
-        // Ignore sync errors
+        if (import.meta.env.DEV) {
+          prodConsole.warn(
+            '[Analytics] Edge function tracking skipped (not deployed/reachable)',
+          );
+        }
       }
     } catch {
       // Silently fail - analytics should never break the app

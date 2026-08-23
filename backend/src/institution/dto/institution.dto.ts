@@ -522,6 +522,9 @@ export class CreateCareerActivityDto {
   @ApiPropertyOptional({ description: 'Maximum participants' })
   @IsInt()
   @Min(1)
+  // INV-CONTRACT-007 / INV-VERIFY-013: career_exploration_activities.
+  // max_participants is int4, so reject overflow before the create call.
+  @Max(100_000)
   @IsOptional()
   max_participants?: number;
 }

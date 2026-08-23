@@ -108,7 +108,7 @@ export function EditFeeStructureDialog({
         id: feeStructure.id,
         data: {
           name: data.name,
-          amount: parseFloat(data.amount),
+          amount: Number(data.amount),
           category: data.category,
           billing_frequency: data.billing_frequency,
           is_mandatory: data.is_mandatory,

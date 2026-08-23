@@ -51,7 +51,9 @@ describe('OwnerService', () => {
     invoices: { findMany: jest.fn(), aggregate: jest.fn(), groupBy: jest.fn() },
     user_roles: {
       findFirst: jest.fn(),
-      findMany: jest.fn(),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'owner', organization_id: null }]),
       create: jest.fn(),
     },
     profiles: {
@@ -364,6 +366,7 @@ describe('OwnerService', () => {
         'org-1',
         mockTenantId,
         schoolData,
+        'owner-1',
       );
 
       expect(mockPrisma.schools.create).toHaveBeenCalledWith({
@@ -380,7 +383,12 @@ describe('OwnerService', () => {
     it('should default type to k12', async () => {
       mockPrisma.schools.create.mockResolvedValue({ id: 'new-school' });
 
-      await service.createSchool('org-1', mockTenantId, { name: 'School' });
+      await service.createSchool(
+        'org-1',
+        mockTenantId,
+        { name: 'School' },
+        'owner-1',
+      );
 
       expect(mockPrisma.schools.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ type: 'k12' }),
@@ -941,6 +949,47 @@ describe('OwnerService', () => {
           }),
         }),
       );
+    });
+
+    it('applies an actor-authorized organization to schools and every aggregate', async () => {
+      mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+      mockPrisma.schools.findMany.mockResolvedValue([]);
+      mockPrisma.students.groupBy.mockResolvedValue([]);
+      mockPrisma.staff.groupBy.mockResolvedValue([]);
+
+      await service.getDashboardSchools(
+        mockTenantId,
+        undefined,
+        'org-1',
+        'owner-1',
+      );
+
+      expect(mockPrisma.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'owner-1', tenant_id: mockTenantId },
+        }),
+      );
+      expect(mockPrisma.schools.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: mockTenantId,
+            organization_id: 'org-1',
+          }),
+        }),
+      );
+      for (const aggregate of [
+        mockPrisma.students.groupBy,
+        mockPrisma.staff.groupBy,
+      ]) {
+        expect(aggregate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              tenant_id: mockTenantId,
+              organization_id: 'org-1',
+            }),
+          }),
+        );
+      }
     });
 
     it('should not fetch principals when none exist', async () => {

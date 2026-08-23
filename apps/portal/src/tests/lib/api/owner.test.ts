@@ -90,10 +90,10 @@ describe('Owner API', () => {
       expect(res).toEqual(ctx);
     });
 
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchOwnerContext();
-      expect(res).toBeNull();
+    it('propagates a context read failure instead of reporting missing context (INV-TRUTH-001)', async () => {
+      const failure = new Error('fail');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchOwnerContext()).rejects.toBe(failure);
     });
   });
 
@@ -237,11 +237,28 @@ describe('Owner API', () => {
   });
 
   describe('fetchSchoolsListWithStats', () => {
-    it('should delegate to fetchSchoolsDirectoryList', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchSchoolsListWithStats('o1', 'query');
-      expect(mockGet).toHaveBeenCalledWith('/owner/schools', { params: { search: 'query' } });
-      expect(mockGet).toHaveBeenCalledWith('/owner/dashboard/schools', { params: { search: 'query' } });
+    it('uses only server-scoped raw rows and stats for a selected organization', async () => {
+      mockGet.mockImplementation((url: string) => {
+        if (url === '/owner/organizations/o1/schools') {
+          return Promise.resolve({ data: [{ id: 's1', name: 'Query Academy' }] });
+        }
+        if (url === '/owner/dashboard/schools') {
+          return Promise.resolve({
+            data: [{ id: 's1', student_count: 9, staff_count: 2, status: 'active' }],
+          });
+        }
+        return Promise.reject(new Error(`unexpected unscoped read: ${url}`));
+      });
+
+      const schools = await fetchSchoolsListWithStats('o1', 'query');
+      expect(mockGet).toHaveBeenCalledWith('/owner/organizations/o1/schools');
+      expect(mockGet).toHaveBeenCalledWith('/owner/dashboard/schools', {
+        params: { search: 'query', organizationId: 'o1' },
+      });
+      expect(mockGet).not.toHaveBeenCalledWith('/owner/schools', expect.anything());
+      expect(schools).toEqual([
+        expect.objectContaining({ id: 's1', student_count: 9, staff_count: 2 }),
+      ]);
     });
   });
 
@@ -268,10 +285,10 @@ describe('Owner API', () => {
       expect(res).toEqual([{ id: 's1' }]);
     });
 
-    it('should return empty on error', async () => {
-      mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchDashboardSchools();
-      expect(res).toEqual([]);
+    it('propagates a school read failure instead of reporting an empty network (INV-TRUTH-001)', async () => {
+      const failure = new Error('fail');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchDashboardSchools()).rejects.toBe(failure);
     });
   });
 
@@ -283,10 +300,10 @@ describe('Owner API', () => {
       expect(res?.recentEnrollments).toBe(10);
     });
 
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchDashboardMetrics();
-      expect(res).toBeNull();
+    it('propagates a metrics failure instead of reporting no metrics (INV-TRUTH-001)', async () => {
+      const failure = new Error('fail');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchDashboardMetrics()).rejects.toBe(failure);
     });
   });
 
@@ -361,10 +378,10 @@ describe('Owner API', () => {
       expect(res[0].principal_name).toBe('John');
     });
 
-    it('should return empty on error', async () => {
-      mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchSchoolsWithPrincipals();
-      expect(res).toEqual([]);
+    it('propagates a principal read failure instead of reporting no assignments (INV-TRUTH-001)', async () => {
+      const failure = new Error('fail');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchSchoolsWithPrincipals()).rejects.toBe(failure);
     });
   });
 
@@ -542,10 +559,10 @@ describe('Owner API', () => {
       expect(res).toBe('premium');
     });
 
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchTenantPlanCode();
-      expect(res).toBeNull();
+    it('propagates an outage instead of turning it into no plan (INV-TRUTH-001)', async () => {
+      const failure = new Error('fail');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchTenantPlanCode()).rejects.toBe(failure);
     });
   });
 

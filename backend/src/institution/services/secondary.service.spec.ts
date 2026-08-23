@@ -55,7 +55,7 @@ describe('SecondaryService', () => {
       update: jest.fn(),
     },
     academic_years: { findFirst: jest.fn() },
-    staff: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn(), findMany: jest.fn() },
     students: { findFirst: jest.fn(), count: jest.fn() },
     guardians: { findFirst: jest.fn() },
     class_sections: { findMany: jest.fn() },
@@ -97,6 +97,12 @@ describe('SecondaryService', () => {
 
   it('getFormStreams scopes to tenant via class_sections', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.staff.findMany.mockResolvedValue([
+      {
+        id: 'tch-1',
+        users: { first_name: 'Amina', last_name: 'Njeri' },
+      },
+    ]);
     mockPrisma.class_sections.findMany.mockResolvedValue([
       {
         id: 'cs-1',
@@ -115,8 +121,26 @@ describe('SecondaryService', () => {
         where: { tenant_id: tenantId, is_active: true },
       }),
     );
+    // INV-CONTRACT-004 + INV-TENANCY-001: the response name must come from
+    // the real staff identity, and that lookup must carry the caller's tenant.
+    expect(mockPrisma.staff.findMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ['tch-1'] },
+        tenant_id: tenantId,
+        deleted_at: null,
+        users: { tenant_id: tenantId },
+      },
+      select: {
+        id: true,
+        users: { select: { first_name: true, last_name: true } },
+      },
+    });
     expect(result).toEqual([
-      expect.objectContaining({ id: 'cs-1', stream_name: 'Form 4 East' }),
+      expect.objectContaining({
+        id: 'cs-1',
+        stream_name: 'Form 4 East',
+        class_teacher_name: 'Amina Njeri',
+      }),
     ]);
   });
 
@@ -151,6 +175,7 @@ describe('SecondaryService', () => {
       stream_name: 'Form 3 West',
     });
     expect(result[0].class_teacher_id).toBeUndefined();
+    expect(result[0].class_teacher_name).toBeNull();
     expect(result[0].max_capacity).toBeUndefined();
   });
 

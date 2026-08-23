@@ -26,7 +26,7 @@ export default function ClinicVisits() {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
 
     // Hooks
-    const { data: students, isLoading: studentsLoading } = useStudents();
+    const { data: students, isLoading: studentsLoading, error: studentsError, refetch: refetchStudents } = useStudents();
     const {
         data: visits,
         isLoading: visitsLoading,
@@ -95,17 +95,20 @@ export default function ClinicVisits() {
 
     if (visitsLoading || studentsLoading) return <LoadingSpinner />;
 
-    // A failed visits query used to fall straight through to the table, which
+    // INV-TRUTH-001: a failed visits OR student-directory read must not fall
+    // through to an empty log or a genuinely empty patient selector. A failed
+    // visits query used to fall straight through to the table, which
     // rendered column headers over an empty body — on a clinical log that reads
     // as "no student has been seen today", not "we could not check". Same
     // omission the sibling MedicalRecords page carried.
-    if (visitsError) {
+    const readError = visitsError ?? studentsError;
+    if (readError) {
         return (
             <ErrorState
-                error={visitsError}
+                error={readError}
                 title="Failed to load clinic visits"
                 message="The visit log could not be loaded. Do not treat this as an empty log."
-                retry={() => { void refetchVisits(); }}
+                retry={() => { void Promise.all([refetchVisits(), refetchStudents()]); }}
             />
         );
     }

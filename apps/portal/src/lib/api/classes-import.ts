@@ -53,23 +53,27 @@ export async function getClassImportContext() {
 interface GradeLevelRow {
   id: string;
   name: string;
+  organization_id?: string | null;
 }
 
 /** GET /academic/grade-levels returns a bare array (no envelope). */
-async function fetchGradeLevels(): Promise<GradeLevelRow[]> {
+async function fetchGradeLevels(organizationId?: string | null): Promise<GradeLevelRow[]> {
   const { data } = await backendApi.get<GradeLevelRow[]>(
     '/academic/grade-levels'
   );
-  return Array.isArray(data) ? data : [];
+  const rows = Array.isArray(data) ? data : [];
+  return organizationId
+    ? rows.filter((level) => level.organization_id === organizationId)
+    : rows;
 }
 
 /**
  * Get grade levels for the template dropdown (the wizard's "program" column).
  */
 export async function getProgramsForClassImport(
-  _tenantId?: string
+  organizationId?: string | null,
 ): Promise<{ name: string }[]> {
-  const levels = await fetchGradeLevels();
+  const levels = await fetchGradeLevels(organizationId);
   return levels.map((g) => ({ name: g.name }));
 }
 
@@ -82,11 +86,11 @@ export async function getProgramsForClassImport(
  */
 export async function getProgramForClass(
   programName: string,
-  _schoolId: string | null
+  organizationId: string | null
 ): Promise<{ id: string } | null> {
   const needle = programName.trim().toLowerCase();
   if (!needle) return null;
-  const levels = await fetchGradeLevels();
+  const levels = await fetchGradeLevels(organizationId);
   const match = levels.find((g) => g.name.trim().toLowerCase() === needle);
   return match ? { id: match.id } : null;
 }

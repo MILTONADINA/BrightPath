@@ -12,12 +12,14 @@ const deleteWorkflow = vi.fn();
 const hookState: {
   workflows: Array<Record<string, unknown>> | undefined;
   isLoading: boolean;
-} = { workflows: undefined, isLoading: false };
+  error: Error | null;
+} = { workflows: undefined, isLoading: false, error: null };
 
 vi.mock('@/hooks/useAutomationWorkflows', () => ({
   useAutomationWorkflows: () => ({
     workflows: hookState.workflows,
     isLoading: hookState.isLoading,
+    error: hookState.error,
     createWorkflow,
     updateWorkflow,
     toggleWorkflow,
@@ -52,6 +54,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   hookState.workflows = undefined;
   hookState.isLoading = false;
+  hookState.error = null;
 });
 
 describe('AutomationWorkflowsTab', () => {
@@ -72,18 +75,25 @@ describe('AutomationWorkflowsTab', () => {
     expect(screen.getByText('Inactive')).toBeTruthy();
   });
 
+  it('renders query failure distinctly from a genuinely empty workflow list', () => {
+    hookState.error = new Error('request failed');
+    wrap(<AutomationWorkflowsTab />);
+    expect(screen.getByText('Failed to load automation workflows')).toBeTruthy();
+    expect(screen.queryByText('No automation workflows')).toBeNull();
+  });
+
   it('does not render the non-existent execution_count field', () => {
     hookState.workflows = [enabledWorkflow];
     wrap(<AutomationWorkflowsTab />);
     expect(screen.queryByText(/Executed/)).toBeNull();
   });
 
-  it('toggles a workflow with is_active payload', () => {
+  it('toggles a workflow with the canonical enabled payload', () => {
     hookState.workflows = [enabledWorkflow];
     const { container } = wrap(<AutomationWorkflowsTab />);
     const toggle = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
     fireEvent.click(toggle);
-    expect(toggleWorkflow).toHaveBeenCalledWith({ id: 'w1', is_active: false });
+    expect(toggleWorkflow).toHaveBeenCalledWith({ id: 'w1', enabled: false });
   });
 
   it('wires the delete button behind a confirmation dialog', () => {

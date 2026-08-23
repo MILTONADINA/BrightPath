@@ -74,26 +74,26 @@ export class OrganizationInitService {
       initData = result[0];
     } else if (!initData) {
       try {
-        this.logger.log(
-          `Calling initialize_tenant_for_signup RPC with: ${JSON.stringify({ orgName: dto.orgName, countryCode, currencyCode, fullName, userEmail })}`,
-        );
+        this.logger.log('Calling initialize_tenant_for_signup RPC');
         const result = await this.prisma.$queryRaw<RpcResult[]>`
           SELECT * FROM initialize_tenant_for_signup(
             ${userId}::uuid, ${dto.orgName}, ${countryCode}, ${currencyCode}, ${dto.schoolType ?? 'secondary'}, ${fullName}, ${userEmail}
           )
         `;
-        this.logger.log(`RPC result: ${JSON.stringify(result)}`);
+        this.logger.log(
+          `initialize_tenant_for_signup RPC completed (row=${result.length > 0 ? 'present' : 'missing'})`,
+        );
         initData = result[0];
       } catch (rpcError) {
-        this.logger.error('RPC call failed:', rpcError);
+        this.logger.error(
+          `initialize_tenant_for_signup RPC failed (${databaseErrorCode(rpcError)})`,
+        );
         throw rpcError;
       }
     }
 
     if (!initData || !initData.tenant_id) {
-      throw new BadRequestException(
-        `Failed to initialize tenant: ${initData?.message || 'Unknown error'}`,
-      );
+      throw new BadRequestException('Failed to initialize tenant');
     }
 
     const tenantId = initData.tenant_id;
@@ -130,4 +130,11 @@ export class OrganizationInitService {
 
     return { success: true, tenant_id: tenantId };
   }
+}
+
+function databaseErrorCode(error: unknown): string {
+  if (!error || typeof error !== 'object') return 'unknown';
+  const code = (error as { code?: unknown }).code;
+  if (typeof code === 'string' && code) return code;
+  return error instanceof Error && error.name ? error.name : 'unknown';
 }

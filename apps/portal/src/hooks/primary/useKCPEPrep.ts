@@ -70,6 +70,10 @@ export function useKCPEPrep(
     isLoading: modulesQuery.isLoading || studentsQuery.isLoading,
     error:
       modulesQuery.error || studentsQuery.error || progressQuery.error || statsQuery.error,
+    refetch: () => Promise.all([
+      studentsQuery.refetch(), modulesQuery.refetch(), statsQuery.refetch(),
+      ...(selectedStudent ? [progressQuery.refetch()] : []),
+    ]),
     updateProgressMutation,
   };
 }

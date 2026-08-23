@@ -206,5 +206,6 @@
   "hoursAgo": "awa {count} da suka wuce",
   "daysAgo": "kwana {count} da suka wuce",
   "selectClassToMarkAttendance": "Zaɓi aji don rubuta halarta",
-  "attendanceAlreadyMarked": "An riga an rubuta halarta"
+  "attendanceAlreadyMarked": "An riga an rubuta halarta",
+  "partialResultsNotice": "Ana nuna sakamako {count} na farko. Wataƙila akwai ƙari."
 }

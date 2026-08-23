@@ -9,7 +9,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import Box from "@mui/material/Box";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ReferralStats } from "./referralStats";
-import { formatKes } from "./referralPayout";
+import { formatReferralMoney } from "./referralPayout";
 
 const headerSx = {
   display: 'flex',
@@ -25,6 +25,17 @@ const valueSx = { fontSize: '1.5rem', fontWeight: 700 } as const;
 const captionSx = { fontSize: '0.75rem', color: 'text.secondary' } as const;
 
 export function ReferralStatsCards({ stats }: { stats: ReferralStats }) {
+  const totals = (
+    field: 'totalEarned' | 'totalPaid' | 'pendingPayouts',
+    suffix = '',
+  ) => stats.moneyByCurrency.length > 0 ? (
+    stats.moneyByCurrency.map((row) => (
+      <Box key={`${field}-${row.currency}`} component="div">
+        {formatReferralMoney(row[field], row.currency)}{suffix}
+      </Box>
+    ))
+  ) : <Box component="div">Currency not recorded</Box>;
+
   return (
     <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
       <Card>
@@ -55,8 +66,11 @@ export function ReferralStatsCards({ stats }: { stats: ReferralStats }) {
           <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={valueSx}>{formatKes(stats.totalEarned)}</Box>
-          <Box component="p" sx={captionSx}>{formatKes(stats.totalPaid)} paid out</Box>
+          <Box sx={valueSx}>{totals('totalEarned')}</Box>
+          <Box component="div" sx={captionSx}>{totals('totalPaid', ' paid out')}</Box>
+          {stats.currencyMissingPartners > 0 ? (
+            <Box component="p" sx={captionSx}>{stats.currencyMissingPartners} partner(s) missing currency</Box>
+          ) : null}
         </CardContent>
       </Card>
       <Card>
@@ -65,7 +79,7 @@ export function ReferralStatsCards({ stats }: { stats: ReferralStats }) {
           <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ ...valueSx, color: 'warning.main' }}>{formatKes(stats.pendingPayouts)}</Box>
+          <Box sx={{ ...valueSx, color: 'warning.main' }}>{totals('pendingPayouts')}</Box>
         </CardContent>
       </Card>
     </Box>

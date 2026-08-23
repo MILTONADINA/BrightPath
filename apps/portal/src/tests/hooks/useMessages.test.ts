@@ -76,6 +76,13 @@ describe('useMessages', () => {
     expect(result.current).toHaveProperty('isSending');
   });
 
+  it('propagates the query error and retry contract to routed consumers', () => {
+    const { result } = renderHook(() => useMessages(), { wrapper });
+    expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('refetch');
+    expect(typeof result.current.refetch).toBe('function');
+  });
+
   // R19-09 regression: MessagesTable destructures `deleteMessage`/`isDeleting`
   // from this hook. Before the fix the hook never returned them, so the
   // confirm-delete handler invoked undefined() -> TypeError.

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -14,6 +14,12 @@ vi.mock('react-router-dom', async () => {
 });
 
 const mockUpgradeMutate = vi.fn();
+const queryState = vi.hoisted(() => ({
+  currentPlanError: null as Error | null,
+  plansError: null as Error | null,
+  refetchCurrentPlan: vi.fn(),
+  refetchPlans: vi.fn(),
+}));
 
 // R11-12: the plan list must populate from usePlanDefinitions and the Upgrade
 // button must dispatch the real upgrade with the plan_catalog UUID (planId).
@@ -23,11 +29,11 @@ const mockPlans = [
 ];
 
 vi.mock('@/hooks/usePlanGating', () => ({
-  useTenantPlan: () => ({ data: { id: 'sub1', plan_tier: 'free' }, isLoading: false, error: null }),
+  useTenantPlan: () => ({ data: { id: 'sub1', plan_tier: 'free' }, isLoading: false, error: queryState.currentPlanError, refetch: queryState.refetchCurrentPlan }),
 }));
 
 vi.mock('@/hooks/usePlanSelection', () => ({
-  usePlanDefinitions: () => ({ data: mockPlans, isLoading: false, error: null }),
+  usePlanDefinitions: () => ({ data: mockPlans, isLoading: false, error: queryState.plansError, refetch: queryState.refetchPlans }),
   useUpgradePlan: () => ({ mutate: mockUpgradeMutate, isPending: false }),
 }));
 
@@ -51,6 +57,8 @@ vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ retry }: any) => <button onClick={retry}>Retry plans</button> }));
+
 import PlanSelection from '@/pages/PlanSelection';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -59,6 +67,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PlanSelection', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryState.currentPlanError = null;
+    queryState.plansError = null;
+  });
+
   it('renders a plan card for every plan definition (list populates)', () => {
     wrap(<PlanSelection />);
     // "Free" appears as the plan name, the price cell, and the "Start Free"
@@ -78,5 +92,14 @@ describe('PlanSelection', () => {
       planTier: 'standard',
       billingCycle: 'monthly',
     });
+  });
+
+  it.each(['currentPlanError', 'plansError'] as const)('blocks false plan choices and retries both reads when %s is set', (failedRead) => {
+    queryState[failedRead] = new Error('plans unavailable');
+    wrap(<PlanSelection />);
+    expect(screen.queryByText('Standard')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry plans' }));
+    expect(queryState.refetchCurrentPlan).toHaveBeenCalledOnce();
+    expect(queryState.refetchPlans).toHaveBeenCalledOnce();
   });
 });

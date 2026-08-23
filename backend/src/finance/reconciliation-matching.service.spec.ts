@@ -196,11 +196,12 @@ describe('ReconciliationMatchingService', () => {
               data,
             }: {
               where: { id: string };
-              data: { amount_paid?: { increment: number } };
+              data: { amount_paid?: { increment: Prisma.Decimal.Value } };
             }) => {
               if (data.amount_paid?.increment !== undefined) {
-                paid[where.id] =
-                  (paid[where.id] ?? 0) + data.amount_paid.increment;
+                paid[where.id] = new Prisma.Decimal(paid[where.id] ?? 0)
+                  .plus(data.amount_paid.increment)
+                  .toNumber();
               }
               return Promise.resolve({ count: 1 });
             },
@@ -273,7 +274,7 @@ describe('ReconciliationMatchingService', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 100 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('100.00') } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
@@ -285,7 +286,7 @@ describe('ReconciliationMatchingService', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 50 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('50.00') } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i2', tenant_id: 't1' },
@@ -356,7 +357,7 @@ describe('ReconciliationMatchingService', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 75 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('75.00') } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
@@ -404,7 +405,7 @@ describe('ReconciliationMatchingService', () => {
             tenant_id: 't1',
             status: { notIn: ['cancelled', 'void', 'refunded'] },
           },
-          data: { amount_paid: { increment: 1000 } },
+          data: { amount_paid: { increment: new Prisma.Decimal('1000.00') } },
         }),
       );
     });
@@ -443,7 +444,7 @@ describe('ReconciliationMatchingService', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 200 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('200.00') } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'A', tenant_id: 't1' },
@@ -455,7 +456,7 @@ describe('ReconciliationMatchingService', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 300 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('300.00') } },
       });
     });
 
@@ -496,7 +497,7 @@ describe('ReconciliationMatchingService', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 100 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('100.00') } },
       });
     });
 
@@ -602,7 +603,7 @@ describe('ReconciliationMatchingService', () => {
       );
       expect(result?.status).toBe('partial');
       expect(result?.matched_invoices).toEqual(['i1']);
-      expect(apply).toHaveBeenCalledWith('p1', 'i1', 50, 't1');
+      expect(apply).toHaveBeenCalledWith('p1', 'i1', '50.00', 't1');
       expect(result?.notes).toContain('KES');
     });
 
@@ -700,7 +701,7 @@ describe('ReconciliationMatchingService', () => {
       );
       expect(result?.status).toBe('partial');
       expect(result?.matched_invoices).toEqual(['i1']);
-      expect(apply).toHaveBeenCalledWith('p1', 'i1', 50, 't1');
+      expect(apply).toHaveBeenCalledWith('p1', 'i1', '50.00', 't1');
     });
 
     it('does not report a partial match when the payment was already claimed', async () => {
@@ -864,7 +865,7 @@ describe('ReconciliationMatchingService', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 100 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('100.00') } },
       });
       // ...then the status is derived from the re-read post-increment total.
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
@@ -922,7 +923,7 @@ describe('ReconciliationMatchingService', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 50 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('50.00') } },
       });
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
@@ -946,7 +947,7 @@ describe('ReconciliationMatchingService', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 100 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('100.00') } },
       });
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },

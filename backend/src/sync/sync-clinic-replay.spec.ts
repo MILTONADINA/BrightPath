@@ -90,6 +90,7 @@ describe('clinic create replay safety', () => {
       id: VISIT,
       student_id: STUDENT,
       complaint: 'STALE-CREATE-COMPLAINT',
+      visit_date: '2026-06-04',
       diagnosis: 'STALE-CREATE-DIAGNOSIS',
       treatment: 'STALE-CREATE-TREATMENT',
       notes: 'STALE-CREATE-NOTES',

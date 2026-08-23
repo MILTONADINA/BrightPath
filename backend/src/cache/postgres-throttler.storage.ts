@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -33,11 +37,9 @@ type ThrottlerStorageRecord = {
  * front coarse IP rate-limiting at the edge (no DB write), leaving this for the
  * app-layer per-route/per-identifier limits.
  *
- * Error policy is route-sensitive. Ordinary routes use the one-second global
- * `short` tier and fail OPEN, so a counter-table fault cannot stop attendance or
- * other core work. Explicit 60-second auth/OTP `short` overrides (and the
- * reserved `auth` bucket) fail CLOSED so storage loss cannot disable brute-force
- * protection.
+ * A counter-table fault is structurally distinct from both an allowed request
+ * and a genuine exhausted quota: the storage throws a stable 503 rather than
+ * inventing zero hits or an over-limit counter.
  */
 @Injectable()
 export class PostgresThrottlerStorage implements ThrottlerStorage {
@@ -46,17 +48,6 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
   // Reap expired rows at most once per instance per interval (best-effort).
   private static readonly REAP_INTERVAL_MS = 10 * 60 * 1000;
   private lastReapAt = 0;
-
-  // Dedicated bucket names that fail closed. Explicit auth/OTP overrides on
-  // `short` are additionally recognized by their route-level TTL below; the
-  // one-second GLOBAL short tier must not turn an auxiliary outage into a
-  // product-wide 429.
-  private readonly sensitiveThrottlers = new Set(
-    (process.env.THROTTLE_FAIL_CLOSED ?? 'auth')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
-  );
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -101,30 +92,16 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
         ? Math.max(1, Math.ceil((blockedUntil - now) / 1000))
         : 0;
       return { totalHits, timeToExpire, isBlocked, timeToBlockExpire };
-    } catch (error) {
-      const failClosed =
-        this.sensitiveThrottlers.has(throttlerName) ||
-        // Every shipped auth/OTP `short` override is an explicit 60-second
-        // route throttle; the global ordinary-route tier is exactly one second.
-        (throttlerName === 'short' && ttl >= 30_000);
-      this.logger.warn(
-        `Postgres throttler increment failed (fail-${failClosed ? 'closed' : 'open'} for '${throttlerName}'): ${String(error)}`,
-      );
-      if (failClosed) {
-        // Block: report the request as over-limit so the guard returns 429.
-        return {
-          totalHits: limit + 1,
-          timeToExpire: ttlSec,
-          isBlocked: true,
-          timeToBlockExpire: Math.ceil(blockMs / 1000),
-        };
-      }
-      return {
-        totalHits: 0,
-        timeToExpire: ttlSec,
-        isBlocked: false,
-        timeToBlockExpire: 0,
-      };
+    } catch {
+      // INV-TRUTH-001: neither a zero-hit allow nor a synthetic over-limit 429
+      // is the observed state. Both hide the storage outage as genuine quota
+      // data. Emit one fixed diagnostic (never raw DB text/key material) and
+      // let the guard surface a distinct, retryable 503.
+      this.logger.warn('Postgres throttler storage unavailable');
+      throw new ServiceUnavailableException({
+        code: 'THROTTLE_STORAGE_UNAVAILABLE',
+        message: 'Request limits could not be verified. Please try again.',
+      });
     }
   }
 

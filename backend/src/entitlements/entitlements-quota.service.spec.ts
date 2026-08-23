@@ -16,14 +16,14 @@ describe('EntitlementsQuotaService', () => {
   let service: EntitlementsQuotaService;
 
   const rpc = jest.fn();
-  const insert = jest.fn();
-  const from = jest.fn().mockReturnValue({ insert });
-  const mockSupabase = { getClient: jest.fn(() => ({ rpc, from })) };
+  const auditCreate = jest.fn();
+  const mockSupabase = { getClient: jest.fn(() => ({ rpc })) };
 
   const prisma = {
     tenants: { findUnique: jest.fn() },
     students: { count: jest.fn() },
     staff: { count: jest.fn() },
+    audit_logs: { create: auditCreate },
     $executeRaw: jest.fn(),
   };
 
@@ -32,7 +32,7 @@ describe('EntitlementsQuotaService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    insert.mockResolvedValue({ error: null });
+    auditCreate.mockResolvedValue({ id: 'audit-1' });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         EntitlementsQuotaService,
@@ -200,17 +200,20 @@ describe('EntitlementsQuotaService', () => {
         ErrorCode.QUOTA_STUDENTS_LIMIT,
       );
       expect((thrown as DomainException).getStatus()).toBe(403);
-      // The denial is audited (best-effort insert into entitlement_denials).
-      expect(from).toHaveBeenCalledWith('entitlement_denials');
-      expect(insert).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(auditCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({
           tenant_id: 't-1',
           user_id: 'u-1',
-          feature_key: 'students_count',
-          denial_reason: 'Student limit reached',
-          requested_action: 'create',
+          action: 'entitlement_denied',
+          resource_type: 'entitlement',
+          status: 'denied',
+          changes: expect.objectContaining({
+            feature_key: 'students_count',
+            denial_reason: 'Student limit reached',
+            requested_action: 'create',
+          }),
         }),
-      );
+      });
     });
 
     it('uses QUOTA.EXCEEDED for non-student counters', async () => {
@@ -246,7 +249,7 @@ describe('EntitlementsQuotaService', () => {
       );
 
       expect(status.allowed).toBe(true);
-      expect(insert).not.toHaveBeenCalled();
+      expect(auditCreate).not.toHaveBeenCalled();
     });
 
     it('never blocks a tenant with no configured cap (fail OPEN end-to-end)', async () => {
@@ -258,22 +261,11 @@ describe('EntitlementsQuotaService', () => {
       ).resolves.toMatchObject({ allowed: true, unlimited: true });
     });
 
-    it('still throws the 403 when the denial-audit insert resolves with { error }', async () => {
-      rpcUnavailable();
-      prisma.tenants.findUnique.mockResolvedValue({ max_students: 1 });
-      prisma.students.count.mockResolvedValue(1);
-      insert.mockResolvedValue({ error: { message: 'relation missing' } });
-
-      await expect(
-        service.enforceQuotaForCreate('t-1', 'students_count', 1),
-      ).rejects.toMatchObject({ code: ErrorCode.QUOTA_STUDENTS_LIMIT });
-    });
-
     it('still throws the 403 when the denial-audit path throws outright', async () => {
       rpcUnavailable();
       prisma.tenants.findUnique.mockResolvedValue({ max_students: 1 });
       prisma.students.count.mockResolvedValue(1);
-      insert.mockRejectedValue(new Error('network'));
+      auditCreate.mockRejectedValue(new Error('database unavailable'));
 
       await expect(
         service.enforceQuotaForCreate('t-1', 'students_count', 1),
@@ -282,8 +274,8 @@ describe('EntitlementsQuotaService', () => {
   });
 
   describe('logEntitlementDenial', () => {
-    it('surfaces a supabase { error } as a warning instead of swallowing it, and resolves', async () => {
-      insert.mockResolvedValue({ error: { message: 'relation missing' } });
+    it('warns and resolves when the applied audit write fails', async () => {
+      auditCreate.mockRejectedValue(new Error('database unavailable'));
       const warn = jest
         .spyOn(
           (service as unknown as { logger: { warn: (m: string) => void } })
@@ -297,18 +289,20 @@ describe('EntitlementsQuotaService', () => {
       ).resolves.toBeUndefined();
 
       expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('entitlement_denials insert failed'),
+        'Entitlement denial audit failed for tenant t-1',
       );
     });
 
     it('is silent on success', async () => {
-      insert.mockResolvedValue({ error: null });
       await expect(
         service.logEntitlementDenial('t-1', null, 'students_count', 'over'),
       ).resolves.toBeUndefined();
-      expect(insert).toHaveBeenCalledWith(
-        expect.objectContaining({ user_id: null, metadata: {} }),
-      );
+      expect(auditCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: null,
+          changes: expect.objectContaining({ metadata: {} }),
+        }),
+      });
     });
   });
 });

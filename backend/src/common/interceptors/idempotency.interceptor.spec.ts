@@ -2,6 +2,7 @@ import {
   ConflictException,
   ExecutionContext,
   CallHandler,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { of, throwError, lastValueFrom } from 'rxjs';
@@ -14,9 +15,10 @@ describe('IdempotencyInterceptor', () => {
   const create = jest.fn();
   const findFirst = jest.fn();
   const update = jest.fn();
+  const updateMany = jest.fn();
   const deleteMany = jest.fn();
   const prisma = {
-    idempotency_keys: { create, findFirst, update, deleteMany },
+    idempotency_keys: { create, findFirst, update, updateMany, deleteMany },
   } as unknown as PrismaService;
 
   const P2002 = Object.assign(new Error('unique'), { code: 'P2002' });
@@ -44,13 +46,14 @@ describe('IdempotencyInterceptor', () => {
     handle: () => of(response),
   });
 
-  // Let the fire-and-forget complete() microtask settle before asserting.
+  // Let any promise-backed mock bookkeeping settle before asserting.
   const flush = () => new Promise((r) => setImmediate(r));
 
   beforeEach(() => {
     jest.clearAllMocks();
     create.mockResolvedValue({}); // default: reservation wins
     update.mockResolvedValue({});
+    updateMany.mockResolvedValue({ count: 1 });
     findFirst.mockResolvedValue(null);
     deleteMany.mockResolvedValue({ count: 1 });
     interceptor = new IdempotencyInterceptor(prisma);
@@ -164,10 +167,62 @@ describe('IdempotencyInterceptor', () => {
       expect(handleSpy).not.toHaveBeenCalled();
     });
 
-    it('takes over an expired reservation and runs the handler', async () => {
+    // INV-CONC-002: this test previously asserted the OPPOSITE — that an
+    // expired PENDING reservation is taken over and the handler re-run. That
+    // is the defect: the 60s TTL is a lease on the caller, NOT evidence the
+    // mutation did not commit (the completion write is exactly what a frozen
+    // serverless instance drops), so re-running it double-applied the mutation.
+    it('refuses a lapsed reservation instead of re-running the mutation', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockResolvedValueOnce({
         response: { __idempotencyPending: true },
+        expires_at: past(),
+      });
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'old' });
+
+      await expect(
+        lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy })),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await flush();
+
+      // The mutation is NOT re-executed…
+      expect(handleSpy).not.toHaveBeenCalled();
+      // …and the key is held for the full dedup horizon as INDETERMINATE, so
+      // the expired-row reaper cannot hand the next retry a clean slate.
+      expect(deleteMany).not.toHaveBeenCalled();
+      const marked = updateMany.mock.calls.find(
+        (c) => c[0].data?.response?.__idempotencyIndeterminate === true,
+      );
+      expect(marked).toBeDefined();
+      expect(marked?.[0].where.response).toEqual({
+        equals: { __idempotencyPending: true },
+      });
+      expect(
+        (marked?.[0].data.expires_at as Date).getTime() - Date.now(),
+      ).toBeGreaterThan(60 * 60 * 1000);
+    });
+
+    it('keeps refusing an already-INDETERMINATE key', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValueOnce({
+        response: { __idempotencyIndeterminate: true },
+        expires_at: future(),
+      });
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'old' });
+
+      await expect(
+        lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy })),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(handleSpy).not.toHaveBeenCalled();
+      expect(updateMany).not.toHaveBeenCalled();
+    });
+
+    it('takes over a COMPLETED row past its 24h dedup horizon', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValueOnce({
+        response: { id: 'long-ago' },
         expires_at: past(),
       });
       const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'old' });
@@ -180,6 +235,89 @@ describe('IdempotencyInterceptor', () => {
       expect(result).toEqual({ ok: true });
       // First update = takeover reservation, second = completion.
       expect(update).toHaveBeenCalled();
+    });
+
+    // INV-CONC-002: the completion write must be durable BEFORE the response
+    // reaches the client — un-awaited it is dropped by a serverless freeze.
+    it('persists the completion BEFORE emitting the response', async () => {
+      const order: string[] = [];
+      update.mockImplementation(async () => {
+        await new Promise((r) => setTimeout(r, 5));
+        order.push('completed');
+        return {};
+      });
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'seq' });
+
+      await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
+      );
+      order.push('responded');
+
+      expect(order).toEqual(['completed', 'responded']);
+    });
+
+    it('does not acknowledge success or release the claim when completion persistence fails', async () => {
+      update.mockRejectedValueOnce(new Error('idempotency store unavailable'));
+      const handleSpy = jest.fn().mockReturnValue(of({ effect: 'committed' }));
+      const ctx = mockExecutionContext('POST', {
+        'x-idempotency-key': 'completion-failure',
+      });
+
+      let failure: unknown;
+      try {
+        await lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy }));
+      } catch (error) {
+        failure = error;
+      }
+
+      expect(failure).toBeInstanceOf(ServiceUnavailableException);
+      expect((failure as ServiceUnavailableException).getResponse()).toEqual({
+        code: 'IDEMPOTENCY_COMPLETION_FAILED',
+        message:
+          'The request outcome could not be recorded. Confirm its status before retrying.',
+      });
+      expect(handleSpy).toHaveBeenCalledTimes(1);
+      // The mutation ran, so deleting PENDING here would let the same key apply
+      // it again. Only a handler failure is safe to release.
+      expect(deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('holds a new PENDING reservation for the full deduplication horizon', async () => {
+      const before = Date.now();
+      const ctx = mockExecutionContext('POST', {
+        'x-idempotency-key': 'long-running',
+      });
+
+      await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
+      );
+
+      const pendingExpiry = create.mock.calls[0][0].data.expires_at as Date;
+      expect(pendingExpiry.getTime() - before).toBeGreaterThanOrEqual(
+        23 * 60 * 60 * 1000,
+      );
+    });
+
+    // The reservation release on the failure path must be durable too.
+    it('releases the reservation BEFORE the error reaches the client', async () => {
+      const order: string[] = [];
+      deleteMany.mockImplementation(async () => {
+        await new Promise((r) => setTimeout(r, 5));
+        order.push('released');
+        return { count: 1 };
+      });
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'seq2' });
+
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(ctx, {
+            handle: () => throwError(() => new Error('mutation blew up')),
+          }),
+        ),
+      ).rejects.toThrow('mutation blew up');
+      order.push('errored');
+
+      expect(order).toEqual(['released', 'errored']);
     });
 
     it('treats a completed null response as a hit (does not re-run)', async () => {
@@ -346,10 +484,10 @@ describe('IdempotencyInterceptor', () => {
       );
     });
 
-    it('persists tenant_id when taking over an expired reservation', async () => {
+    it('persists tenant_id when taking over a lapsed COMPLETED row', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockResolvedValueOnce({
-        response: { __idempotencyPending: true },
+        response: { id: 'long-ago' },
         expires_at: past(),
       });
       const ctx = mockExecutionContext(
@@ -446,34 +584,34 @@ describe('IdempotencyInterceptor', () => {
     });
   });
 
-  describe('fail-open resilience', () => {
-    it('runs the handler when the reservation insert throws a non-unique error', async () => {
+  describe('storage failure safety', () => {
+    it('fails closed before the handler when the reservation insert fails', async () => {
       create.mockRejectedValueOnce(new Error('db down'));
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
       const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'e' });
-      const result = await lastValueFrom(
-        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
-      );
-      expect(result).toEqual({ ok: true });
+      await expect(
+        lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy })),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_STORAGE_UNAVAILABLE',
+        }),
+      });
+      expect(handleSpy).not.toHaveBeenCalled();
     });
 
-    it('runs the handler when inspecting the existing key throws', async () => {
+    it('fails closed before the handler when inspecting the existing key fails', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockRejectedValueOnce(new Error('inspect fail'));
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
       const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'i' });
-      const result = await lastValueFrom(
-        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
-      );
-      expect(result).toEqual({ ok: true });
-    });
-
-    it('still returns the response when the completion update throws', async () => {
-      update.mockRejectedValueOnce(new Error('store fail'));
-      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 's' });
-      const result = await lastValueFrom(
-        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
-      );
-      await flush();
-      expect(result).toEqual({ ok: true });
+      await expect(
+        lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy })),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_STORAGE_UNAVAILABLE',
+        }),
+      });
+      expect(handleSpy).not.toHaveBeenCalled();
     });
   });
 });

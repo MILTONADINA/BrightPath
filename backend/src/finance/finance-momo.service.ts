@@ -54,7 +54,7 @@ export class FinanceMomoService {
     dto: {
       invoiceId: string;
       phone: string;
-      amount: number; // justified: charge context validates this provider-bound value.
+      amount: string;
       reference: string;
     },
     authorizedRoles?: string[],
@@ -143,16 +143,15 @@ export class FinanceMomoService {
       data = await momo.raiseMomoRequestToPay(
         momo.momoRequestToPayArgs(cfg, dto, currency),
       );
-    } catch (e) {
+    } catch {
       this.logger.error(
-        `${gateway} MoMo request-to-pay failed for invoice ${dto.invoiceId} (tenant ${t}, ref ${dto.reference}): ${(e as { message?: string })?.message ?? String(e)}`,
+        `${gateway} MoMo request-to-pay failed; provider detail suppressed`,
       );
       await releaseInvoicePaymentAttempt(this.prisma, reservation, gateway);
       return {
         success: false,
         status: 'failed',
-        error_message:
-          (e as { message?: string })?.message ?? 'Initiation failed',
+        error_message: 'Initiation failed',
       };
     }
     // Phase 2: persist a pending payments row keyed by payment_reference =
@@ -186,9 +185,9 @@ export class FinanceMomoService {
         transaction_id: data.transactionId ?? data.reference ?? dto.reference,
         paymentId,
       };
-    } catch (e) {
+    } catch {
       this.logger.error(
-        `${gateway} MoMo request-to-pay raised for invoice ${dto.invoiceId} (tenant ${t}, ref ${dto.reference}) but the pending payments row failed to persist — manual reconciliation required: ${(e as { message?: string })?.message ?? String(e)}`,
+        `${gateway} MoMo request-to-pay ${dto.reference} was raised but persistence failed; manual reconciliation required; provider detail suppressed`,
       );
       throw new DomainException(
         ErrorCode.PAYMENT_GATEWAY_ERROR,

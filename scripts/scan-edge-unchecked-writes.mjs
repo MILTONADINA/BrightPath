@@ -107,15 +107,69 @@ function functionScope(code, at) {
   return end > 0 ? rest.slice(0, end) : rest;
 }
 
+/** Bound local name for an `error` property in a result destructure. */
+function destructuredErrorName(prefix) {
+  const match = prefix.match(/\{([^{}]*)\}\s*=\s*(?:await\s+)?[\s\S]*$/);
+  if (!match) return null;
+  for (const property of match[1].split(',')) {
+    const binding = property.match(
+      /^\s*error(?:\s*:\s*([A-Za-z_$][\w$]*))?(?:\s*=\s*[\s\S]+)?\s*$/,
+    );
+    if (binding) return binding[1] ?? 'error';
+  }
+  return null;
+}
+
+/**
+ * Positive evidence that a resolved error value affects control flow or is
+ * propagated. Merely binding `{ error }` is not handling it: deleting the only
+ * `if (error) throw ...` used to leave this detector green (INV-VERIFY-014).
+ */
+function errorIsHandled(code, afterStatementAt, name) {
+  const scope = functionScope(code, afterStatementAt);
+  const escaped = name.replace(/\$/g, '\\$');
+  const token = `\\b${escaped}\\b`;
+  return [
+    new RegExp(`\\bif\\s*\\([^)]*${token}`),
+    new RegExp(`\\bswitch\\s*\\(\\s*${token}`),
+    new RegExp(`\\b(?:throw|return)\\b[^;]*${token}`),
+    new RegExp(`${token}\\s*(?:&&|\\|\\||\\?|===|!==|==|!=)`),
+    new RegExp(`(?:===|!==|==|!=)\\s*${token}`),
+    new RegExp(
+      `\\b(?:assert|ensure|require|check|handle|inspect|throw|raise|fail)[A-Za-z0-9_$]*\\s*\\([^;]*${token}`,
+      'i',
+    ),
+  ].some((pattern) => pattern.test(scope));
+}
+
 function classify(code, at, prefix) {
   const stmtEnd = code.indexOf(';', at);
   const statement = prefix + code.slice(at, stmtEnd === -1 ? at + 400 : stmtEnd);
 
-  if (/\{[^{}]*\berror\b[^{}]*\}\s*=/.test(prefix)) return ['CHECKED', 'destructures error'];
-  if (/\berror\b\s*:/.test(prefix) || /\)\s*\.\s*error\b/.test(statement)) {
-    return ['CHECKED', 'result projected through .error'];
+  // A concise-arrow adapter hands the resolved result (or its error property)
+  // to a caller-owned policy helper. Block-bodied arrows do not reach this
+  // branch because statementStart stops at their opening brace.
+  const leading = code.slice(Math.max(0, at - 300), at);
+  const conciseArrowPort = /=>/.test(prefix) || /=>\s*\(\s*\{[^{}]*$/.test(leading);
+  if (conciseArrowPort) {
+    return ['PORT', 'concise-arrow port; the caller inspects the result'];
   }
-  if (/=>/.test(prefix)) return ['PORT', 'concise-arrow port; the caller inspects the result'];
+
+  const errorName = destructuredErrorName(prefix);
+  if (errorName) {
+    return errorIsHandled(code, stmtEnd === -1 ? at + 400 : stmtEnd + 1, errorName)
+      ? ['CHECKED', `destructured \`${errorName}\` affects control flow`]
+      : ['UNCHECKED', `destructured \`${errorName}\`, but never inspected it`];
+  }
+  if (/\)\s*\.\s*error\b/.test(statement)) {
+    const projectedInControlFlow =
+      /\b(?:if|while|switch)\s*\(/.test(prefix) ||
+      /\b(?:throw|return)\b/.test(prefix);
+    if (projectedInControlFlow) {
+      return ['CHECKED', 'the projected .error affects control flow'];
+    }
+    return ['UNCHECKED', 'projected .error without inspecting or propagating it'];
+  }
   if (/\breturn\b/.test(prefix)) return ['RETURNED', 'returned to the caller'];
 
   const bound = prefix.match(/(?:\b(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)\s*=\s*(?:await\s+)?[^=]*$/);
@@ -154,14 +208,62 @@ function classify(code, at, prefix) {
   return ['UNCHECKED', `bound to \`${bound[1]}\`, which is never inspected for error`];
 }
 
-const files = execSync(
-  "find supabase/functions -name '*.ts' | grep -v -i -E 'test|__tests__|\\.d\\.ts'",
-  { encoding: 'utf8', maxBuffer: 1 << 26 },
-).trim().split('\n').filter(Boolean);
+/**
+ * A DEPLOYABLE edge source, as opposed to a test or a type declaration.
+ *
+ * The first draft excluded any path whose name merely CONTAINED "test", which
+ * is a substring of twelve shipped sources: every "Test connection" integration
+ * endpoint the portal calls (`test-mpesa-connection`, `test-stripe-connection`,
+ * `test-sms-connection`, `test-email-connection`, `test-whatsapp-connection`),
+ * the shared `_shared/test-connection-auth.ts` authoriser, the mobile-money
+ * notification test client, `cleanup-test-users` and `seed-production-test-data`.
+ * Those deploy and write to the database like any other function, so a scanner
+ * that skips them by NAME reports a clean 0 over code it never opened — and any
+ * future endpoint under a `test-*` directory would be exempt from the gate for
+ * free. Only a real test SUFFIX (or a `__tests__` directory) is a test.
+ */
+export function isEdgeSourceFile(path) {
+  if (!path.endsWith('.ts')) return false;
+  if (path.endsWith('.d.ts')) return false;
+  if (/(?:^|\/)__tests__\//.test(path)) return false;
+  if (/[._-]test\.ts$/.test(path)) return false;
+  if (/[._-]spec\.ts$/.test(path)) return false;
+  return true;
+}
 
-const rows = [];
-for (const file of files) {
-  const code = blank(readFileSync(file, 'utf8'));
+/**
+ * Scalar baselines in this repo carry reviewed provenance comments
+ * (`.semgrep-baseline`, `apps/portal/.vacuous-test-baseline`). A parser that
+ * demands digits-only turns that convention into an unreadable baseline, and a
+ * parser that shrugs turns it into an unbounded allowance — so: comments are
+ * skipped, and EXACTLY ONE numeric record must remain.
+ */
+export function parseScalarBaseline(text) {
+  const records = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'));
+  if (records.length !== 1 || !/^\d+$/.test(records[0])) {
+    throw new Error('expected exactly one numeric baseline record');
+  }
+  return Number(records[0]);
+}
+
+export function listEdgeSources() {
+  return execSync("find supabase/functions -name '*.ts'", {
+    encoding: 'utf8',
+    maxBuffer: 1 << 26,
+  })
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .filter(isEdgeSourceFile)
+    .sort();
+}
+
+export function scanFile(file, source) {
+  const code = blank(source);
+  const rows = [];
   for (const m of code.matchAll(/\.(insert|upsert|update|delete|rpc)\s*\(/g)) {
     const at = m.index;
     const prefix = code.slice(statementStart(code, at), at);
@@ -172,13 +274,22 @@ for (const file of files) {
     const [verdict, why] = classify(code, at, prefix);
     rows.push({ file, line: code.slice(0, at).split('\n').length, verb: m[1], verdict, why });
   }
+  return rows;
+}
+
+function main() {
+const files = listEdgeSources();
+
+const rows = [];
+for (const file of files) {
+  rows.push(...scanFile(file, readFileSync(file, 'utf8')));
 }
 
 // Non-vacuity (INV-VERIFY-011): a scan that matched nothing is not a pass.
-if (files.length < 150 || rows.length < 90) {
+if (files.length < 180 || rows.length < 100) {
   console.error(
     `INV-CONC-003 scan is vacuous: ${files.length} files, ${rows.length} write sites. ` +
-      'Expected >=150 files and >=90 sites. The glob or the pattern has stopped matching.',
+      'Expected >=180 files and >=100 sites. The glob or the pattern has stopped matching.',
   );
   process.exit(2);
 }
@@ -193,15 +304,24 @@ console.log(
 for (const r of unchecked) console.log(`  ${r.file}:${r.line}  .${r.verb}()  — ${r.why}`);
 
 if (update) {
-  writeFileSync(BASELINE, `${unchecked.length}\n`);
+  // Reviewed provenance survives a downward tighten; the number is regenerated.
+  let comments = [];
+  try {
+    comments = readFileSync(BASELINE, 'utf8')
+      .split('\n')
+      .filter((line) => line.trim().startsWith('#'));
+  } catch { comments = []; }
+  const body = [`${unchecked.length}`, ...comments].join('\n');
+  writeFileSync(BASELINE, `${body}\n`);
   console.log(`baseline updated to ${unchecked.length}`);
   process.exit(0);
 }
 
-let baseline = Number.POSITIVE_INFINITY;
-try { baseline = Number(readFileSync(BASELINE, 'utf8').trim()); } catch { baseline = Number.NaN; }
-if (!Number.isFinite(baseline)) {
-  console.error(`missing or unreadable baseline at ${BASELINE}`);
+let baseline;
+try {
+  baseline = parseScalarBaseline(readFileSync(BASELINE, 'utf8'));
+} catch (error) {
+  console.error(`missing or unreadable baseline at ${BASELINE}: ${error.message}`);
   process.exit(2);
 }
 if (unchecked.length > baseline) {
@@ -216,3 +336,6 @@ if (unchecked.length < baseline) {
   process.exit(1);
 }
 console.log(`OK: ${unchecked.length} unchecked (baseline ${baseline})`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main();

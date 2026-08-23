@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""Turn BrightPath coverage-sweep findings into a dispatchable fix campaign.
-
-The sweep files are produced by independent audit agents and are not trusted to
-be pristine JSON.  This tool extracts a JSON object from prose wrappers, skips
-malformed inputs without stopping the campaign, normalizes findings, collapses
-same-file near-duplicates, and packs whole files into conflict-free waves.
-"""
+"""Turn a contract-verified coverage sweep into a dispatchable fix campaign."""
 
 from __future__ import annotations
 
@@ -18,12 +12,17 @@ import re
 import sys
 from typing import Any, Iterable
 
+from coverage_contract import (
+    CoverageContractError,
+    load_plan,
+    validate_sweep,
+)
+
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-INPUT_DIR = Path(
-    "/Users/milto/.claude/projects/-Users-milto-Projects-BrightPath/cov2"
-)
-OUTPUT_DIR = SCRIPT_DIR / "campaign"
+REPO_ROOT = SCRIPT_DIR.parents[1]
+DEFAULT_PLAN = SCRIPT_DIR / "coverage_chunks.json"
+DEFAULT_OUTPUT_DIR = SCRIPT_DIR / "campaign"
 
 CLASS_NAMES = (
     "silent-failure",
@@ -404,8 +403,14 @@ def finalize_records(records: list[dict[str, Any]], prefix: str) -> list[dict[st
     return finalized
 
 
-def load_sweep() -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
-    source_files = sorted(INPUT_DIR.glob("cov_*.json"), key=natural_cov_key)
+def load_sweep(
+    input_dir: Path, plan_path: Path
+) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
+    try:
+        source_files = validate_sweep(REPO_ROOT, plan_path, input_dir)
+        planned_chunks = load_plan(plan_path)
+    except CoverageContractError as exc:
+        raise CampaignError(str(exc)) from exc
     skipped_files: list[dict[str, str]] = []
     skipped_findings: list[dict[str, Any]] = []
     normalized: list[dict[str, Any]] = []
@@ -415,16 +420,12 @@ def load_sweep() -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, A
 
     for source_path in source_files:
         try:
-            text = source_path.read_text(encoding="utf-8", errors="replace")
+            text = source_path.read_text(encoding="utf-8")
         except OSError as exc:
-            skipped_files.append({"file": source_path.name, "reason": str(exc)})
-            continue
+            raise CampaignError(f"cannot read verified result {source_path}: {exc}") from exc
         payload, error = extract_json_object(text)
         if payload is None:
-            skipped_files.append(
-                {"file": source_path.name, "reason": error or "invalid JSON"}
-            )
-            continue
+            raise CampaignError(f"verified result {source_path} became invalid: {error}")
         parsed_files += 1
         angle = normalized_text(payload.get("angle")).strip()
         raw_findings = payload["findings"]
@@ -432,26 +433,17 @@ def load_sweep() -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, A
         for finding_index, raw in enumerate(raw_findings):
             order += 1
             if not isinstance(raw, dict):
-                skipped_findings.append(
-                    {
-                        "file": source_path.name,
-                        "index": finding_index,
-                        "reason": "finding is not a JSON object",
-                    }
+                raise CampaignError(
+                    f"{source_path.name} finding {finding_index} is not an object"
                 )
-                continue
             try:
                 normalized.append(
                     normalize_finding(raw, source_path.name, angle, order)
                 )
             except (TypeError, ValueError) as exc:
-                skipped_findings.append(
-                    {
-                        "file": source_path.name,
-                        "index": finding_index,
-                        "reason": str(exc),
-                    }
-                )
+                raise CampaignError(
+                    f"{source_path.name} finding {finding_index} is invalid: {exc}"
+                ) from exc
 
     active_raw = [record for record in normalized if not record["_dead"]]
     dead_raw = [record for record in normalized if record["_dead"]]
@@ -462,6 +454,8 @@ def load_sweep() -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, A
     duplicates_merged = active_merged + dead_merged
 
     summary = {
+        "planned_files": sum(len(chunk["files"]) for chunk in planned_chunks),
+        "planned_chunks": len(planned_chunks),
         "input_files": len(source_files),
         "parsed_files": parsed_files,
         "skipped_files": len(skipped_files),
@@ -739,9 +733,12 @@ def render_report(
 
 
 def write_campaign(
-    triage: dict[str, Any], waves: list[dict[str, Any]], report: str
+    output_dir: Path,
+    triage: dict[str, Any],
+    waves: list[dict[str, Any]],
+    report: str,
 ) -> None:
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
     wave_document = {
         "summary": {
             "waves": len(waves),
@@ -754,14 +751,15 @@ def write_campaign(
         },
         "waves": waves,
     }
-    (OUTPUT_DIR / "triage.json").write_text(
-        json.dumps(triage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    (OUTPUT_DIR / "waves.json").write_text(
-        json.dumps(wave_document, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    (OUTPUT_DIR / "report.md").write_text(report, encoding="utf-8")
+    documents = {
+        "triage.json": json.dumps(triage, indent=2, ensure_ascii=False) + "\n",
+        "waves.json": json.dumps(wave_document, indent=2, ensure_ascii=False) + "\n",
+        "report.md": report,
+    }
+    for name, content in documents.items():
+        temporary = output_dir / f".{name}.tmp"
+        temporary.write_text(content, encoding="utf-8")
+        temporary.replace(output_dir / name)
 
 
 def parse_report_matrix(report: str) -> tuple[Counter[tuple[str, str, str]], list[str]]:
@@ -824,14 +822,14 @@ def concise_items(items: Iterable[Any], limit: int = 4) -> str:
     return ", ".join(values[:limit]) + f", … (+{len(values) - limit})"
 
 
-def run_self_test() -> tuple[bool, list[str]]:
+def run_self_test(output_dir: Path) -> tuple[bool, list[str]]:
     """Load the written artifacts and independently check all four invariants."""
     try:
-        triage = json.loads((OUTPUT_DIR / "triage.json").read_text(encoding="utf-8"))
+        triage = json.loads((output_dir / "triage.json").read_text(encoding="utf-8"))
         wave_document = json.loads(
-            (OUTPUT_DIR / "waves.json").read_text(encoding="utf-8")
+            (output_dir / "waves.json").read_text(encoding="utf-8")
         )
-        report = (OUTPUT_DIR / "report.md").read_text(encoding="utf-8")
+        report = (output_dir / "report.md").read_text(encoding="utf-8")
         waves = wave_document["waves"]
         findings = triage["findings"]
     except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
@@ -961,6 +959,18 @@ def run_self_test() -> tuple[bool, list[str]]:
             report_problems.append("no real sweep files were discovered")
         if triage["summary"]["parsed_files"] == 0:
             report_problems.append("no real sweep files were parsed")
+        if triage["summary"]["input_files"] != triage["summary"]["planned_chunks"]:
+            report_problems.append(
+                "verified input count differs from the coverage plan denominator"
+            )
+        if triage["summary"]["parsed_files"] != triage["summary"]["planned_chunks"]:
+            report_problems.append(
+                "parsed result count differs from the coverage plan denominator"
+            )
+        if triage["summary"]["skipped_files"] != 0:
+            report_problems.append("verified sweep contains skipped result files")
+        if triage["summary"]["invalid_findings_skipped"] != 0:
+            report_problems.append("verified sweep contains skipped findings")
         if (
             triage["summary"]["parsed_files"]
             + triage["summary"]["skipped_files"]
@@ -1005,7 +1015,7 @@ def run_self_test() -> tuple[bool, list[str]]:
 
 
 def print_generation_summary(
-    triage: dict[str, Any], waves: list[dict[str, Any]]
+    output_dir: Path, triage: dict[str, Any], waves: list[dict[str, Any]]
 ) -> None:
     summary = triage["summary"]
     largest_wave = max((wave["finding_count"] for wave in waves), default=0)
@@ -1020,19 +1030,27 @@ def print_generation_summary(
         f"invalid_findings_skipped={summary['invalid_findings_skipped']}"
     )
     print(f"WAVES count={len(waves)} largest={largest_wave}")
-    print("WROTE scripts/masterpiece/campaign/triage.json")
-    print("WROTE scripts/masterpiece/campaign/waves.json")
-    print("WROTE scripts/masterpiece/campaign/report.md")
+    print(f"WROTE {output_dir / 'triage.json'}")
+    print(f"WROTE {output_dir / 'waves.json'}")
+    print(f"WROTE {output_dir / 'report.md'}")
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Build a conflict-free fix campaign from the real cov2 audit sweep."
+        description="Build a conflict-free campaign from a verified coverage sweep."
     )
+    parser.add_argument(
+        "--input-dir",
+        required=True,
+        type=Path,
+        help="directory containing a manifest and the complete cov_<id>.json result set",
+    )
+    parser.add_argument("--plan", type=Path, default=DEFAULT_PLAN)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument(
         "--self-test",
         action="store_true",
-        help="generate artifacts, then verify all campaign invariants on real data",
+        help="generate artifacts, then verify all campaign invariants",
     )
     return parser.parse_args(argv)
 
@@ -1040,17 +1058,19 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv if argv is not None else sys.argv[1:])
     try:
-        triage, findings, dead_code = load_sweep()
+        triage, findings, dead_code = load_sweep(
+            args.input_dir.resolve(), args.plan.resolve()
+        )
         waves = pack_waves(findings)
         report = render_report(triage, waves, dead_code)
-        write_campaign(triage, waves, report)
+        write_campaign(args.output_dir, triage, waves, report)
     except CampaignError as exc:
         print(f"ERROR {exc}", file=sys.stderr)
         return 2
 
-    print_generation_summary(triage, waves)
+    print_generation_summary(args.output_dir, triage, waves)
     if args.self_test:
-        passed, messages = run_self_test()
+        passed, messages = run_self_test(args.output_dir)
         for message in messages:
             print(message)
         print(f"SELF-TEST: {'PASS' if passed else 'FAIL'}")

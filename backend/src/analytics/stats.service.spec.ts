@@ -67,6 +67,7 @@ describe('StatsService', () => {
     },
     user_roles: {
       count: jest.fn(),
+      findMany: jest.fn(),
     },
     tenants: {
       count: jest.fn(),
@@ -74,6 +75,9 @@ describe('StatsService', () => {
     },
     schools: {
       count: jest.fn(),
+    },
+    organizations: {
+      findFirst: jest.fn(),
     },
     audit_logs: {
       count: jest.fn(),
@@ -110,6 +114,15 @@ describe('StatsService', () => {
     }).compile();
 
     service = module.get<StatsService>(StatsService);
+    mockPrismaService.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+    });
+    mockPrismaService.organizations.findFirst.mockResolvedValue({
+      id: 'org-1',
+    });
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'owner', organization_id: null },
+    ]);
   });
 
   afterEach(() => {
@@ -185,6 +198,7 @@ describe('StatsService', () => {
         totalClasses: 10,
         attendanceRate: 90,
         collectionRate: 70,
+        currency: 'KES',
         passRate: 75,
         revenue: 35000,
         pendingInvites: 5,
@@ -214,7 +228,7 @@ describe('StatsService', () => {
       expect(teacher).not.toHaveProperty('collectionRate');
       expect(teacher).toHaveProperty('attendanceRate');
     });
-    it('should return 0 attendance rate when no attendance entries exist', async () => {
+    it('returns null attendance rate when no attendance measurement exists', async () => {
       mockPrismaService.students.count.mockResolvedValue(0);
       mockPrismaService.staff.count.mockResolvedValue(0);
       mockPrismaService.classes.count.mockResolvedValue(0);
@@ -230,7 +244,7 @@ describe('StatsService', () => {
 
       const result = await service.getDashboardStats('user-1', ['admin']);
 
-      expect(result.attendanceRate).toBe(0);
+      expect(result.attendanceRate).toBeNull();
       expect(result.collectionRate).toBe(0);
       expect(result.passRate).toBe(0);
       expect(result.revenue).toBe(0);
@@ -965,7 +979,7 @@ describe('StatsService', () => {
       mockPrismaService.schools.count.mockResolvedValue(15);
       mockPrismaService.students.count.mockResolvedValue(500);
 
-      const result = await service.getNetworkAnalytics();
+      const result = await service.getNetworkAnalytics('user-1', 'org-1');
 
       expect(result).toEqual({ tenants: 5, schools: 15, totalStudents: 500 });
     });
@@ -975,19 +989,25 @@ describe('StatsService', () => {
       mockPrismaService.schools.count.mockResolvedValue(15);
       mockPrismaService.students.count.mockResolvedValue(500);
 
-      await service.getNetworkAnalytics();
+      await service.getNetworkAnalytics('user-1', 'org-1');
 
       expect(mockPrismaService.students.count).toHaveBeenCalledWith({
-        where: { current_status: 'active', deleted_at: null },
+        where: {
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          current_status: 'active',
+          deleted_at: null,
+        },
       });
     });
 
-    it('should return null on error', async () => {
-      mockPrismaService.tenants.count.mockRejectedValue(new Error('fail'));
+    it('should propagate a failed network aggregate', async () => {
+      const databaseFailure = new Error('fail');
+      mockPrismaService.tenants.count.mockRejectedValue(databaseFailure);
 
-      const result = await service.getNetworkAnalytics();
-
-      expect(result).toBeNull();
+      await expect(service.getNetworkAnalytics('user-1', 'org-1')).rejects.toBe(
+        databaseFailure,
+      );
     });
   });
 
@@ -1278,14 +1298,15 @@ describe('StatsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('should return null on error', async () => {
+    it('should propagate a failed onboarding aggregate', async () => {
+      const databaseFailure = new Error('fail');
       mockPrismaService.onboarding_state.count.mockRejectedValue(
-        new Error('fail'),
+        databaseFailure,
       );
 
-      const result = await service.getOnboardingFunnelData('tenant-1');
-
-      expect(result).toBeNull();
+      await expect(service.getOnboardingFunnelData('tenant-1')).rejects.toBe(
+        databaseFailure,
+      );
     });
 
     it('should treat null current_step as step 0', async () => {
@@ -1615,7 +1636,7 @@ describe('StatsService', () => {
 
   it('getNetworkAnalytics — branch edge cases', async () => {
     try {
-      await service.getNetworkAnalytics();
+      await service.getNetworkAnalytics('user-1', 'org-1');
     } catch (_) {}
   });
 
@@ -1694,9 +1715,10 @@ describe('StatsService', () => {
     });
 
     it('getNetworkAnalytics handles string error', async () => {
-      mockPrismaService.profiles.findMany.mockRejectedValue('net failure');
-      const result = await service.getNetworkAnalytics('tn1');
-      expect(result).toBeDefined();
+      mockPrismaService.tenants.count.mockRejectedValue('net failure');
+      await expect(service.getNetworkAnalytics('user-1', 'org-1')).rejects.toBe(
+        'net failure',
+      );
     });
 
     it('getAttendanceByClass handles string error', async () => {
@@ -1738,8 +1760,9 @@ describe('StatsService', () => {
       mockPrismaService.onboarding_state.count.mockRejectedValue(
         'onboard failure',
       );
-      const result = await service.getOnboardingFunnelData('tn1');
-      expect(result).toBeDefined();
+      await expect(service.getOnboardingFunnelData('tn1')).rejects.toBe(
+        'onboard failure',
+      );
     });
   });
 
@@ -1813,10 +1836,9 @@ describe('StatsService', () => {
       (mockPrismaService as any).schools = {
         count: jest.fn().mockResolvedValue(0),
       };
-      try {
-        const r = await service.getNetworkAnalytics();
-        expect(r).toBeNull();
-      } catch (_) {}
+      await expect(service.getNetworkAnalytics('user-1', 'org-1')).rejects.toBe(
+        'string err',
+      );
     });
 
     it('fetchEngagementMetrics with string error (L445)', async () => {
@@ -1831,12 +1853,10 @@ describe('StatsService', () => {
 
     it('getOnboardingFunnelData with string error (L491)', async () => {
       (mockPrismaService as any).onboarding_state = {
-        findMany: jest.fn().mockRejectedValue('str err'),
+        count: jest.fn().mockRejectedValueOnce('str err').mockResolvedValue(0),
+        groupBy: jest.fn().mockResolvedValue([]),
       };
-      try {
-        const r = await service.getOnboardingFunnelData();
-        expect(r).toBeNull();
-      } catch (_) {}
+      await expect(service.getOnboardingFunnelData()).rejects.toBe('str err');
     });
   });
 

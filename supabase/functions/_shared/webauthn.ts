@@ -137,8 +137,8 @@ export function parseAuthenticatorData(authData: Uint8Array): ParsedAuthData {
   if (authData.length < 37) throw new Error("authenticatorData too short");
   const rpIdHash = authData.subarray(0, 32);
   const flags = authData[32];
-  const signCount =
-    (authData[33] << 24) | (authData[34] << 16) | (authData[35] << 8) | authData[36];
+  const signCount = (authData[33] << 24) | (authData[34] << 16) |
+    (authData[35] << 8) | authData[36];
 
   const parsed: ParsedAuthData = {
     rpIdHash,
@@ -221,7 +221,13 @@ function parseCoseKey(coseBytes: Uint8Array): CoseKey {
 
 async function importCoseKey(
   key: CoseKey,
-): Promise<{ cryptoKey: CryptoKey; verifyParams: AlgorithmIdentifier | EcdsaParams; rawSig: boolean }> {
+): Promise<
+  {
+    cryptoKey: CryptoKey;
+    verifyParams: AlgorithmIdentifier | EcdsaParams;
+    rawSig: boolean;
+  }
+> {
   // EC2 / ES256 (kty 2, alg -7, crv P-256)
   if (key.kty === 2 && key.alg === -7) {
     if (!key.x || !key.y) throw new Error("EC2 key missing coordinates");
@@ -239,7 +245,11 @@ async function importCoseKey(
       false,
       ["verify"],
     );
-    return { cryptoKey, verifyParams: { name: "ECDSA", hash: "SHA-256" }, rawSig: true };
+    return {
+      cryptoKey,
+      verifyParams: { name: "ECDSA", hash: "SHA-256" },
+      rawSig: true,
+    };
   }
 
   // RSA / RS256 (kty 3, alg -257)
@@ -258,7 +268,11 @@ async function importCoseKey(
       false,
       ["verify"],
     );
-    return { cryptoKey, verifyParams: { name: "RSASSA-PKCS1-v1_5" }, rawSig: false };
+    return {
+      cryptoKey,
+      verifyParams: { name: "RSASSA-PKCS1-v1_5" },
+      rawSig: false,
+    };
   }
 
   throw new Error(`Unsupported COSE key (kty=${key.kty}, alg=${key.alg})`);
@@ -268,31 +282,56 @@ async function importCoseKey(
  * Convert an ASN.1 DER-encoded ECDSA signature (as produced by authenticators)
  * into the raw r||s form WebCrypto's ECDSA verify expects.
  */
-function derToRawEcdsa(der: Uint8Array): Uint8Array {
-  if (der[0] !== 0x30) throw new Error("Invalid DER signature");
-  let offset = 2;
-  if (der[1] & 0x80) offset = 2 + (der[1] & 0x7f);
-  // r
-  if (der[offset] !== 0x02) throw new Error("Invalid DER signature (r)");
-  let rLen = der[offset + 1];
-  let r = der.subarray(offset + 2, offset + 2 + rLen);
-  offset = offset + 2 + rLen;
-  // s
-  if (der[offset] !== 0x02) throw new Error("Invalid DER signature (s)");
-  let sLen = der[offset + 1];
-  let s = der.subarray(offset + 2, offset + 2 + sLen);
+function derToRawEcdsa(der: Uint8Array): Uint8Array | null {
+  // A P-256 signature has two INTEGERs of at most 33 encoded bytes each, so
+  // its SEQUENCE always uses DER's one-byte length form.
+  if (
+    der.length < 8 ||
+    der.length > 72 ||
+    der[0] !== 0x30 ||
+    (der[1] & 0x80) !== 0 ||
+    der[1] !== der.length - 2
+  ) {
+    return null;
+  }
 
-  // Strip leading zero, left-pad to 32 bytes each.
-  const norm = (b: Uint8Array): Uint8Array => {
-    let bb = b;
-    while (bb.length > 32 && bb[0] === 0x00) bb = bb.subarray(1);
-    const out = new Uint8Array(32);
-    out.set(bb, 32 - bb.length);
-    return out;
+  const readInteger = (
+    offset: number,
+  ): { value: Uint8Array; nextOffset: number } | null => {
+    if (offset + 2 > der.length || der[offset] !== 0x02) return null;
+    const length = der[offset + 1];
+    const end = offset + 2 + length;
+    if (length < 1 || length > 33 || end > der.length) return null;
+
+    let value = der.subarray(offset + 2, end);
+    // DER INTEGERs are signed. ECDSA coordinates must be positive and their
+    // optional leading zero must be both necessary and unique.
+    if ((value[0] & 0x80) !== 0) return null;
+    if (
+      value.length > 1 &&
+      value[0] === 0x00 &&
+      (value[1] & 0x80) === 0
+    ) {
+      return null;
+    }
+    if (value.length === 33) {
+      if (value[0] !== 0x00 || (value[1] & 0x80) === 0) return null;
+      value = value.subarray(1);
+    }
+
+    const normalized = new Uint8Array(32);
+    normalized.set(value, 32 - value.length);
+    return { value: normalized, nextOffset: end };
   };
+
+  const r = readInteger(2);
+  if (!r) return null;
+  const s = readInteger(r.nextOffset);
+  if (!s || s.nextOffset !== der.length) return null;
+
   const raw = new Uint8Array(64);
-  raw.set(norm(r), 0);
-  raw.set(norm(s), 32);
+  raw.set(r.value, 0);
+  raw.set(s.value, 32);
   return raw;
 }
 
@@ -323,9 +362,11 @@ export async function verifyAssertionSignature(params: {
   signedData.set(clientDataHash, params.authenticatorData.length);
 
   let sig = params.signature;
-  if (rawSig && sig[0] === 0x30) {
+  if (rawSig) {
     // ECDSA authenticators emit DER; WebCrypto wants raw r||s.
-    sig = derToRawEcdsa(sig);
+    const normalized = derToRawEcdsa(sig);
+    if (!normalized) return false;
+    sig = normalized;
   }
 
   return await crypto.subtle.verify(

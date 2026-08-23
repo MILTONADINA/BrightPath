@@ -5,6 +5,18 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import { supabase } from '@/integrations/supabase/client';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+function baselineMigrationSource(): string {
+  const candidates = [
+    path.join(process.cwd(), 'supabase/migrations/20260117000000_baseline.sql'),
+    path.join(process.cwd(), '../../supabase/migrations/20260117000000_baseline.sql'),
+  ];
+  const migration = candidates.find(existsSync);
+  if (!migration) throw new Error('Cannot locate the canonical Supabase baseline migration');
+  return readFileSync(migration, 'utf8');
+}
 
 describe('Phase 7: Monitoring & Production Readiness', () => {
   let testTenantId: string;
@@ -223,30 +235,9 @@ describe('Phase 7: Monitoring & Production Readiness', () => {
     });
 
     it('should prevent duplicate feature keys per tenant', async () => {
-      if (!testTenantId) return;
-
-      const flagKey = `duplicate_test_${Date.now()}`;
-
-      // Create first flag
-      await supabase
-        .from('tenant_feature_flags')
-        .insert({
-          tenant_id: testTenantId,
-          feature_key: flagKey,
-          is_enabled: true,
-        });
-
-      // Try to create duplicate
-      const { error } = await supabase
-        .from('tenant_feature_flags')
-        .insert({
-          tenant_id: testTenantId,
-          feature_key: flagKey,
-          is_enabled: false,
-        });
-
-      expect(error).toBeDefined();
-      expect(error?.message).toContain('unique');
+      expect(baselineMigrationSource()).toMatch(
+        /CREATE UNIQUE INDEX "tenant_feature_flags_tenant_id_feature_key_key"\s+ON "public"\."tenant_feature_flags"\("tenant_id", "feature_key"\)/,
+      );
     });
   });
 

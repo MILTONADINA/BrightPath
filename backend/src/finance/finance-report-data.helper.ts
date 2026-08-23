@@ -7,6 +7,7 @@ import {
   assertMaterializationWithinLimit,
   materializedPageWeight,
 } from '../common/materialization-limit.helper';
+import { PROFILE_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 const REPORT_PAGE_SIZE = 10_000;
 
@@ -21,7 +22,7 @@ type PaymentRow = Awaited<
 export async function loadCompleteFinanceReportData(
   prisma: PrismaService,
   tenantId: string,
-  dateFilter?: { gte?: Date; lte?: Date },
+  dateFilter?: { gte?: Date; lt?: Date },
 ): Promise<{ invoices: InvoiceRow[]; payments: PaymentRow[] }> {
   let materializedRows = 0;
   const invoices: InvoiceRow[] = [];
@@ -35,7 +36,9 @@ export async function loadCompleteFinanceReportData(
         deleted_at: null,
         created_at: dateFilter,
       },
-      include: { students: { include: { profiles: true } } },
+      include: {
+        students: { include: { profiles: { select: PROFILE_APPLIED_SELECT } } },
+      },
       orderBy: { id: 'asc' },
       take: REPORT_PAGE_SIZE,
       ...createdAtCursorArgs(invoiceCursor),
@@ -63,7 +66,9 @@ export async function loadCompleteFinanceReportData(
         deleted_at: null,
         created_at: dateFilter,
       },
-      include: { students: { include: { profiles: true } } },
+      include: {
+        students: { include: { profiles: { select: PROFILE_APPLIED_SELECT } } },
+      },
       orderBy: { id: 'asc' },
       take: REPORT_PAGE_SIZE,
       ...createdAtCursorArgs(paymentCursor),

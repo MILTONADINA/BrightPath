@@ -636,6 +636,26 @@ describe('ExportController', () => {
     });
   });
 
+  describe('branch: getStaffJson with a role SELECT failure', () => {
+    it('fails the export rather than claiming every staff member has no role', async () => {
+      const chain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockResolvedValue({ data: mockStaffData, error: null }),
+        in: jest.fn().mockResolvedValue({
+          data: null,
+          error: new Error('role read failed'),
+        }),
+      };
+      chain.select.mockReturnValue(chain);
+      mockFromFn.mockReturnValue(chain);
+
+      await expect(controller.getStaffJson(mockReq)).rejects.toThrow(
+        'role read failed',
+      );
+    });
+  });
+
   describe('branch: exportStudents with no tenant_id', () => {
     it('should fall back to empty string', async () => {
       mockFromFn.mockReturnValue(

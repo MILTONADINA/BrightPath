@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -74,6 +74,12 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: () => <div data-testid="loading-spinner" />,
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ error, retry }: { error: Error; retry: () => void }) => (
+    <button data-testid="whatsapp-read-error" onClick={retry}>{error.message}</button>
+  ),
+}));
+
 const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const Wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={makeQC()}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>
@@ -119,6 +125,16 @@ describe('WhatsAppConfigDialog', () => {
     render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
     // isLoading=true initially — content area shows spinner
     expect(screen.getByTestId('loading-spinner')).toBeDefined();
+  });
+
+  it('renders a retryable error instead of editable blank settings on read failure (INV-TRUTH-001)', async () => {
+    const { fetchWhatsappDialogSettings } = await import('@/lib/api/settings');
+    vi.mocked(fetchWhatsappDialogSettings).mockRejectedValueOnce(new Error('settings unavailable'));
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(await screen.findByTestId('whatsapp-read-error')).toHaveTextContent('settings unavailable');
+    fireEvent.click(screen.getByTestId('whatsapp-read-error'));
+    await waitFor(() => expect(fetchWhatsappDialogSettings).toHaveBeenCalledTimes(2));
   });
 
   it('renders WhatsApp description text', async () => {

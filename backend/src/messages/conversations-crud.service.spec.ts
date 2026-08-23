@@ -14,6 +14,8 @@ describe('ConversationsCrudService', () => {
   let service: ConversationsCrudService;
   let prisma: {
     $transaction: jest.Mock;
+    $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
     conversations: { create: jest.Mock; findFirst: jest.Mock };
     conversation_participants: { createMany: jest.Mock; updateMany: jest.Mock };
     conversation_messages: {
@@ -33,6 +35,8 @@ describe('ConversationsCrudService', () => {
   beforeEach(async () => {
     prisma = {
       $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
+      $queryRaw: jest.fn().mockResolvedValue([{ pg_advisory_xact_lock: null }]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       conversations: {
         create: jest.fn().mockResolvedValue({
           id: 'c-1',
@@ -162,7 +166,8 @@ describe('ConversationsCrudService', () => {
       // The existing 1:1 thread is returned; no second conversation is created.
       expect(prisma.conversations.findFirst).toHaveBeenCalled();
       expect(prisma.conversations.create).not.toHaveBeenCalled();
-      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.$transaction).toHaveBeenCalled();
+      expect(prisma.$queryRaw).toHaveBeenCalled();
       expect(res).toEqual({ id: 'c-existing', type: 'direct', title: null });
     });
 
@@ -231,6 +236,7 @@ describe('ConversationsCrudService', () => {
           conversation_id: 'c-1',
           content: 'hi',
           message_type: ConversationMessageType.TEXT,
+          clientMessageId: 'send-1',
         },
         'u-1',
         't-1',
@@ -239,7 +245,7 @@ describe('ConversationsCrudService', () => {
         expect.objectContaining({
           conversationId: 'c-1',
           content: 'hi',
-          clientMessageId: expect.stringContaining('u-1:'),
+          clientMessageId: 'send-1',
         }),
         'u-1',
         't-1',
@@ -248,7 +254,11 @@ describe('ConversationsCrudService', () => {
 
     it('defaults the content type to TEXT when message_type is absent', async () => {
       await service.sendMessage(
-        { conversation_id: 'c-1', content: 'plain' },
+        {
+          conversation_id: 'c-1',
+          content: 'plain',
+          clientMessageId: 'send-2',
+        },
         'u-1',
         't-1',
       );
@@ -261,11 +271,10 @@ describe('ConversationsCrudService', () => {
     it('sets the last_read_at cursor for the caller', async () => {
       const res = await service.markRead('c-1', 'u-1', 't-1');
       expect(conversations.verifyParticipant).toHaveBeenCalled();
-      expect(prisma.conversation_participants.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { conversation_id: 'c-1', user_id: 'u-1', tenant_id: 't-1' },
-        }),
-      );
+      expect(prisma.$executeRaw).toHaveBeenCalled();
+      const sql = prisma.$executeRaw.mock.calls[0][0];
+      expect(sql.strings.join(' ')).toContain('GREATEST');
+      expect(sql.values).toEqual(expect.arrayContaining(['c-1', 'u-1', 't-1']));
       expect(res.success).toBe(true);
     });
   });

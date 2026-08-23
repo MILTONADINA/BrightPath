@@ -40,6 +40,7 @@ import {
   type CreateAcademicYearInput,
 } from "@/hooks/useAcademicData";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
@@ -53,9 +54,9 @@ export default function AcademicYearManagement() {
     is_current: false,
   });
 
-  const { data: academicYears = [], isLoading: yearsLoading } = useAcademicYears();
+  const { data: academicYears = [], isLoading: yearsLoading, error: yearsError, refetch: refetchYears } = useAcademicYears();
   const createMutation = useCreateAcademicYear();
-  const { data: terms = [], isLoading: termsLoading } = useTerms();
+  const { data: terms = [], isLoading: termsLoading, error: termsError, refetch: refetchTerms } = useTerms();
 
   const handleCreate = () => {
     createMutation.mutate(newYear, {
@@ -78,6 +79,10 @@ export default function AcademicYearManagement() {
       </Box>
     );
   }
+
+  const readError = yearsError ?? termsError;
+  // INV-TRUTH-001: failed calendar reads cannot become zero years/terms or "Not Set" facts.
+  if (readError) return <ErrorState error={readError} title="Academic calendar unavailable" retry={() => void Promise.all([refetchYears(), refetchTerms()])} />;
 
   const currentYear = academicYears.find((y: AcademicYear) => y.is_current);
   const currentTerm = terms.find((t: Term) => t.is_current);

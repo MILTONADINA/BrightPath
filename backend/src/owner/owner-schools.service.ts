@@ -62,7 +62,6 @@ export class OwnerSchoolsService {
     if (!school) throw new NotFoundException('School not found');
     return school;
   }
-
   async createSchool(
     organizationId: string,
     tenantId: string,
@@ -73,11 +72,16 @@ export class OwnerSchoolsService {
       email?: string;
       type?: string;
     },
+    actorUserId: string,
   ) {
-    // organization_id comes from a path param; verify it belongs to the caller's
-    // tenant before the BYPASSRLS write so a tenant-A owner cannot anchor a school
-    // under a tenant-B organization. No-op when null/undefined.
-    await assertOrganizationInTenant(this.prisma, tenantId, organizationId);
+    // Verify the path-param organization against actor scope before this
+    // BYPASSRLS write can anchor a school beneath it.
+    await assertOrganizationInTenant(
+      this.prisma,
+      tenantId,
+      organizationId,
+      actorUserId,
+    );
     return this.prisma.schools.create({
       data: {
         name: data.name,

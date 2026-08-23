@@ -8,7 +8,7 @@ import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper
 export interface PendingMpesaPayment {
   tenantId: string;
   studentId: string;
-  amount: number;
+  amount: number; // justified: whole-KES safe integer validated before Daraja is contacted.
   invoiceId: string | undefined;
   userId: string;
   /** Daraja CheckoutRequestID — the reconciliation key the webhook looks up. */

@@ -246,7 +246,7 @@ describe('SecuritySettingsService', () => {
       expect(prisma.user_sessions.findMany).not.toHaveBeenCalled();
     });
 
-    it('maps sessions with details and marks the first as current', async () => {
+    it('marks only the JWT session-token match current, not the newest row', async () => {
       prisma.profiles.findFirst.mockResolvedValue({
         full_name: 'Jane Doe',
         email: 'jane@x.io',
@@ -256,6 +256,7 @@ describe('SecuritySettingsService', () => {
         {
           id: 's-1',
           user_id: 'u-1',
+          session_token: 'newest-other-session',
           ip_address: '1.2.3.4',
           user_agent: 'Mozilla/5.0 (iPhone)',
           started_at: new Date('2026-01-01T00:00:00Z'),
@@ -265,6 +266,7 @@ describe('SecuritySettingsService', () => {
         {
           id: 's-2',
           user_id: 'u-1',
+          session_token: 'jwt-current-session',
           ip_address: null,
           user_agent: null,
           started_at: null,
@@ -272,7 +274,11 @@ describe('SecuritySettingsService', () => {
           expires_at: new Date('2026-12-31T00:00:00Z'),
         },
       ]);
-      const result = await service.getSessionDetails('u-1', 't-1');
+      const result = await service.getSessionDetails(
+        'u-1',
+        't-1',
+        'jwt-current-session',
+      );
       expect(result).toHaveLength(2);
       expect(prisma.user_sessions.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -287,7 +293,7 @@ describe('SecuritySettingsService', () => {
         id: 's-1',
         ip_address: '1.2.3.4',
         device_type: 'mobile',
-        is_current: true,
+        is_current: false,
         user_name: 'Jane Doe',
         user_email: 'jane@x.io',
         tenant_name: 'Acme',
@@ -298,13 +304,13 @@ describe('SecuritySettingsService', () => {
         id: 's-2',
         ip_address: '',
         user_agent: '',
-        device_type: 'desktop',
-        is_current: false,
+        device_type: 'unknown',
+        is_current: true,
       });
       expect(typeof result[1].created_at).toBe('string');
     });
 
-    it('classifies tablet and desktop user agents and null tenant fields', async () => {
+    it('classifies known devices and leaves unrecognized agents unknown', async () => {
       prisma.profiles.findFirst.mockResolvedValue({
         full_name: null,
         email: null,
@@ -314,8 +320,29 @@ describe('SecuritySettingsService', () => {
         {
           id: 's-3',
           user_id: 'u-1',
+          session_token: 'tablet-session',
           ip_address: '5.6.7.8',
           user_agent: 'Mozilla/5.0 (iPad)',
+          started_at: new Date('2026-01-01T00:00:00Z'),
+          last_active_at: new Date('2026-01-01T00:00:00Z'),
+          expires_at: new Date('2026-12-31T00:00:00Z'),
+        },
+        {
+          id: 's-4',
+          user_id: 'u-1',
+          session_token: 'desktop-session',
+          ip_address: null,
+          user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+          started_at: new Date('2026-01-01T00:00:00Z'),
+          last_active_at: new Date('2026-01-01T00:00:00Z'),
+          expires_at: new Date('2026-12-31T00:00:00Z'),
+        },
+        {
+          id: 's-5',
+          user_id: 'u-1',
+          session_token: 'cli-session',
+          ip_address: null,
+          user_agent: 'curl/8.4.0',
           started_at: new Date('2026-01-01T00:00:00Z'),
           last_active_at: new Date('2026-01-01T00:00:00Z'),
           expires_at: new Date('2026-12-31T00:00:00Z'),
@@ -323,6 +350,9 @@ describe('SecuritySettingsService', () => {
       ]);
       const result = await service.getSessionDetails('u-1', 't-1');
       expect(result[0].device_type).toBe('tablet');
+      expect(result[1].device_type).toBe('desktop');
+      expect(result[2].device_type).toBe('unknown');
+      expect(result.every((session) => !session.is_current)).toBe(true);
       expect(result[0].user_name).toBeUndefined();
       expect(result[0].user_email).toBeUndefined();
       expect(result[0].tenant_name).toBeUndefined();

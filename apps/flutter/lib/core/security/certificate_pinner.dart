@@ -102,7 +102,7 @@ class CertificatePinner {
 
   /// The policy actually in force.
   static PinConfig get config {
-    var active = PinConfig(
+    var active = const PinConfig(
       enabled: kReleaseMode && _enablePinning,
       host: _pinnedHost,
       pins: _pinnedHashes,

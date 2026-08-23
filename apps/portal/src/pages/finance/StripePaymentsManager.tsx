@@ -41,7 +41,7 @@ export default function StripePaymentsManager() {
 
   const handleInitiate = () => {
     if (!invoiceId || !amount) return;
-    initiatePayment.mutate({ invoiceId, amount: parseFloat(amount) }, {
+    initiatePayment.mutate({ invoiceId, amount: Number(amount) }, {
       onSuccess: (data) => {
         // This used to read `data.paymentId` and `data.checkoutUrl`. Neither
         // has ever been on this response — a Stripe PaymentIntent has no
@@ -143,7 +143,7 @@ export default function StripePaymentsManager() {
               publishableKey={intent.publishableKey}
             >
               <StripeCardForm
-                amount={parseFloat(amount) || 0}
+                amount={Number(amount) || 0}
                 currency={intent.currency}
                 onSuccess={handleConfirmed}
                 onError={() => undefined}

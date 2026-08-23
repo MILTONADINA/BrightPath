@@ -350,10 +350,10 @@ describe('Settings API', () => {
       expect(res?.status).toBe('active');
     });
 
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchActivePlanInstance();
-      expect(res).toBeNull();
+    it('propagates an outage instead of turning it into no active plan (INV-TRUTH-001)', async () => {
+      const failure = new Error('fail');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchActivePlanInstance()).rejects.toBe(failure);
     });
   });
 
@@ -440,10 +440,10 @@ describe('Settings API', () => {
       expect(res).not.toHaveProperty('access_token');
     });
 
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchWhatsappDialogSettings();
-      expect(res).toBeNull();
+    it('propagates failure instead of reporting unconfigured WhatsApp (INV-TRUTH-001)', async () => {
+      const failure = new Error('fail');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchWhatsappDialogSettings()).rejects.toBe(failure);
     });
   });
 

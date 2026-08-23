@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, act } from '@testing-library/react';
+import { fireEvent, render, act } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +15,12 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 const saveMutate = vi.fn();
 const deleteMutate = vi.fn();
+const programQueries = vi.hoisted(() => ({
+  programsError: null as Error | null,
+  countsError: null as Error | null,
+  refetchPrograms: vi.fn(),
+  refetchCounts: vi.fn(),
+}));
 const programsData = [
   {
     id: 'prog-1',
@@ -32,8 +38,8 @@ const programsData = [
 ];
 
 vi.mock('@/hooks/useProgramsManagement', () => ({
-  useProgramsWithDetails: () => ({ data: programsData, isLoading: false }),
-  useProgramEnrollmentCounts: () => ({ data: {} }),
+  useProgramsWithDetails: () => ({ data: programsData, isLoading: false, error: programQueries.programsError, refetch: programQueries.refetchPrograms }),
+  useProgramEnrollmentCounts: () => ({ data: {}, isLoading: false, error: programQueries.countsError, refetch: programQueries.refetchCounts }),
   useSaveProgram: () => ({ mutate: saveMutate, isPending: false }),
   useDeleteProgram: () => ({ mutate: deleteMutate }),
 }));
@@ -60,6 +66,10 @@ vi.mock('@/components/ui/skeleton', () => ({
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: any) => <button data-testid="errorstate" onClick={retry}>Programs unavailable</button>,
 }));
 
 // Capture the props handed to ProgramDialog so we can drive onSubmit directly.
@@ -101,6 +111,10 @@ describe('ProgramsManagement', () => {
     deleteMutate.mockClear();
     lastDialogProps = null;
     lastTableProps = null;
+    programQueries.programsError = null;
+    programQueries.countsError = null;
+    programQueries.refetchPrograms.mockReset();
+    programQueries.refetchCounts.mockReset();
   });
 
   it('renders without crashing', () => {
@@ -135,5 +149,18 @@ describe('ProgramsManagement', () => {
     const arg = saveMutate.mock.calls[0][0];
     expect(arg.existingId).toBe('prog-1');
     expect(arg.data.program_code).toBe('BSC-CS');
+  });
+
+  it.each([
+    ['programsError', 'refetchPrograms'],
+    ['countsError', 'refetchCounts'],
+  ] as const)('REGRESSION INV-TRUTH-001: guards a rejected %s read', (errorKey, refetchKey) => {
+    programQueries[errorKey] = new Error(`${errorKey} unavailable`);
+    const { getByTestId, queryByTestId } = wrap(<ProgramsManagement />);
+
+    expect(getByTestId('errorstate')).toHaveTextContent('Programs unavailable');
+    expect(queryByTestId('ProgramsStatsCards')).toBeNull();
+    fireEvent.click(getByTestId('errorstate'));
+    expect(programQueries[refetchKey]).toHaveBeenCalledTimes(1);
   });
 });

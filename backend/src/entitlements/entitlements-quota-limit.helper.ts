@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -107,30 +108,40 @@ export async function resolveQuotaFallback(
   };
 }
 
-/**
- * Checked write to entitlement_denials. supabase-js resolves with { error }
- * and NEVER throws, so the previous unchecked `.insert()` swallowed every
- * failure. (`entitlement_denials` exists in neither schema.prisma nor
- * supabase/migrations, so today the insert ALWAYS fails — at minimum that must
- * be observable, not silent.) Denial audit is best-effort by design: this
- * warns and resolves rather than failing the caller's request.
- */
+/** Persist a denial in the applied audit_logs table, best-effort by design. */
+interface EntitlementDenialRow {
+  tenant_id: string;
+  user_id: string | null;
+  feature_key: string;
+  denial_reason: string;
+  requested_action?: string;
+  metadata?: Record<string, unknown>;
+}
+
 export async function insertEntitlementDenial(
-  client: {
-    from: (table: string) => {
-      insert: (
-        row: Record<string, unknown>,
-      ) => PromiseLike<{ error: { message: string } | null }>;
-    };
-  },
+  prisma: Pick<PrismaService, 'audit_logs'>,
   logger: Logger,
-  row: Record<string, unknown>,
+  row: EntitlementDenialRow,
 ): Promise<void> {
-  const { error } = await client.from('entitlement_denials').insert(row);
-  if (error) {
-    logger.warn(
-      `entitlement_denials insert failed for tenant ${String(row.tenant_id)}/${String(row.feature_key)}: ${error.message}`,
-    );
+  try {
+    await prisma.audit_logs.create({
+      data: {
+        tenant_id: row.tenant_id,
+        user_id: row.user_id,
+        action: 'entitlement_denied',
+        resource_type: 'entitlement',
+        resource_id: null,
+        status: 'denied',
+        changes: {
+          feature_key: row.feature_key,
+          denial_reason: row.denial_reason,
+          requested_action: row.requested_action ?? null,
+          metadata: row.metadata ?? {},
+        } as Prisma.InputJsonObject,
+      },
+    });
+  } catch {
+    logger.warn(`Entitlement denial audit failed for tenant ${row.tenant_id}`);
   }
 }
 

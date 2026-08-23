@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { InvoicesService } from './invoices.service';
@@ -13,13 +13,18 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { sanitizeImportError } from '../common/errors/sanitize-import-error';
+import { Prisma } from '@prisma/client';
 
-const moneyCents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
-const amount = (value: unknown) => Number(value ?? 0);
+const logger = new Logger('BulkInvoiceGeneration');
+
+const money = (value: unknown) =>
+  new Prisma.Decimal((value ?? 0) as Prisma.Decimal.Value).toDecimalPlaces(2);
 
 interface BulkLine {
   description: string;
-  amount: number; // justified: INV-MONEY-002 — compared only via moneyCents() (integer cents), never accumulated
+  amount: string;
   fee_profile_id: string;
 }
 
@@ -43,17 +48,26 @@ function sameFeeSet(invoice: ExistingBulkInvoice, lines: BulkLine[]): boolean {
 function alreadyAtPrice(
   invoice: ExistingBulkInvoice,
   lines: BulkLine[],
-  total: number,
+  total: string,
 ): boolean {
-  if (moneyCents(invoice.total_amount) !== moneyCents(total)) return false;
+  const selected = new Set(lines.map(({ fee_profile_id }) => fee_profile_id));
+  const retained = invoice.invoiceItems
+    .filter(
+      ({ fee_structure_id }) =>
+        !fee_structure_id || !selected.has(fee_structure_id),
+    )
+    .reduce((sum, item) => sum.plus(money(item.amount)), new Prisma.Decimal(0));
+  if (!money(invoice.total_amount).equals(money(total).plus(retained))) {
+    return false;
+  }
   const actual = new Map(
     invoice.invoiceItems.map((item) => [
       item.fee_structure_id,
-      moneyCents(item.amount),
+      money(item.amount).toFixed(2),
     ]),
   );
   return lines.every(
-    (line) => actual.get(line.fee_profile_id) === moneyCents(line.amount),
+    (line) => actual.get(line.fee_profile_id) === money(line.amount).toFixed(2),
   );
 }
 
@@ -109,14 +123,22 @@ async function amendUncollectedInvoice(
   tenantId: string,
   invoice: ExistingBulkInvoice,
   lines: BulkLine[],
-  total: number,
+  total: string,
 ): Promise<void> {
   if (alreadyAtPrice(invoice, lines, total)) return;
-  if (moneyCents(invoice.amount_paid) > 0 || invoice.status === 'paid') {
+  if (money(invoice.amount_paid).greaterThan(0) || invoice.status === 'paid') {
     throw new BadRequestException(
       'A collected bulk invoice requires an explicit debit or credit adjustment',
     );
   }
+  const selected = new Set(lines.map(({ fee_profile_id }) => fee_profile_id));
+  const retained = invoice.invoiceItems
+    .filter(
+      ({ fee_structure_id }) =>
+        !fee_structure_id || !selected.has(fee_structure_id),
+    )
+    .reduce((sum, item) => sum.plus(money(item.amount)), new Prisma.Decimal(0));
+  const revisedTotal = money(total).plus(retained).toFixed(2);
   await prisma.$transaction(async (tx) => {
     const claimed = await tx.invoices.updateMany({
       where: {
@@ -128,9 +150,9 @@ async function amendUncollectedInvoice(
         status: { notIn: TERMINAL_CREDIT_STATUSES },
       },
       data: {
-        subtotal: total,
-        total_amount: total,
-        balance: total,
+        subtotal: revisedTotal,
+        total_amount: revisedTotal,
+        balance: revisedTotal,
         updated_at: new Date(),
       },
     });
@@ -140,7 +162,11 @@ async function amendUncollectedInvoice(
       );
     }
     await tx.invoice_items.deleteMany({
-      where: { invoice_id: invoice.id, tenant_id: tenantId },
+      where: {
+        invoice_id: invoice.id,
+        tenant_id: tenantId,
+        fee_structure_id: { in: [...selected] },
+      },
     });
     await tx.invoice_items.createMany({
       data: lines.map((line) => ({
@@ -181,11 +207,17 @@ export async function bulkGenerateInvoices(args: {
   }
   const lines = structures.map((fee) => ({
     description: fee.name,
-    amount: amount(fee.amount),
+    amount: money(fee.amount).toFixed(2),
     fee_profile_id: fee.id,
   }));
-  const total = lines.reduce((sum, line) => sum + line.amount, 0);
-  const issueDate = new Date(stamp).toISOString().slice(0, 10);
+  const total = lines
+    .reduce((sum, line) => sum.plus(line.amount), new Prisma.Decimal(0))
+    .toFixed(2);
+  const issueDate = await resolveTenantLocalDate(
+    prisma,
+    tenantId,
+    new Date(stamp),
+  );
   const run = randomUUID().split('-')[0].toUpperCase();
   let created = 0;
   const errors: { studentId: string; error: string }[] = [];
@@ -239,11 +271,12 @@ export async function bulkGenerateInvoices(args: {
         created += 1;
         continue;
       }
-      const message = error instanceof Error ? error.message : String(error);
-      args.warn(
-        `Bulk invoice generation failed for student ${studentId}: ${message}`,
-      );
-      errors.push({ studentId, error: message });
+      const safeMessage =
+        error instanceof BadRequestException
+          ? error.message
+          : sanitizeImportError(logger, error, i + 1);
+      args.warn(`Bulk invoice generation failed for student ${studentId}`);
+      errors.push({ studentId, error: safeMessage });
     }
   }
   return { created, failed: errors.length, errors };

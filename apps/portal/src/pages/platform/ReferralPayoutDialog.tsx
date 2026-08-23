@@ -19,12 +19,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatKes } from "./referralPayout";
+import { formatReferralMoney, normalizeReferralCurrency } from "./referralPayout";
 
 export interface PayoutDialogPartner {
   id: string;
   name: string;
   pending_payout: number;
+  currency?: string | null;
 }
 
 export interface ReferralPayoutSubmission {
@@ -54,6 +55,7 @@ export function ReferralPayoutDialog({
   const [amount, setAmount] = useState(String(partner.pending_payout ?? 0));
   const [reference, setReference] = useState("");
   const [method, setMethod] = useState("Bank transfer");
+  const currency = normalizeReferralCurrency(partner.currency);
 
   // Re-seed when a different partner's payout is opened.
   useEffect(() => {
@@ -71,12 +73,12 @@ export function ReferralPayoutDialog({
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, px: 3, py: 1 }}>
           <Alert severity="info">
             BrightPath does not transfer these funds. Complete the payment first,
-            then record it here so the {formatKes(partner.pending_payout)} pending
+            then record it here so the {formatReferralMoney(partner.pending_payout, currency)} pending
             balance moves to paid with its reference.
           </Alert>
           {error ? <Alert severity="error">{error}</Alert> : null}
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <Label htmlFor="payout-amount">Amount (KES)</Label>
+            <Label htmlFor="payout-amount">Amount ({currency ?? 'currency not recorded'})</Label>
             <Input
               id="payout-amount"
               type="number"
@@ -108,7 +110,7 @@ export function ReferralPayoutDialog({
             Cancel
           </Button>
           <Button
-            disabled={isSaving}
+            disabled={isSaving || !currency}
             onClick={() =>
               onConfirm({ amount: Number(amount), reference, method })
             }

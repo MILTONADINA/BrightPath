@@ -48,6 +48,7 @@ vi.mock('@/lib/api/teacher-portal', () => ({
     getTeacherAssignmentStats: (...a: unknown[]) => getTeacherAssignmentStats(...a),
   },
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 import TeacherAnalytics from '@/pages/teacher/TeacherAnalytics';
 
@@ -78,6 +79,8 @@ describe('TeacherAnalytics', () => {
     ]);
     getTeacherAssignmentStats.mockResolvedValue(null);
   });
+
+  it('INV-TRUTH-001: distinguishes an assignment-stats outage from zero workload', async () => { getTeacherAssignmentStats.mockRejectedValueOnce(new Error('offline')); wrap(); expect(await screen.findByTestId('read-error')).toBeTruthy(); expect(screen.queryByText('Total Assignments')).toBeNull(); });
 
   it('renders the class list once loaded', async () => {
     wrap();

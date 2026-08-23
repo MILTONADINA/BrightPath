@@ -15,6 +15,8 @@ import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/core/time/tenant_clock.dart';
+import 'package:brightpath/core/time/tenant_clock_provider.dart';
 import 'package:brightpath/features/clinic/data/clinic_api.dart';
 import 'package:brightpath/features/clinic/providers/clinic_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
@@ -22,6 +24,12 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_api_clients.dart';
 import '../../helpers/fake_secure_storage.dart';
+
+const _calendarDay = '2026-08-12';
+final _tenantClock = TenantClock(
+  'Africa/Nairobi',
+  instant: () => DateTime.utc(2026, 8, 12, 12),
+);
 
 class _NurseAuth extends AuthNotifier {
   @override
@@ -88,6 +96,7 @@ ProviderContainer _container(CannedGetApiClient client) {
         ),
       ),
       authProvider.overrideWith(_NurseAuth.new),
+      tenantClockProvider.overrideWithValue(_tenantClock),
     ],
   );
   addTearDown(container.dispose);
@@ -125,7 +134,7 @@ void main() {
       expect(visits.single.id, 'v1');
       expect(visits.single.complaint, 'Headache');
       // fetchTodayVisits filtered by today's local date.
-      final today = DateTime.now().toIso8601String().split('T')[0];
+      const today = _calendarDay;
       expect(client.getCalls.single.query, {
         'startDate': today,
         'endDate': today,

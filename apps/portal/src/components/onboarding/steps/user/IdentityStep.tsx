@@ -8,7 +8,6 @@ import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,20 +22,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { registerPasskey, isWebAuthnSupported } from "@/lib/auth/passkey";
-
-const passwordSchema = z.object({
-  password: z.string().min(12, "Password must be at least 12 characters")
-    .regex(/[A-Z]/, "Must contain at least one uppercase letter")
-    .regex(/[a-z]/, "Must contain at least one lowercase letter")
-    .regex(/[0-9]/, "Must contain at least one number"),
-  confirmPassword: z.string(),
-  enableMFA: z.boolean(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
-
-type PasswordForm = z.infer<typeof passwordSchema>;
+import {
+  identityPasswordSchema,
+  type PasswordForm,
+} from "./identity-password-schema";
 
 export function IdentityStep({ onNext }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
@@ -54,7 +43,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
     setValue,
     formState: { errors },
   } = useForm<PasswordForm>({
-    resolver: zodResolver(passwordSchema),
+    resolver: zodResolver(identityPasswordSchema),
     defaultValues: {
       enableMFA: false,
     },
@@ -163,7 +152,8 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
               <Alert>
                 <InfoIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription sx={{ fontSize: '0.75rem' }}>
-                  Password must be at least 12 characters with uppercase, lowercase, and numbers
+                  Password must be at least 12 characters with uppercase,
+                  lowercase, a number, and a special character
                 </AlertDescription>
               </Alert>
 

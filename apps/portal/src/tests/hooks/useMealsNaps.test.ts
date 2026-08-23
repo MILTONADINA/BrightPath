@@ -3,8 +3,9 @@ import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const { tenantTodayMock } = vi.hoisted(() => ({
+const { tenantTodayMock, tenantWallClockTimeMock } = vi.hoisted(() => ({
   tenantTodayMock: vi.fn(() => '2026-08-21'),
+  tenantWallClockTimeMock: vi.fn(() => '08:30:45'),
 }));
 
 vi.mock('@/lib/api/preprimary', () => ({
@@ -29,7 +30,10 @@ vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
 }));
 
-vi.mock('@/lib/date/tenant-day', () => ({ tenantToday: tenantTodayMock }));
+vi.mock('@/lib/date/tenant-day', () => ({
+  tenantToday: tenantTodayMock,
+  tenantWallClockTime: tenantWallClockTimeMock,
+}));
 
 vi.mock('@/lib/authorization/checkPermissions', () => ({
   requirePermission: vi.fn().mockResolvedValue(true),
@@ -40,10 +44,6 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-
-vi.mock('date-fns', () => ({
-  format: vi.fn().mockReturnValue('2026-04-09'),
-}));
 
 import {
   useEcdChildren,
@@ -144,9 +144,16 @@ describe('useLogMeal', () => {
       details: { mealType: 'lunch', ateAmount: 'all' },
     });
     expect(logMeal).toHaveBeenCalledWith(
-      't1', 'stu1', '2026-08-21', expect.any(String), expect.any(Object), 'u1',
+      't1', 'stu1', '2026-08-21', '08:30:45', expect.any(Object), 'u1',
     );
-    expect(tenantTodayMock).toHaveBeenCalledWith('Pacific/Kiritimati');
+    expect(tenantTodayMock).toHaveBeenCalledWith(
+      'Pacific/Kiritimati',
+      expect.any(Date),
+    );
+    expect(tenantWallClockTimeMock).toHaveBeenCalledWith(
+      'Pacific/Kiritimati',
+      expect.any(Date),
+    );
   });
 });
 

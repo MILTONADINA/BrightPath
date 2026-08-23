@@ -24,6 +24,7 @@ import {
 import Box from "@mui/material/Box";
 import { RecordActivityDialog } from './RecordActivityDialog';
 import { ActivityCards } from './ActivityCards';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 const activityTypes = [
   { value: 'all', label: 'All Activities', icon: AutoAwesomeIcon },
@@ -54,13 +55,13 @@ const ActivityAssessment: React.FC = () => {
     observations: ''
   });
 
-  const { data: children } = useQuery({
+  const { data: children, error: childrenError, refetch: refetchChildren } = useQuery({
     queryKey: ['preprimary-children', tenantId],
     queryFn: () => fetchActiveStudents(),
     enabled: !!tenantId
   });
 
-  const { data: assessments, isLoading: assessmentsLoading } = useQuery({
+  const { data: assessments, isLoading: assessmentsLoading, error: assessmentsError, refetch: refetchAssessments } = useQuery({
     queryKey: ['activity-assessments', tenantId, selectedChild],
     queryFn: () =>
       fetchActivityAssessments(selectedChild !== 'all' ? selectedChild : undefined),
@@ -77,7 +78,7 @@ const ActivityAssessment: React.FC = () => {
     [assessments, selectedActivityType]
   );
 
-  const { data: stats } = useQuery({
+  const { data: stats, error: statsError, refetch: refetchStats } = useQuery({
     queryKey: ['activity-assessment-stats', tenantId],
     queryFn: () => getActivityAssessmentStats(tenantId!),
     enabled: !!tenantId
@@ -120,6 +121,10 @@ const ActivityAssessment: React.FC = () => {
       toast.error('Failed to record assessment');
     }
   });
+
+  const readError = childrenError || assessmentsError || statsError;
+  // INV-TRUTH-001: failed assessment reads are unavailable, not zero children or observations.
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchChildren(), refetchAssessments(), refetchStats()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

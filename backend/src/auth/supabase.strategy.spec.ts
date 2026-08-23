@@ -300,6 +300,10 @@ describe('SupabaseStrategy', () => {
     expect(mockPrisma.profiles.update).toHaveBeenCalledWith({
       where: { id: 'user-123' },
       data: { status: 'active' },
+      // INV-CONTRACT-008: the projection is REQUIRED — profiles.school_id is
+      // dropped in the applied schema, so an unprojected update names it in
+      // RETURNING, gets 42703, and the account can never auto-unlock.
+      select: { id: true },
     });
   });
 

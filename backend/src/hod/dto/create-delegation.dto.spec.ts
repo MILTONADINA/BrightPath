@@ -48,4 +48,21 @@ describe('CreateDelegationDto', () => {
     expect(errors).not.toHaveLength(0);
     expect(errors[0].children?.[0].constraints).toHaveProperty('isIn');
   });
+
+  it.each([
+    'approve_courses',
+    'send_communications',
+    'view_reports',
+    'manage_staff',
+  ])('rejects the unenforced permission key %s', async (permission) => {
+    const dto = plainToInstance(CreateDelegationDto, {
+      delegate_id: validDelegateId,
+      permission_scope: { permission },
+    });
+
+    const errors = await validate(dto);
+
+    expect(errors).not.toHaveLength(0);
+    expect(errors[0].children?.[0].constraints).toHaveProperty('isIn');
+  });
 });

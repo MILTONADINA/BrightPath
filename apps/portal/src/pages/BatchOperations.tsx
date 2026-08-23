@@ -7,9 +7,10 @@ import { Progress } from "@/components/ui/progress";
 import { useBatchOperations } from "@/hooks/useBatchOperations";
 import { formatDistanceToNow } from "date-fns";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function BatchOperations() {
-  const { operations, isLoading, cancelBatchOperation } = useBatchOperations();
+  const { operations, isLoading, error, refetch, cancelBatchOperation } = useBatchOperations();
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -26,6 +27,9 @@ export default function BatchOperations() {
     }
   };
 
+  // INV-TRUTH-001: a failed batch-operation read is not an empty operation history.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
+
   return (
     <Box sx={{ maxWidth: '72rem', mx: 'auto', px: 3, py: 5 }}>
       <Box sx={{ mb: 4 }}>
@@ -40,7 +44,7 @@ export default function BatchOperations() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Active & Recent Operations</CardTitle>
+          <CardTitle>Active &amp; Recent Operations</CardTitle>
           <CardDescription>
             Track the progress of batch operations
           </CardDescription>

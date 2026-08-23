@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -42,6 +42,7 @@ import {
   useAdvancedAnalytics,
   useClassPerformanceComparison,
 } from '@/hooks/useAdvancedAnalytics';
+import { backendApi } from '@/lib/backend-api';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -134,8 +135,12 @@ describe('useClassPerformanceComparison', () => {
     expect(result.current).toHaveProperty('data');
   });
 
-  it('is disabled when academicYearId is empty', () => {
+  it('omits the academic-year query parameter instead of substituting a school id', async () => {
+    vi.mocked(backendApi.get).mockClear();
     const { result } = renderHook(() => useClassPerformanceComparison(''), { wrapper });
-    expect(result.current.fetchStatus).toBe('idle');
+    await waitFor(() => expect(result.current.fetchStatus).toBe('idle'));
+    expect(backendApi.get).toHaveBeenCalledWith(
+      '/analytics/advanced/class-performance',
+    );
   });
 });

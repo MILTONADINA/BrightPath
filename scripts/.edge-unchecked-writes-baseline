@@ -1,1 +1,14 @@
 0
+# R122-L07 provenance: the scanner's file filter excluded any path whose name
+# merely CONTAINED "test", which hid 12 DEPLOYABLE edge sources — the five
+# "Test connection" integration endpoints, _shared/test-connection-auth.ts,
+# _shared/mobile-money-notification-test-client.ts, cleanup-test-users/* and
+# seed-production-test-data/index.ts. Widening it to a real test SUFFIX raised
+# the corpus 206 -> 218 files and revealed 4 pre-existing unchecked writes, all
+# in supabase/functions/seed-production-test-data/index.ts (the four
+# `const { data: X } = await supabase.from(...).insert(...)` calls at ~68, ~87,
+# ~108 and ~129: they destructure `data` but never `error`, so a failed insert
+# yields `results.<table> = 0` under `success: true`).
+#
+# The four newly visible sites were fixed in the same lane, so this ratchet is
+# closed at zero. It must remain zero.

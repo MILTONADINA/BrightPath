@@ -16,6 +16,7 @@ import {
   IsInt,
   IsDateString,
   Min,
+  Max,
   MaxLength,
   Matches,
   validateSync,
@@ -190,6 +191,9 @@ export class CreateTimetableEntryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  // INV-CONTRACT-007 / INV-VERIFY-013: period_number writes an int4 column;
+  // bound the single and bulk routes before either transaction reaches SQL.
+  @Max(100)
   period_number!: number;
 
   @ApiProperty({

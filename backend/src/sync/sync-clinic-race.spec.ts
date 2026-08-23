@@ -145,6 +145,7 @@ describe('upsertClinicVisit optimistic concurrency', () => {
       id: VISIT,
       student_id: STUDENT,
       complaint: 'headache',
+      visit_date: '2026-06-04',
       diagnosis,
       _base_updated_at: base.toISOString(),
     }) as SyncPushClinicVisitDto;

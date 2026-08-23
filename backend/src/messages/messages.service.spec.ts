@@ -42,6 +42,7 @@ describe('RealTime MessagesService', () => {
     },
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
     $queryRaw: jest.fn().mockResolvedValue([]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
   };
 
   const mockNotificationService = {
@@ -387,10 +388,6 @@ describe('RealTime MessagesService', () => {
         conversation_id: 'conv-1',
         created_at: msgDate,
       });
-      mockPrismaService.conversation_participants.updateMany.mockResolvedValue({
-        count: 1,
-      });
-
       const result = await service.markAsRead(
         'conv-1',
         'msg-5',
@@ -400,16 +397,12 @@ describe('RealTime MessagesService', () => {
 
       expect(result.success).toBe(true);
       expect(result.readAt).toBe(msgDate.toISOString());
-      expect(
-        mockPrismaService.conversation_participants.updateMany,
-      ).toHaveBeenCalledWith({
-        where: {
-          conversation_id: 'conv-1',
-          user_id: 'user-1',
-          tenant_id: 'tenant-1',
-        },
-        data: { last_read_at: msgDate },
-      });
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      const statement = mockPrismaService.$executeRaw.mock.calls[0][0];
+      expect(statement.strings.join(' ')).toContain('GREATEST');
+      expect(statement.values).toEqual(
+        expect.arrayContaining(['conv-1', 'user-1', 'tenant-1']),
+      );
     });
 
     it('should throw DomainException when message not found', async () => {

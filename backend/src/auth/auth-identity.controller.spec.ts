@@ -113,6 +113,15 @@ describe('AuthIdentityController', () => {
       const call = prisma.$queryRaw.mock.calls[0] as RawCall;
       expect(sqlText(call)).toContain('last_reauth_at');
     });
+
+    it('propagates a failed identity read instead of returning not-found', async () => {
+      const databaseFailure = new Error('identity store unavailable');
+      prisma.$queryRaw.mockRejectedValue(databaseFailure);
+
+      await expect(controller.getIdentityById(req, 'u-1')).rejects.toBe(
+        databaseFailure,
+      );
+    });
   });
 
   describe('getIdentityByUsername (R4-15)', () => {
@@ -135,6 +144,15 @@ describe('AuthIdentityController', () => {
       );
       expect(missing).toBeNull();
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    it('propagates a failed username lookup instead of returning not-found', async () => {
+      const databaseFailure = new Error('identity store unavailable');
+      prisma.$queryRaw.mockRejectedValue(databaseFailure);
+
+      await expect(controller.getIdentityByUsername(req, 'jdoe')).rejects.toBe(
+        databaseFailure,
+      );
     });
   });
 

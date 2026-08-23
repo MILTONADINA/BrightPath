@@ -107,7 +107,8 @@ describe('AttendanceMarkService', () => {
       prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-1' });
       prisma.attendance_entries.findMany
         .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([{ id: 'e1' }, { id: 'e2' }]);
+        .mockResolvedValueOnce([])
+        .mockResolvedValue([{ id: 'e1' }, { id: 'e2' }]);
       // R9-11: bulkUpsertEntries now upserts each new entry on the
       // @@unique([attendance_record_id, student_id]) key instead of createMany.
       prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
@@ -511,6 +512,50 @@ describe('AttendanceMarkService', () => {
         'tenant-1',
         expect.any(Object),
       );
+    });
+
+    it('does not re-send absence notifications for an unchanged replay', async () => {
+      setupHappyPath();
+      let absenceReads = 0;
+      prisma.attendance_entries.findMany.mockReset();
+      prisma.attendance_entries.findMany.mockImplementation(
+        ({ where }: any) => {
+          if (where.status === 'absent') {
+            absenceReads += 1;
+            return Promise.resolve(
+              absenceReads === 1 ? [] : [{ student_id: 's1' }],
+            );
+          }
+          return Promise.resolve([]);
+        },
+      );
+      prisma.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's1',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Ada', last_name: 'Lovelace' },
+        },
+      ]);
+
+      await service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'absent',
+      );
+      await new Promise((resolve) => setImmediate(resolve));
+      await service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'absent',
+      );
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(notify.notifyAbsence).toHaveBeenCalledTimes(1);
+      expect(prisma.student_guardians.findMany).toHaveBeenCalledTimes(1);
     });
 
     it('survives a notifyAbsence rejection without crashing', async () => {

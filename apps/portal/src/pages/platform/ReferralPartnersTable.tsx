@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
+import { formatReferralMoney, normalizeReferralCurrency } from './referralPayout';
 
 interface Partner {
   id: string;
@@ -15,6 +16,7 @@ interface Partner {
   email: string;
   referral_code: string;
   commission_rate: number;
+  currency?: string | null;
   total_referrals: number;
   successful_conversions: number;
   total_earned: number;
@@ -60,22 +62,22 @@ export function ReferralPartnersTable({ partners, onPayout }: ReferralPartnersTa
               {partner.successful_conversions}/{partner.total_referrals}
             </TableCell>
             <TableCell sx={{ fontWeight: 500 }}>
-              KES {partner.total_earned.toLocaleString()}
+              {formatReferralMoney(partner.total_earned, partner.currency)}
             </TableCell>
             <TableCell>
-              KES {(partner.total_paid ?? 0).toLocaleString()}
+              {formatReferralMoney(partner.total_paid ?? 0, partner.currency)}
             </TableCell>
             <TableCell>
-              <span className={partner.pending_payout > 0 ? "text-yellow-600 font-medium" : ""}>
-                KES {partner.pending_payout.toLocaleString()}
-              </span>
+              <Box component="span" sx={partner.pending_payout > 0 ? { color: 'warning.main', fontWeight: 500 } : undefined}>
+                {formatReferralMoney(partner.pending_payout, partner.currency)}
+              </Box>
             </TableCell>
             <TableCell sx={{ textAlign: 'right' }}>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => onPayout(partner.id)}
-                disabled={partner.pending_payout === 0}
+                disabled={partner.pending_payout === 0 || !normalizeReferralCurrency(partner.currency)}
               >
                 <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                 Record payout

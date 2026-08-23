@@ -16,15 +16,14 @@ import {
 } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useAuth } from "@/contexts/AuthContext";
 
 export function AcademicAnalytics() {
-  const { profile } = useAuth();
   const { data: analyticsData, isLoading, error } = useAdvancedAnalytics();
   const { data: studentsAtRisk } = useStudentsAtRisk();
-  const { data: classPerformance } = useClassPerformanceComparison(
-    profile?.school_id || ""
-  );
+  // With no selected academic-year filter, the endpoint derives the caller's
+  // organization from the JWT and compares every active class in that scope.
+  // A school/organization id must never be sent as academicYearId.
+  const { data: classPerformance } = useClassPerformanceComparison();
   const { data: coursePerformance, isLoading: coursePerfLoading } =
     useCoursePerformance();
 
@@ -59,7 +58,11 @@ export function AcademicAnalytics() {
               {analyticsData?.overview?.averageGPA.toFixed(2) || "N/A"}
             </Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              School-wide average
+              {analyticsData?.scope?.level === "organization"
+                ? "School-wide average"
+                : analyticsData?.scope?.level === "tenant"
+                  ? "Tenant-wide average"
+                  : "Scoped average"}
             </Box>
           </CardContent>
         </Card>

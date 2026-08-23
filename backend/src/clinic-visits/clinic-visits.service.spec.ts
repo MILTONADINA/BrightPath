@@ -1,9 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ClinicVisitsService } from './clinic-visits.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { VisitStatus } from './dto/create-clinic-visit.dto';
+import {
+  CreateClinicVisitDto,
+  VisitStatus,
+} from './dto/create-clinic-visit.dto';
 
 const TENANT = 'tenant-1';
 const OTHER = 'tenant-2';
@@ -83,6 +86,7 @@ describe('ClinicVisitsService', () => {
       const res = await service.create(TENANT, {
         student_id: 'stu-1',
         complaint: 'Headache',
+        visit_date: '2026-06-04',
       });
       expect(res.temperature).toBe(37.5);
       expect(typeof res.temperature).toBe('number');
@@ -99,6 +103,7 @@ describe('ClinicVisitsService', () => {
       const res = await service.create(TENANT, {
         student_id: 'stu-1',
         complaint: 'x',
+        visit_date: '2026-06-04',
       });
       expect(res.temperature).toBeNull();
       expect(res.weight).toBeNull();
@@ -116,6 +121,7 @@ describe('ClinicVisitsService', () => {
       const res = await service.create(TENANT, {
         student_id: 'stu-1',
         complaint: 'x',
+        visit_date: '2026-06-04',
       });
       expect(res.visit_date).toBeNull();
       expect(res.visit_time).toBeNull();
@@ -125,18 +131,30 @@ describe('ClinicVisitsService', () => {
   });
 
   describe('create', () => {
-    it('sets tenant_id from the caller and applies defaults', async () => {
+    it('sets tenant_id and persists the required tenant-local date', async () => {
       prisma.clinic_visits.create.mockResolvedValue(dbRow());
       await service.create(TENANT, {
         student_id: 'stu-1',
         complaint: 'Headache',
+        visit_date: '2026-06-04',
       });
       const arg = prisma.clinic_visits.create.mock.calls[0][0].data;
       expect(arg.tenant_id).toBe(TENANT);
       expect(arg.status).toBe('observation');
       expect(arg.return_to_class).toBe(true);
-      expect(arg.visit_date).toBeUndefined(); // DB default used
+      expect(arg.visit_date).toEqual(new Date('2026-06-04T00:00:00Z'));
       expect(arg.visit_time).toBeUndefined();
+    });
+
+    it('rejects a missing visit date before the database write', async () => {
+      const missingDate = {
+        student_id: 'stu-1',
+        complaint: 'Headache',
+      } as CreateClinicVisitDto;
+      await expect(service.create(TENANT, missingDate)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
     });
 
     it('parses provided visit_date and visit_time (pads HH:mm)', async () => {
@@ -167,6 +185,7 @@ describe('ClinicVisitsService', () => {
       await service.create(TENANT, {
         student_id: 'stu-1',
         complaint: 'x',
+        visit_date: '2026-06-04',
         visit_time: '23:59:59',
       });
       const arg = prisma.clinic_visits.create.mock.calls[0][0].data;
@@ -178,7 +197,11 @@ describe('ClinicVisitsService', () => {
     it('throws NotFound and never inserts when the student is foreign/absent', async () => {
       prisma.students.findFirst.mockResolvedValue(null);
       await expect(
-        service.create(TENANT, { student_id: 'foreign-stu', complaint: 'x' }),
+        service.create(TENANT, {
+          student_id: 'foreign-stu',
+          complaint: 'x',
+          visit_date: '2026-06-04',
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
         where: { id: 'foreign-stu', tenant_id: TENANT, deleted_at: null },
@@ -193,6 +216,7 @@ describe('ClinicVisitsService', () => {
         service.create(TENANT, {
           student_id: 'stu-1',
           complaint: 'x',
+          visit_date: '2026-06-04',
           attended_by: 'foreign-nurse',
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
@@ -205,7 +229,11 @@ describe('ClinicVisitsService', () => {
 
     it('does not probe staff when attended_by is omitted', async () => {
       prisma.clinic_visits.create.mockResolvedValue(dbRow());
-      await service.create(TENANT, { student_id: 'stu-1', complaint: 'x' });
+      await service.create(TENANT, {
+        student_id: 'stu-1',
+        complaint: 'x',
+        visit_date: '2026-06-04',
+      });
       expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
     });
 
@@ -219,7 +247,11 @@ describe('ClinicVisitsService', () => {
       prisma.clinic_visits.create.mockResolvedValue(dbRow());
       await service.create(
         TENANT,
-        { student_id: 'stu-1', complaint: 'x' },
+        {
+          student_id: 'stu-1',
+          complaint: 'x',
+          visit_date: '2026-06-04',
+        },
         'nurse-7',
       );
       expect(
@@ -231,7 +263,12 @@ describe('ClinicVisitsService', () => {
       prisma.clinic_visits.create.mockResolvedValue(dbRow());
       await service.create(
         TENANT,
-        { student_id: 'stu-1', complaint: 'x', attended_by: 'nurse-1' },
+        {
+          student_id: 'stu-1',
+          complaint: 'x',
+          visit_date: '2026-06-04',
+          attended_by: 'nurse-1',
+        },
         'admin-9',
       );
       expect(
@@ -241,7 +278,11 @@ describe('ClinicVisitsService', () => {
 
     it('still stores null when there is no caller and no attended_by', async () => {
       prisma.clinic_visits.create.mockResolvedValue(dbRow());
-      await service.create(TENANT, { student_id: 'stu-1', complaint: 'x' });
+      await service.create(TENANT, {
+        student_id: 'stu-1',
+        complaint: 'x',
+        visit_date: '2026-06-04',
+      });
       expect(
         prisma.clinic_visits.create.mock.calls[0][0].data.attended_by,
       ).toBeNull();
@@ -258,6 +299,7 @@ describe('ClinicVisitsService', () => {
           id: CLIENT_ID,
           student_id: 'stu-1',
           complaint: 'Headache',
+          visit_date: '2026-06-04',
         });
         // existence probe is tenant-scoped so a guessed id can't cross tenants
         expect(prisma.clinic_visits.findFirst).toHaveBeenCalledWith({
@@ -285,6 +327,7 @@ describe('ClinicVisitsService', () => {
           id: CLIENT_ID,
           student_id: 'stu-1',
           complaint: 'Headache',
+          visit_date: '2026-06-04',
         });
         expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
         expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
@@ -299,6 +342,7 @@ describe('ClinicVisitsService', () => {
         await service.create(TENANT, {
           student_id: 'stu-1',
           complaint: 'Headache',
+          visit_date: '2026-06-04',
         });
         expect(prisma.clinic_visits.findFirst).not.toHaveBeenCalled();
         const arg = prisma.clinic_visits.create.mock.calls[0][0].data;

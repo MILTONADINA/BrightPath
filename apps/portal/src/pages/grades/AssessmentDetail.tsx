@@ -19,6 +19,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 import { toGradeStatus } from "./assessmentDetailTypes";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 export default function AssessmentDetail() {
   const { id } = useParams<{ id: string }>();
@@ -34,7 +35,7 @@ export default function AssessmentDetail() {
   });
 
   // Fetch grade statistics
-  const { data: gradeStats } = useQuery({
+  const { data: gradeStats, error: gradeStatsError, refetch: refetchGradeStats } = useQuery({
     queryKey: ["assessment-grade-stats", id],
     queryFn: async () => {
       if (!id) return null;
@@ -68,6 +69,9 @@ export default function AssessmentDetail() {
       </DashboardLayout>
     );
   }
+
+  // INV-TRUTH-001: failed score statistics are unavailable, not zero grades/pass rate.
+  if (gradeStatsError) return <DashboardLayout><ErrorState error={gradeStatsError} retry={() => { void refetchGradeStats(); }} /></DashboardLayout>;
 
   if (error || !assessment) {
     return (

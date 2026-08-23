@@ -49,7 +49,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn() } }));
 vi.mock('@/lib/api/financial', () => ({
-  fetchAcademicYearsBySchool: vi.fn(),
+  fetchAcademicYears: vi.fn(),
   fetchFinancialReportByTerm: vi.fn(),
 }));
 vi.mock('@/lib/excel-utils', () => ({ exportToExcel: vi.fn() }));

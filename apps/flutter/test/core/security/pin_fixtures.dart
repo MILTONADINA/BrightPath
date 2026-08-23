@@ -161,7 +161,7 @@ final Uint8List syntheticSpki = derTlv(0x30, List<int>.filled(40, 0xF1));
 /// [filler] varies the bytes of every field OUTSIDE the SPKI, so a hash over
 /// the whole certificate changes while the pin must not.
 Uint8List syntheticCertificateDer(
-    {required bool withVersion, int filler = 0x0A}) {
+    {required bool withVersion, int filler = 0x0A,}) {
   final tbs = <int>[
     if (withVersion) ...derTlv(0xA0, derTlv(0x02, <int>[0x02])),
     ...derTlv(0x02, <int>[filler, filler]), // serialNumber

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
@@ -31,6 +35,13 @@ export class ClinicVisitsService {
     return new Date(`1970-01-01T${full}Z`);
   }
 
+  private static parseVisitDate(value: string | undefined): Date {
+    if (!value) {
+      throw new BadRequestException('visit_date is required');
+    }
+    return new Date(`${value}T00:00:00Z`);
+  }
+
   // `userId` = authenticated caller. Clients treat attended_by as
   // server-derived and never send it; the offline replay derives it
   // (sync-clinic.runner: `attended_by: userId`) but this path stored NULL,
@@ -54,9 +65,7 @@ export class ClinicVisitsService {
       // Explicit DTO value wins (tenant-asserted above); else the caller.
       attended_by: dto.attended_by ?? userId ?? null,
       notes: dto.notes ?? null,
-      ...(dto.visit_date
-        ? { visit_date: new Date(`${dto.visit_date}T00:00:00Z`) }
-        : {}),
+      visit_date: ClinicVisitsService.parseVisitDate(dto.visit_date),
       ...(dto.visit_time
         ? { visit_time: ClinicVisitsService.parseTime(dto.visit_time) }
         : {}),

@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
+import { missingSettlementContract } from "../_shared/missing-database-contract.ts";
 import {
   type MobileMoneySettlementClient,
   settleMobileMoneyFeePayment,
@@ -76,11 +77,20 @@ export async function reconcileStripeSubscriptionPayment(
     },
   );
   if (error) {
-    throw new Error(
-      `atomic subscription settlement failed for ${paymentRef}: ${
-        (error as { message?: string }).message ?? String(error)
-      }`,
-    );
+    // A settlement RPC this database does not have fails identically for every
+    // delivery and every tenant, so a retry can never clear it. Keep the same
+    // fail-closed 5xx (Stripe must not be told a captured payment was
+    // reconciled), but say WHICH contract is missing (INV-CONTRACT-008).
+    throw missingSettlementContract(
+      error,
+      "reconcile_stripe_subscription_payment",
+      `payment ${paymentRef}`,
+    ) ??
+      new Error(
+        `atomic subscription settlement failed for ${paymentRef}: ${
+          (error as { message?: string }).message ?? String(error)
+        }`,
+      );
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error(

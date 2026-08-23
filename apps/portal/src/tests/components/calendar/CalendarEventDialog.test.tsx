@@ -37,6 +37,12 @@ vi.mock('@/hooks/useAcademicData', () => ({
 vi.mock('@/hooks/useDepartments', () => ({
   useDepartments: () => ({ data: [] }),
 }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: 'Africa/Nairobi' },
+    isLoading: false,
+  }),
+}));
 
 // Mock date-fns
 vi.mock('date-fns', () => ({

@@ -12,6 +12,7 @@ describe('InvoicesAnalyticsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
       invoices: {
         aggregate: jest.fn(),
         count: jest.fn(),
@@ -43,6 +44,7 @@ describe('InvoicesAnalyticsService', () => {
         pendingCount: 0,
         overdueCount: 0,
         totalOutstanding: 0,
+        currency: null,
       });
       expect(prisma.invoices.aggregate).not.toHaveBeenCalled();
     });
@@ -65,7 +67,18 @@ describe('InvoicesAnalyticsService', () => {
         pendingCount: 2,
         overdueCount: 1,
         totalOutstanding: 500,
+        currency: 'KES',
       });
+      const collectedWhere = prisma.invoices.aggregate.mock.calls[0][0].where;
+      expect(collectedWhere.OR).toEqual([
+        { currency: 'KES' },
+        { currency: null },
+      ]);
+      expect(
+        prisma.invoices.count.mock.calls.map(
+          ([query]: [{ where: { status: unknown } }]) => query.where.status,
+        ),
+      ).toEqual(['paid', { in: ['pending', 'partial'] }, 'overdue']);
     });
 
     it('treats null aggregate sums as zero', async () => {
@@ -270,7 +283,12 @@ describe('InvoicesAnalyticsService', () => {
       const total = await service.sumTotalForStudent(U, 's-1');
       expect(total).toBe(250000);
       expect(prisma.invoices.aggregate).toHaveBeenCalledWith({
-        where: { tenant_id: T, student_id: 's-1', deleted_at: null },
+        where: {
+          tenant_id: T,
+          student_id: 's-1',
+          deleted_at: null,
+          OR: [{ currency: 'KES' }, { currency: null }],
+        },
         _sum: { total_amount: true },
       });
     });
@@ -290,16 +308,17 @@ describe('InvoicesAnalyticsService', () => {
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
-    it('coerces the unbounded grouped aggregate rows to numeric amounts', async () => {
+    it('keeps each grade amount in its own normalized currency bucket', async () => {
       // Postgres numeric/bigint come back as string/BigInt — must coerce.
       prisma.$queryRaw.mockResolvedValueOnce([
-        { grade: 'Grade 1', amount: '200' },
-        { grade: 'Unknown', amount: 60n },
+        { grade: 'Grade 1', currency: 'KES', amount: '200' },
+        { grade: 'Grade 1', currency: 'USD', amount: 60n },
       ]);
       const res = await service.getCollectionByGrade(U);
-      const byGrade = Object.fromEntries(res.map((r) => [r.grade, r.amount]));
-      expect(byGrade['Grade 1']).toBe(200);
-      expect(byGrade['Unknown']).toBe(60);
+      expect(res).toEqual([
+        { grade: 'Grade 1', currency: 'KES', amount: 200 },
+        { grade: 'Grade 1', currency: 'USD', amount: 60 },
+      ]);
     });
 
     it('aggregates server-side over ALL invoices, not a bounded 100-row slice', async () => {
@@ -315,8 +334,14 @@ describe('InvoicesAnalyticsService', () => {
       const text = sql.strings.join(' ');
       expect(text).toContain('i.deleted_at IS NULL');
       expect(text).toContain("i.status IN ('paid', 'partial')");
+      expect(text).toContain('COALESCE(i.currency,');
+      expect(text).toContain("GROUP BY COALESCE(gl.name, 'Unknown'),");
+      expect(text).toMatch(/GROUP BY[\s\S]*,\s+2/);
       // tenant_id and the enrolled-status filter are bound parameters.
       expect(sql.values).toContain(T);
+      expect(
+        sql.values.filter((value: unknown) => value === 'KES'),
+      ).toHaveLength(1);
     });
   });
 });

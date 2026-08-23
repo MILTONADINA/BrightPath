@@ -27,7 +27,7 @@ export function useStudentAssignmentDetail() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Get student ID
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const { data: studentData, isLoading: studentLoading, error: studentError, refetch: refetchStudent } = useQuery({
     queryKey: ["student-for-assignment", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
@@ -39,12 +39,12 @@ export function useStudentAssignmentDetail() {
   const studentId = studentData?.id || "";
 
   // Get assignment details
-  const { data: assignment, isLoading: assignmentLoading } = useAssignment(
+  const { data: assignment, isLoading: assignmentLoading, error: assignmentError, refetch: refetchAssignment } = useAssignment(
     assignmentId || ""
   );
 
   // Get existing submission
-  const { data: submission, isLoading: submissionLoading } =
+  const { data: submission, isLoading: submissionLoading, error: submissionError, refetch: refetchSubmission } =
     useStudentSubmission(assignmentId || "", studentId);
 
   // Mutations
@@ -227,6 +227,8 @@ export function useStudentAssignmentDetail() {
     assignment,
     submission,
     isLoading,
+    readError: studentError || assignmentError || submissionError,
+    refetch: () => Promise.all([refetchStudent(), refetchAssignment(), refetchSubmission()]),
     isOverdue,
     isClosed,
     textContent,

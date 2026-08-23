@@ -22,6 +22,7 @@ import { useSportsStats, useSportsTeams, useSportsEvents, useCreateSportsEvent, 
 import { SportsLoadError, TrainingWeekPanel } from "./TrainingWeekPanel";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function SportsCoachDashboard() {
 
@@ -29,12 +30,17 @@ export default function SportsCoachDashboard() {
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false);
   const [newEvent, setNewEvent] = useState<CreateEventInput>({ teamId: "", eventType: "match", opponent: "", venue: "", date: "", notes: "" });
 
-  const { data: stats, isLoading, } = useSportsStats();
-  const { data: teams, isLoading: teamsLoading, } = useSportsTeams();
+  const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useSportsStats();
+  const { data: teams, isLoading: teamsLoading, error: teamsError, refetch: refetchTeams } = useSportsTeams();
   const { data: events, isLoading: eventsLoading, isError: eventsFailed, refetch: refetchEvents } = useSportsEvents(true);
   const { data: results, isError: resultsFailed, refetch: refetchResults } = useSportsEvents(false, 10);
 
   const createEventMutation = useCreateSportsEvent();
+  // INV-TRUTH-001: stats/team outages are not zero athletes or proof that no
+  // teams are configured. Fixture/result errors remain isolated per panel.
+  const readError = statsError || teamsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchTeams()])} />;
+
 
   const handleCreate = () => { createEventMutation.mutate(newEvent, { onSuccess: () => { setIsEventDialogOpen(false); setNewEvent({ teamId: "", eventType: "match", opponent: "", venue: "", date: "", notes: "" }); } }); };
 
@@ -92,7 +98,7 @@ export default function SportsCoachDashboard() {
             <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Event Type</label><Select value={newEvent.eventType} onValueChange={(value) => setNewEvent({ ...newEvent, eventType: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="match">Regular Match</SelectItem><SelectItem value="friendly">Friendly</SelectItem><SelectItem value="tournament">Tournament</SelectItem><SelectItem value="championship">Championship</SelectItem><SelectItem value="practice">Practice Match</SelectItem></SelectContent></Select></div>
             <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Opponent</label><Input value={newEvent.opponent} onChange={(e) => setNewEvent({ ...newEvent, opponent: e.target.value })} placeholder="Opposing team name" sx={{ mt: 0.5 }} /></div>
             <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Venue</label><Input value={newEvent.venue} onChange={(e) => setNewEvent({ ...newEvent, venue: e.target.value })} placeholder="Match location" sx={{ mt: 0.5 }} /></div>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date & Time</label><Input type="datetime-local" value={newEvent.date} onChange={(e) => setNewEvent({ ...newEvent, date: e.target.value })} sx={{ mt: 0.5 }} /></div>
+            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date &amp; Time</label><Input type="datetime-local" value={newEvent.date} onChange={(e) => setNewEvent({ ...newEvent, date: e.target.value })} sx={{ mt: 0.5 }} /></div>
           </Box>
           <DialogFooter><Button variant="outline" onClick={() => setIsEventDialogOpen(false)}>Cancel</Button><Button onClick={handleCreate} disabled={createEventMutation.isPending || !newEvent.teamId || !newEvent.date}>{createEventMutation.isPending ? "Scheduling..." : "Schedule Event"}</Button></DialogFooter>
         </DialogContent>

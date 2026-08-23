@@ -284,15 +284,15 @@ describe('AuthController', () => {
       expect(callerCallParams).toContain('tenant-1');
     });
 
-    it('should return allowed false on error', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+    it('should propagate a permission-store failure', async () => {
+      const databaseFailure = new Error('DB error');
+      mockPrisma.$queryRaw.mockRejectedValue(databaseFailure);
 
-      const result = await controller.checkPermission(mockReq() as any, {
-        action: 'read.grades',
-      });
-
-      expect(result.allowed).toBe(false);
-      expect(result.roles).toEqual([]);
+      await expect(
+        controller.checkPermission(mockReq() as any, {
+          action: 'read.grades',
+        }),
+      ).rejects.toBe(databaseFailure);
     });
   });
 
@@ -310,12 +310,13 @@ describe('AuthController', () => {
       expect(result.roles).toEqual(['admin', 'teacher']);
     });
 
-    it('should return empty roles on error', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+    it('should propagate a role-store failure', async () => {
+      const databaseFailure = new Error('DB error');
+      mockPrisma.$queryRaw.mockRejectedValue(databaseFailure);
 
-      const result = await controller.getCurrentUserRoles(mockReq() as any);
-
-      expect(result.roles).toEqual([]);
+      await expect(
+        controller.getCurrentUserRoles(mockReq() as any),
+      ).rejects.toBe(databaseFailure);
     });
   });
 
@@ -490,15 +491,13 @@ describe('AuthController', () => {
       expect(result).toBeNull();
     });
 
-    it('should return null on error', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+    it('should propagate an identity-store error', async () => {
+      const databaseFailure = new Error('DB error');
+      mockPrisma.$queryRaw.mockRejectedValue(databaseFailure);
 
-      const result = await controller.getIdentityById(
-        mockReq() as any,
-        'user-1',
-      );
-
-      expect(result).toBeNull();
+      await expect(
+        controller.getIdentityById(mockReq() as any, 'user-1'),
+      ).rejects.toBe(databaseFailure);
     });
   });
 
@@ -541,15 +540,13 @@ describe('AuthController', () => {
       expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
-    it('should return null on error', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+    it('should propagate a username identity-store error', async () => {
+      const databaseFailure = new Error('DB error');
+      mockPrisma.$queryRaw.mockRejectedValue(databaseFailure);
 
-      const result = await controller.getIdentityByUsername(
-        mockReq() as any,
-        'alice',
-      );
-
-      expect(result).toBeNull();
+      await expect(
+        controller.getIdentityByUsername(mockReq() as any, 'alice'),
+      ).rejects.toBe(databaseFailure);
     });
   });
 
@@ -1449,16 +1446,18 @@ describe('AuthController', () => {
   describe('branch coverage — error message fallback', () => {
     it('checkPermission with non-Error rejection', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('string error');
-      const result = await controller.checkPermission(mockReq() as any, {
-        action: 'read.grades',
-      });
-      expect(result.allowed).toBe(false);
+      await expect(
+        controller.checkPermission(mockReq() as any, {
+          action: 'read.grades',
+        }),
+      ).rejects.toBe('string error');
     });
 
     it('getCurrentUserRoles with non-Error rejection', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('string error');
-      const result = await controller.getCurrentUserRoles(mockReq() as any);
-      expect(result.roles).toEqual([]);
+      await expect(
+        controller.getCurrentUserRoles(mockReq() as any),
+      ).rejects.toBe('string error');
     });
 
     it('devAssignRole with non-Error rejection throws 500 (F-035)', async () => {
@@ -1473,11 +1472,9 @@ describe('AuthController', () => {
 
     it('getIdentityById with non-Error rejection', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('string error');
-      const result = await controller.getIdentityById(
-        mockReq() as any,
-        'user-1',
-      );
-      expect(result).toBeNull();
+      await expect(
+        controller.getIdentityById(mockReq() as any, 'user-1'),
+      ).rejects.toBe('string error');
     });
 
     it('setUsername with non-Error rejection throws 500 (F-035)', async () => {
@@ -1575,11 +1572,9 @@ describe('AuthController', () => {
   describe('auth controller — non-Error catch fallbacks', () => {
     it('getIdentityByUsername handles string error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('raw string');
-      const result = await controller.getIdentityByUsername(
-        mockReq() as any,
-        'testuser',
-      );
-      expect(result).toBeNull();
+      await expect(
+        controller.getIdentityByUsername(mockReq() as any, 'testuser'),
+      ).rejects.toBe('raw string');
     });
 
     it('checkUsernameExists handles string error', async () => {

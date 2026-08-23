@@ -8,8 +8,8 @@ N consecutive trustworthy, fully-covered rounds find zero actionable defects.
 Self-improvement is the point. Each round mutates its own inputs:
   1. fixed_titles grows          -> angles are told what NOT to re-report.
   2. learned_failure_classes     -> recurring defect classes reach every brief.
-  3. angle_yield tracked         -> exhausted angles are retired.
-  4. harness self-repair         -> angle deaths shrink the file budget.
+  3. angle_yield tracked         -> detector power is measured, never retired.
+  4. harness self-repair         -> complete rounds restore a reduced budget.
   5. regressions feed protocol   -> preservation requirements compound.
   6. calibration refutations    -> recurring audit biases become mandatory
                                     remedies in every later brief.
@@ -28,12 +28,33 @@ import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-ROOT = Path("/Users/milto/Projects/BrightPath")
-HOME = Path("/Users/milto/.claude/projects/-Users-milto-Projects-BrightPath")
+def _env_path(name, default):
+    """Env seam with a default; mirrors run-round.sh so both read one root."""
+    value = os.environ.get(name)
+    return Path(value).expanduser().resolve() if value else default
+
+
+# INV-VERIFY-010 — the loop's ledger MUST live in the checkout that is being
+# audited. ROOT was pinned to one host path, so `loop.py` invoked from a
+# worktree read and REWROTE the round counter, retired angles, angle-yield
+# history and harness budgets of a tree nobody was auditing. Derive it from the
+# script's own location (scripts/masterpiece/loop.py -> repo root) and let the
+# same env seam run-round.sh already exposes override it.
+ROOT = _env_path("MASTERPIECE_ROOT", Path(__file__).resolve().parents[2])
+HOME = _env_path(
+    "MASTERPIECE_ROUNDS_DIR",
+    Path("~/.claude/projects/-Users-milto-Projects-BrightPath").expanduser())
 MASTERPIECE = ROOT / "scripts/masterpiece"
 STATE = MASTERPIECE / "state.json"
 REACHABLE_FILES = MASTERPIECE / "reachable_files.json"
 AUDITED_FILES = MASTERPIECE / "audited_files.json"
+DISPATCH_RECORD = "_dispatch.json"
+QUALIFICATION_RECORD = "_qualification.json"
+ANGLE_COUNT = int(os.environ.get("MASTERPIECE_ANGLE_COUNT") or 10)
+AUDIT_LEDGER_VERSION = 2
+DISPATCH_SCHEMA_VERSION = 2
+QUALIFICATION_SCHEMA_VERSION = 1
+SHA256_RE = re.compile(r"[0-9a-f]{64}")
 
 CAUSE_RULES = {
     "no-production-reachability": (
@@ -130,6 +151,16 @@ def ensure_state_defaults(state):
     calibration.setdefault("round_seeds", {})
     state.setdefault("calibration_history", [])
     state.setdefault("brief_amendments", [])
+    harness = state.setdefault("harness", {})
+    harness.setdefault("angle_file_budget", 40)
+    # The budget only ever SHRANK: one death ratcheted it 40 -> 15 with no way
+    # back, and the resulting "zero" measured the budget, not the codebase.
+    harness.setdefault(
+        "angle_file_budget_ceiling", max(40, harness["angle_file_budget"]))
+    # Retirement used to be permanent: two zeros deleted an angle's territory
+    # from every future round forever. It is now a cooldown, not a deletion.
+    state.setdefault("retire_cooldown_rounds", 3)
+    state.setdefault("angle_retirement", {})
     return state
 
 
@@ -174,18 +205,6 @@ def sh(cmd, timeout=None):
                           text=True, timeout=timeout)
 
 
-def parse_json_blob(path):
-    try:
-        text = Path(path).read_text(errors="ignore")
-        try:
-            return json.loads(text)
-        except json.JSONDecodeError:
-            match = re.search(r"\{.*\}", text, re.S)
-            return json.loads(match.group(0)) if match else None
-    except Exception:
-        return None
-
-
 def round_identity(round_dir):
     name = Path(round_dir).name
     match = re.fullmatch(r"r(\d+)", name, re.I)
@@ -206,23 +225,21 @@ def seed_for_round(state, round_dir):
 def collect_result_findings(round_dir):
     """Return findings annotated with their producing result and angle."""
     records = []
-    round_dir = Path(round_dir)
-    for path in sorted(round_dir.glob("*.json")):
-        if path.name.startswith("_"):
-            continue
-        data = parse_json_blob(path)
-        if not isinstance(data, dict) or not isinstance(data.get("findings"), list):
-            continue
-        producer = path.stem
-        angle = str(data.get("angle") or producer)
+    collection = collect_round_artifacts(round_dir)
+    if collection["outcome"] != "COMPLETE":
+        raise ValueError(
+            "round is INDETERMINATE: " + "; ".join(collection["reasons"]))
+    for artifact in collection["artifacts"]:
+        path = artifact["path"]
+        data = artifact["data"]
+        producer = artifact["task"]["id"]
+        angle = data["angle"]
         for index, finding in enumerate(data["findings"], 1):
-            if not isinstance(finding, dict):
-                continue
             severity = str(finding.get("severity") or "unknown").strip().lower()
             records.append({
                 "producer": producer,
                 "angle": angle,
-                "result_file": path.name,
+                "result_file": Path(path).name,
                 "finding_index": index,
                 "severity": severity,
                 "finding": finding,
@@ -287,6 +304,10 @@ def verifier_command(sample_path, verdict_path):
 def calibrate_round(state, round_dir, n=16, state_path=STATE,
                     sample_path=None, emit=True):
     round_dir = Path(round_dir).expanduser().resolve()
+    collection = collect_round_artifacts(round_dir)
+    if collection["outcome"] != "COMPLETE":
+        raise ValueError(
+            "round is INDETERMINATE: " + "; ".join(collection["reasons"]))
     records = collect_result_findings(round_dir)
     if n <= 0:
         raise ValueError("--n must be greater than zero")
@@ -315,6 +336,9 @@ def calibrate_round(state, round_dir, n=16, state_path=STATE,
         "round": round_identity(round_dir),
         "round_dir": str(round_dir),
         "seed": seed,
+        "dispatch_sha256": file_digest(round_dir / DISPATCH_RECORD),
+        "source_fingerprint": collection["source_fingerprint"],
+        "matrix_fingerprint": collection["matrix_fingerprint"],
         "requested_n": n,
         "sampled_n": len(numbered),
         "stratified_by": ["producer/angle", "severity"],
@@ -473,6 +497,17 @@ def ingest_calibration(state, round_dir, verdict_path, stamp, state_path=STATE,
         raise ValueError("calibration sample belongs to a different round directory")
     if sample.get("seed") != seed_for_round(state, round_dir):
         raise ValueError("calibration sample seed does not match the seed recorded in state")
+    collection = collect_round_artifacts(round_dir)
+    if collection["outcome"] != "COMPLETE":
+        raise ValueError(
+            "round is INDETERMINATE: " + "; ".join(collection["reasons"]))
+    dispatch_digest = file_digest(round_dir / DISPATCH_RECORD)
+    if sample.get("dispatch_sha256") != dispatch_digest:
+        raise ValueError("calibration sample belongs to a different dispatch record")
+    if sample.get("source_fingerprint") != collection["source_fingerprint"]:
+        raise ValueError("calibration sample belongs to a different source fingerprint")
+    if sample.get("matrix_fingerprint") != collection["matrix_fingerprint"]:
+        raise ValueError("calibration sample belongs to a different matrix fingerprint")
     verdict_data = read_strict_json(verdict_path)
     verdicts, counts = validate_verdicts(sample, verdict_data)
     n = len(verdicts)
@@ -497,6 +532,10 @@ def ingest_calibration(state, round_dir, verdict_path, stamp, state_path=STATE,
         "passed": passed,
         "threshold": pass_threshold,
         "seed": sample["seed"],
+        "sample_sha256": file_digest(sample_path),
+        "dispatch_sha256": dispatch_digest,
+        "source_fingerprint": collection["source_fingerprint"],
+        "matrix_fingerprint": collection["matrix_fingerprint"],
         "timestamp": stamp,
         "causes": [{"cause": cause, "count": count} for cause, count in causes],
         "amendments_added": added,
@@ -523,8 +562,11 @@ def ingest_calibration(state, round_dir, verdict_path, stamp, state_path=STATE,
 
 
 # ---------------------------------------------------------------- learning ---
-def learn(state, round_dir, findings, wave_reports):
+def learn(state, round_dir, findings, wave_reports, collection=None):
     """Mutate the loop's own inputs from what this round proved."""
+    if not collection or collection.get("outcome") != "COMPLETE":
+        raise ValueError(
+            "learning requires the complete, dispatch-bound artifact matrix")
     known = set(state["fixed_titles"])
     for report in wave_reports:
         for item in (report.get("fixed") or []):
@@ -551,26 +593,32 @@ def learn(state, round_dir, findings, wave_reports):
     for entry in state["learned_failure_classes"]:
         entry["seen"] += by_class.get(entry["class"], 0)
 
-    yields = {}
-    for path in sorted(glob.glob(str(Path(round_dir) / "c*.json"))):
-        data = parse_json_blob(path)
-        count = len(data.get("findings", [])) if data else None
-        yields[Path(path).stem] = count
+    yields = {
+        artifact["task"]["id"]: len(artifact["data"]["findings"])
+        for artifact in collection["artifacts"]
+    }
     for angle, count in yields.items():
         history = state.setdefault("angle_yield_by_round", {}).setdefault(angle, [])
         history.append(count)
-        if len(history) >= 2 and history[-1] == 0 and history[-2] == 0:
-            state.setdefault("retired_angles", [])
-            if angle not in state["retired_angles"]:
-                state["retired_angles"].append(angle)
 
-    deaths = sum(1 for number in range(1, 11)
-                 if not (Path(round_dir) / f"c{number}.json").exists()
-                 or (Path(round_dir) / f"c{number}.json").stat().st_size == 0)
-    state["harness"]["deaths_last_round"] = deaths
-    if deaths > 0:
-        state["harness"]["angle_file_budget"] = max(
-            15, int(state["harness"]["angle_file_budget"] * 0.75))
+    # INV-VERIFY-015: every frozen repeat sweep must preserve the complete
+    # manifest matrix. Two zero-yield executions do not make an angle
+    # permanently incapable of finding a regression, and a task omitted by
+    # retirement is not coverage. Keep historical yields for calibration but
+    # actively retire the obsolete retirement state.
+    state["retired_angles"] = []
+
+    # `learn` is reachable only after strict matrix completion. A missing,
+    # malformed or nonzero task was previously guessed from c1..c10 filenames,
+    # conflating undispatched/retired tasks with process deaths and shrinking a
+    # budget that never recovered. The collector now owns that fail-closed
+    # decision; a completed round is positive evidence and restores one file of
+    # any earlier reduction up to the configured ceiling.
+    state["harness"]["deaths_last_round"] = 0
+    ceiling = state["harness"].setdefault(
+        "angle_file_budget_ceiling", state["harness"]["angle_file_budget"])
+    state["harness"]["angle_file_budget"] = min(
+        ceiling, state["harness"]["angle_file_budget"] + 1)
 
     for report in wave_reports:
         for item in (report.get("fixed") or []):
@@ -673,26 +721,904 @@ def read_path_set(path):
     return set(data)
 
 
-def coverage_stats(reachable_path=REACHABLE_FILES, audited_path=AUDITED_FILES):
+def canonical_sha256(value):
+    encoded = json.dumps(
+        value, sort_keys=True, separators=(",", ":"),
+        ensure_ascii=False).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def is_sha256(value):
+    return isinstance(value, str) and SHA256_RE.fullmatch(value) is not None
+
+
+def file_digest(path):
+    """sha256 of a file's bytes, or None when it is gone."""
+    try:
+        path = Path(path)
+        content = (os.readlink(path).encode() if path.is_symlink()
+                   else path.read_bytes())
+        return hashlib.sha256(content).hexdigest()
+    except OSError:
+        return None
+
+
+def safe_relative_path(value, label):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} must be a non-empty relative path")
+    if value != value.strip() or "\\" in value:
+        raise ValueError(f"{label} must be a canonical POSIX relative path")
+    path = Path(value)
+    if path.is_absolute() or value.startswith("./") or ".." in path.parts:
+        raise ValueError(f"{label} must remain inside its declared root")
+    return value
+
+
+def resolve_bound_path(base, value, label):
+    relative = safe_relative_path(value, label)
+    base = Path(base).resolve()
+    resolved = (base / relative).resolve()
+    try:
+        resolved.relative_to(base)
+    except ValueError as error:
+        raise ValueError(f"{label} escapes its declared root") from error
+    return resolved
+
+
+def manifest_fingerprint(files):
+    canonical = sorted(
+        ({"path": item["path"], "sha256": item["sha256"]}
+         for item in files), key=lambda item: item["path"])
+    return canonical_sha256(canonical)
+
+
+def source_fingerprint(head, files):
+    canonical = sorted(
+        ({"path": item["path"], "sha256": item["sha256"]}
+         for item in files), key=lambda item: item["path"])
+    return canonical_sha256({"head": head, "files": canonical})
+
+
+def _git(root, *args):
+    result = subprocess.run(
+        ["git", "-C", str(root), *args], capture_output=True)
+    if result.returncode != 0:
+        detail = result.stderr.decode(errors="replace").strip()
+        raise ValueError(f"git {' '.join(args)} failed: {detail}")
+    return result.stdout
+
+
+def current_source_snapshot(root=None):
+    """Fingerprint every tracked byte in a clean checkout.
+
+    The index need not be separately trusted: a porcelain-clean checkout means
+    HEAD, index and worktree agree, while the manifest binds every tracked path
+    and byte. Non-ignored untracked files make ``clean`` false.
+    """
+    root = Path(root or ROOT).resolve()
+    status = _git(root, "status", "--porcelain=v1", "--untracked-files=all")
+    head = _git(root, "rev-parse", "HEAD").decode().strip()
+    names = _git(root, "ls-files", "-z").decode(errors="surrogateescape")
+    paths = sorted(item for item in names.split("\0") if item)
+    files = []
+    for relative in paths:
+        digest = file_digest(root / relative)
+        if digest is None:
+            raise ValueError(f"tracked source path disappeared: {relative}")
+        files.append({"path": relative, "sha256": digest})
+    return {
+        "clean": not status,
+        "status": status.decode(errors="replace"),
+        "head": head,
+        "manifest": files,
+        "fingerprint": source_fingerprint(head, files),
+    }
+
+
+def matrix_payload(dispatch):
+    tasks = []
+    raw_tasks = [item for item in dispatch.get("tasks", [])
+                 if isinstance(item, dict)]
+    for task in sorted(raw_tasks, key=lambda item: item.get("id", "")):
+        assignments = sorted(
+            ({"path": item.get("path"), "sha256": item.get("sha256")}
+             for item in task.get("assigned_files", [])),
+            key=lambda item: str(item["path"]))
+        tasks.append({
+            "id": task.get("id"),
+            "angle_id": task.get("angle_id"),
+            "shard": task.get("shard"),
+            "angle_scope_sha256": task.get("angle_scope_sha256"),
+            "kind": task.get("kind"),
+            "pinned_ref": task.get("pinned_ref"),
+            "brief_path": task.get("brief_path"),
+            "brief_sha256": task.get("brief_sha256"),
+            "prompt_sha256": task.get("prompt_sha256"),
+            "assigned_files": assignments,
+        })
+    return {
+        "mode": dispatch.get("mode"),
+        "matrix_contract": dispatch.get("matrix_contract"),
+        "tasks": tasks,
+    }
+
+
+def expected_matrix_fingerprint(dispatch):
+    return canonical_sha256(matrix_payload(dispatch))
+
+
+def _valid_bool(value):
+    return isinstance(value, bool)
+
+
+def _valid_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _validate_finding(finding, label, reasons):
+    required = {
+        "title", "severity", "file", "trigger", "wrong_outcome",
+        "evidence", "ruled_out", "fix_sketch",
+    }
+    if not isinstance(finding, dict):
+        reasons.append(f"{label} is not an object")
+        return
+    missing = sorted(required - set(finding))
+    if missing:
+        reasons.append(f"{label} missing fields: {', '.join(missing)}")
+    for key in required:
+        if key in finding and (not isinstance(finding[key], str)
+                               or not finding[key].strip()):
+            reasons.append(f"{label}.{key} must be a non-empty string")
+    if (isinstance(finding.get("severity"), str)
+            and finding["severity"].lower() not in
+            {"critical", "high", "medium", "low"}):
+        reasons.append(f"{label}.severity is invalid")
+
+
+def _read_exit_status(path, label, reasons):
+    try:
+        text = Path(path).read_text()
+    except OSError as error:
+        reasons.append(f"{label} missing: {error}")
+        return None
+    match = re.fullmatch(r"exit ([0-9]+)\n?", text)
+    if match is None:
+        reasons.append(f"{label} malformed; expected exact `exit N`")
+        return None
+    code = int(match.group(1))
+    if code != 0:
+        reasons.append(f"{label} records nonzero exit {code}")
+    return code
+
+
+def collect_round_artifacts(round_dir, root=None):
+    """Strictly collect the exact task set declared by ``_dispatch.json``.
+
+    Nothing is inferred from a filename glob. Missing, duplicate, malformed,
+    stale, nonzero or unbound evidence makes the whole round INDETERMINATE and
+    no subset of its findings or coverage may be learned.
+    """
+    root = Path(root or ROOT).resolve()
+    round_dir = Path(round_dir).expanduser().resolve()
+    reasons = []
+    artifacts = []
+    dispatch_path = round_dir / DISPATCH_RECORD
+    try:
+        dispatch = read_strict_json(dispatch_path)
+    except (OSError, ValueError) as error:
+        return {
+            "outcome": "INDETERMINATE", "reasons": [str(error)],
+            "dispatch": None, "artifacts": [], "source_fingerprint": None,
+            "matrix_fingerprint": None,
+        }
+    if not isinstance(dispatch, dict):
+        reasons.append("_dispatch.json must be an object")
+        dispatch = {}
+    if dispatch.get("schema_version") != DISPATCH_SCHEMA_VERSION:
+        reasons.append(
+            f"dispatch schema_version must be {DISPATCH_SCHEMA_VERSION}")
+    if dispatch.get("outcome") != "COMPLETE":
+        reasons.append("dispatch outcome is not COMPLETE")
+    if dispatch.get("round_dir") != str(round_dir):
+        reasons.append("dispatch round_dir does not match its exact directory")
+    identity = round_identity(round_dir)
+    if dispatch.get("round") != identity:
+        reasons.append("dispatch round does not match the round directory")
+    if dispatch.get("mode") not in {
+            "repeat_sweep", "fresh_sweep", "regression_hunt"}:
+        reasons.append("dispatch mode is not a supported audit mode")
+    if not isinstance(dispatch.get("raw_mode"), str):
+        reasons.append("dispatch raw_mode must be a string")
+
+    eligibility = dispatch.get("qualification")
+    if not isinstance(eligibility, dict):
+        reasons.append("dispatch qualification must be an object")
+        eligibility = {}
+    for key in ("eligible", "recovery", "preconditions_met", "clean_source",
+                "retirement_forbidden"):
+        if not _valid_bool(eligibility.get(key)):
+            reasons.append(f"dispatch qualification.{key} must be boolean")
+    if not _valid_int(eligibility.get("active_writers_declared")):
+        reasons.append("ACTIVE_WRITERS attestation must be an integer")
+    if (not isinstance(eligibility.get("reasons"), list)
+            or any(not isinstance(item, str) for item in eligibility.get("reasons", []))):
+        reasons.append("dispatch qualification.reasons must be a string list")
+    lock = eligibility.get("exclusive_lock")
+    if (not isinstance(lock, dict) or lock.get("held") is not True
+            or not isinstance(lock.get("owner"), str) or not lock["owner"].strip()
+            or not isinstance(lock.get("token"), str) or not lock["token"].strip()):
+        reasons.append("dispatch must attest a held, owned exclusive lock")
+
+    source = dispatch.get("source")
+    if not isinstance(source, dict):
+        reasons.append("dispatch source must be an object")
+        source = {}
+    manifest = source.get("manifest")
+    source_paths = {}
+    validated_manifest = []
+    if not isinstance(manifest, list) or not manifest:
+        reasons.append("dispatch source.manifest must be a non-empty list")
+        manifest = []
+    for index, item in enumerate(manifest):
+        label = f"source.manifest[{index}]"
+        if not isinstance(item, dict):
+            reasons.append(f"{label} must be an object")
+            continue
+        try:
+            relative = safe_relative_path(item.get("path"), f"{label}.path")
+        except ValueError as error:
+            reasons.append(str(error))
+            continue
+        digest = item.get("sha256")
+        if not is_sha256(digest):
+            reasons.append(f"{label}.sha256 must be lowercase sha256")
+            continue
+        if relative in source_paths:
+            reasons.append(f"duplicate source manifest path: {relative}")
+        source_paths[relative] = digest
+        validated_manifest.append({"path": relative, "sha256": digest})
+    head = source.get("head")
+    declared_source = (source_fingerprint(head, validated_manifest)
+                       if isinstance(head, str) else None)
+    pre_source = source.get("pre_tree_fingerprint")
+    post_source = source.get("post_tree_fingerprint")
+    if not is_sha256(pre_source) or pre_source != declared_source:
+        reasons.append("source pre_tree_fingerprint does not match its manifest")
+    if post_source != pre_source:
+        reasons.append("source pre/post fingerprints differ")
+    if source.get("moved") is not False:
+        reasons.append("source.moved must be false")
+    if source.get("repo_root") != str(root):
+        reasons.append("source.repo_root does not match the audited checkout")
+    try:
+        current = current_source_snapshot(root)
+        if not current["clean"]:
+            reasons.append("qualifying source is not git-clean")
+        if current["head"] != head:
+            reasons.append("source HEAD changed after dispatch")
+        if current["manifest"] != sorted(
+                validated_manifest, key=lambda item: item["path"]):
+            reasons.append("source manifest does not match current tracked bytes")
+        if current["fingerprint"] != pre_source:
+            reasons.append("source fingerprint does not match current checkout")
+    except ValueError as error:
+        reasons.append(f"source validation unavailable: {error}")
+
+    tasks = dispatch.get("tasks")
+    if not isinstance(tasks, list) or not tasks:
+        reasons.append("dispatch tasks must be a non-empty list")
+        tasks = []
+    task_ids = []
+    referenced_results = set()
+    referenced_statuses = set()
+    assigned_union = defaultdict(set)
+    assigned_digests = {}
+    for index, task in enumerate(tasks):
+        label = f"tasks[{index}]"
+        if not isinstance(task, dict):
+            reasons.append(f"{label} must be an object")
+            continue
+        task_id = task.get("id")
+        if (not isinstance(task_id, str) or not task_id.strip()
+                or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", task_id) is None):
+            reasons.append(f"{label}.id is invalid")
+            continue
+        if task_id in task_ids:
+            reasons.append(f"duplicate task id: {task_id}")
+        task_ids.append(task_id)
+        kind = task.get("kind")
+        if kind not in {"sweep", "self_review"}:
+            reasons.append(f"{label}.kind must be sweep or self_review")
+        if (kind == "self_review" and
+                (not isinstance(task.get("pinned_ref"), str)
+                 or not task["pinned_ref"].strip())):
+            reasons.append(f"{label}.pinned_ref is required for self_review")
+        try:
+            brief_path = safe_relative_path(
+                task.get("brief_path"), f"{label}.brief_path")
+        except ValueError as error:
+            reasons.append(str(error))
+            brief_path = None
+        if not is_sha256(task.get("brief_sha256")):
+            reasons.append(f"{label}.brief_sha256 is invalid")
+        elif brief_path and file_digest(root / brief_path) != task["brief_sha256"]:
+            reasons.append(f"{label} brief bytes changed")
+        if not is_sha256(task.get("prompt_sha256")):
+            reasons.append(f"{label}.prompt_sha256 is invalid")
+        if task.get("source_fingerprint") != pre_source:
+            reasons.append(f"{label} source fingerprint is not the round source")
+        if task.get("status") != "completed":
+            reasons.append(f"{label}.status is not completed")
+        if not _valid_int(task.get("exit_code")) or task.get("exit_code") != 0:
+            reasons.append(f"{label}.exit_code is missing or nonzero")
+        if task.get("artifact_valid") is not True:
+            reasons.append(f"{label}.artifact_valid must be true")
+        if task.get("artifact_error") not in (None, ""):
+            reasons.append(f"{label}.artifact_error must be empty")
+        if not _valid_bool(task.get("resumed")):
+            reasons.append(f"{label}.resumed must be boolean")
+
+        assignments = task.get("assigned_files")
+        assigned = {}
+        if not isinstance(assignments, list) or not assignments:
+            reasons.append(f"{label}.assigned_files must be non-empty")
+            assignments = []
+        for file_index, item in enumerate(assignments):
+            file_label = f"{label}.assigned_files[{file_index}]"
+            if not isinstance(item, dict):
+                reasons.append(f"{file_label} must be an object")
+                continue
+            try:
+                relative = safe_relative_path(item.get("path"), f"{file_label}.path")
+            except ValueError as error:
+                reasons.append(str(error))
+                continue
+            digest = item.get("sha256")
+            if relative in assigned:
+                reasons.append(f"{label} assigns {relative} more than once")
+            if not is_sha256(digest):
+                reasons.append(f"{file_label}.sha256 is invalid")
+                continue
+            assigned[relative] = digest
+            assigned_union[relative].add(task_id)
+            if relative in assigned_digests and assigned_digests[relative] != digest:
+                reasons.append(f"assigned digest conflicts for {relative}")
+            assigned_digests[relative] = digest
+            if source_paths.get(relative) != digest:
+                reasons.append(f"{file_label} is not bound to source.manifest")
+            if file_digest(root / relative) != digest:
+                reasons.append(f"{file_label} is stale against current content")
+
+        try:
+            result_path = resolve_bound_path(
+                round_dir, task.get("artifact_path"), f"{label}.artifact_path")
+            result_relative = str(result_path.relative_to(round_dir))
+            if result_relative in referenced_results:
+                reasons.append(f"duplicate result artifact: {result_relative}")
+            referenced_results.add(result_relative)
+        except ValueError as error:
+            reasons.append(str(error))
+            result_path = None
+        try:
+            status_path = resolve_bound_path(
+                round_dir, task.get("status_file"), f"{label}.status_file")
+            status_relative = str(status_path.relative_to(round_dir))
+            if status_relative in referenced_statuses:
+                reasons.append(f"duplicate status artifact: {status_relative}")
+            referenced_statuses.add(status_relative)
+        except ValueError as error:
+            reasons.append(str(error))
+            status_path = None
+        if status_path is not None:
+            status_code = _read_exit_status(status_path, f"{label} status file", reasons)
+            if status_code is not None and status_code != task.get("exit_code"):
+                reasons.append(f"{label} status file disagrees with exit_code")
+        if result_path is None:
+            continue
+        if file_digest(result_path) != task.get("artifact_sha256"):
+            reasons.append(f"{label} artifact digest is missing or stale")
+            continue
+        try:
+            result = read_strict_json(result_path)
+        except (OSError, ValueError) as error:
+            reasons.append(f"{label} artifact is malformed: {error}")
+            continue
+        if not isinstance(result, dict):
+            reasons.append(f"{label} artifact must be an object")
+            continue
+        if result.get("angle") != task_id:
+            reasons.append(f"{label} artifact angle must equal its task id")
+        examined = result.get("examined")
+        examined_paths = set()
+        if not isinstance(examined, list) or not examined:
+            reasons.append(f"{label} artifact examined must be non-empty")
+        else:
+            for examined_index, entry in enumerate(examined):
+                relative = normalise_examined(entry, root)
+                if relative is None:
+                    reasons.append(
+                        f"{label}.examined[{examined_index}] is not a repo path")
+                else:
+                    examined_paths.add(relative)
+            omitted = sorted(set(assigned) - examined_paths)
+            if omitted:
+                reasons.append(
+                    f"{label} did not attest examining {len(omitted)} assigned "
+                    f"files (e.g. {omitted[0]})")
+        findings = result.get("findings")
+        if not isinstance(findings, list):
+            reasons.append(f"{label} artifact findings must be a list")
+            continue
+        for finding_index, finding in enumerate(findings):
+            _validate_finding(
+                finding, f"{label}.findings[{finding_index}]", reasons)
+        artifacts.append({
+            "task": task, "path": result_path, "data": result,
+            "assigned_files": assigned,
+        })
+
+    if dispatch.get("task_count") != len(tasks):
+        reasons.append("dispatch task_count does not match tasks")
+    if dispatch.get("expected_tasks") != task_ids:
+        reasons.append("dispatch expected_tasks does not exactly match task order")
+    if dispatch.get("completed_tasks") != task_ids:
+        reasons.append("dispatch completed_tasks does not exactly match task order")
+    if dispatch.get("incomplete_tasks") != []:
+        reasons.append("dispatch incomplete_tasks must be empty")
+    top_assignments = dispatch.get("assigned_files")
+    expected_assignments = [
+        {"path": path, "sha256": assigned_digests[path],
+         "tasks": sorted(assigned_union[path])}
+        for path in sorted(assigned_union)
+    ]
+    if top_assignments != expected_assignments:
+        reasons.append("dispatch assigned_files is not the exact task assignment union")
+    declared_matrix = dispatch.get("matrix_fingerprint")
+    if not is_sha256(declared_matrix):
+        reasons.append("dispatch matrix_fingerprint is invalid")
+    elif declared_matrix != expected_matrix_fingerprint(dispatch):
+        reasons.append("dispatch matrix_fingerprint does not match its task matrix")
+
+    return {
+        "outcome": "INDETERMINATE" if reasons else "COMPLETE",
+        "reasons": reasons,
+        "dispatch": dispatch,
+        "artifacts": artifacts if not reasons else [],
+        "source_fingerprint": pre_source,
+        "matrix_fingerprint": declared_matrix,
+    }
+
+
+def read_audit_ledger(path):
+    """Audited files WITH the content they were audited at.
+
+    INV-VERIFY-010/015 — the old `audited_files.json` was a bare path list that
+    nothing on the machine wrote. The "fully covered round" leg of the zero gate
+    intersected two frozen committed arrays: it could not rise because a round
+    audited something and could not fall because a round audited nothing, so it
+    reported the same 98.61% for a round where all ten angles died as for one
+    where all ten completed. A provenance-free list is refused outright.
+    """
+    data = read_strict_json(path)
+    if isinstance(data, list):
+        raise ValueError(
+            f"{path} is a provenance-free list of {len(data)} paths: it records "
+            "no content digest, so it cannot say whether those files are still "
+            "the files that were audited. Rebuild it from round evidence "
+            "(`loop.py learn <round_dir>` records every angle's examined list).")
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} must be an audit ledger object")
+    if data.get("version") != AUDIT_LEDGER_VERSION:
+        raise ValueError(
+            f"{path} has audit ledger version {data.get('version')!r}, "
+            f"expected {AUDIT_LEDGER_VERSION}")
+    audited = data.get("audited")
+    if not isinstance(audited, dict):
+        raise ValueError(f"{path} must carry an 'audited' object")
+    for key, value in audited.items():
+        if not isinstance(value, dict) or not isinstance(value.get("digest"), str):
+            raise ValueError(f"{path}: audited entry {key!r} has no digest")
+    return data
+
+
+def normalise_examined(entry, root=None):
+    """Repo-relative path from an agent's free-text `examined` entry."""
+    root = Path(root or ROOT)
+    if not isinstance(entry, str):
+        return None
+    text = entry.strip().split("::")[0].strip().strip('"').strip("'")
+    text = re.sub(r":\d+(?:-\d+)?$", "", text)
+    if not text:
+        return None
+    candidate = Path(text)
+    if candidate.is_absolute():
+        try:
+            text = str(candidate.resolve().relative_to(root.resolve()))
+        except (ValueError, OSError):
+            return None
+    while text.startswith("./"):
+        text = text[2:]
+    return text or None
+
+
+def projected_audit_ledger(collection, audited_path, round_number, root=None,
+                           ledger=None):
+    """Return a v2 ledger advanced only by validated runner assignments.
+
+    Agent-written ``examined`` prose is checked for completeness above, but it
+    never supplies a digest. Coverage authority is the runner's assignment
+    manifest, bound to the clean source fingerprint and re-hashed here.
+    """
+    root = Path(root or ROOT)
+    if ledger is None:
+        try:
+            ledger = read_audit_ledger(audited_path)
+        except FileNotFoundError:
+            ledger = {"version": AUDIT_LEDGER_VERSION, "audited": {}}
+    ledger = json.loads(json.dumps(ledger))
+    audited = ledger.setdefault("audited", {})
+    added = 0
+    if collection.get("outcome") != "COMPLETE":
+        raise ValueError("INDETERMINATE round cannot advance audited coverage")
+    for artifact in collection["artifacts"]:
+        for relative, assigned_digest in artifact["assigned_files"].items():
+            digest = file_digest(root / relative)
+            if digest != assigned_digest:
+                raise ValueError(f"assigned file moved before ledger update: {relative}")
+            audited[relative] = {
+                "digest": digest,
+                "round": round_number,
+                "task": artifact["task"]["id"],
+                "source_fingerprint": collection["source_fingerprint"],
+            }
+            added += 1
+    ledger["version"] = AUDIT_LEDGER_VERSION
+    return ledger, added
+
+
+def record_audited(round_dir, audited_path, round_number, root=None,
+                   ledger=None, collection=None):
+    """Fold one strictly completed round into the digest ledger atomically."""
+    collection = collection or collect_round_artifacts(round_dir, root=root)
+    ledger, added = projected_audit_ledger(
+        collection, audited_path, round_number, root=root, ledger=ledger)
+    write_json_atomic(audited_path, ledger)
+    return added
+
+
+def coverage_stats(reachable_path=REACHABLE_FILES, audited_path=AUDITED_FILES,
+                   root=None, ledger=None):
+    """Coverage measured against the CURRENT content of the reachable tree.
+
+    A file counts as audited only while its bytes are the bytes that were
+    audited, so the number falls when the tree moves under the ledger instead of
+    sitting frozen at a figure measured days earlier.
+    """
+    root = Path(root or ROOT)
     reachable = read_path_set(reachable_path)
-    audited = read_path_set(audited_path)
-    covered = reachable & audited
+    ledger = ledger if ledger is not None else read_audit_ledger(audited_path)
+    audited = ledger.get("audited", {})
+    vanished = sorted(item for item in reachable if not (root / item).exists())
+    if vanished:
+        raise ValueError(
+            f"{reachable_path} is stale: {len(vanished)} listed files no longer "
+            f"exist (e.g. {vanished[0]}). Regenerate it with "
+            "`python3 scripts/masterpiece/reachability.py` before claiming "
+            "coverage over this tree.")
+    covered = set()
+    restale = 0
+    for item in reachable:
+        record = audited.get(item)
+        if not record:
+            continue
+        if record.get("digest") == file_digest(root / item):
+            covered.add(item)
+        else:
+            restale += 1
     percent = (100.0 * len(covered) / len(reachable)) if reachable else 0.0
     return {
         "audited_reachable": len(covered),
         "total_reachable": len(reachable),
+        "changed_since_audit": restale,
         "percent": percent,
         "complete": bool(reachable) and len(covered) == len(reachable),
     }
 
 
-def latest_calibration_for_round(state, round_dir):
+def _validate_inventory(block, label, base, reasons):
+    """Re-hash a receipt inventory; return its validated canonical entries."""
+    if not isinstance(block, dict):
+        reasons.append(f"{label} must be an object")
+        return []
+    files = block.get("files")
+    if not isinstance(files, list) or not files:
+        reasons.append(f"{label}.files must be a non-empty list")
+        return []
+    validated = []
+    seen = set()
+    for index, item in enumerate(files):
+        item_label = f"{label}.files[{index}]"
+        if not isinstance(item, dict):
+            reasons.append(f"{item_label} must be an object")
+            continue
+        try:
+            path = resolve_bound_path(base, item.get("path"), f"{item_label}.path")
+            relative = str(path.relative_to(Path(base).resolve()))
+        except ValueError as error:
+            reasons.append(str(error))
+            continue
+        digest = item.get("sha256")
+        if not is_sha256(digest):
+            reasons.append(f"{item_label}.sha256 is invalid")
+            continue
+        if relative in seen:
+            reasons.append(f"{label} contains duplicate path {relative}")
+        seen.add(relative)
+        if file_digest(path) != digest:
+            reasons.append(f"{item_label} is missing or changed")
+        validated.append({"path": relative, "sha256": digest})
+    fingerprint = manifest_fingerprint(validated)
+    if block.get("fingerprint") != fingerprint:
+        reasons.append(f"{label}.fingerprint does not match its files")
+    return sorted(validated, key=lambda item: item["path"])
+
+
+def _require_inventory_paths(files, required, label, reasons):
+    present = {item["path"] for item in files}
+    missing = sorted(set(required) - present)
+    if missing:
+        reasons.append(
+            f"{label} inventory omits required inputs: {', '.join(missing)}")
+
+
+def validate_qualification(round_dir, collection, coverage, root=None):
+    """Re-derive every leg of a zero-round qualification receipt."""
+    root = Path(root or ROOT).resolve()
+    round_dir = Path(round_dir).expanduser().resolve()
+    reasons = []
+    path = round_dir / QUALIFICATION_RECORD
+    try:
+        receipt = read_strict_json(path)
+    except (OSError, ValueError) as error:
+        return [f"qualification receipt unavailable: {error}"]
+    if not isinstance(receipt, dict):
+        return ["qualification receipt must be an object"]
+    dispatch = collection.get("dispatch") or {}
+    if receipt.get("schema_version") != QUALIFICATION_SCHEMA_VERSION:
+        reasons.append(
+            f"qualification schema_version must be {QUALIFICATION_SCHEMA_VERSION}")
+    if receipt.get("outcome") != "QUALIFIED":
+        reasons.append("qualification outcome must be QUALIFIED")
+    if receipt.get("round") != dispatch.get("round"):
+        reasons.append("qualification round does not match dispatch")
+    if receipt.get("round_dir") != str(round_dir):
+        reasons.append("qualification round_dir is not this exact directory")
+    if receipt.get("mode") != "repeat_sweep":
+        reasons.append("qualification mode must be repeat_sweep")
+    if receipt.get("source_fingerprint") != collection.get("source_fingerprint"):
+        reasons.append("qualification source fingerprint does not match dispatch")
+    if receipt.get("matrix_fingerprint") != collection.get("matrix_fingerprint"):
+        reasons.append("qualification matrix fingerprint does not match dispatch")
+    dispatch_digest = file_digest(round_dir / DISPATCH_RECORD)
+    if receipt.get("dispatch_sha256") != dispatch_digest:
+        reasons.append("qualification dispatch digest is stale")
+    if receipt.get("clean_source") is not True:
+        reasons.append("qualification clean_source must be true")
+    if receipt.get("dispatch_complete") is not True:
+        reasons.append("qualification dispatch_complete must be true")
+    eligibility = dispatch.get("qualification") or {}
+    for key in ("eligible", "preconditions_met", "clean_source",
+                "retirement_forbidden"):
+        if eligibility.get(key) is not True:
+            reasons.append(f"dispatch qualification.{key} must be true")
+    if eligibility.get("recovery") is not False:
+        reasons.append("dispatch qualification.recovery must be false")
+    if eligibility.get("active_writers_declared") != 0:
+        reasons.append("ACTIVE_WRITERS attestation must be exactly zero")
+    if eligibility.get("reasons") != []:
+        reasons.append("dispatch qualification.reasons must be empty")
+    lock = receipt.get("exclusive_lock")
+    dispatch_lock = eligibility.get("exclusive_lock")
+    if lock != dispatch_lock:
+        reasons.append("qualification exclusive lock does not match dispatch")
+    if (not isinstance(lock, dict) or lock.get("held") is not True
+            or not lock.get("owner") or not lock.get("token")):
+        reasons.append("qualification lacks the held exclusive lock proof")
+    for key in ("pre_source_fingerprint", "post_source_fingerprint"):
+        if receipt.get(key) != collection.get("source_fingerprint"):
+            reasons.append(f"qualification {key} does not match the source")
+
+    actual_findings = sum(
+        len(artifact["data"]["findings"])
+        for artifact in collection.get("artifacts", []))
+    if receipt.get("confirmed_findings") != 0 or actual_findings != 0:
+        reasons.append("qualification requires exactly zero confirmed findings")
+
+    coverage_receipt = receipt.get("digest_coverage")
+    if not isinstance(coverage_receipt, dict):
+        reasons.append("qualification digest_coverage must be an object")
+    else:
+        expected_coverage = {
+            "passed": True,
+            "audited_reachable": coverage["audited_reachable"],
+            "total_reachable": coverage["total_reachable"],
+            "changed_since_audit": coverage["changed_since_audit"],
+            "percent": coverage["percent"],
+        }
+        if coverage_receipt != expected_coverage:
+            reasons.append("qualification digest_coverage is not the derived coverage")
+        if not coverage["complete"] or coverage["percent"] != 100.0:
+            reasons.append("digest coverage is below 100%")
+
+    inputs = receipt.get("inputs")
+    if not isinstance(inputs, dict):
+        reasons.append("qualification inputs must be an object")
+        inputs = {}
+    spec_files = _validate_inventory(inputs.get("spec"), "inputs.spec", root, reasons)
+    harness_files = _validate_inventory(
+        inputs.get("harness"), "inputs.harness", root, reasons)
+    gate_files = _validate_inventory(inputs.get("gates"), "inputs.gates", root, reasons)
+    _require_inventory_paths(
+        spec_files,
+        ["docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"],
+        "spec", reasons)
+    brief_paths = [task.get("brief_path") for task in dispatch.get("tasks", [])
+                   if isinstance(task, dict) and isinstance(task.get("brief_path"), str)]
+    _require_inventory_paths(
+        harness_files,
+        ["scripts/masterpiece/loop.py", "scripts/masterpiece/run-round.sh",
+         "scripts/masterpiece/reachable_files.json", *brief_paths],
+        "harness", reasons)
+    _require_inventory_paths(
+        gate_files,
+        ["scripts/ci-local-gates.sh",
+         "scripts/canonical-backend-verification.mjs",
+         "docs/audit/VERIFICATION.md"],
+        "gates", reasons)
+    for name in ("spec", "harness", "gates"):
+        block = inputs.get(name)
+        top_name = "gate_fingerprint" if name == "gates" else f"{name}_fingerprint"
+        if not isinstance(block, dict) or receipt.get(top_name) != block.get("fingerprint"):
+            reasons.append(f"qualification {top_name} does not match its inventory")
+
+    power = receipt.get("power")
+    if not isinstance(power, dict):
+        reasons.append("qualification power must be an object")
+        power = {}
+    if power.get("passed") is not True:
+        reasons.append("power/canary proof did not pass")
+    expected_clusters = power.get("expected_clusters")
+    clusters = power.get("clusters")
+    if (not isinstance(expected_clusters, list) or not expected_clusters
+            or any(not isinstance(item, str) or not item.strip()
+                   for item in expected_clusters)
+            or len(set(expected_clusters)) != len(expected_clusters)):
+        reasons.append("power.expected_clusters must be unique and non-empty")
+        expected_clusters = []
+    cluster_names = []
+    if not isinstance(clusters, list) or not clusters:
+        reasons.append("power.clusters must be a non-empty list")
+        clusters = []
+    for index, cluster in enumerate(clusters):
+        label = f"power.clusters[{index}]"
+        if not isinstance(cluster, dict):
+            reasons.append(f"{label} must be an object")
+            continue
+        name = cluster.get("name")
+        cluster_names.append(name)
+        seeded = cluster.get("seeded")
+        detected = cluster.get("detected")
+        if (not isinstance(name, str) or not name.strip()
+                or not _valid_int(seeded) or seeded < 2
+                or detected != seeded or cluster.get("passed") is not True):
+            reasons.append(
+                f"{label} must pass and detect at least two seeded defects")
+    if cluster_names != expected_clusters:
+        reasons.append("power clusters do not exactly match expected_clusters")
+    power_evidence = _validate_inventory(
+        power.get("evidence"), "power.evidence", round_dir, reasons)
+    expected_power_fingerprint = canonical_sha256({
+        "clusters": clusters,
+        "evidence_fingerprint": manifest_fingerprint(power_evidence),
+    })
+    if power.get("fingerprint") != expected_power_fingerprint:
+        reasons.append("power fingerprint does not match clusters and evidence")
+
+    verification = receipt.get("central_verification")
+    if not isinstance(verification, dict):
+        reasons.append("qualification central_verification must be an object")
+        verification = {}
+    if verification.get("passed") is not True:
+        reasons.append("central verification did not pass")
+    for key in ("source_fingerprint", "pre_source_fingerprint",
+                "post_source_fingerprint"):
+        if verification.get(key) != collection.get("source_fingerprint"):
+            reasons.append(f"central verification {key} is stale")
+    total = verification.get("checks_total")
+    passed = verification.get("checks_passed")
+    if not _valid_int(total) or total < 1 or passed != total:
+        reasons.append("central verification did not pass every declared check")
+    verification_evidence = _validate_inventory(
+        verification.get("evidence"), "central_verification.evidence",
+        round_dir, reasons)
+    expected_verification_fingerprint = canonical_sha256({
+        "source_fingerprint": collection.get("source_fingerprint"),
+        "checks_total": total,
+        "checks_passed": passed,
+        "evidence_fingerprint": manifest_fingerprint(verification_evidence),
+    })
+    if verification.get("fingerprint") != expected_verification_fingerprint:
+        reasons.append("central verification fingerprint is invalid")
+
+    artifacts = receipt.get("artifacts")
+    if not isinstance(artifacts, dict):
+        reasons.append("qualification artifacts must be an object")
+        artifacts = {}
+    if artifacts.get("passed") is not True:
+        reasons.append("required build artifacts did not pass")
+    artifact_files = _validate_inventory(
+        artifacts, "artifacts", round_dir, reasons)
+    artifact_fingerprint = manifest_fingerprint(artifact_files)
+    if receipt.get("artifact_fingerprint") != artifact_fingerprint:
+        reasons.append("qualification artifact_fingerprint is invalid")
+
+    review = receipt.get("self_review")
+    if not isinstance(review, dict):
+        reasons.append("qualification self_review must be an object")
+        review = {}
+    review_task = next((task for task in dispatch.get("tasks", [])
+                        if isinstance(task, dict)
+                        and task.get("id") == review.get("task_id")), None)
+    if review.get("passed") is not True:
+        reasons.append("pinned self-review did not pass")
+    if (not review_task or review_task.get("kind") != "self_review"
+            or review.get("pinned_ref") != review_task.get("pinned_ref")
+            or review.get("artifact_sha256") != review_task.get("artifact_sha256")):
+        reasons.append("self-review is not bound to the pinned dispatch task")
+
+    return reasons
+
+
+def mechanical_calibration_entry(entry):
+    """True only for entries `ingest_calibration` itself wrote."""
+    return (isinstance(entry, dict)
+            and isinstance(entry.get("n"), int)
+            and not isinstance(entry.get("n"), bool)
+            and entry["n"] >= 1
+            and isinstance(entry.get("counts"), dict)
+            and isinstance(entry.get("timestamp"), str)
+            and bool(entry["timestamp"].strip())
+            and is_sha256(entry.get("sample_sha256"))
+            and is_sha256(entry.get("dispatch_sha256"))
+            and is_sha256(entry.get("source_fingerprint"))
+            and is_sha256(entry.get("matrix_fingerprint")))
+
+
+def latest_calibration_for_round(state, round_dir, collection=None):
+    """The verdict record for THIS round directory, or None.
+
+    Matching on the round NUMBER when an entry omitted `round_dir` let one
+    hand-appended `{"round": 122, "passed": true}` qualify every later run of a
+    directory named r122 — including the re-run of a round that was killed. The
+    round directory is now the only key, and an entry that does not carry the
+    shape `ingest_calibration` produces does not qualify at all.
+    """
     resolved = str(Path(round_dir).expanduser().resolve())
-    identity = round_identity(round_dir)
     for entry in reversed(state.get("calibration_history", [])):
-        if entry.get("round_dir") == resolved:
-            return entry
-        if "round_dir" not in entry and entry.get("round") == identity:
+        if isinstance(entry, dict) and entry.get("round_dir") == resolved:
+            if not mechanical_calibration_entry(entry):
+                return None
+            if collection is not None:
+                if entry.get("dispatch_sha256") != file_digest(
+                        Path(round_dir) / DISPATCH_RECORD):
+                    return None
+                if entry.get("source_fingerprint") != collection.get(
+                        "source_fingerprint"):
+                    return None
+                if entry.get("matrix_fingerprint") != collection.get(
+                        "matrix_fingerprint"):
+                    return None
             return entry
     return None
 
@@ -714,72 +1640,174 @@ def status_metrics(state, reachable_path=REACHABLE_FILES,
     )
 
 
-def collect_round_findings(round_dir):
-    findings = []
-    for path in sorted(glob.glob(str(Path(round_dir) / "c*.json"))):
-        data = parse_json_blob(path)
-        if data:
-            findings.extend(data.get("findings", []))
-    return findings
+def findings_from_collection(collection):
+    return [finding
+            for artifact in collection.get("artifacts", [])
+            for finding in artifact["data"]["findings"]]
 
 
-def default_wave_reports():
-    reports = [parse_json_blob(path)
-               for path in glob.glob(str(HOME / "r101" / "w_*.json"))]
-    return [report for report in reports if report]
+def collect_round_findings(round_dir, root=None):
+    collection = collect_round_artifacts(round_dir, root=root)
+    if collection["outcome"] != "COMPLETE":
+        raise ValueError(
+            "round is INDETERMINATE: " + "; ".join(collection["reasons"]))
+    return findings_from_collection(collection)
+
+
+def default_wave_reports(round_dir):
+    """Strict legacy wave reports co-located with this exact round.
+
+    The old default always read ``HOME/r101``. Invoking R122 from a different
+    rounds root therefore either learned stale fixes from another run or, when
+    that one host directory was absent, silently discarded every report. Wave
+    reports are optional, but any report that exists is evidence and must parse
+    as an object rather than disappearing on a read/JSON error.
+    """
+    reports = []
+    for path in sorted(Path(round_dir).glob("w_*.json")):
+        report = read_strict_json(path)
+        if not isinstance(report, dict):
+            raise ValueError(f"wave report must be an object: {path}")
+        reports.append(report)
+    return reports
 
 
 def learn_round(state, round_dir, state_path=STATE,
                 reachable_path=REACHABLE_FILES, audited_path=AUDITED_FILES,
-                wave_reports=None, emit=True):
+                wave_reports=None, emit=True, root=None):
+    root = Path(root or ROOT).resolve()
     round_dir = Path(round_dir).expanduser().resolve()
-    findings = collect_round_findings(round_dir)
-    reports = default_wave_reports() if wave_reports is None else wave_reports
-    learn(state, round_dir, findings, reports)
-
-    zero = len(findings) == 0
+    collection = collect_round_artifacts(round_dir, root=root)
     refusal_reasons = []
-    counted = False
-    if zero:
-        calibration = latest_calibration_for_round(state, round_dir)
-        if calibration is None:
-            refusal_reasons.append(
-                f"no calibration exists for round {round_identity(round_dir)}")
-        elif not calibration.get("passed", False):
-            confirm_rate = calibration.get(
-                "confirm_rate", calibration.get("rates", {}).get("confirmed", 0.0))
-            refusal_reasons.append(
-                "calibration failed "
-                f"(confirm_rate={confirm_rate:.1%})")
+    if collection["outcome"] != "COMPLETE":
+        refusal_reasons.extend(collection["reasons"])
+    dispatch = collection.get("dispatch") or {}
+    if dispatch.get("round") != state.get("round"):
+        refusal_reasons.append(
+            "dispatch round does not match the current state round")
+    findings = (findings_from_collection(collection)
+                if collection["outcome"] == "COMPLETE" else [])
+    zero = collection["outcome"] == "COMPLETE" and len(findings) == 0
+    projected_ledger = None
+    coverage = None
+    if collection["outcome"] == "COMPLETE":
         try:
-            coverage = coverage_stats(reachable_path, audited_path)
-            if not coverage["complete"]:
-                refusal_reasons.append(
-                    f"coverage is {coverage['percent']:.2f}%, requires 100%")
+            projected_ledger, _ = projected_audit_ledger(
+                collection, audited_path, dispatch.get("round"), root=root)
+            coverage = coverage_stats(
+                reachable_path, audited_path, root=root,
+                ledger=projected_ledger)
         except (OSError, ValueError) as error:
             refusal_reasons.append(f"coverage unavailable: {error}")
 
-        if refusal_reasons:
-            state["consecutive_zero_rounds"] = 0
+    counted = False
+    if collection["outcome"] == "COMPLETE" and findings:
+        # Finding calibration remains the empirical >=70% confirmation gate.
+        # Zero rounds have no findings to sample and are powered by canaries in
+        # the qualification receipt instead.
+        state["consecutive_zero_rounds"] = 0
+        calibration = latest_calibration_for_round(
+            state, round_dir, collection=collection)
+        if calibration is None:
+            refusal_reasons.append("no dispatch-bound finding calibration exists")
         else:
-            state["consecutive_zero_rounds"] += 1
-            counted = True
+            confirm_rate = calibration.get(
+                "confirm_rate", calibration.get("rates", {}).get("confirmed", 0.0))
+            if (calibration.get("passed") is not True
+                    or not isinstance(confirm_rate, (int, float))
+                    or isinstance(confirm_rate, bool) or confirm_rate < 0.70):
+                refusal_reasons.append(
+                    "finding calibration failed the 70% confirmation floor "
+                    f"(confirm_rate={confirm_rate:.1%})")
+    elif zero and coverage is not None:
+        refusal_reasons.extend(validate_qualification(
+            round_dir, collection, coverage, root=root))
+        # INV-VERIFY-026: schema-v1 receipts were handwritten after the runner
+        # had already released its lock and could advance state without a
+        # frozen anchor, R122 lane reduction, or centrally executed evidence.
+        # Zero transitions now have one supported writer/validator:
+        # control_plane.py qualify + advance-round.  Keep this legacy parser
+        # for diagnostics and mutation fixtures, but never let it publish a
+        # clean sweep.
+        refusal_reasons.append(
+            "zero rounds must be finalized with control_plane.py qualify and "
+            "advance-round under the frozen schema-v2 contract")
     else:
         state["consecutive_zero_rounds"] = 0
 
-    state["history"].append({
+    if refusal_reasons:
+        state["consecutive_zero_rounds"] = 0
+        state.setdefault("history", []).append({
+            "round": state.get("round"),
+            "findings": len(findings),
+            "high": sum(1 for finding in findings
+                        if finding.get("severity") == "high"),
+            "outcome": "INDETERMINATE",
+            "advanced": False,
+            "zero_streak_counted": False,
+            "zero_streak_refusal": refusal_reasons,
+        })
+        save(state, state_path)
+        if emit:
+            for reason in refusal_reasons:
+                print(f"ROUND INDETERMINATE: {reason}")
+            print(f"not learned. round remains {state.get('round')} "
+                  "zero_streak=0")
+        return {
+            "outcome": "INDETERMINATE",
+            "zero": zero,
+            "counted": False,
+            "advanced": False,
+            "refusal_reasons": refusal_reasons,
+            "findings": len(findings),
+        }
+
+    try:
+        reports = (default_wave_reports(round_dir)
+                   if wave_reports is None else wave_reports)
+    except (OSError, ValueError) as error:
+        refusal_reasons.append(f"wave-report evidence unavailable: {error}")
+        state["consecutive_zero_rounds"] = 0
+        state.setdefault("history", []).append({
+            "round": state.get("round"),
+            "findings": len(findings),
+            "high": sum(1 for finding in findings
+                        if finding.get("severity") == "high"),
+            "outcome": "INDETERMINATE",
+            "advanced": False,
+            "zero_streak_counted": False,
+            "zero_streak_refusal": refusal_reasons,
+        })
+        save(state, state_path)
+        if emit:
+            print(f"ROUND INDETERMINATE: {refusal_reasons[-1]}")
+        return {
+            "outcome": "INDETERMINATE", "zero": zero, "counted": False,
+            "advanced": False, "refusal_reasons": refusal_reasons,
+            "findings": len(findings),
+        }
+    learn(state, round_dir, findings, reports, collection=collection)
+    if zero:
+        state["consecutive_zero_rounds"] += 1
+        counted = True
+    else:
+        state["consecutive_zero_rounds"] = 0
+    if projected_ledger is None:
+        raise AssertionError("accepted round has no projected audit ledger")
+    write_json_atomic(audited_path, projected_ledger)
+    state.setdefault("history", []).append({
         "round": state["round"],
         "findings": len(findings),
         "high": sum(1 for finding in findings
                     if finding.get("severity") == "high"),
+        "outcome": "QUALIFIED" if zero else "FINDINGS_ACCEPTED",
+        "advanced": True,
         "zero_streak_counted": counted,
-        "zero_streak_refusal": refusal_reasons,
+        "zero_streak_refusal": [],
     })
     state["round"] += 1
     save(state, state_path)
     if emit:
-        for reason in refusal_reasons:
-            print(f"ZERO STREAK REFUSED: {reason}")
         print(f"learned. round->{state['round']} "
               f"zero_streak={state['consecutive_zero_rounds']} "
               f"classes={len(state['learned_failure_classes'])} "
@@ -787,9 +1815,11 @@ def learn_round(state, round_dir, state_path=STATE,
               f"budget={state['harness']['angle_file_budget']} "
               f"retired={state.get('retired_angles', [])}")
     return {
+        "outcome": "QUALIFIED" if zero else "FINDINGS_ACCEPTED",
         "zero": zero,
         "counted": counted,
-        "refusal_reasons": refusal_reasons,
+        "advanced": True,
+        "refusal_reasons": [],
         "findings": len(findings),
     }
 
@@ -825,172 +1855,411 @@ def synthetic_verdict(sample, confirmed, refuted, uncertain, refuted_why):
     }
 
 
-def run_self_test():
-    cov2 = HOME / "cov2"
-    r103 = HOME / "r103"
-    try:
-        check(cov2.is_dir(), f"missing real calibration data: {cov2}")
-        check(r103.is_dir(), f"missing real calibration data: {r103}")
-        with tempfile.TemporaryDirectory(
-                prefix=".loop-self-test-", dir=MASTERPIECE) as temp_name:
-            temp = Path(temp_name)
-            test_state_path = temp / "state.json"
-            state = json.loads(json.dumps(load()))
-            state["calibration_history"] = []
-            state["brief_amendments"] = []
-            state["calibration"]["round_seeds"] = {}
-            save(state, test_state_path)
+def _fixture_inventory(base, paths):
+    files = [{"path": path, "sha256": file_digest(Path(base) / path)}
+             for path in paths]
+    return {"fingerprint": manifest_fingerprint(files), "files": files}
 
-            cov_sample_path = temp / "cov2_calibration_sample.json"
-            cov_sample, cov_command = calibrate_round(
-                state, cov2, 16, test_state_path, cov_sample_path, emit=False)
-            cov_records = collect_result_findings(cov2)
-            check(len(cov_sample["sample"]) == 16,
-                  "calibrate did not return the requested 16 findings")
-            population_producers = {item["producer"] for item in cov_records}
-            sample_producers = {item["producer"] for item in cov_sample["sample"]}
-            check(len(sample_producers) == min(16, len(population_producers)),
-                  "producer/angle stratification collapsed onto too few agents")
-            population_severities = {item["severity"] for item in cov_records}
-            sample_severities = {item["severity"] for item in cov_sample["sample"]}
-            check(sample_severities == population_severities,
-                  "severity stratification omitted a populated severity")
-            seed_key = str(cov2.resolve())
-            backup = read_strict_json(Path(f"{test_state_path}.bak"))
-            check(seed_key in state["calibration"]["round_seeds"],
-                  "calibration seed was not recorded in state")
-            check(seed_key not in backup["calibration"]["round_seeds"],
-                  "state backup did not preserve the version before the new seed")
-            check("codex exec --sandbox read-only" in cov_command,
-                  "calibrate did not emit a ready-to-run codex exec command")
-            check("REFUTING" in cov_command and "quoted_line" in cov_command,
-                  "verifier command omitted adversarial verification instructions")
-            check(str(cov_sample_path.resolve()) in cov_command,
-                  "verifier command did not embed the written sample")
-            repeat_path = temp / "cov2_calibration_repeat.json"
-            repeated, _ = calibrate_round(
-                state, cov2, 16, test_state_path, repeat_path, emit=False)
-            check(repeated["sample"] == cov_sample["sample"],
-                  "recorded seed did not reproduce the exact sample")
-            print("PASS calibrate: cov2 requested=16 sampled=16 "
-                  f"producers={len(sample_producers)} "
-                  f"severities={','.join(sorted(sample_severities))} deterministic=yes")
 
-            fail_verdict_path = temp / "fail_verdict.json"
-            write_json_atomic(fail_verdict_path, synthetic_verdict(
-                cov_sample, 8, 8, 0,
-                "There is no production caller; the unreachable route has no active capability."))
-            before = len(active_amendments(state))
-            failed = ingest_calibration(
-                state, cov2, fail_verdict_path,
-                "2026-08-15T00:00:00+03:00", test_state_path,
-                cov_sample_path, emit=True)
-            check(not failed["passed"] and failed["confirm_rate"] == 0.5,
-                  "50% confirmation did not fail at the 70% gate")
-            check(len(active_amendments(state)) == before + 1,
-                  "recurring 50% refutations did not append an active amendment")
-            check(active_amendments(state)[-1]["cause"] == "no-production-reachability",
-                  "refutations were not diagnosed as reachability bias")
-            cause_probes = [
-                "No production caller reaches this unreachable route.",
-                "The operation is guarded elsewhere by a service layer guard.",
-                "This is intended behaviour and explicitly by design.",
-                "The file is a dead code legacy duplicate.",
-                "A compile-time flag is not set in production builds.",
-                "The claim read the wrong model/column.",
-            ]
-            diagnosed = dict(diagnose_refutations([
-                {"verdict": "refuted", "why": why} for why in cause_probes]))
-            check(set(diagnosed) == set(REMEDIES)
-                  and all(count == 1 for count in diagnosed.values()),
-                  "starter cause mapping failed to classify every known refutation bias")
-            print("PASS calibrate-ingest fail path: rate=50.0% refusal=yes amendment=1")
-
-            r103_sample_path = temp / "r103_calibration_sample.json"
-            r103_sample, _ = calibrate_round(
-                state, r103, 10, test_state_path, r103_sample_path, emit=False)
-            check(len({item["producer"] for item in r103_sample["sample"]}) == 10,
-                  "r103 sample did not cover all ten producing agents")
-            pass_verdict_path = temp / "pass_verdict.json"
-            write_json_atomic(pass_verdict_path, synthetic_verdict(
-                r103_sample, 9, 1, 0,
-                "A single claim was contradicted by its exact production caller."))
-            passed = ingest_calibration(
-                state, r103, pass_verdict_path,
-                "2026-08-15T00:01:00+03:00", test_state_path,
-                r103_sample_path, emit=True)
-            check(passed["passed"] and passed["confirm_rate"] == 0.9,
-                  "90% confirmation did not pass the 70% gate")
-            print("PASS calibrate-ingest pass path: r103 rate=90.0% pass=yes")
-
-            rendered = render_common(state, "self-test green", "self-test")
-            check("CALIBRATION REMEDIES" in rendered,
-                  "render_common omitted the calibration section")
-            check(REMEDIES["no-production-reachability"] in rendered,
-                  "render_common omitted the appended reachability remedy")
-            append_remedies(
-                state, [("wrong-model-or-column", 2)], "self-test",
-                "2026-08-15T00:02:00+03:00")
-            rendered = render_common(state, "self-test green", "self-test")
-            check(REMEDIES["wrong-model-or-column"] in rendered,
-                  "render_common omitted the newest amendment")
-            check(rendered.index(REMEDIES["wrong-model-or-column"])
-                  < rendered.index(REMEDIES["no-production-reachability"]),
-                  "render_common did not put the most recent amendment first")
-            print("PASS render_common: amendments present, most recent first")
-
-            zero_dir = temp / "r999"
-            zero_dir.mkdir()
-            real_zero = cov2 / "cov_125.json"
-            zero_result = read_strict_json(real_zero)
-            check(zero_result.get("findings") == [],
-                  "real cov2 zero fixture unexpectedly contains findings")
-            write_json_atomic(zero_dir / "c1.json", zero_result)
-            reachable = read_strict_json(REACHABLE_FILES)
-            check(len(reachable) > 0, "real reachable_files.json is empty")
-            test_reachable = temp / "reachable_files.json"
-            test_audited = temp / "audited_files.json"
-            write_json_atomic(test_reachable, reachable)
-            write_json_atomic(test_audited, reachable)
-            state["round"] = 999
-            state["consecutive_zero_rounds"] = 1
-            save(state, test_state_path)
-            learned = learn_round(
-                state, zero_dir, test_state_path, test_reachable, test_audited,
-                wave_reports=[], emit=True)
-            check(learned["zero"] and not learned["counted"],
-                  "uncalibrated zero round incorrectly counted")
-            check(state["consecutive_zero_rounds"] == 0,
-                  "false zero preserved or incremented the consecutive streak")
-            check(any("no calibration exists" in reason
-                      for reason in learned["refusal_reasons"]),
-                  "uncalibrated refusal did not print the specific reason")
-            check(not any("coverage" in reason
-                          for reason in learned["refusal_reasons"]),
-                  "100% self-test coverage incorrectly blocked learn")
-            print("PASS learn honesty gate: uncalibrated zero refused and streak reset")
-
-            state["calibration_history"].append({
-                "round": 999,
-                "round_dir": str(zero_dir.resolve()),
-                "confirm_rate": 0.9,
+def _qualification_fixture(parent, mode="repeat_sweep", findings=None):
+    case = Path(tempfile.mkdtemp(prefix="case-", dir=parent))
+    root = case / "repo"
+    round_dir = case / "rounds" / "r900"
+    round_dir.mkdir(parents=True)
+    tracked = {
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md": "INV self test\n",
+        "docs/audit/VERIFICATION.md": "verify\n",
+        "scripts/masterpiece/loop.py": "# harness\n",
+        "scripts/masterpiece/run-round.sh": "#!/bin/sh\n",
+        "scripts/masterpiece/reachable_files.json":
+            json.dumps(["src/a.py", "src/b.py"]) + "\n",
+        "scripts/masterpiece/angles/c1.txt": "sweep a\n",
+        "scripts/masterpiece/angles/c2.txt": "review b\n",
+        "scripts/ci-local-gates.sh": "#!/bin/sh\n",
+        "scripts/canonical-backend-verification.mjs": "// verify\n",
+        "src/a.py": "A = 1\n",
+        "src/b.py": "B = 2\n",
+    }
+    for relative, content in tracked.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    for command in (
+        ["git", "init", "-q", str(root)],
+        ["git", "-C", str(root), "config", "user.email", "test@example.com"],
+        ["git", "-C", str(root), "config", "user.name", "Loop Test"],
+        ["git", "-C", str(root), "add", "."],
+        ["git", "-C", str(root), "commit", "-q", "-m", "fixture"],
+    ):
+        subprocess.run(command, check=True, capture_output=True)
+    snapshot = current_source_snapshot(root)
+    by_path = {item["path"]: item["sha256"] for item in snapshot["manifest"]}
+    finding_list = findings or []
+    definitions = [
+        ("c1", "sweep", None, "scripts/masterpiece/angles/c1.txt", "src/a.py",
+         finding_list),
+        ("c2", "self_review", snapshot["head"],
+         "scripts/masterpiece/angles/c2.txt", "src/b.py", []),
+    ]
+    tasks = []
+    for task_id, kind, pinned_ref, brief, assigned, task_findings in definitions:
+        artifact_name = f"{task_id}.json"
+        status_name = f"{task_id}.status"
+        write_json_atomic(round_dir / artifact_name, {
+            "angle": task_id,
+            "examined": [assigned],
+            "findings": task_findings,
+        })
+        (round_dir / status_name).write_text("exit 0\n")
+        task = {
+            "id": task_id,
+            "kind": kind,
+            "brief_path": brief,
+            "brief_sha256": by_path[brief],
+            "prompt_sha256": hashlib.sha256(
+                f"prompt:{task_id}".encode()).hexdigest(),
+            "assigned_files": [
+                {"path": assigned, "sha256": by_path[assigned]}],
+            "source_fingerprint": snapshot["fingerprint"],
+            "status": "completed",
+            "exit_code": 0,
+            "status_file": status_name,
+            "artifact_path": artifact_name,
+            "artifact_sha256": file_digest(round_dir / artifact_name),
+            "artifact_valid": True,
+            "artifact_error": None,
+            "resumed": False,
+        }
+        if pinned_ref is not None:
+            task["pinned_ref"] = pinned_ref
+        tasks.append(task)
+    task_ids = [task["id"] for task in tasks]
+    lock = {"held": True, "owner": "self-test", "token": "lock-900"}
+    dispatch = {
+        "schema_version": DISPATCH_SCHEMA_VERSION,
+        "outcome": "COMPLETE",
+        "round": 900,
+        "round_dir": str(round_dir.resolve()),
+        "raw_mode": mode,
+        "mode": mode,
+        "qualification": {
+            "eligible": True,
+            "recovery": False,
+            "preconditions_met": True,
+            "clean_source": True,
+            "active_writers_declared": 0,
+            "exclusive_lock": lock,
+            "retirement_forbidden": True,
+            "reasons": [],
+        },
+        "source": {
+            "repo_root": str(root.resolve()),
+            "head": snapshot["head"],
+            "base_tree": snapshot["head"],
+            "pre_tree_fingerprint": snapshot["fingerprint"],
+            "post_tree_fingerprint": snapshot["fingerprint"],
+            "moved": False,
+            "manifest": snapshot["manifest"],
+        },
+        "tasks": tasks,
+        "task_count": len(tasks),
+        "expected_tasks": task_ids,
+        "completed_tasks": task_ids,
+        "incomplete_tasks": [],
+        "assigned_files": [
+            {"path": "src/a.py", "sha256": by_path["src/a.py"], "tasks": ["c1"]},
+            {"path": "src/b.py", "sha256": by_path["src/b.py"], "tasks": ["c2"]},
+        ],
+    }
+    dispatch["matrix_fingerprint"] = expected_matrix_fingerprint(dispatch)
+    write_json_atomic(round_dir / DISPATCH_RECORD, dispatch)
+    reachable = root / "scripts/masterpiece/reachable_files.json"
+    audited = case / "audited_files.json"
+    write_json_atomic(audited, {"version": AUDIT_LEDGER_VERSION, "audited": {}})
+    collection = collect_round_artifacts(round_dir, root=root)
+    if collection["outcome"] == "COMPLETE":
+        ledger, _ = projected_audit_ledger(
+            collection, audited, 900, root=root)
+        coverage = coverage_stats(
+            reachable, audited, root=root, ledger=ledger)
+        (round_dir / "power.log").write_text("2/2 canaries detected\n")
+        (round_dir / "verification.log").write_text("all checks passed\n")
+        (round_dir / "android.aab").write_bytes(b"fresh aab")
+        power_evidence = _fixture_inventory(round_dir, ["power.log"])
+        clusters = [{
+            "name": "tenant-detector", "seeded": 2,
+            "detected": 2, "passed": True,
+        }]
+        power = {
+            "passed": True,
+            "expected_clusters": ["tenant-detector"],
+            "clusters": clusters,
+            "evidence": power_evidence,
+            "fingerprint": canonical_sha256({
+                "clusters": clusters,
+                "evidence_fingerprint": power_evidence["fingerprint"],
+            }),
+        }
+        verification_evidence = _fixture_inventory(
+            round_dir, ["verification.log"])
+        verification = {
+            "passed": True,
+            "source_fingerprint": snapshot["fingerprint"],
+            "pre_source_fingerprint": snapshot["fingerprint"],
+            "post_source_fingerprint": snapshot["fingerprint"],
+            "checks_total": 1,
+            "checks_passed": 1,
+            "evidence": verification_evidence,
+        }
+        verification["fingerprint"] = canonical_sha256({
+            "source_fingerprint": snapshot["fingerprint"],
+            "checks_total": 1,
+            "checks_passed": 1,
+            "evidence_fingerprint": verification_evidence["fingerprint"],
+        })
+        artifacts = _fixture_inventory(round_dir, ["android.aab"])
+        artifacts["passed"] = True
+        spec = _fixture_inventory(
+            root, ["docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"])
+        harness = _fixture_inventory(root, [
+            "scripts/masterpiece/loop.py",
+            "scripts/masterpiece/run-round.sh",
+            "scripts/masterpiece/reachable_files.json",
+            "scripts/masterpiece/angles/c1.txt",
+            "scripts/masterpiece/angles/c2.txt",
+        ])
+        gates = _fixture_inventory(root, [
+            "scripts/ci-local-gates.sh",
+            "scripts/canonical-backend-verification.mjs",
+            "docs/audit/VERIFICATION.md",
+        ])
+        receipt = {
+            "schema_version": QUALIFICATION_SCHEMA_VERSION,
+            "outcome": "QUALIFIED",
+            "round": 900,
+            "round_dir": str(round_dir.resolve()),
+            "mode": mode,
+            "source_fingerprint": snapshot["fingerprint"],
+            "matrix_fingerprint": dispatch["matrix_fingerprint"],
+            "dispatch_sha256": file_digest(round_dir / DISPATCH_RECORD),
+            "clean_source": True,
+            "dispatch_complete": True,
+            "exclusive_lock": lock,
+            "pre_source_fingerprint": snapshot["fingerprint"],
+            "post_source_fingerprint": snapshot["fingerprint"],
+            "confirmed_findings": 0,
+            "digest_coverage": {
                 "passed": True,
-            })
-            state["consecutive_zero_rounds"] = 0
-            save(state, test_state_path)
-            qualified = learn_round(
-                state, zero_dir, test_state_path, test_reachable, test_audited,
-                wave_reports=[], emit=False)
-            check(qualified["counted"] and state["consecutive_zero_rounds"] == 1,
-                  "calibrated zero at 100% coverage did not increment the streak")
-            print("PASS learn qualification path: calibrated full-coverage zero counted")
+                "audited_reachable": coverage["audited_reachable"],
+                "total_reachable": coverage["total_reachable"],
+                "changed_since_audit": coverage["changed_since_audit"],
+                "percent": coverage["percent"],
+            },
+            "inputs": {"spec": spec, "harness": harness, "gates": gates},
+            "spec_fingerprint": spec["fingerprint"],
+            "harness_fingerprint": harness["fingerprint"],
+            "gate_fingerprint": gates["fingerprint"],
+            "power": power,
+            "central_verification": verification,
+            "artifacts": artifacts,
+            "artifact_fingerprint": artifacts["fingerprint"],
+            "self_review": {
+                "passed": True,
+                "task_id": "c2",
+                "pinned_ref": snapshot["head"],
+                "artifact_sha256": tasks[1]["artifact_sha256"],
+            },
+        }
+        write_json_atomic(round_dir / QUALIFICATION_RECORD, receipt)
+    return {
+        "case": case, "root": root, "round_dir": round_dir,
+        "reachable": reachable, "audited": audited,
+    }
 
-            metrics = status_metrics(state)
-            for label in ("coverage:", "last_confirm_rate:",
-                          "active_amendments:", "consecutive_zero_rounds:"):
-                check(label in metrics, f"status omitted {label}")
-            print("PASS status: all four masterpiece metrics present")
-        print("SELF-TEST PASS: 7 checks over real cov2/r103 data")
+
+def _test_state(round_number=900, streak=1):
+    state = json.loads(json.dumps(load()))
+    state["round"] = round_number
+    state["consecutive_zero_rounds"] = streak
+    state["history"] = []
+    state["calibration_history"] = []
+    state["retired_angles"] = []
+    return state
+
+
+def run_self_test():
+    try:
+        with tempfile.TemporaryDirectory(prefix="loop-self-test-") as temp_name:
+            temp = Path(temp_name)
+
+            fresh = _qualification_fixture(temp, mode="fresh_sweep")
+            fresh_collection = collect_round_artifacts(
+                fresh["round_dir"], root=fresh["root"])
+            check(fresh_collection["outcome"] == "COMPLETE",
+                  "a complete fresh audit was mistaken for a dead dispatch")
+            fresh_state = _test_state(streak=1)
+            fresh_state_path = fresh["case"] / "state.json"
+            save(fresh_state, fresh_state_path)
+            fresh_learned = learn_round(
+                fresh_state, fresh["round_dir"], fresh_state_path,
+                fresh["reachable"], fresh["audited"], wave_reports=[],
+                emit=False, root=fresh["root"])
+            check(not fresh_learned["counted"]
+                  and fresh_state["consecutive_zero_rounds"] == 0
+                  and any("mode must be repeat_sweep" in reason
+                          for reason in fresh_learned["refusal_reasons"]),
+                  "a fresh zero was eligible for the repeat-sweep streak")
+            print("PASS fresh zero: completed audit refused for zero streak")
+
+            partial = _qualification_fixture(temp)
+            partial_dispatch = read_strict_json(
+                partial["round_dir"] / DISPATCH_RECORD)
+            partial_dispatch["outcome"] = "INDETERMINATE"
+            partial_dispatch["completed_tasks"] = ["c1"]
+            partial_dispatch["incomplete_tasks"] = ["c2"]
+            partial_dispatch["tasks"][1]["status"] = "failed"
+            partial_dispatch["tasks"][1]["exit_code"] = 9
+            (partial["round_dir"] / "c2.status").write_text("exit 9\n")
+            write_json_atomic(partial["round_dir"] / DISPATCH_RECORD, partial_dispatch)
+            partial_result = collect_round_artifacts(
+                partial["round_dir"], root=partial["root"])
+            check(partial_result["outcome"] == "INDETERMINATE"
+                  and any("nonzero" in reason for reason in partial_result["reasons"]),
+                  "partial/nonzero dispatch was accepted")
+            print("PASS partial dispatch: missing/nonzero task makes round indeterminate")
+
+            malformed = _qualification_fixture(temp)
+            (malformed["round_dir"] / "c1.status").write_text("running\n")
+            malformed_result = collect_round_artifacts(
+                malformed["round_dir"], root=malformed["root"])
+            check(any("malformed" in reason for reason in malformed_result["reasons"]),
+                  "malformed status was accepted")
+            print("PASS status schema: malformed completion proof refused")
+
+            duplicate = _qualification_fixture(temp)
+            duplicate_dispatch = read_strict_json(
+                duplicate["round_dir"] / DISPATCH_RECORD)
+            duplicate_dispatch["tasks"][1]["id"] = "c1"
+            write_json_atomic(duplicate["round_dir"] / DISPATCH_RECORD,
+                              duplicate_dispatch)
+            duplicate_result = collect_round_artifacts(
+                duplicate["round_dir"], root=duplicate["root"])
+            check(any("duplicate task id" in reason
+                      for reason in duplicate_result["reasons"]),
+                  "duplicate expected artifact identity was accepted")
+            print("PASS dispatch schema: duplicate task identity refused")
+
+            stale = _qualification_fixture(temp)
+            (stale["root"] / "src/a.py").write_text("A = 999\n")
+            stale_result = collect_round_artifacts(
+                stale["round_dir"], root=stale["root"])
+            check(stale_result["outcome"] == "INDETERMINATE"
+                  and any("stale" in reason or "changed" in reason
+                          or "not git-clean" in reason
+                          for reason in stale_result["reasons"]),
+                  "stale assigned digest was accepted")
+            print("PASS digest binding: changed source invalidates coverage")
+
+            valid = _qualification_fixture(temp)
+            collection = collect_round_artifacts(
+                valid["round_dir"], root=valid["root"])
+            check(collection["outcome"] == "COMPLETE",
+                  "; ".join(collection["reasons"]))
+            ledger, added = projected_audit_ledger(
+                collection, valid["audited"], 900, root=valid["root"])
+            coverage = coverage_stats(
+                valid["reachable"], valid["audited"], root=valid["root"],
+                ledger=ledger)
+            check(added == 2 and coverage["complete"],
+                  "v2 runner-assigned digest coverage did not advance to 100%")
+            original_receipt = read_strict_json(
+                valid["round_dir"] / QUALIFICATION_RECORD)
+            for missing_key, expected in (
+                ("power", "power"),
+                ("central_verification", "central_verification"),
+                ("artifacts", "artifacts"),
+            ):
+                broken = json.loads(json.dumps(original_receipt))
+                broken.pop(missing_key)
+                write_json_atomic(valid["round_dir"] / QUALIFICATION_RECORD, broken)
+                reasons = validate_qualification(
+                    valid["round_dir"], collection, coverage, root=valid["root"])
+                check(any(expected in reason for reason in reasons),
+                      f"missing {missing_key} proof was accepted")
+            print("PASS qualification legs: missing power/verification/artifact refused")
+
+            mismatch = json.loads(json.dumps(original_receipt))
+            mismatch["matrix_fingerprint"] = "0" * 64
+            write_json_atomic(valid["round_dir"] / QUALIFICATION_RECORD, mismatch)
+            mismatch_reasons = validate_qualification(
+                valid["round_dir"], collection, coverage, root=valid["root"])
+            check(any("matrix fingerprint" in reason
+                      for reason in mismatch_reasons),
+                  "mismatched receipt fingerprint was accepted")
+            print("PASS fingerprint binding: stale matrix receipt refused")
+
+            write_json_atomic(
+                valid["round_dir"] / QUALIFICATION_RECORD, original_receipt)
+            check(validate_qualification(
+                valid["round_dir"], collection, coverage,
+                root=valid["root"]) == [],
+                "valid qualification receipt did not revalidate")
+            state = _test_state(streak=0)
+            state_path = valid["case"] / "state.json"
+            save(state, state_path)
+            qualified = learn_round(
+                state, valid["round_dir"], state_path, valid["reachable"],
+                valid["audited"], wave_reports=[], emit=False,
+                root=valid["root"])
+            check(not qualified["counted"] and not qualified["advanced"]
+                  and state["consecutive_zero_rounds"] == 0
+                  and any("control_plane.py" in reason
+                          for reason in qualified["refusal_reasons"]),
+                  "legacy handwritten qualification advanced the streak")
+            recorded = read_audit_ledger(valid["audited"])
+            check(recorded["audited"] == {},
+                  "refused legacy qualification changed the audit ledger")
+            print("PASS legacy zero: diagnosed but refused; schema-v2 finalizer required")
+
+            finding = {
+                "title": "Concrete defect", "severity": "high",
+                "file": "src/a.py:1", "trigger": "Run A",
+                "wrong_outcome": "A corrupts data", "evidence": "A = 1",
+                "ruled_out": "Production caller proven", "fix_sketch": "Fix A",
+            }
+            for rate, accepted in ((0.69, False), (0.70, True)):
+                finding_case = _qualification_fixture(
+                    temp, findings=[finding])
+                finding_collection = collect_round_artifacts(
+                    finding_case["round_dir"], root=finding_case["root"])
+                state = _test_state(streak=1)
+                state["calibration_history"] = [{
+                    "round": 900,
+                    "round_dir": str(finding_case["round_dir"].resolve()),
+                    "n": 100,
+                    "counts": {"confirmed": int(rate * 100),
+                               "refuted": 100 - int(rate * 100), "uncertain": 0},
+                    "timestamp": "2026-08-22T00:00:00Z",
+                    "sample_sha256": "1" * 64,
+                    "dispatch_sha256": file_digest(
+                        finding_case["round_dir"] / DISPATCH_RECORD),
+                    "source_fingerprint": finding_collection["source_fingerprint"],
+                    "matrix_fingerprint": finding_collection["matrix_fingerprint"],
+                    "confirm_rate": rate,
+                    "passed": True,
+                }]
+                state_path = finding_case["case"] / "state.json"
+                save(state, state_path)
+                learned = learn_round(
+                    state, finding_case["round_dir"], state_path,
+                    finding_case["reachable"], finding_case["audited"],
+                    wave_reports=[], emit=False, root=finding_case["root"])
+                check(learned["advanced"] is accepted
+                      and state["consecutive_zero_rounds"] == 0,
+                      f"finding calibration boundary {rate:.0%} was wrong")
+            print("PASS finding calibration: 69% refused, 70% accepted, streak reset")
+
+        print("SELF-TEST PASS: 9 qualification/ledger checks")
         return True
     except Exception as error:
         print(f"SELF-TEST FAIL: {error}")

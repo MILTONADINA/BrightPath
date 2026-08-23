@@ -90,6 +90,20 @@ describe('DataTable', () => {
     expect(screen.getByText('bob@example.com')).toBeTruthy();
   });
 
+  it('does not advertise inert rows as buttons', () => {
+    wrap(<DataTable data={data} columns={columns} />);
+    expect(screen.getByText('Alice Mwangi').closest('tr')?.getAttribute('role')).toBeNull();
+  });
+
+  it('makes an actionable row mouse- and keyboard-operable', () => {
+    const onRowClick = vi.fn();
+    wrap(<DataTable data={data} columns={columns} onRowClick={onRowClick} />);
+    const row = screen.getByText('Alice Mwangi').closest('tr')!;
+    expect(row.getAttribute('role')).toBe('button');
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(onRowClick).toHaveBeenCalledWith(data[0]);
+  });
+
   it('shows No data available when data is empty', () => {
     wrap(<DataTable data={[]} columns={columns} />);
     expect(screen.getByText('No data available')).toBeTruthy();

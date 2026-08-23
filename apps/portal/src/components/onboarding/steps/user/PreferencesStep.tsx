@@ -232,7 +232,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
             )}
             <Button type="submit" disabled={isSaving}>
               {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
-              Save & Continue
+              Save &amp; Continue
             </Button>
           </Box>
         </Box>

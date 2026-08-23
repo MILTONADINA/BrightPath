@@ -603,6 +603,9 @@ describe('TvetService', () => {
       } as any);
 
       expect((result as { id: string }).id).toBe('ca-prior');
+      expect(mockPrismaService.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+      );
       // The dedup lookup must key on the normalised @db.Date and attempt_number.
       const dedupArgs =
         mockPrismaService.competency_assessments.findFirst.mock.calls[0][0];

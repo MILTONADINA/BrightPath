@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
 
 // Mutable search-param state so individual tests can drive ?upgrade=true.
 const setSearchParamsSpy = vi.fn();
@@ -112,6 +113,7 @@ describe('SubscriptionBillingPage', () => {
     billingState.invoices = [{
       id: 'inv-1',
       amount: 50,
+      currency: 'USD',
       status: 'pending',
       due_date: '2026-08-15T00:00:00.000Z',
     }];
@@ -125,6 +127,7 @@ describe('SubscriptionBillingPage', () => {
     billingState.payments = [{
       id: 'payment-1',
       amount: 50,
+      currency: 'USD',
       status: 'completed',
       method: 'M-Pesa',
       created_at: '2026-08-01T10:30:00.000Z',
@@ -147,6 +150,7 @@ describe('SubscriptionBillingPage', () => {
       id: 'payment-1',
       invoice_id: 'invoice-1',
       amount: 40,
+      currency: 'USD',
       status: 'completed',
       method: 'card',
       created_at: '2026-08-01T10:30:00.000Z',
@@ -156,11 +160,11 @@ describe('SubscriptionBillingPage', () => {
 
     const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
     expect(totalPaidCard).not.toBeNull();
-    expect(totalPaidCard?.textContent).toContain('$40');
+    expect(totalPaidCard?.textContent).toContain(formatStoredFeeMoney(40, 'USD'));
   });
 
   it('fails closed instead of showing zero totals when a ledger query fails', () => {
-    billingState.invoices = [{ id: 'invoice-1', amount: 100, status: 'partial' }];
+    billingState.invoices = [{ id: 'invoice-1', amount: 100, currency: 'USD', status: 'partial' }];
     billingState.error = new Error('payments unavailable');
 
     wrap(<SubscriptionBillingPage />);
@@ -176,6 +180,7 @@ describe('SubscriptionBillingPage', () => {
     }];
     billingState.payments = [{
       id: 'payment-1', invoice_id: 'invoice-1', amount: 100,
+      currency: 'USD',
       status: 'completed', method: 'card', created_at: '2026-08-01T10:30:00.000Z',
     }];
 
@@ -183,8 +188,8 @@ describe('SubscriptionBillingPage', () => {
 
     const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
     expect(totalPaidCard).not.toBeNull();
-    expect(totalPaidCard?.textContent).toContain('$100');
-    expect(totalPaidCard?.textContent).not.toContain('$200');
+    expect(totalPaidCard?.textContent).toContain(formatStoredFeeMoney(100, 'USD'));
+    expect(totalPaidCard?.textContent).not.toContain(formatStoredFeeMoney(200, 'USD'));
   });
 
   it('preserves paid legacy invoices that have no payment row', () => {
@@ -197,7 +202,24 @@ describe('SubscriptionBillingPage', () => {
 
     const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
     expect(totalPaidCard).not.toBeNull();
-    expect(totalPaidCard?.textContent).toContain('$75');
+    expect(totalPaidCard?.textContent).toContain(formatStoredFeeMoney(75, 'USD'));
+  });
+
+  it('does not collapse completed payments in different currencies into one amount', () => {
+    billingState.invoices = [{
+      id: 'legacy-kes', amount: 75, currency: 'KES', status: 'paid',
+      due_date: '2020-08-15T00:00:00.000Z',
+    }];
+    billingState.payments = [{
+      id: 'payment-usd', invoice_id: 'other-invoice', amount: 25, currency: 'USD',
+      status: 'completed', method: 'card', created_at: '2026-08-01T10:30:00.000Z',
+    }];
+
+    wrap(<SubscriptionBillingPage />);
+
+    const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
+    expect(totalPaidCard?.textContent).toContain('Mixed currencies');
+    expect(totalPaidCard?.textContent).not.toContain(formatStoredFeeMoney(100, 'USD'));
   });
 
   it('renders without crashing', () => {

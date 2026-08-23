@@ -4,9 +4,18 @@ import { Prisma } from '@prisma/client';
 type Tx = Prisma.TransactionClient;
 
 const toCents = (value: unknown): number | null => {
-  const amount = Number(value);
-  const cents = Math.round(amount * 100);
-  return Number.isFinite(amount) && Number.isSafeInteger(cents) ? cents : null;
+  try {
+    const cents = new Prisma.Decimal(value as Prisma.Decimal.Value).times(100);
+    if (
+      !cents.isInteger() ||
+      cents.abs().greaterThan(Number.MAX_SAFE_INTEGER)
+    ) {
+      return null;
+    }
+    return cents.toNumber();
+  } catch {
+    return null;
+  }
 };
 
 const metadataRecord = (value: unknown): Record<string, unknown> =>
@@ -35,10 +44,10 @@ export async function completeOverpaymentReconciliation(
     payment: { id: string; amount: unknown };
     tenantId: string;
     invoiceId: string;
-    invoiceAmount: number; // justified: validated/rounded reconciliation amount
+    invoiceAmount: Prisma.Decimal.Value;
     creditNote: {
       id: string | null;
-      amount: number; // justified: rounded surplus persisted as Decimal
+      amount: Prisma.Decimal.Value;
     };
   },
 ): Promise<void> {
@@ -85,13 +94,20 @@ export async function completeOverpaymentReconciliation(
       metadata: {
         ...metadata,
         invoice_allocations: [
-          { invoice_id: args.invoiceId, amount: invoiceCents / 100 },
+          {
+            invoice_id: args.invoiceId,
+            amount: new Prisma.Decimal(invoiceCents).dividedBy(100).toFixed(2),
+          },
         ],
         overpayment_allocation: {
           invoice_id: args.invoiceId,
-          invoice_amount: invoiceCents / 100,
+          invoice_amount: new Prisma.Decimal(invoiceCents)
+            .dividedBy(100)
+            .toFixed(2),
           credit_note_id: args.creditNote.id,
-          credit_note_amount: creditCents / 100,
+          credit_note_amount: new Prisma.Decimal(creditCents)
+            .dividedBy(100)
+            .toFixed(2),
         },
       },
     },

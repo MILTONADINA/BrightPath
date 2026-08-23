@@ -12,6 +12,10 @@ describe('CommunicationBroadcastDispatchService', () => {
     profiles: { findMany: jest.Mock };
     user_roles: { findMany: jest.Mock };
     broadcast_logs: { create: jest.Mock; findFirst: jest.Mock };
+    // INV-CONC-001: the log claim now runs inside an interactive transaction
+    // that takes an advisory lock on the natural key first.
+    $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
   let notifications: { createBulkNotifications: jest.Mock };
 
@@ -23,6 +27,8 @@ describe('CommunicationBroadcastDispatchService', () => {
         create: jest.fn().mockResolvedValue({ id: 'b-1' }),
         findFirst: jest.fn().mockResolvedValue(null),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
     };
     notifications = {
       createBulkNotifications: jest.fn().mockResolvedValue(undefined),
@@ -338,10 +344,12 @@ describe('CommunicationBroadcastDispatchService', () => {
       'role:teacher',
     );
     // …and the dedup lookup includes that fingerprint, so staff is NOT matched
-    // against the parent broadcast.
-    expect(prisma.broadcast_logs.findFirst.mock.calls[1][0].where.subject).toBe(
-      'role:teacher',
-    );
+    // against the parent broadcast. (Each dispatch looks up twice now: the
+    // cheap pre-check and the re-check inside the advisory-locked claim, so
+    // assert on the LAST lookup — the staff claim.)
+    expect(
+      prisma.broadcast_logs.findFirst.mock.calls.at(-1)?.[0].where.subject,
+    ).toBe('role:teacher');
     // BOTH broadcasts dispatch — the second is never suppressed.
     expect(prisma.broadcast_logs.create).toHaveBeenCalledTimes(2);
     expect(notifications.createBulkNotifications).toHaveBeenCalledTimes(2);

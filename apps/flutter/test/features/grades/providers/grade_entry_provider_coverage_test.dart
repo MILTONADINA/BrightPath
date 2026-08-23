@@ -621,7 +621,7 @@ void main() {
       expect(s.error, 'Failed to load existing grades');
       expect(s.entries, isEmpty);
       expect(
-          ctx.api.getCalls.where((call) => call.path == '/students'), isEmpty);
+          ctx.api.getCalls.where((call) => call.path == '/students'), isEmpty,);
     });
 
     test('does nothing when no class has been selected', () async {

@@ -123,7 +123,7 @@ export function parseAmount(amountStr: string, currency: Currency): number {
   }
 
   const currencyInfo = SUPPORTED_CURRENCIES[currency];
-  return parseFloat(amount.toFixed(currencyInfo.decimals));
+  return Number(amount.toFixed(currencyInfo.decimals));
 }
 
 /**

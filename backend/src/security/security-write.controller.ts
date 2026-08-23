@@ -21,7 +21,6 @@ import {
   ProcessGatePassDto,
   UpdateSecuritySettingsDto,
   DeleteSessionsDto,
-  LogLoginAttemptDto,
   LogSensitiveActionDto,
 } from './dto/security-write.dto';
 
@@ -113,13 +112,6 @@ export class SecurityWriteController {
   @ApiOperation({ summary: 'Remove one of the caller’s trusted devices' })
   removeTrustedDevice(@Req() req: Request, @Uuid('deviceId') deviceId: string) {
     return this.security.removeTrustedDevice(deviceId, sub(req));
-  }
-
-  @Post('login-attempts')
-  @Roles(...ADMINS)
-  @ApiOperation({ summary: 'Record a login attempt' })
-  logLoginAttempt(@Req() req: Request, @Body() dto: LogLoginAttemptDto) {
-    return this.writes.logLoginAttempt(sub(req), { ...dto });
   }
 
   @Delete('login-attempts/:userId')

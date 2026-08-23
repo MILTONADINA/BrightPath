@@ -6,6 +6,7 @@ import Box from "@mui/material/Box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { QUOTA_BREACH_RESULT_CAP } from "@/lib/api/platform";
 import type {
   PlatformPaymentIssue,
   PlatformSystemHealth,
@@ -139,6 +140,11 @@ export function PlatformUsageAnalyticsCard({
   onRetry,
   onNavigate,
 }: UsageAnalyticsCardProps) {
+  const breachCount = quotaBreaches?.length ?? 0;
+  // INV-TRUTH-004: /platform/quota-breaches is hard-capped at 50 without total
+  // metadata. At the cap this is a lower bound, never a complete breach count.
+  const breachCountLabel = breachCount === QUOTA_BREACH_RESULT_CAP ? `${breachCount}+` : breachCount;
+
   return (
     <Card>
       <CardHeader>
@@ -160,8 +166,8 @@ export function PlatformUsageAnalyticsCard({
               <QueryUnavailable message="Quota breach data unavailable" onRetry={onRetry} />
             ) : (
               <>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{quotaBreaches.length}</Box>
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Tenants currently over limits</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{breachCountLabel}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{`Current breach feed; capped at ${QUOTA_BREACH_RESULT_CAP}`}</Box>
               </>
             )}
           </Box>

@@ -87,11 +87,19 @@ export default function ParentHome() {
   const _hasChildSelected = !!effectiveChildId;
 
   // Use new hooks for parent dashboard data (only if we have a child selected)
-  const { data: feeSummaryData } = useStudentFeeSummaryDashboard(effectiveChildId || "");
-  const { data: statsData } = useStudentStats(effectiveChildId || "", undefined, currentTerm?.id || undefined);
-  const { data: attendanceStats } = useStudentAttendanceStats(effectiveChildId || "");
-  const { data: unreadMessages } = useUnreadMessages(profile?.id || "", effectiveChildId || undefined);
-  const { data: upcomingEvents } = useStudentUpcomingEvents(effectiveChildId || "", 3);
+  const {
+    data: feeSummaryData,
+    error: feeSummaryError,
+    refetch: refetchFeeSummary,
+  } = useStudentFeeSummaryDashboard(effectiveChildId || "");
+  const { data: statsData, error: statsError, refetch: refetchStats } = useStudentStats(effectiveChildId || "", undefined, currentTerm?.id || undefined);
+  const {
+    data: attendanceStats,
+    error: attendanceError,
+    refetch: refetchAttendance,
+  } = useStudentAttendanceStats(effectiveChildId || "");
+  const { data: unreadMessages, error: unreadError, refetch: refetchUnread } = useUnreadMessages(profile?.id || "", effectiveChildId || undefined);
+  const { data: upcomingEvents, error: upcomingError, refetch: refetchUpcoming } = useStudentUpcomingEvents(effectiveChildId || "", 3);
 
   // Transform fee summary to match expected format. The backend
   // (GET /finance/students/:id/summary) nests the totals under `summary`
@@ -146,13 +154,17 @@ export default function ParentHome() {
     termName: currentTerm?.name,
   } : null;
 
-  // Transform attendance stats
+  // INV-TRUTH-001: absence caused by a rejected read is not a measured 0%.
+  // Null travels into both attendance renderers so they print an unavailable
+  // state; the old zero-filled object turned every outage into a real-looking
+  // attendance record.
   const attendanceSummary = attendanceStats ? {
     present: attendanceStats.present || 0,
     absent: attendanceStats.absent || 0,
     late: attendanceStats.late || 0,
     rate: attendanceStats.attendanceRate || 0,
-  } : { present: 0, absent: 0, late: 0, rate: 0 };
+  } : null;
+  const dashboardDetailError = feeSummaryError ?? attendanceError ?? null;
 
   // Transform recent communications from unread messages
   const recentCommunications = unreadMessages?.map(msg => ({
@@ -174,7 +186,10 @@ export default function ParentHome() {
   // parents.controller.ts throws ForbiddenException, which raises no toast and is not
   // retried by the query client) fell through to "No children linked to your account".
   // The condition must test the QUERY's error, not the derived array's truthiness.
-  const criticalError = !childrenLoading && !!childrenError;
+  // INV-TRUTH-001: stats, unread mail, and events outages are not zero/empty
+  // dashboard facts; suppress the success dashboard and retry every read.
+  const dashboardReadError = childrenError ?? statsError ?? unreadError ?? upcomingError;
+  const criticalError = !childrenLoading && !!dashboardReadError;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -182,10 +197,10 @@ export default function ParentHome() {
 
       {criticalError && (
         <ErrorState
-          error={childrenError}
+          error={dashboardReadError}
           title="Failed to load dashboard"
           message="We couldn't load your children's information. Please try again."
-          retry={() => refetchChildren()}
+          retry={() => { void Promise.all([refetchChildren(), refetchStats(), refetchUnread(), refetchUpcoming()]); }}
         />
       )}
 
@@ -195,7 +210,7 @@ export default function ParentHome() {
         </Box>
       )}
 
-      {!children || children.length === 0 ? (
+      {criticalError ? null : !children || children.length === 0 ? (
         // Only a SUCCESSFUL read of zero children may print the "not linked" copy.
         !childrenLoading && !criticalError && (
           <Card>
@@ -241,9 +256,19 @@ export default function ParentHome() {
                 </CardHeader>
               </Card>
 
+              {dashboardDetailError && (
+                <ErrorState
+                  error={dashboardDetailError}
+                  title="Some dashboard details could not be loaded"
+                  message="Fee or attendance information is unavailable. Please try again."
+                  retry={() => void Promise.all([refetchFeeSummary(), refetchAttendance()])}
+                />
+              )}
+
               <ParentHomeStatCards
                 feeSummary={feeSummary}
                 feeCurrency={feeCurrency}
+                feeAvailable={!!feeSummaryData && !feeSummaryError}
                 academicPerformance={academicPerformance}
                 attendanceSummary={attendanceSummary}
                 unreadCount={unreadMessagesLoaded}

@@ -84,14 +84,14 @@ export async function creditInvoice(
   invoiceId: string,
   amount: Prisma.Decimal | number | string | null | undefined,
 ): Promise<string | null> {
-  const paymentAmount = Math.round((Number(amount) || 0) * 100) / 100;
+  const paymentAmount = new Prisma.Decimal(amount ?? 0).toDecimalPlaces(2);
   // A POSITIVE credit must never resurrect a written-off invoice: if a settlement
   // (webhook/reconciliation) lands AFTER an admin cancelled/voided/refunded the
   // invoice, crediting it would flip status back to paid/partial and silently
   // reverse the write-off (over-collection). Block that by filtering terminal
   // statuses in the atomic updateMany WHERE (race-safe — no read-modify-write).
   let where: Prisma.invoicesWhereInput;
-  if (paymentAmount > 0) {
+  if (paymentAmount.greaterThan(0)) {
     where = {
       id: invoiceId,
       tenant_id: tenantId,
@@ -108,7 +108,7 @@ export async function creditInvoice(
     where = {
       id: invoiceId,
       tenant_id: tenantId,
-      amount_paid: { gte: Math.abs(paymentAmount) },
+      amount_paid: { gte: paymentAmount.abs() },
     };
   }
   const claimed = await tx.invoices.updateMany({
@@ -122,6 +122,6 @@ export async function creditInvoice(
   // makes over-credit structurally impossible for EVERY creditInvoice caller
   // (webhook/reconcile-single/reconcile-multi) with no extra query.
   return setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId, {
-    enforceNoOverCredit: paymentAmount > 0,
+    enforceNoOverCredit: paymentAmount.greaterThan(0),
   });
 }

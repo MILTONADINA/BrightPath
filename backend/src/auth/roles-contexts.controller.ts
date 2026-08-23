@@ -18,9 +18,9 @@ import { Roles, UserRole } from './roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertActorCanRevokeRoleContext } from './revoke-role-ceiling';
 import {
-  assertRoleTargetInTenant,
-  resolveRoleForMutation,
-} from './role-mutation-policy';
+  createRoleContextInActorScope,
+  listRoleContextsInActorScope,
+} from './role-context-scope.helper';
 import { updateRoleContextWithCeiling } from './role-context-update.helper';
 import { deleteRoleContextWithContinuity } from './role-context-delete.helper';
 import {
@@ -50,11 +50,9 @@ export class RolesContextsController {
     // role rows.
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new ForbiddenException('No tenant context');
-    return this.prisma.user_roles.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 200,
-    });
+    // INV-TENANCY-002: a school-scoped admin lists their own schools' rows,
+    // never every school's staff-to-role map.
+    return listRoleContextsInActorScope(this.prisma, tenantId, req.user.sub);
   }
 
   @Post('contexts')
@@ -68,23 +66,14 @@ export class RolesContextsController {
     // body value (that would let an admin plant a role in another tenant).
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new ForbiddenException('No tenant context');
-    // tenant_id comes ONLY from the JWT; ignore any body-supplied tenant_id.
-    // The role is validated/canonicalised AND ceiling-checked (R20-05).
-    await assertRoleTargetInTenant(this.prisma, tenantId, data.user_id);
-    const role = await resolveRoleForMutation(
-      this.prisma,
-      tenantId,
-      req.user.sub,
-      data.role,
-    );
-    return this.prisma.user_roles.create({
-      data: {
-        user_id: data.user_id,
-        role,
-        department: data.department ?? null,
-        title: data.title ?? null,
-        tenant_id: tenantId,
-      },
+    // The role is validated/canonicalised AND ceiling-checked (R20-05), and
+    // INV-TENANCY-002 files the row under the school the caller's own
+    // authority comes from instead of minting the tenant-wide grant.
+    return createRoleContextInActorScope(this.prisma, tenantId, req.user.sub, {
+      user_id: data.user_id,
+      role: data.role,
+      department: data.department,
+      title: data.title,
     });
   }
 
@@ -98,6 +87,8 @@ export class RolesContextsController {
   ) {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new ForbiddenException('No tenant context');
+    // The row's own school bounds the ceiling inside updateRoleContextWithCeiling
+    // -> resolveRoleReplacement (INV-TENANCY-002).
     return updateRoleContextWithCeiling(
       this.prisma,
       tenantId,
@@ -119,7 +110,7 @@ export class RolesContextsController {
     // R30-04: revoking is ceiling-bound. Resolve the target row's role and
     // require the actor to be able to grant it, else an ADMIN could strip an
     // owner/platform_admin row. Fail closed (missing row -> NotFound).
-    const authorizedRole = await assertActorCanRevokeRoleContext(
+    const authorizedContext = await assertActorCanRevokeRoleContext(
       this.prisma,
       tenantId,
       req.user.sub,
@@ -129,7 +120,7 @@ export class RolesContextsController {
       this.prisma,
       tenantId,
       id,
-      authorizedRole,
+      authorizedContext,
     );
   }
 }

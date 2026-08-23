@@ -33,11 +33,11 @@ export interface Invoice {
     term_id?: string | null;
     issue_date: string;
     due_date: string;
-    subtotal: number;
-    discount_amount: number;
-    total_amount: number;
-    amount_paid: number;
-    balance: number; // Auto-calculated
+    subtotal: string;
+    discount_amount: string;
+    total_amount: string;
+    amount_paid: string;
+    balance: string | null;
     currency: string | null;
     /**
      * Canonical backend vocabulary (backend/src/finance/invoice-status.ts,
@@ -69,8 +69,8 @@ export interface InvoiceItem {
     fee_structure_id?: string | null;
     description: string;
     quantity: number;
-    unit_price: number;
-    amount: number; // Auto-calculated
+    unit_price: string;
+    amount: string | null;
     created_at: string;
 }
 
@@ -236,6 +236,7 @@ export interface DuplicatePaymentResult {
 export interface PaymentPlanWithDetails {
   id: string;
   total_amount: number;
+  currency: string;
   status: string;
   student: {
     first_name: string;
@@ -264,6 +265,7 @@ export interface PaymentHistoryItem {
 export type { FinancialReportByTerm } from './report-types';
 
 export interface FinanceSummaryStats {
+  currency: string | null;
   totalRevenue: number;
   totalPending: number;
   paidCount: number;
@@ -277,6 +279,7 @@ export interface PaymentPlan {
   tenant_id: string;
   student_id: string;
   total_amount: number;
+  currency: string;
   installments: number;
   payment_schedule: Array<{
     due_date: string;

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 /**
  * Per-student timetable: a student's timetable IS their current class
@@ -73,7 +74,10 @@ export class TimetableStudentService {
         class_section_id: classSectionId,
       },
       take: 200,
-      include: { subjects: true, staff: { select: STAFF_IDENTITY_SELECT } },
+      include: {
+        subjects: { select: SUBJECT_APPLIED_SELECT },
+        staff: { select: STAFF_IDENTITY_SELECT },
+      },
       orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
     });
   }

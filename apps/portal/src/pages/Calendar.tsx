@@ -24,7 +24,7 @@ import {
 } from "@/lib/db-calendar-date";
 
 const Calendar = () => {
-  const { hasRole, profile } = useAuth();
+  const { hasRole } = useAuth();
   const [selectedMonth, setSelectedMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
@@ -34,20 +34,23 @@ const Calendar = () => {
   const monthStart = format(startOfMonth(selectedMonth), "yyyy-MM-dd");
   const monthEnd = format(endOfMonth(selectedMonth), "yyyy-MM-dd");
   
-  const { data: events = [], isLoading, error: eventsError } = useCalendarEvents(monthStart, monthEnd);
-  const { data: calendarSettings } = useCalendarSettings();
+  const { data: events = [], isLoading, error: eventsError, refetch: refetchEvents } = useCalendarEvents(monthStart, monthEnd);
+  const { data: calendarSettings, error: settingsError, refetch: refetchSettings } = useCalendarSettings();
   const deleteMutation = useDeleteCalendarEvent();
 
   const canManage = hasRole('admin') || hasRole('principal');
 
-  // Show error state if critical data fails to load
-  if (eventsError && !profile?.tenant_id) {
+  // INV-TRUTH-001: both reads feed visible facts. The old event guard required
+  // no tenant even though that disables the query, and settings failures became
+  // invented Saturday/Sunday weekends. Error must win over empty/default UI.
+  const readError = eventsError ?? settingsError;
+  if (readError) {
     return (
       <ErrorState
-        error={eventsError as Error}
+        error={readError}
         title="Failed to load calendar"
-        message="Unable to load calendar events. Please try again."
-        retry={() => window.location.reload()}
+        message="Calendar events and settings could not be verified. Please try again."
+        retry={() => { void refetchEvents(); void refetchSettings(); }}
       />
     );
   }

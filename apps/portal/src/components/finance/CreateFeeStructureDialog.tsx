@@ -30,6 +30,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateFeeStructure, useAcademicYearsDirect } from "@/hooks/useFees";
 import { Box } from "@mui/material";
 import { feeCurrencyUnitLabel, type FeeCurrencyResolution } from "@/lib/fee-currency";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 const feeStructureSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -54,7 +55,7 @@ export function CreateFeeStructureDialog({
 }: CreateFeeStructureDialogProps) {
   const createFeeStructure = useCreateFeeStructure();
   const isCreating = createFeeStructure.isPending;
-  const { data: academicYears } = useAcademicYearsDirect();
+  const { data: academicYears, error: yearsError, refetch: refetchYears } = useAcademicYearsDirect();
 
   const form = useForm<FeeStructureFormData>({
     resolver: zodResolver(feeStructureSchema),
@@ -75,7 +76,7 @@ export function CreateFeeStructureDialog({
     await createFeeStructure.mutateAsync({
       academic_year_id: academicYearId,
       name: data.name,
-      amount: parseFloat(data.amount),
+      amount: Number(data.amount),
       category: data.category,
       billing_frequency: data.frequency,
       is_mandatory: true,
@@ -84,6 +85,12 @@ export function CreateFeeStructureDialog({
     form.reset();
     onOpenChange(false);
   };
+
+  // INV-TRUTH-001: a rejected academic-year read is not an empty selector and
+  // must not leave an apparently operable create action that silently no-ops.
+  if (yearsError) return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent>
+    <ErrorState error={yearsError} title="Failed to load academic years" retry={() => void refetchYears()} />
+  </DialogContent></Dialog>;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

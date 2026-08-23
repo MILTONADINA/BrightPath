@@ -17,9 +17,9 @@ export interface TenantDirectoryEntry {
   slug?: string;
   status: 'active' | 'suspended' | 'pending';
   plan?: string;
-  school_count: number;
-  student_count: number;
-  staff_count: number;
+  school_count?: number;
+  student_count?: number;
+  staff_count?: number;
   subscription_end?: string;
   created_at: string;
 }
@@ -32,13 +32,11 @@ export interface TenantRegistryEntry extends TenantDirectoryEntry {
 }
 
 export async function fetchTenantsForDirectory(): Promise<TenantDirectoryEntry[]> {
-  const { data } = await backendApi.get<TenantDirectoryEntry[]>('/platform/tenants/directory');
-  return data;
+  return fetchAllPlatformTenantRows<TenantDirectoryEntry>();
 }
 
 export async function fetchTenantRegistry(): Promise<TenantRegistryEntry[]> {
-  const { data } = await backendApi.get<TenantRegistryEntry[]>('/platform/tenants/registry');
-  return data;
+  return fetchAllPlatformTenantRows<TenantRegistryEntry>();
 }
 
 export async function suspendTenant(tenantId: string): Promise<{ success: boolean }> {

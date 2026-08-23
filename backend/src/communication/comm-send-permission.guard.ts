@@ -234,7 +234,7 @@ export class CommSendPermissionGuard implements CanActivate {
 
     if (verdict.requiresApproval) {
       this.logger.warn(
-        `Comm approval required: tenant=${tenantId} user=${request.user?.sub ?? request.user?.userId ?? 'unknown'} channel=${channel} kind=${spec.kind}`,
+        `Communication approval required: channel=${channel} kind=${spec.kind}`,
       );
       // The existing approval queue gates communication templates. Immediate
       // raw-body endpoints cannot truthfully mark themselves approved, so they
@@ -259,11 +259,11 @@ export class CommSendPermissionGuard implements CanActivate {
           channel,
           limit: verdict.dailyLimit,
         });
-      } catch (error) {
+      } catch {
         // Cost/governance limits fail CLOSED. A counter outage must not turn a
         // configured paid-channel cap into unlimited dispatch.
         this.logger.error(
-          `Comm daily-limit reservation failed: tenant=${tenantId} user=${userId} channel=${channel}: ${String(error)}`,
+          `Communication daily-limit reservation failed: channel=${channel}`,
         );
         throw new ServiceUnavailableException(
           'Unable to verify the communication daily limit',

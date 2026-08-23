@@ -53,7 +53,7 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const mockInvoice: BillingInvoice = {
+const mockInvoice: BillingInvoice & { currency: string } = {
   id: 'inv1',
   tenant_id: 't1',
   organization_id: 'o1',
@@ -62,6 +62,7 @@ const mockInvoice: BillingInvoice = {
   billing_period_start: '2024-01-01',
   billing_period_end: '2024-01-31',
   total_amount: 15000,
+  currency: 'KES',
   paid_amount: 0,
   status: 'pending',
   due_date: '2024-02-15',

@@ -93,6 +93,14 @@ describe('studentLifecycleStats', () => {
     }
   });
 
+  it('scopes every school-labelled lifecycle count by organization', async () => {
+    const { prisma, count } = prismaWith([0, 0, 0, 0]);
+    await studentLifecycleStats(prisma, TENANT, NOW, 'school-a');
+    for (let i = 0; i < 4; i += 1) {
+      expect(whereOf(count, i).organization_id).toBe('school-a');
+    }
+  });
+
   it('derives the month from the TENANT-local day, not the server instant', async () => {
     // 31 Dec 21:00 UTC is already 1 Jan in Nairobi (UTC+3), so the window must
     // be January's, not December's. enrollment_date is @db.Date — a calendar

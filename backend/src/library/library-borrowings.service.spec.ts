@@ -7,6 +7,11 @@ describe('LibraryBorrowingsService', () => {
   let service: LibraryBorrowingsService;
 
   const mockPrismaService = {
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'librarian', organization_id: null }]),
+    },
     library_books: {
       findFirst: jest.fn(),
       update: jest.fn(),
@@ -64,9 +69,11 @@ describe('LibraryBorrowingsService', () => {
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           $queryRaw: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
           library_books: {
-            findFirst: jest
-              .fn()
-              .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'b-1',
+              available_copies: 3,
+              organization_id: 'org-1',
+            }),
             updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           },
           students: {
@@ -150,9 +157,11 @@ describe('LibraryBorrowingsService', () => {
             $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
             $queryRaw: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
             library_books: {
-              findFirst: jest
-                .fn()
-                .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+              findFirst: jest.fn().mockResolvedValue({
+                id: 'b-1',
+                available_copies: 3,
+                organization_id: 'org-1',
+              }),
               updateMany: jest.fn().mockResolvedValue({ count: 1 }),
             },
             students: {
@@ -250,9 +259,11 @@ describe('LibraryBorrowingsService', () => {
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_books: {
-            findFirst: jest
-              .fn()
-              .mockResolvedValue({ id: 'b-1', available_copies: null }),
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'b-1',
+              available_copies: null,
+              organization_id: 'org-1',
+            }),
           },
         };
         return cb(txMock);
@@ -277,9 +288,11 @@ describe('LibraryBorrowingsService', () => {
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_books: {
-            findFirst: jest
-              .fn()
-              .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'b-1',
+              available_copies: 3,
+              organization_id: 'org-1',
+            }),
             updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           },
           students: {
@@ -312,9 +325,11 @@ describe('LibraryBorrowingsService', () => {
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
           library_books: {
-            findFirst: jest
-              .fn()
-              .mockResolvedValue({ id: 'b-1', available_copies: 1 }),
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'b-1',
+              available_copies: 1,
+              organization_id: 'org-1',
+            }),
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
           students: {
@@ -352,9 +367,11 @@ describe('LibraryBorrowingsService', () => {
             $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
             $queryRaw: txQueryRaw,
             library_books: {
-              findFirst: jest
-                .fn()
-                .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+              findFirst: jest.fn().mockResolvedValue({
+                id: 'b-1',
+                available_copies: 3,
+                organization_id: 'org-1',
+              }),
               updateMany: txBookUpdateMany,
             },
             // Initial guard saw a live row; the later FOR UPDATE returns none,
@@ -402,9 +419,11 @@ describe('LibraryBorrowingsService', () => {
             // transaction; without this the mock throws '$queryRaw is not a function'.
             $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
             library_books: {
-              findFirst: jest
-                .fn()
-                .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+              findFirst: jest.fn().mockResolvedValue({
+                id: 'b-1',
+                available_copies: 3,
+                organization_id: 'org-1',
+              }),
               updateMany: txBookUpdateMany,
             },
             students: { findFirst: txStudentFindFirst },
@@ -432,6 +451,7 @@ describe('LibraryBorrowingsService', () => {
           where: {
             id: 'foreign-student',
             tenant_id: 'tenant-1',
+            organization_id: 'org-1',
             deleted_at: null,
           },
           select: { id: true },
@@ -451,9 +471,11 @@ describe('LibraryBorrowingsService', () => {
             // transaction; without this the mock throws '$queryRaw is not a function'.
             $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
             library_books: {
-              findFirst: jest
-                .fn()
-                .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+              findFirst: jest.fn().mockResolvedValue({
+                id: 'b-1',
+                available_copies: 3,
+                organization_id: 'org-1',
+              }),
               updateMany: jest.fn(),
             },
             students: { findFirst: txStudentFindFirst },
@@ -482,6 +504,7 @@ describe('LibraryBorrowingsService', () => {
           where: {
             id: 'foreign-staff',
             tenant_id: 'tenant-1',
+            organization_id: 'org-1',
             deleted_at: null,
           },
           select: { id: true },
@@ -548,11 +571,15 @@ describe('LibraryBorrowingsService', () => {
         borrower_type: 'student',
         returned_date: null,
         due_date: new Date('2099-12-31'),
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: 'org-1' },
       };
       const { txBookUpdate, txExecuteRaw } = mockReturnTransaction(borrowing);
 
-      const result = await service.returnBook('bor-1', 'tenant-1');
+      const result = await service.returnBook(
+        'bor-1',
+        'tenant-1',
+        'librarian-1',
+      );
 
       expect(result.returned_date).toBeDefined();
       expect(result.fineAmount).toBe(0);
@@ -576,11 +603,15 @@ describe('LibraryBorrowingsService', () => {
           borrower_type: 'student',
           returned_date: null,
           due_date: new Date('2099-12-31'),
-          library_books: { id: 'b-1' },
+          library_books: { id: 'b-1', organization_id: 'org-1' },
         };
         const { txUpdateMany } = mockReturnTransaction(borrowing);
 
-        const result = await service.returnBook('bor-1', 'tenant-1');
+        const result = await service.returnBook(
+          'bor-1',
+          'tenant-1',
+          'librarian-1',
+        );
 
         expect(mockPrismaService.tenants.findUnique).toHaveBeenCalledWith({
           where: { id: 'tenant-1' },
@@ -599,21 +630,21 @@ describe('LibraryBorrowingsService', () => {
     it('should throw NotFoundException when borrowing not found', async () => {
       mockReturnTransaction(null);
 
-      await expect(service.returnBook('bad-id', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.returnBook('bad-id', 'tenant-1', 'librarian-1'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when book already returned', async () => {
       mockReturnTransaction({
         id: 'bor-1',
         returned_date: new Date(),
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: 'org-1' },
       });
 
-      await expect(service.returnBook('bor-1', 'tenant-1')).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.returnBook('bor-1', 'tenant-1', 'librarian-1'),
+      ).rejects.toThrow(BadRequestException);
     });
 
     // R5-19 regression: the mark-returned transition is a compare-and-set
@@ -629,15 +660,15 @@ describe('LibraryBorrowingsService', () => {
         borrower_type: 'student',
         returned_date: null,
         due_date: new Date('2099-12-31'),
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: 'org-1' },
       };
       const { txBookUpdate, txFineCreate } = mockReturnTransaction(borrowing, {
         transitionCount: 0,
       });
 
-      await expect(service.returnBook('bor-1', 'tenant-1')).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.returnBook('bor-1', 'tenant-1', 'librarian-1'),
+      ).rejects.toThrow(BadRequestException);
       // The loser of the race must not touch inventory or fines.
       expect(txBookUpdate).not.toHaveBeenCalled();
       expect(txFineCreate).not.toHaveBeenCalled();
@@ -655,15 +686,19 @@ describe('LibraryBorrowingsService', () => {
         borrower_type: 'student',
         returned_date: null,
         due_date: new Date('2099-12-31'),
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: 'org-1' },
       };
       const { txFindFirst, txUpdateMany } = mockReturnTransaction(borrowing);
 
-      await service.returnBook('bor-1', 'tenant-1');
+      await service.returnBook('bor-1', 'tenant-1', 'librarian-1');
 
       expect(txFindFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'bor-1', tenant_id: 'tenant-1' },
+          where: expect.objectContaining({
+            id: 'bor-1',
+            tenant_id: 'tenant-1',
+            library_books: {},
+          }),
         }),
       );
       expect(txUpdateMany).toHaveBeenCalledWith(
@@ -671,6 +706,7 @@ describe('LibraryBorrowingsService', () => {
           where: {
             id: 'bor-1',
             tenant_id: 'tenant-1',
+            book_id: 'b-1',
             returned_date: null,
           },
         }),
@@ -690,11 +726,15 @@ describe('LibraryBorrowingsService', () => {
         borrower_type: 'student',
         returned_date: null,
         due_date: pastDue,
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: 'org-1' },
       };
       const { txFineCreate } = mockReturnTransaction(borrowing);
 
-      const result = await service.returnBook('bor-1', 'tenant-1');
+      const result = await service.returnBook(
+        'bor-1',
+        'tenant-1',
+        'librarian-1',
+      );
 
       expect(result.fineAmount).toBeGreaterThan(0);
       expect(txFineCreate).toHaveBeenCalled();
@@ -714,11 +754,11 @@ describe('LibraryBorrowingsService', () => {
         borrower_type: 'student',
         returned_date: null,
         due_date: pastDue,
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: 'org-1' },
       };
       const { txFineCreate } = mockReturnTransaction(borrowing);
 
-      await service.returnBook('bor-1', 'tenant-1');
+      await service.returnBook('bor-1', 'tenant-1', 'librarian-1');
 
       // Fine created via the tx-scoped handle...
       expect(txFineCreate).toHaveBeenCalledWith(
@@ -745,7 +785,7 @@ describe('LibraryBorrowingsService', () => {
         borrower_type: 'student',
         returned_date: null,
         due_date: pastDue,
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: 'org-1' },
       };
       // The fine create throws inside the tx; because it shares the transaction,
       // the whole return must reject (and thus roll back) rather than commit a
@@ -770,9 +810,9 @@ describe('LibraryBorrowingsService', () => {
         return cb(txMock);
       });
 
-      await expect(service.returnBook('bor-1', 'tenant-1')).rejects.toThrow(
-        'constraint',
-      );
+      await expect(
+        service.returnBook('bor-1', 'tenant-1', 'librarian-1'),
+      ).rejects.toThrow('constraint');
     });
 
     it('should handle null due_date when checking overdue (?? arm)', async () => {
@@ -783,11 +823,15 @@ describe('LibraryBorrowingsService', () => {
         borrower_type: 'staff',
         returned_date: null,
         due_date: null,
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: 'org-1' },
       };
       const { txFineCreate } = mockReturnTransaction(borrowing);
 
-      const result = await service.returnBook('bor-1', 'tenant-1');
+      const result = await service.returnBook(
+        'bor-1',
+        'tenant-1',
+        'librarian-1',
+      );
 
       expect(result.fineAmount).toBe(0);
       expect(txFineCreate).not.toHaveBeenCalled();
@@ -808,11 +852,15 @@ describe('LibraryBorrowingsService', () => {
         borrower_type: 'staff',
         returned_date: null,
         due_date: pastDue,
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: 'org-1' },
       };
       const { txFineCreate, txExecuteRaw } = mockReturnTransaction(borrowing);
 
-      const result = await service.returnBook('bor-1', 'tenant-1');
+      const result = await service.returnBook(
+        'bor-1',
+        'tenant-1',
+        'librarian-1',
+      );
 
       // The fine is still calculated and stamped on the returned borrowing...
       expect(result.fineAmount).toBeGreaterThan(0);
@@ -829,7 +877,7 @@ describe('LibraryBorrowingsService', () => {
         { id: 'bor-1' },
       ]);
 
-      const result = await service.findBorrowings('tenant-1');
+      const result = await service.findBorrowings('tenant-1', 'librarian-1');
 
       expect(result).toHaveLength(1);
     });
@@ -837,7 +885,9 @@ describe('LibraryBorrowingsService', () => {
     it('should filter by borrowerId', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { borrowerId: 'b-1' });
+      await service.findBorrowings('tenant-1', 'librarian-1', {
+        borrowerId: 'b-1',
+      });
 
       expect(
         mockPrismaService.library_borrowings.findMany,
@@ -851,7 +901,9 @@ describe('LibraryBorrowingsService', () => {
     it('should filter by bookId', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { bookId: 'b-1' });
+      await service.findBorrowings('tenant-1', 'librarian-1', {
+        bookId: 'b-1',
+      });
 
       expect(
         mockPrismaService.library_borrowings.findMany,
@@ -867,7 +919,9 @@ describe('LibraryBorrowingsService', () => {
     it('should filter by borrowerType', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { borrowerType: 'staff' });
+      await service.findBorrowings('tenant-1', 'librarian-1', {
+        borrowerType: 'staff',
+      });
 
       expect(
         mockPrismaService.library_borrowings.findMany,
@@ -881,7 +935,9 @@ describe('LibraryBorrowingsService', () => {
     it('should filter by status=borrowed (returned_date is null)', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { status: 'borrowed' });
+      await service.findBorrowings('tenant-1', 'librarian-1', {
+        status: 'borrowed',
+      });
 
       expect(
         mockPrismaService.library_borrowings.findMany,
@@ -895,7 +951,9 @@ describe('LibraryBorrowingsService', () => {
     it('should filter by status=returned (returned_date is not null)', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { status: 'returned' });
+      await service.findBorrowings('tenant-1', 'librarian-1', {
+        status: 'returned',
+      });
 
       expect(
         mockPrismaService.library_borrowings.findMany,
@@ -909,7 +967,9 @@ describe('LibraryBorrowingsService', () => {
     it('should filter by status=overdue', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { status: 'overdue' });
+      await service.findBorrowings('tenant-1', 'librarian-1', {
+        status: 'overdue',
+      });
 
       expect(
         mockPrismaService.library_borrowings.findMany,
@@ -932,7 +992,9 @@ describe('LibraryBorrowingsService', () => {
     it('overdue boundary is start-of-today (UTC midnight), not the current instant', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { status: 'overdue' });
+      await service.findBorrowings('tenant-1', 'librarian-1', {
+        status: 'overdue',
+      });
 
       const arg =
         mockPrismaService.library_borrowings.findMany.mock.calls[0][0];

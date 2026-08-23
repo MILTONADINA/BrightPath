@@ -23,6 +23,7 @@ import axios from "axios";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@mui/material";
 import { exportSchema } from "./paymentExportSchema";
+import { fetchInvoiceRows } from "@/lib/api/financial/invoice-list-pages";
 
 interface PaymentExportDialogProps {
   open: boolean;
@@ -93,8 +94,7 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
         const studentIds = new Set((enrollments).map((e: { student_id: string }) => e.student_id));
 
         // Get invoices for these students
-        const invoicesResponse = await backendApi.get('/finance/invoices');
-        const relatedInvoices = (invoicesResponse.data || []).filter(
+        const relatedInvoices = (await fetchInvoiceRows()).filter(
           (inv: { student_id?: string }) => inv.student_id && studentIds.has(inv.student_id)
         );
 

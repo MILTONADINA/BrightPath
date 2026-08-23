@@ -87,6 +87,7 @@ for the clause, and the clause cites the test.
 | Authorization | `INV-AUTHZ` | who may do what |
 | Contract | `INV-CONTRACT` | agreement between two surfaces |
 | Concurrency | `INV-CONC` | two writers, one truth |
+| Storage | `INV-STORAGE` | externally stored bytes and mutation outcomes |
 | Structure | `INV-STRUCT` | the shape of the codebase itself |
 | Security | `INV-SEC` | secrets, headers, guards |
 | Verification | `INV-VERIFY` | the integrity of the checks themselves |
@@ -180,8 +181,10 @@ truncating.
 ### INV-MONEY-001 — Money MUST be rendered with the currency it is in
 **Applies to:** portal, flutter
 **Normative:** A money figure MUST be formatted with a currency resolved from
-the data. A default denomination parameter MUST NOT supply it.
-**Falsified by:** a formatter called with an amount and no currency.
+the data. A default denomination parameter, fixed-unit custom formatter,
+translated amount label, or Flutter string interpolation MUST NOT supply it.
+**Falsified by:** a formatter called with an amount and no currency; a custom
+formatter or rendered string that combines a fixed unit with a dynamic amount.
 **Why:** `formatCurrency(amount, currency = "KES")` mislabelled every non-KES
 tenant, and the failure is invisible on a KES tenant — so it survived review.
 **Enforced by:** `scripts/check-portal-money-currency.mjs` (gate `[39]`)
@@ -195,9 +198,16 @@ MUST NOT be `+`-concatenated, `parseFloat`-ed, or summed as IEEE doubles.
 money field; `double` accumulation of ledger values.
 **Why:** the Flutter invoice ledger lost cents through `double`; string
 concatenation has produced totals like `"100200"` for 100 + 200.
-**Enforced by:** `.claude/semgrep/brightpath-invariants.yml` via gate `[8]`,
-with the patterns themselves proven by `scripts/check-semgrep-money-patterns.mjs`
-(gate `[38]`)
+**Enforced by:** `.claude/semgrep/brightpath-invariants.yml` via gate `[8]` on
+the TypeScript backend, portal and edge spellings, with both its patterns and
+declared include roots proven by `scripts/check-semgrep-money-patterns.mjs`;
+`scripts/check-flutter-money-scale.py` covers the Dart exact-value companion.
+Both detector proofs run locally in gate `[38]` and in
+`.github/workflows/gate-integrity.yml`.
+`apps/portal/src/tests/lib/api/financial.test.ts` additionally proves that
+invoice Decimal strings survive the API boundary byte-for-byte and reconciles
+statement totals through integer minor units; coercing those rows to `Number`
+or summing the strings with `+` makes the proof fail.
 
 ### INV-MONEY-003 — A cross-currency aggregate MUST NOT be shown as one amount
 **Applies to:** backend, portal, flutter
@@ -264,7 +274,9 @@ forces their use.
 applied DDL, not on a same-named column of another model.
 **Falsified by:** a fix or a finding citing a schema line from the wrong model.
 **Why:** round 52 shipped two false-positive regressions from exactly this.
-**Enforced by:** `.claude/agents/prisma-schema-verifier.md`
+**Enforced by:** `scripts/check-prisma-applied-native-types.mjs` (gate `[47]`)
+compares every Prisma native date/money type whose column exists in the
+baseline plus vendored applied DDL; applied-column existence is gate `[43]`.
 
 ### INV-TIME-003 — A calendar day spanning a read-modify-write MUST be resolved once
 **Applies to:** portal, flutter, backend
@@ -293,7 +305,10 @@ a tenant-scoped table.
 **Falsified by:** a Prisma call on a tenant-scoped model with no `tenant_id` in
 its filter.
 **Why:** RLS is not a backstop here; there is nothing beneath the query.
-**Enforced by:** `.claude/semgrep/brightpath-invariants.yml` via gate `[8]`
+**Enforced by:** `PARTIALLY ENFORCED` —
+`.claude/semgrep/brightpath-invariants.yml` via gate `[8]` detects narrow
+controller and service ID-lookup canaries, but does not prove that every Prisma
+operation on every tenant-scoped model carries `tenant_id`.
 
 ### INV-TENANCY-002 — Organization scope is not tenant scope
 **Applies to:** backend, edge
@@ -333,9 +348,11 @@ enough", which is not the same question as "may this person read this record".
 Rank comparisons that WIDEN access (`rank <= N`) are banned outside the
 invitation and impersonation ceilings. Rank comparisons that NARROW access
 (`rank >= 80`, meaning "this is an end user, therefore restrict") are permitted.
-Every rank call site MUST be declared with a written reason.
-**Falsified by:** an undeclared rank call site, or any `rank <= N` outside the
-allowlisted ceilings.
+A comparison may also select presentation-only metadata when its result grants
+no capability or record access. Every rank call site MUST be declared with a
+written reason.
+**Falsified by:** an undeclared rank call site, or any `rank <= N` that controls
+access outside the allowlisted ceilings.
 **Why:** three edge functions gated a child's academic record on the invitation
 ceiling, which admits bursar, finance, exam_officer, professor, platform_admin
 and vendor. Fixed in three separate rounds because each pass covered only the
@@ -378,9 +395,11 @@ deterministic fresh export exactly.
 
 ### INV-CONTRACT-002 — The Dart SDK MUST match the OpenAPI slice
 **Applies to:** packages/dart-sdk
-**Normative:** The generated mobile SDK MUST match the canonical OpenAPI slice
-under the pinned generator version.
-**Enforced by:** `scripts/mobile-dart-sdk.sh` (gate `[27]`)
+**Normative:** Every committed generated Dart SDK surface MUST match the
+canonical OpenAPI slice under its pinned generator version, and a partial
+generator MUST NOT emit imports for omitted model files.
+**Enforced by:** `scripts/mobile-dart-sdk.sh` and
+`packages/dart-sdk/tool/regenerate_contract_apis.sh` (gate `[27]`)
 
 ### INV-CONTRACT-003 — The vendored applied DDL MUST match the migrations
 **Applies to:** backend/prisma
@@ -487,6 +506,38 @@ by its parameter pipe instead of reaching the literal handler.
 behavioral proof in
 `backend/src/students/students-route-order.spec.ts`
 
+### INV-CONTRACT-011 — Whole request objects MUST use runtime-validatable DTO classes
+**Applies to:** backend
+**Normative:** A complete object bound by `@Body()` or unkeyed `@Query()` MUST
+have a concrete class metatype carrying `class-validator` metadata, directly or
+through a Nest mapped type. `Record`, `any`, `unknown`, interfaces, inline
+object types and generic wrappers MUST NOT bind a complete request object;
+their design-time types disappear before the global `ValidationPipe` runs.
+Property-bound scalar decorators remain valid when their own pipe/validation
+contract applies.
+**Falsified by:** `@Body() body: Record<string, unknown>` or an unkeyed query
+whose type resolves to no validated class declaration.
+**Why:** R122 found sync write handlers accepting whole unvalidated records;
+the existing DTO/column-bounds gate can inspect decorators only after a DTO
+exists, so it was structurally unable to see the missing metatype.
+**Enforced by:** `scripts/check-controller-dto-bindings.mjs` (gate `[46]`)
+
+### INV-CONTRACT-012 — Browser business data MUST traverse the canonical API
+**Applies to:** portal, marketing
+**Normative:** Browser code MUST NOT call PostgREST `.from()` or database
+`.rpc()` for application records. Supabase remains the identity provider and
+may supply Auth, explicitly approved Realtime subscriptions, Storage, or Edge
+Function transport, but business-data reads and writes MUST traverse the NestJS
+API so DTO validation, authorization, tenant scoping and audit behavior all run.
+**Falsified by:** any non-test portal/marketing `.from()` or `.rpc()` call,
+regardless of the receiver's local name or type cast.
+**Why:** R122 found the only written direct-DB checker crashing on a nonexistent
+`<repo>/src` directory and wired to nothing; the remaining signup-consent call
+therefore bypassed the canonical backend exactly as the green check claimed it
+could not.
+**Enforced by:** `scripts/check-direct-db-calls.mjs` in gate `[8]` and
+`.github/workflows/gate-integrity.yml`.
+
 ---
 
 ## INV-CONC — two writers, one truth
@@ -504,33 +555,45 @@ arbiter between them.
 **Enforced by:** `UNENFORCED` — detection only.
 
 ### INV-CONC-002 — An idempotency marker MUST precede the effect it guards
-**Applies to:** backend, edge
+**Applies to:** backend, portal, edge
 **Normative:** A dedup or idempotency record MUST be durable **before** the
 effect it protects, so a retry cannot repeat the effect. An effect whose audit
 or tracking record fails to persist MUST NOT be acknowledged as successful to a
-retrying caller.
+retrying caller. A client helper MUST propagate an unavailable reservation check
+or record operation; it MUST NOT synthesize `executed: false` after a failed
+check or swallow a failed record as non-critical.
 **Falsified by:** a marker written after a send/charge; a 200 returned after a
-tracking write failed.
+tracking write failed; a failed check returned as permission to proceed; or a
+failed record hidden from the workflow that performed the effect.
 **Why:** M-Pesa acknowledged captured payments whose anomaly record was lost, so
-the provider stopped retrying and the record was gone.
-**Enforced by:** `UNENFORCED` — detection only.
+the provider stopped retrying and the record was gone. R122 also found the
+portal's generic payment helper explicitly failing open on both halves of the
+contract.
+**Enforced by:** behavioral reservation/finalization cases in
+`backend/src/finance/finance-idempotency.service.spec.ts` and resolved-error
+cases in `apps/portal/src/tests/lib/database/transactions.test.ts`.
 
 ### INV-CONC-003 — supabase-js resolves with an error; it never throws
-**Applies to:** EVERY surface that uses supabase-js — `supabase/functions`,
-`backend/src`, and the clients. R121 widened this from edge-only: a backend
-storage rollback typed its delete as `Promise<unknown>`, so the orphaned object
-was silently kept and the warn branch was unreachable. A `try/catch` around a
-supabase-js call is not error handling, and a log line reachable only by a thrown
-exception is not an operator alert.
-**Normative:** Every `.insert()/.update()/.upsert()/.delete()/.rpc()` whose loss
-would leave money, auth, entitlement or notification state inconsistent MUST
-check `{ error }`. A `SELECT` whose error is unchecked and whose null data is
-then read as "no rows" is the same defect.
-**Falsified by:** a supabase-js call whose `error` is never destructured or read.
+**Applies to:** `supabase/functions`
+**Normative:** Every edge-function
+`.insert()/.update()/.upsert()/.delete()/.rpc()` whose loss would leave money,
+auth, entitlement or notification state inconsistent MUST make its resolved
+result observable and check `{ error }` before acknowledging success. A
+`try/catch` around the call is not a substitute because supabase-js resolves
+the failure rather than throwing it.
+**Falsified by:** an edge-function mutation the scanner classifies `UNCHECKED`,
+or a mutation that can be changed from checked to discarded without making the
+scanner's behavioural proof fail.
 **Why:** a `try/catch` around supabase-js catches nothing, so the surrounding
 code reads a failure as a confident, wrong fact.
-**Enforced by:** gate `[12]` runs the Deno suite that covers these paths, but
-the invariant itself is `UNENFORCED` syntactically.
+**Enforced by:** `scripts/scan-edge-unchecked-writes.mjs` (gate `[45]`), invoked
+locally by `scripts/ci-local-gates.sh` and in CI by
+`.github/workflows/gate-integrity.yml`; its fail-closed classifier proof is
+`scripts/scan-edge-unchecked-writes.test.mjs` as required by INV-VERIFY-001.
+**Scope note:** Backend and client supabase-js calls share the runtime semantic,
+but this scanner does not inspect those trees. Their write and SELECT handling
+must be covered by a separate clause/enforcement path before being claimed
+mechanically closed; this clause makes no such claim.
 
 ### INV-CONC-004 — A write MUST delete only the child rows its request addresses
 **Applies to:** backend
@@ -547,6 +610,48 @@ of a single row with literal defaults.
 recreated ONE, hardcoded to year_level 1 / semester 1, destroying authored
 curriculum placement across every programme that used the course.
 **Enforced by:** `UNENFORCED` — detection only.
+
+### INV-CONC-005 — A client SDK resolved failure MUST be observed
+**Applies to:** portal, marketing
+**Normative:** A Supabase Auth or Edge Functions client call whose failure
+changes authentication, delivery, metering, entitlement, or other user-visible
+state MUST inspect its resolved `{ error }` before treating the call as a
+success, an intentional absence, or a completed no-op. A `.catch()` or
+surrounding `try/catch` is not error handling for an SDK path that resolves its
+ordinary failures.
+**Falsified by:** discarding the result of `refreshSession()`; attaching only a
+promise rejection handler to `functions.invoke()`; or destructuring Auth data
+without its error and returning before correctness-relevant work is recorded.
+**Why:** R122 found a revoked refresh token reported as refreshed, failed
+analytics delivery with an unreachable diagnostic, and metered operations that
+silently skipped their usage increment during an Auth service failure.
+**Enforced by:** behavioral resolved-error cases in
+`apps/portal/src/tests/contexts/AuthContext.test.tsx`,
+`apps/portal/src/tests/lib/analytics.test.ts`, and
+`apps/portal/src/tests/lib/rate-limiting/rateLimitService.test.ts`.
+
+---
+
+## INV-STORAGE — externally stored bytes and mutation outcomes
+
+### INV-STORAGE-001 — A storage mutation's resolved failure MUST be observed
+**Applies to:** backend
+**Normative:** Every Supabase Storage mutation whose failure can leave an
+externally reachable orphan or inconsistent state MUST inspect its resolved
+outcome before reporting or implying success. Awaiting inside `try/catch` is not
+enough for an SDK that resolves `{ error }`. A failed compensation or rejection
+cleanup MUST be operator-visible, and the response or audit detail MUST NOT
+claim that bytes were removed unless the storage result confirms it.
+**Falsified by:** an awaited `.upload()/.remove()/.move()/.copy()` result being
+discarded on a correctness-relevant path; changing a checked `{ error }` result
+to a discarded result without making its behavioral proof fail; an error
+response that implies deletion after storage returned `{ error }`.
+**Why:** R122 — a rejected script-capable upload and a failed database insert
+both discarded the resolved result of their compensating storage delete. The
+API rejected the row while the public object could remain reachable, and no
+operator signal distinguished that orphan from a successful cleanup.
+**Enforced by:** `backend/src/files/path-safety-cleanup.spec.ts` and
+`backend/src/common/storage-object.spec.ts`
 
 ---
 
@@ -566,11 +671,13 @@ a change that alters dispatch semantics** — see INV-STRUCT-006.
 about type errors that break the deploy build. A full `tsc` build MUST pass.
 **Enforced by:** gate `[6]`
 
-### INV-STRUCT-003 — The backend MUST lint clean under the deploy command
-**Applies to:** backend
-**Normative:** The exact `lint:ci` command the deploy pipeline runs MUST pass
-with zero warnings.
-**Enforced by:** gate `[15a]`
+### INV-STRUCT-003 — Web surfaces MUST lint clean under their deploy commands
+**Applies to:** backend, apps/portal
+**Normative:** The exact backend and portal `lint:ci` commands their deploy
+pipelines run MUST pass with zero warnings.
+**Falsified by:** either deploy lint command returning nonzero, failing to
+start, or accepting a warning.
+**Enforced by:** gates `[15a]` and `[15b]`
 
 ### INV-STRUCT-004 — Portal type errors MUST ratchet down
 **Applies to:** apps/portal
@@ -599,6 +706,47 @@ fake's `@override` went inert and the live Supabase call ran instead. The only
 signal was a Dart analyzer **warning**, which nothing was failing on.
 **Enforced by:** gate `[40]` — `flutter analyze` treats
 `override_on_non_overriding_member` as fatal.
+
+### INV-STRUCT-007 — A transitive security override MUST preserve consumer runtime compatibility
+**Applies to:** repository dependency manifests, lockfiles, and every runtime
+consumer of an overridden package
+**Normative:** A security override MUST constrain the resolved dependency to a
+patched version that preserves the module format and runtime contract consumed
+by every importer. A compatibility-sensitive override MUST be exact and agree
+across every active package-manager manifest and lockfile. Verification MUST
+exercise the installed dependency tree through direct import and representative
+transitive-consumer smoke tests; the authoritative full suite remains required
+before the tree is called verified. Advisory resolution alone is not a pass.
+**Falsified by:** `uuid: ">=11.1.1"` resolving uuid 14 (ESM-only) while Nest/Jest
+and ExcelJS consumers still require CommonJS; manifests naming 11.1.1 while a
+lock resolves 14; an audit-only check that never imports the installed package.
+**Why:** R122 — the open-ended uuid override satisfied the vulnerability floor
+but pnpm selected uuid 14. Eight backend suites then failed at module load in
+the logging interceptor and ExcelJS chain. Pinning both override manifests to
+11.1.1 and regenerating the resolved tree restored 21/21 targeted and 462/462
+affected tests; the version floor had hidden a runtime migration.
+**Enforced by:** `scripts/check-override-runtime-compat.mjs` (gate `[7c]`), with
+the complete backend verification receipt at gate `[28]` preserving the full
+suite boundary.
+
+### INV-STRUCT-008 — New web styling MUST use MUI
+**Applies to:** portal, marketing
+**Normative:** New or moved web-surface styling MUST use MUI v7 `sx` or
+`styled()`. A grandfathered Tailwind utility initializer MAY remain only at its
+existing source location and shape while that debt is removed; it MUST NOT be
+copied, moved, expanded, or used to style a new component.
+**Falsified by:** a new JSX `className` initializer containing Tailwind utility
+tokens, or a grandfathered initializer appearing under another path or with an
+additional occurrence.
+**Why:** R122's cap-safe CareerExploration extraction copied its legacy
+Tailwind cluster styles into a newly created selector even though the web
+surface contract is MUI-only. Lint, typecheck, and 22,116 portal tests all
+passed, so ordinary behavioral verification could not observe the architecture
+regression.
+**Enforced by:** `scripts/check-web-mui-only.mjs` (gate `[49]`) binds every
+grandfathered initializer to its path, normalized source digest, and occurrence
+ordinal; its self-test proves exact debt passes while moved utility styling
+fails.
 
 ---
 
@@ -640,6 +788,37 @@ echoed in a response body.
 **Falsified by:** `JSON.stringify(rawBody)` in a log; `error.message` in a
 public response.
 **Enforced by:** `UNENFORCED` — detection only.
+
+### INV-SEC-006 — A staged credential MUST be rejected before commit
+**Applies to:** repository changes
+**Normative:** The pre-commit secret scan MUST recognise assignment syntax used
+by dotenv, TypeScript, JSON and YAML (`=` or `:`, snake/camel case), credential
+values with no nearby key name, and private-key blocks. It MUST inspect added
+lines rather than blocking removal of an old leak.
+**Falsified by:** a staged `supabaseServiceRoleKey: "eyJ…"`, bare signed JWT,
+`sb_secret_…`, live Stripe key, or private-key header reaching a commit.
+**Why:** the old expression required an uppercase key followed by `=`, so the
+same service credential in ordinary source/JSON/YAML was invisible.
+**Enforced by:** `.husky/pre-commit --selftest` and its staged scan in gate
+`[13]`.
+
+### INV-SEC-007 — Credential signature verification MUST be format-strict and total
+**Applies to:** authentication signature verifiers
+**Normative:** An untrusted credential signature MUST be parsed according to
+the exact encoding required by its declared algorithm. The parser MUST reject
+non-minimal integers, invalid tags or lengths, truncated values, trailing bytes,
+and alternate encodings; malformed input MUST produce an ordinary failed
+verification rather than an uncaught parser exception. Test signatures MUST use
+that same wire encoding and forged fixtures MUST be deterministic.
+**Falsified by:** selecting ECDSA DER solely because the first byte is `0x30`;
+accepting a sequence whose declared length does not consume the input; throwing
+on a truncated attacker signature; or feeding random raw `r||s` bytes into a
+DER API and relying on their first byte not to collide with the DER tag.
+**Why:** R122 — a forged-signature regression failed about once per 256 runs
+because random raw bytes beginning with `0x30` entered a partial DER parser.
+The handler remained fail-closed, but the ambiguous parser and fixture made the
+authentication proof probabilistic.
+**Enforced by:** `supabase/functions/_shared/webauthn_test.ts` in gate `[12]`
 
 ---
 
@@ -689,12 +868,24 @@ is never run.
 on literals it just wrote covers nothing.
 **Enforced by:** `scripts/check-portal-orphan-tests.mjs` (gate `[36]`)
 
-### INV-VERIFY-006 — The verification receipt MUST be bound to the exact tree
-**Applies to:** backend
-**Normative:** The canonical backend verification receipt MUST be fail-closed
-and bound to exact HEAD, staged/unstaged tracked state, and non-ignored
-untracked inputs.
-**Enforced by:** gate `[28]`
+### INV-VERIFY-006 — Central verification MUST be bound to one exact source tree
+**Applies to:** every central verification leg and artifact build
+**Normative:** Central verification MUST start with zero active working-tree
+writers, capture the complete source identity for every input the leg can read,
+finish with zero active writers and the same source identity, and emit a receipt
+bound to that exact source. A passing child process on a tree that changed while
+the process ran MUST NOT certify the before-tree, the after-tree, or the round.
+**Falsified by:** a verification or build launched while a writer is active; a
+pre/post source fingerprint mismatch; or a reported pass with no receipt that
+binds the result to the exact source it read.
+**Why:** R121's reported central battery ran on a moving tree. Its originally
+reported test totals are historical observations, not conformance evidence for
+commit `be7589d0b`; an independent snapshot recheck also makes gate `[39]` fail
+at that commit.
+**Enforced by:** `scripts/canonical-backend-verification.mjs` and gate `[28]`
+implement this for the backend leg. No implemented path yet provides the same
+writer exclusion, full-source fingerprint, and receipt for every other central
+verification leg, so those legs remain a process obligation.
 
 ### INV-VERIFY-007 — Verification workflows MUST be wired and fail closed
 **Applies to:** .github/workflows
@@ -731,7 +922,9 @@ make its absence a hard failure. An `existsSync()` fallback is a dead check.
 **Why:** a cascade-drift test parsed `supabase/migrations`, absent from the
 backend-only Docker mount, so it saw 1 of 149 migrations and stayed green.
 **Enforced by:** gate `[31]` vendors the DDL and gates its freshness; the
-general rule is `UNENFORCED`.
+coverage sweep derives its checkout from its own location and binds planned
+source bytes in `scripts/masterpiece/coverage_contract.py`; the general rule is
+`UNENFORCED`.
 
 ### INV-VERIFY-011 — A parser MUST NOT assume house style
 **Applies to:** every gate that parses source or DDL
@@ -780,7 +973,15 @@ receipt (gate `[28]`) for the backend; the general obligation is process.
 **completed**. A run that stalled, hit a limit, or was killed is a false zero
 and MUST be re-run in full.
 **Why:** three false zeros have been rejected on this basis.
-**Enforced by:** `UNENFORCED` — process obligation of the RECORD step above.
+**Enforced by:** gate `[20]` requires the loop-graph regression suite: detector
+artifacts are bound to an orchestrator-computed scoped source-path manifest and
+file count, and a limit-hit or partial-review verdict cannot certify a clean
+scope. Gate `[48]` also requires every fix-wave child to exit successfully and
+publish a strict, plan-bound result that classifies every finding exactly once;
+nonempty prose and partial JSON are not resume markers. For exhaustive file
+coverage specifically, `coverage_contract.py` makes the
+197-chunk plan, strict result shape, source fingerprint, child status and final
+exact-completion check mandatory in `coverage-sweep.sh` and `triage.py`.
 
 ### INV-VERIFY-016 — Mutation stubs MUST NOT survive in source
 **Applies to:** backend, portal
@@ -865,6 +1066,146 @@ found 132 source-reading test files in supabase/functions alone.
 valuable — they stop a newly added sibling shipping without the guard. This
 clause forbids text as the ONLY proof, not text as an additional one.
 **Enforced by:** `scripts/check-behavioural-proofs.mjs` (gate `[44]`)
+
+### INV-VERIFY-025 — A test double MUST preserve the consumed dependency contract
+**Applies to:** every surface
+**Normative:** A dependency test double MUST provide every member, value kind,
+and callable contract the exercised subject branch consumes. It may omit
+members that branch cannot observe, but an incomplete double MUST NOT throw an
+unhandled exception, divert execution away from the intended branch, or let an
+assertion pass without exercising the subject's real dependency interaction.
+**Falsified by:** a retry branch calling `query.refetch()` while the mocked query
+result omits `refetch`; a mock returning a value of a different kind from the
+real dependency so the subject exits before the asserted interaction.
+**Why:** R122 — ParentHome's error-state test clicked its real retry control,
+but the upcoming-events and unread-message query doubles omitted `refetch`.
+The full portal run raised an unhandled `refetchUpcoming is not a function`
+exception, so the suite was not a clean verification even though its direct
+assertions passed.
+**Enforced by:** `apps/portal/src/tests/pages/parent/parent-children-error-states.test.tsx`
+clicks the real retry control and asserts each consumed refetch interaction;
+deleting the upcoming-events `refetch` member makes that behavioral proof fail.
+`apps/portal/src/tests/components/owner/billing/TaxConfigurationCard.test.tsx`
+also preserves the native button contract and waits for the real hydration
+transition before asserting that a disabled control cannot submit; replacing
+that button double with an always-enabled surrogate makes the proof fail.
+`apps/portal/src/tests/pages/admin/EventManagement.test.tsx` preserves the
+one-argument `useUpcomingEvents(limit)` contract and asserts the consumed limit;
+restoring its obsolete organization-id-first signature makes the proof fail.
+
+### INV-VERIFY-026 — A clean-sweep transition MUST be derived, frozen, and exclusive
+**Applies to:** the masterpiece audit loop and its delegated repair lanes
+**Normative:** A recovery round MUST be reduced from one durable receipt for
+every declared lane and one disposition for every content-addressed candidate;
+missing, duplicate, stale, unbound, or owner-action items MUST block completion.
+Lane receipts MUST bind every tracked audit input except the two atomic control
+outputs (`state.json` and `audited_files.json`), which MUST remain clean and are
+validated independently by version, identity, digest, known-open, and atomic
+transition checks; changing any other tracked file MUST invalidate the lane
+reconciliation.
+An audit ledger may be bootstrapped only from a complete reachable-file
+partition whose individual task assignments contain at most 40 files. If that
+bootstrap changes the tracked ledger, the ledger MUST be committed and a fresh
+clean-source partition MUST complete before anchor freeze; the pre-bootstrap
+dispatch MUST NOT be reused after its HEAD binding becomes stale. Before a zero
+can count, the loop MUST freeze a round-number-independent prompt and task
+matrix (including bounded hostile self-review) plus every immutable audit-input
+digest, then compare every repeat to that exact question and source; only the
+separately validated atomic state/ledger outputs may differ. Central
+verification MUST execute under an exclusive lock
+and bind its clean pre/post source, dispatch, matrix, anchor, verification plan,
+logs, required non-empty artifacts, and power mutations. Any unresolved
+`known_open` entry blocks qualification. Advancing the round and publishing its
+next exact-repeat plan MUST be an atomic state replacement; handwritten legacy
+qualification JSON MUST NOT advance the zero streak.
+**Falsified by:** setting `completed_lanes: 51` from dispatch count while one
+lane has no receipt; accepting two decisions for one candidate and none for
+another; bootstrapping a path-only audit list; assigning 41 files to one bounded
+task; changing the common prompt or matrix between R123 and R124; running gates
+after the detector releases exclusivity without reacquiring the global lock;
+accepting a zero with an open owner action or a stale artifact; incrementing the
+round before its qualification receipt revalidates.
+**Why:** R122 dispatched 51 repair lanes for 469 candidates but retained only
+candidate inputs and aggregate prose—no machine-reducible per-item results.
+The existing qualification receipt had no supported writer, the runner released
+its lock before central verification, the audit ledger was still a legacy path
+array, declared tasks exceeded the 40-file budget, and repeat prompts embedded
+the changing round/streak. Those independent gaps could manufacture both
+`51/51` and two apparent clean sweeps without proving either.
+**Enforced by:** `scripts/masterpiece/test_control_plane.py` and
+`scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
+
+### INV-VERIFY-027 — A complete audit anchor MUST preserve every declared angle and recovered finding
+**Applies to:** the masterpiece detector matrix, frozen anchor, and R122 recovery
+**Normative:** A complete detector matrix MUST be expanded from the exact tracked
+angle manifest. Every declared angle MUST retain its own non-empty tracked brief
+and independently source-bound include scope, and each include pattern MUST
+resolve to source before that angle is split into contiguous runner-compatible
+tasks of at most 40 files. Explicitly reachable ignored generated runtime inputs
+MUST be hashed into that source binding rather than silently omitted.
+Intentional overlap between angles MUST be preserved. The sweep union MUST cover
+the complete reachable inventory plus all tracked database migrations, CI
+workflows, repository scripts, shared-contract packages, and Flutter native
+release configuration; the pinned hostile self-review MUST remain a separate,
+bounded task set. The anchor MUST freeze and exact-repeat the expanded matrix,
+including manifest, brief, resolved-scope, mandatory-surface, and task bindings.
+
+A killed or prompt-only detector transcript MUST NOT count as coverage or a
+completed task. Every terminal finding emitted before interruption MUST instead
+be content-addressed and receive a durable disposition. For the R122 takeover,
+the reducer MUST adjudicate all 66 findings recovered from the 21 terminal
+outputs in the 70-output directory-fleet archive, in addition to the 469 lane
+candidates; neither candidate set is evidence that the detection sweep itself
+completed.
+**Falsified by:** chunking `reachable_files.json` under one angle brief while
+discarding the other declared briefs/scopes; omitting migrations, workflows,
+scripts, packages, or native release files; accepting a 41-file task; changing
+an angle brief or scope after freeze; treating a prompt echo as a completed
+sweep; or reducing R122 after dropping one recovered fleet finding.
+**Why:** The first R122 partition implementation applied the c1 money brief to
+reachable-file chunks and silently discarded c2–c9 semantics. Several mandatory
+non-runtime release and enforcement surfaces were absent. Separately, the
+interrupted directory fleet left 70 transcripts: 49 prompt-only/failed outputs
+and 21 terminal outputs containing 66 candidate findings. The lane importer
+covered the distinct 469-candidate lane set, so treating that set as exhaustive
+would lose real detector output and could manufacture a clean recovery.
+**Enforced by:** `scripts/masterpiece/test_control_plane.py` and
+`scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
+
+### INV-VERIFY-028 — Detector fan-out MUST be resource-bounded
+**Applies to:** the masterpiece detector runner
+**Normative:** The runner MUST impose a positive finite ceiling on concurrently
+active detector children before it launches a complete bounded matrix. The
+ceiling MUST default to no more than four and MUST reject an operator override
+above sixteen; every child must still reach a recorded terminal status. A
+launch stagger is not a concurrency limit because long-running children remain
+active when later children start.
+**Falsified by:** launching the complete pending task list before waiting for
+any child; accepting zero, a non-number, or an arbitrarily large concurrency
+override; or losing a child result while advancing between bounded batches.
+**Why:** R122's archived directory fleet launched seventy detector processes
+but retained only twenty-one terminal outputs; forty-nine were prompt-only or
+failed. Repeating unbounded fan-out on the expanded <=40-file anchor matrix can
+exhaust memory, process, and service limits and manufacture another
+INDETERMINATE run instead of measuring the source.
+**Enforced by:** the behavioral concurrency and invalid-limit cases in
+`scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
+
+### INV-VERIFY-029 — Async tests MUST wait for a cause with a real deadline
+**Applies to:** asynchronous tests on every surface
+**Normative:** A test that waits for observable asynchronous state MUST poll the
+causal condition until either it is satisfied or a monotonic elapsed-time
+deadline expires. It MUST NOT substitute a fixed number of scheduler turns for
+a timeout. Purposeful unconditional event-queue drains are permitted when no
+causal condition is being awaited.
+**Falsified by:** `for (i < 20 && controller.isLoading)` around
+`Future.delayed(Duration.zero)`; increasing the turn count after a full-suite
+flake; or changing the delay duration while retaining an iteration bound.
+**Why:** R122 — conversation queue hydration passed repeatedly in isolation but
+failed after 2,881 tests in the integrated Flutter suite because its Drift and
+Riverpod work had only twenty zero-duration scheduler turns to finish. The same
+load-dependent wait appeared throughout the controller regression suite.
+**Enforced by:** `scripts/check-flutter-async-test-waits.mjs` (gate `[50]`)
 
 ---
 

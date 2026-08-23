@@ -1,16 +1,26 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { BillingRateLimitService } from './billing-rate-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('BillingRateLimitService', () => {
   let service: BillingRateLimitService;
-  let prisma: { $queryRaw: jest.Mock; $executeRaw: jest.Mock };
+  let prisma: {
+    $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
+    tenants: { findUnique: jest.Mock };
+  };
 
   beforeEach(async () => {
     prisma = {
       $queryRaw: jest.fn(),
       $executeRaw: jest.fn(),
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -125,23 +135,47 @@ describe('BillingRateLimitService', () => {
       expect(prisma.$executeRaw).toHaveBeenCalled();
     });
 
-    it('reports a benign success on DB error (best-effort)', async () => {
+    it('fails instead of acknowledging usage that was not recorded', async () => {
       prisma.$executeRaw.mockRejectedValue(new Error('table missing'));
-      const r: any = await service.recordUsage('t1', {
-        operation: 'export',
-        count: 1,
-      } as any);
-      expect(r.success).toBe(true);
-      expect(r.note).toContain('not configured');
+      await expect(
+        service.recordUsage('t1', {
+          operation: 'export',
+          count: 1,
+        } as any),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
 
     it('handles a non-Error rejection', async () => {
       prisma.$executeRaw.mockRejectedValue('raw string error');
-      const r: any = await service.recordUsage('t1', {
-        operation: 'export',
-        count: 1,
-      } as any);
-      expect(r.success).toBe(true);
+      await expect(
+        service.recordUsage('t1', {
+          operation: 'export',
+          count: 1,
+        } as any),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+
+    it('keys the billing month to the tenant-local calendar', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-31T22:00:00.000Z'));
+      prisma.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      prisma.$executeRaw.mockResolvedValue(1);
+      try {
+        await service.recordUsage('t1', {
+          operation: 'export',
+          count: 1,
+        } as any);
+        const dates = prisma.$executeRaw.mock.calls[0]
+          .filter((value: unknown): value is Date => value instanceof Date)
+          .map((value: Date) => value.toISOString());
+        expect(dates).toEqual([
+          '2026-09-01T00:00:00.000Z',
+          '2026-10-01T00:00:00.000Z',
+        ]);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 
@@ -183,21 +217,18 @@ describe('BillingRateLimitService', () => {
       expect(r.percent_used).toBe(0);
     });
 
-    it('returns safe defaults on DB errors', async () => {
+    it('does not report a genuine zero when the counter read failed', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('db down'));
-      const r = await service.getUsageStats('t1', 'export');
-      expect(r).toEqual({
-        current: 0,
-        limit: 50,
-        percent_used: 0,
-        unlimited: false,
-      });
+      await expect(
+        service.getUsageStats('t1', 'export'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
 
     it('handles a non-Error rejection', async () => {
       prisma.$queryRaw.mockRejectedValue('raw string error');
-      const r = await service.getUsageStats('t1', 'export');
-      expect(r.current).toBe(0);
+      await expect(
+        service.getUsageStats('t1', 'export'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
   });
 });

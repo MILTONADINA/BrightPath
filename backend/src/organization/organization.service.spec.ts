@@ -1393,7 +1393,7 @@ describe('OrganizationService', () => {
 
   // Branch coverage: L433 arm=1 — initData.message is undefined
   describe('initializeOrganization branch: no message in error', () => {
-    it('should show Unknown error when initData has no message', async () => {
+    it('does not expose a database diagnostic when initData has no tenant', async () => {
       mockPrismaService.country_presets.findUnique.mockResolvedValue({
         id: 'KE',
         currency: 'KES',
@@ -1413,7 +1413,8 @@ describe('OrganizationService', () => {
           'User',
         );
       } catch (e) {
-        expect(String(e)).toContain('Unknown error');
+        expect(String(e)).toContain('Failed to initialize tenant');
+        expect(String(e)).not.toContain('Unknown error');
       }
     });
   });

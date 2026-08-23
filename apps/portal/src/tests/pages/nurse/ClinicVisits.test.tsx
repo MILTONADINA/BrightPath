@@ -13,8 +13,13 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const studentState = vi.hoisted(() => ({
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
+
 vi.mock('@/hooks/useStudents', () => ({
-  useStudents: () => ({ data: [{ id: 'student-1', first_name: 'Amina', last_name: 'Njeri', admission_number: 'ADM-1' }], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudents: () => ({ data: [{ id: 'student-1', first_name: 'Amina', last_name: 'Njeri', admission_number: 'ADM-1' }], isLoading: false, error: studentState.error, refetch: studentState.refetch })
 }));
 
 const h = vi.hoisted(() => ({
@@ -120,6 +125,8 @@ describe('ClinicVisits', () => {
     h.visits.isLoading = false;
     h.visits.error = null;
     h.visits.refetch = vi.fn();
+    studentState.error = null;
+    studentState.refetch.mockReset();
     h.createMutate.mockReset();
   });
 
@@ -140,6 +147,18 @@ describe('ClinicVisits', () => {
     expect(getByTestId('errorstate')).toBeTruthy();
     expect(queryByTestId('tablebody')).toBeNull();
     fireEvent.click(getByText('Retry'));
+    expect(h.visits.refetch).toHaveBeenCalledTimes(1);
+    expect(studentState.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a retryable error instead of an empty student selector on directory failure', () => {
+    studentState.error = new Error('student directory unavailable');
+    const { getByTestId, queryByText, getByText } = wrap(<ClinicVisits />);
+
+    expect(getByTestId('errorstate')).toBeTruthy();
+    expect(queryByText('Select Student')).toBeNull();
+    fireEvent.click(getByText('Retry'));
+    expect(studentState.refetch).toHaveBeenCalledTimes(1);
     expect(h.visits.refetch).toHaveBeenCalledTimes(1);
   });
 

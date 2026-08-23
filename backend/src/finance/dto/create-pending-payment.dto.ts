@@ -1,12 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsNotEmpty,
-  IsString,
-  IsNumber,
-  IsUUID,
-  Min,
-  Max,
-} from 'class-validator';
+import { IsNotEmpty, IsString, IsUUID } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 /**
  * Create a pending payment placeholder for an online payment intent
@@ -18,13 +12,14 @@ export class CreatePendingPaymentDto {
   @IsUUID()
   invoiceId!: string;
 
-  @ApiProperty({ description: 'Payment amount', example: 5000 })
+  @ApiProperty({
+    description: 'Exact decimal payment amount',
+    example: '5000.00',
+    type: String,
+  })
   @IsNotEmpty()
-  // Money is stored to 2dp — reject sub-cent precision (mirrors create-payment).
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(1)
-  @Max(10000000)
-  amount!: number;
+  @IsExactMoney({ min: '1', max: '10000000' })
+  amount!: string;
 
   @ApiProperty({ description: 'Gateway payment-intent id (idempotency key)' })
   @IsNotEmpty()

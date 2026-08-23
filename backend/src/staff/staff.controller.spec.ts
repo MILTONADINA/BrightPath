@@ -125,6 +125,16 @@ describe('StaffController', () => {
       expect(mockStaffService.getStats).toHaveBeenCalledWith('tenant-1');
       expect(result).toEqual({ total: 10 });
     });
+
+    it('forwards a validated organization with the authenticated actor', async () => {
+      mockStaffService.getStats = jest.fn().mockResolvedValue({ total: 4 });
+      await controller.getStats(mockReq, { organizationId: 'school-1' });
+      expect(mockStaffService.getStats).toHaveBeenCalledWith(
+        'tenant-1',
+        'school-1',
+        'user-1',
+      );
+    });
   });
 
   describe('findOne', () => {

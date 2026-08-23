@@ -19,6 +19,7 @@ vi.mock('@/lib/production-logger', () => ({
 
 const mockCreateMutateAsync = vi.fn().mockResolvedValue({});
 const mockUpdateMutateAsync = vi.fn().mockResolvedValue({});
+const academicYearsRead = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 
 vi.mock('@/hooks/useFees', () => ({
   useCreateFeeProfile: () => ({
@@ -29,12 +30,11 @@ vi.mock('@/hooks/useFees', () => ({
     mutateAsync: mockUpdateMutateAsync,
     isPending: false,
   }),
-  useAcademicYearsDirect: () => ({
-    data: [
-      { id: 'ay1', name: '2025/2026', is_current: true },
-      { id: 'ay2', name: '2024/2025', is_current: false },
-    ],
-  }),
+  useAcademicYearsDirect: () => academicYearsRead.current,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <button data-testid="years-error" onClick={retry}>{title}</button>,
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -105,6 +105,14 @@ const wrap = (ui: React.ReactElement) =>
 describe('CreateFeeProfileDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    academicYearsRead.current = {
+      data: [
+        { id: 'ay1', name: '2025/2026', is_current: true },
+        { id: 'ay2', name: '2024/2025', is_current: false },
+      ],
+      error: null,
+      refetch: vi.fn(),
+    };
   });
 
   it('renders without crashing when open', () => {
@@ -115,6 +123,17 @@ describe('CreateFeeProfileDialog', () => {
   it('shows "Create Fee Profile" title in create mode', () => {
     wrap(<CreateFeeProfileDialog {...defaultProps} />);
     expect(screen.getAllByText('Create Fee Profile').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('shows a retryable error instead of claiming no academic years on rejection', () => {
+    const refetch = vi.fn();
+    academicYearsRead.current = { data: undefined, error: new Error('offline'), refetch };
+    wrap(<CreateFeeProfileDialog {...defaultProps} />);
+    expect(screen.getByTestId('years-error')).toHaveTextContent('Failed to load academic years');
+    expect(screen.queryByText(/No academic years exist yet/)).toBeNull();
+    expect(screen.queryByText('Fee Name *')).toBeNull();
+    fireEvent.click(screen.getByTestId('years-error'));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('shows "Edit Fee Profile" title in edit mode', () => {

@@ -48,21 +48,24 @@ function toOffering(row: RawOffering): CourseOffering {
 export default function CourseOfferingsPage() {
   const [semester, setSemester] = useState<number | undefined>(1);
 
-  const { data: offerings, isLoading, error, } = useCourseOfferings(undefined, semester);
-  const { data: programs, } = usePrograms();
+  const { data: offerings, isLoading, error, refetch } = useCourseOfferings(undefined, semester);
+  const { data: programs, isLoading: programsLoading, error: programsError, refetch: refetchPrograms } = usePrograms();
 
-  if (isLoading) {
+  if (isLoading || programsLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
-  if (error) {
+  const readError = error || programsError;
+  // INV-TRUTH-001: failed offering/program reads are not zero course, credit,
+  // program, or enrolment totals and not a genuinely empty offering table.
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetch(), refetchPrograms()])}
       />
     );
   }

@@ -5,6 +5,7 @@ import {
   DEFAULT_CURRENCY,
   PLATFORM_DEFAULT_CURRENCY,
 } from './currency-default';
+import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 const money = (v: unknown) => Number(v ?? 0).toFixed(2);
 
@@ -111,8 +112,12 @@ export class FinancePdfService {
   async subscriptionInvoicePdf(userId: string, invoiceId: string) {
     const t = await this.tenant(userId);
     if (!t) return null;
+    // INV-CONTRACT-008: `plan_instance_id` exists only in the unapplied
+    // 20260817015000, so the unprojected read 42703'd and an owner could never
+    // download a receipt for money already paid.
     const inv = await this.prisma.subscription_invoices.findFirst({
       where: { id: invoiceId, tenant_id: t },
+      omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
     if (!inv) return null;
     const items = Array.isArray(inv.line_items)

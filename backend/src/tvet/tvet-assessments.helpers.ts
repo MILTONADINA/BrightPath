@@ -25,7 +25,7 @@ export const COMPETENCY_ASSESSMENT_INCLUDE = {
  * matches the create's response.
  */
 export function findDuplicateCompetencyAssessment(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'competency_assessments'>,
   data: Prisma.competency_assessmentsUncheckedCreateInput,
 ) {
   const assessmentDate =

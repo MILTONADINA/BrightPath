@@ -3,11 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
 import HelpIcon from "@mui/icons-material/Help";
 import LaptopIcon from "@mui/icons-material/Laptop";
 import SecurityIcon from "@mui/icons-material/Security";
-import WarningIcon from "@mui/icons-material/Warning";
 import WifiIcon from "@mui/icons-material/Wifi";
 import { format } from "date-fns";
 import type { ITTicket, ITDevice } from "@/hooks/useITSupport";
@@ -186,21 +184,7 @@ export function SecurityTab() {
           <CardDescription>System security and compliance</CardDescription>
         </CardHeader>
         <CardContent>
-          <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
-            <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
-              <SecurityIcon sx={{ height: 24, width: 24, mb: 1 }} />
-              Security Audit
-            </Button>
-            <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
-              <WarningIcon sx={{ height: 24, width: 24, mb: 1 }} />
-              Threat Alerts
-            </Button>
-            <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
-              <DesktopWindowsIcon sx={{ height: 24, width: 24, mb: 1 }} />
-              Access Logs
-            </Button>
-          </Box>
-          <Box sx={{ mt: 3, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box component="h4" sx={{ fontWeight: 500 }}>Security Status</Box>
             <Box sx={{ textAlign: 'center', py: 3, color: 'text.secondary' }} data-testid="security-posture-empty">
               <p>No security posture data available</p>

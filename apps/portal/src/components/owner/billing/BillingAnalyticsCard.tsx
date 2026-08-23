@@ -15,8 +15,15 @@ import {
   monthLabel,
 } from "./billing-invoice-fields";
 import { Box } from "@mui/material";
+import { formatFeeAggregate } from "@/lib/fee-currency";
+import { resolveSubscriptionAggregateCurrency } from "@/lib/subscription-currency";
 
-export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] }) {
+type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
+
+export function BillingAnalyticsCard({ invoices }: { invoices: CurrencyBillingInvoice[] }) {
+  const aggregateCurrency = resolveSubscriptionAggregateCurrency(invoices);
+  const formatSubscriptionMoney = (amount: number) =>
+    formatFeeAggregate(amount, aggregateCurrency);
   // R69: read via the shared subscription-invoice helpers — the DTO has no
   // paid_amount/total_amount/billing_period_start, so the old reads rendered
   // Total Revenue KES 0 and Outstanding KES NaN.
@@ -65,7 +72,7 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
             <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {totalRevenue.toLocaleString()}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatSubscriptionMoney(totalRevenue)}</Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               <TrendingUpIcon sx={{ display: 'inline', height: 12, width: 12, color: 'success.main' }} /> From paid invoices
             </Box>
@@ -78,7 +85,7 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
             <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {totalOutstanding.toLocaleString()}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatSubscriptionMoney(totalOutstanding)}</Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Unpaid balance</Box>
           </CardContent>
         </Card>
@@ -119,7 +126,7 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="month" />
                 <YAxis />
-                <Tooltip formatter={(value) => `KES ${Number(value).toLocaleString()}`} />
+                <Tooltip formatter={(value) => formatSubscriptionMoney(Number(value))} />
                 <Bar dataKey="revenue" fill="hsl(var(--primary))" />
               </BarChart>
             </ResponsiveContainer>

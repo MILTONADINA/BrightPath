@@ -17,6 +17,7 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 import { formatWallClockTime } from "@/lib/format-wall-clock-time";
 import { useStudents } from "@/hooks/useStudents";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 type SessionType = 'academic' | 'behavioral' | 'career' | 'personal';
 
@@ -32,10 +33,10 @@ interface SessionWithStudent {
 }
 
 export default function CounselingSessions() {
-    const { data: sessions = [] } = useCounselingSessions();
+    const { data: sessions = [], error: sessionsError, refetch: refetchSessions } = useCounselingSessions();
     const { mutate: createSession } = useCreateSession();
     const { mutate: updateStatus } = useUpdateSessionStatus();
-    const { data: students } = useStudents();
+    const { data: students, error: studentsError, refetch: refetchStudents } = useStudents();
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
@@ -94,6 +95,11 @@ export default function CounselingSessions() {
         return studentName.includes(searchTerm.toLowerCase()) ||
             (s.type ?? "").toLowerCase().includes(searchTerm.toLowerCase());
     });
+
+    // INV-TRUTH-001: session/student-directory outages must not become an
+    // empty schedule or an empty student selector in the create form.
+    const readError = sessionsError ?? studentsError;
+    if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchSessions(), refetchStudents()]); }} />;
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -180,7 +186,7 @@ export default function CounselingSessions() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Date & Time</TableHead>
+                                <TableHead>Date &amp; Time</TableHead>
                                 <TableHead>Student</TableHead>
                                 <TableHead>Type</TableHead>
                                 <TableHead>Status</TableHead>

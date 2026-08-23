@@ -13,9 +13,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatSubscriptionMoney } from "@/lib/subscription-currency";
+import { invoiceTaxLabel, type TaxCaptionSource } from "@/lib/invoice-tax-label";
+
+type CurrencyBillingInvoice = BillingInvoice &
+  TaxCaptionSource & { currency?: string | null };
 
 interface InvoiceDetailDialogProps {
-  invoice: BillingInvoice;
+  invoice: CurrencyBillingInvoice;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRecordPayment?: (invoice: BillingInvoice) => void;
@@ -56,6 +61,12 @@ export function InvoiceDetailDialog({
   };
 
   const balance = invoice.total_amount - (invoice.paid_amount || 0);
+  // INV-MONEY-005: the caption comes from the tax configuration stamped on THIS
+  // invoice. With no snapshot the portal says "Tax" and asserts no rate and no
+  // jurisdiction — it must never print a statutory rate the payer never set.
+  const taxLabel = invoiceTaxLabel(invoice);
+  const formatInvoiceMoney = (amount: number | undefined) =>
+    formatSubscriptionMoney(amount, invoice.currency);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -107,10 +118,7 @@ export function InvoiceDetailDialog({
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly plan</Box>
                 </Box>
                 <Box component="p" sx={{ fontWeight: 500 }}>
-                  {new Intl.NumberFormat("en-KE", {
-                    style: "currency",
-                    currency: "KES",
-                  }).format(invoice.base_amount || invoice.total_amount || 0)}
+                  {formatInvoiceMoney(invoice.base_amount || invoice.total_amount || 0)}
                 </Box>
               </Box>
 
@@ -121,10 +129,7 @@ export function InvoiceDetailDialog({
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Overage fees</Box>
                   </Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.usage_charges || 0)}
+                    {formatInvoiceMoney(invoice.usage_charges || 0)}
                   </Box>
                 </Box>
               )}
@@ -136,10 +141,7 @@ export function InvoiceDetailDialog({
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Additional features</Box>
                   </Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.addon_charges || 0)}
+                    {formatInvoiceMoney(invoice.addon_charges || 0)}
                   </Box>
                 </Box>
               )}
@@ -151,10 +153,7 @@ export function InvoiceDetailDialog({
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Promotional discount</Box>
                   </Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
-                    -{new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.discount_amount || 0)}
+                    {formatInvoiceMoney(-(invoice.discount_amount || 0))}
                   </Box>
                 </Box>
               )}
@@ -162,13 +161,10 @@ export function InvoiceDetailDialog({
               {(invoice.tax_amount || 0) > 0 && (
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
                   <Box sx={{ flex: 1 }}>
-                    <Box component="p" sx={{ fontWeight: 500 }}>Tax (16% VAT)</Box>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{taxLabel}</Box>
                   </Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.tax_amount || 0)}
+                    {formatInvoiceMoney(invoice.tax_amount || 0)}
                   </Box>
                 </Box>
               )}
@@ -181,19 +177,13 @@ export function InvoiceDetailDialog({
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Box component="p" sx={{ color: 'text.secondary' }}>Subtotal</Box>
               <Box component="p" sx={{ fontWeight: 500 }}>
-                {new Intl.NumberFormat("en-KE", {
-                  style: "currency",
-                  currency: "KES",
-                }).format(invoice.subtotal || invoice.total_amount)}
+                {formatInvoiceMoney(invoice.subtotal || invoice.total_amount)}
               </Box>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.125rem', fontWeight: 700 }}>
               <p>Total</p>
               <p>
-                {new Intl.NumberFormat("en-KE", {
-                  style: "currency",
-                  currency: "KES",
-                }).format(invoice.total_amount)}
+                {formatInvoiceMoney(invoice.total_amount)}
               </p>
             </Box>
             {invoice.paid_amount > 0 && (
@@ -201,19 +191,13 @@ export function InvoiceDetailDialog({
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', color: 'success.main' }}>
                   <p>Paid</p>
                   <p>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.paid_amount)}
+                    {formatInvoiceMoney(invoice.paid_amount)}
                   </p>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.125rem', fontWeight: 700 }}>
                   <p>Balance Due</p>
                   <p>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(balance)}
+                    {formatInvoiceMoney(balance)}
                   </p>
                 </Box>
               </>

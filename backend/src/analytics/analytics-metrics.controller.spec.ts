@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
+import { AnalyticsPlatformMetricsController } from './analytics-platform-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { StatsService } from './stats.service';
 import { AttendanceSummaryService } from './attendance-summary.service';
@@ -10,7 +11,9 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('AnalyticsMetricsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: AnalyticsMetricsController & AnalyticsEngagementController;
+  let controller: AnalyticsMetricsController &
+    AnalyticsEngagementController &
+    AnalyticsPlatformMetricsController;
 
   const mockStatsService = {
     getDashboardStats: jest.fn(),
@@ -43,7 +46,11 @@ describe('AnalyticsMetricsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AnalyticsMetricsController, AnalyticsEngagementController],
+      controllers: [
+        AnalyticsMetricsController,
+        AnalyticsEngagementController,
+        AnalyticsPlatformMetricsController,
+      ],
       providers: [
         { provide: StatsService, useValue: mockStatsService },
         {
@@ -64,8 +71,16 @@ describe('AnalyticsMetricsController', () => {
     const engagement = module.get<AnalyticsEngagementController>(
       AnalyticsEngagementController,
     );
-    controller = Object.assign(Object.create(null), base, engagement) as any;
-    for (const ctrl of [base, engagement]) {
+    const platformMetrics = module.get<AnalyticsPlatformMetricsController>(
+      AnalyticsPlatformMetricsController,
+    );
+    controller = Object.assign(
+      Object.create(null),
+      base,
+      engagement,
+      platformMetrics,
+    ) as any;
+    for (const ctrl of [base, engagement, platformMetrics]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {
@@ -149,7 +164,7 @@ describe('AnalyticsMetricsController', () => {
   });
 
   it('restricts platform-wide infra metrics to PLATFORM_ADMIN only', () => {
-    const proto = AnalyticsMetricsController.prototype;
+    const proto = AnalyticsPlatformMetricsController.prototype;
     expect(
       Reflect.getMetadata('roles', proto.fetchSystemHealthMetrics),
     ).toEqual(['platform_admin']);
@@ -160,8 +175,14 @@ describe('AnalyticsMetricsController', () => {
 
   it('getNetworkAnalytics should call service', async () => {
     mockStatsService.getNetworkAnalytics.mockResolvedValue({});
-    await controller.getNetworkAnalytics();
-    expect(mockStatsService.getNetworkAnalytics).toHaveBeenCalled();
+    await controller.getNetworkAnalytics(
+      { sub: 'user-1' },
+      '00000000-0000-4000-8000-000000000001',
+    );
+    expect(mockStatsService.getNetworkAnalytics).toHaveBeenCalledWith(
+      'user-1',
+      '00000000-0000-4000-8000-000000000001',
+    );
   });
 
   it('getStudentEnrollmentStats should call service', async () => {

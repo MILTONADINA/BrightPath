@@ -47,9 +47,6 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
     const user = authResult?.data?.user;
     const userId = normalizedEntry.user_id || user?.id;
 
-    // Get client info
-    const ipAddress = entry.ip_address || null;
-
     // Persist via the security events endpoint (POST /security/events,
     // LogSecurityEventDto). Was POST /security/audit-log — no such route, so
     // every resource audit 404'd. There is no resource-diff audit-write
@@ -62,7 +59,6 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
     await backendApi.post("/security/events", {
       event_type: normalizedEntry.action,
       user_id: userId,
-      ip_address: ipAddress,
       severity: "low",
       description: `${normalizedEntry.action} on ${resource}`,
     }).catch((err) => {
@@ -207,4 +203,3 @@ export async function logPlanChange(
     },
   });
 }
-

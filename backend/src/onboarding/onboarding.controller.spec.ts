@@ -216,7 +216,10 @@ describe('OnboardingController', () => {
         invitationToken: 'tok',
       } as any);
       expect(result.success).toBe(false);
-      expect(result.error).toContain('TX failed');
+      expect(result.error).toBe(
+        'Could not accept this invitation. Please try again, or ask your administrator to resend it.',
+      );
+      expect(result.error).not.toContain('TX failed');
     });
 
     it('should reject when authenticated user email differs from invitation email', async () => {

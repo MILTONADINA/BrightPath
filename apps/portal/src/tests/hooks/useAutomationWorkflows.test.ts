@@ -95,6 +95,13 @@ describe('useAutomationWorkflows', () => {
     const { result } = renderHook(() => useAutomationWorkflows(), { wrapper });
     expect(typeof result.current.isLoading).toBe('boolean');
   });
+
+  it('exposes a rejected list read instead of collapsing it into an empty workflow list', async () => {
+    api.fetchAutomationWorkflows.mockRejectedValueOnce(new Error('workflow list unavailable'));
+    const { result } = renderHook(() => useAutomationWorkflows(), { wrapper });
+    await waitFor(() => expect(result.current.error).toEqual(expect.objectContaining({ message: 'workflow list unavailable' })));
+    expect(result.current.workflows).toBeUndefined();
+  });
 });
 
 // R14-09 regression: every api-client call must NOT pass a stale leading
@@ -144,13 +151,13 @@ describe('useAutomationWorkflows — api-client argument shape (R14-09)', () => 
     expect(api.updateAutomationWorkflow).toHaveBeenCalledWith('wf-42', { name: 'Renamed' });
   });
 
-  it('toggleWorkflow calls toggleAutomationWorkflow(id, is_active) — id first, no tenant_id', async () => {
+  it('toggleWorkflow calls toggleAutomationWorkflow(id, enabled) — id first, no tenant_id', async () => {
     const { result } = renderHook(() => useAutomationWorkflows(), { wrapper });
     await act(async () => {
-      result.current.toggleWorkflow({ id: 'wf-7', is_active: true });
+      result.current.toggleWorkflow({ id: 'wf-7', enabled: false });
     });
     await waitFor(() => expect(api.toggleAutomationWorkflow).toHaveBeenCalled());
-    expect(api.toggleAutomationWorkflow).toHaveBeenCalledWith('wf-7', true);
+    expect(api.toggleAutomationWorkflow).toHaveBeenCalledWith('wf-7', false);
   });
 
   it('deleteWorkflow calls deleteAutomationWorkflow(id) — id only, no tenant_id', async () => {

@@ -87,10 +87,10 @@ describe('useLibraryTransport hooks', () => {
 
   describe('useSearchBooks', () => {
     it('searches books', async () => {
-      const { result } = renderHook(() => useSearchBooks({ query: 'fiction' }), { wrapper });
+      const { result } = renderHook(() => useSearchBooks({ search: 'fiction', available: true }), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.data).toEqual([{ id: 'b1', title: 'Book One' }]);
-      expect(libraryApi.searchBooks).toHaveBeenCalledWith({ query: 'fiction' });
+      expect(libraryApi.searchBooks).toHaveBeenCalledWith({ search: 'fiction', available: true });
     });
   });
 

@@ -5,9 +5,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const { attendanceTodayMock, reportStatsMock, scheduleMock, tenantTodayMock } = vi.hoisted(() => ({
-  attendanceTodayMock: vi.fn(() => ({ data: { total: 7, present: 5 }, isLoading: false, error: null })),
-  reportStatsMock: vi.fn(() => ({ data: { completed: 3 } })),
-  scheduleMock: vi.fn(() => ({ data: [{ time: '08:00', activity: 'API schedule marker', status: 'upcoming' }], isLoading: false, error: null })),
+  attendanceTodayMock: vi.fn(() => ({ data: { total: 7, present: 5 }, isLoading: false, error: null, refetch: vi.fn() })),
+  reportStatsMock: vi.fn(() => ({ data: { completed: 3 }, error: null, refetch: vi.fn() })),
+  scheduleMock: vi.fn(() => ({ data: [{ time: '08:00', activity: 'API schedule marker', status: 'upcoming' }], isLoading: false, error: null, refetch: vi.fn() })),
   tenantTodayMock: vi.fn(() => '2026-08-21'),
 }));
 
@@ -31,6 +31,7 @@ vi.mock('@/hooks/usePreprimary', () => ({
     ],
     isLoading: false,
     error: null,
+    refetch: vi.fn(),
   }),
   useDailyReportStats: (...args: unknown[]) => reportStatsMock(...args),
   useECDAttendanceToday: (...args: unknown[]) => attendanceTodayMock(...args),
@@ -71,7 +72,7 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ title }: any) => <div data-testid="errorstate">{title}</div>
+  ErrorState: ({ title, retry }: any) => <button data-testid="errorstate" onClick={retry}>{title}</button>
 }));
 
 vi.mock('date-fns', () => ({
@@ -110,6 +111,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ECDDashboard', () => {
+  it('INV-TRUTH-001: renders a report-stats outage instead of zero completed reports', () => {
+    reportStatsMock.mockReturnValueOnce({ data: undefined, error: new Error('offline'), refetch: vi.fn() });
+    const { getByTestId, queryByText } = wrap(<ECDDashboard />);
+    expect(getByTestId('errorstate')).toBeTruthy();
+    expect(queryByText('0 completed')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ECDDashboard />);
     expect(container).toBeTruthy();

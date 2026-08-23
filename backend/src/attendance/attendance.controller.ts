@@ -23,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
 import {
   UpdateAttendanceRecordDto,
   AttendanceRecordsQueryDto,
@@ -39,7 +40,7 @@ export class AttendanceController {
   // ============ QUERIES ============
 
   @Get('records')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'List attendance records with optional filters' })
   findAllRecords(
     @Req() req: Request,
@@ -57,7 +58,7 @@ export class AttendanceController {
   }
 
   @Get('student/:studentId/records')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
+  @Roles(...ATTENDANCE_WRITE_ROLES, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: "A student's attendance records over a date range" })
   findStudentRecords(
@@ -74,7 +75,7 @@ export class AttendanceController {
   }
 
   @Get('records/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'Get a single attendance record by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 404, description: 'Record not found' })
@@ -84,7 +85,7 @@ export class AttendanceController {
   }
 
   @Patch('records/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'Update an attendance record' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
@@ -107,7 +108,7 @@ export class AttendanceController {
   }
 
   @Delete('records/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'Delete an attendance record' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({

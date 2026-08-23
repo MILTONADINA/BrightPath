@@ -9,13 +9,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useTenants, type Tenant } from "@/hooks/useTenants";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import Box from "@mui/material/Box";
 import { CreateTenantDialog, EditTenantDialog, type TenantFormData } from "./TenantFormDialog";
 
 export default function TenantManagement() {
-  const { tenants, isLoading, createTenant, updateTenant, deleteTenant } = useTenants();
+  const { tenants, isLoading, error, refetch, createTenant, updateTenant, deleteTenant } = useTenants();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -41,6 +42,20 @@ export default function TenantManagement() {
   };
 
   const openDeleteDialog = (tenant: Tenant) => { setSelectedTenant(tenant); setIsDeleteDialogOpen(true); };
+
+  // INV-TRUTH-001: a failed platform read is not an empty "All Tenants" table.
+  if (error) {
+    return (
+      <DashboardLayout>
+        <ErrorState
+          error={error}
+          title="Failed to load tenants"
+          message="Tenant data is unavailable. Please try again."
+          retry={() => void refetch()}
+        />
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>

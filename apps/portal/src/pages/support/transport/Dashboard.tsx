@@ -24,6 +24,7 @@ import Box from "@mui/material/Box";
 import { TransportTabContent } from "./TransportTabContent";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { ScheduleTripDialog } from "./ScheduleTripDialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function TransportOfficerDashboard() {
   const [activeTab, setActiveTab] = useState("fleet");
@@ -36,11 +37,16 @@ export default function TransportOfficerDashboard() {
     status: "scheduled" as const,
   });
 
-  const { data: stats, isLoading: statsLoading } = useTransportOfficerStats();
-  const { data: vehicles, isLoading: vehiclesLoading } = useVehicles();
-  const { data: routes } = useTransportRoutes();
-  const { data: trips } = useTransportTrips(20);
-  const { data: fuelLogs } = useFuelLogs(15);
+  const statsRead = useTransportOfficerStats();
+  const vehiclesRead = useVehicles();
+  const routesRead = useTransportRoutes();
+  const tripsRead = useTransportTrips(20);
+  const fuelRead = useFuelLogs(15);
+  const { data: stats, isLoading: statsLoading } = statsRead;
+  const { data: vehicles, isLoading: vehiclesLoading } = vehiclesRead;
+  const { data: routes } = routesRead;
+  const { data: trips } = tripsRead;
+  const { data: fuelLogs } = fuelRead;
 
   const scheduleTripMutation = useScheduleTrip();
   const updateTripStatusMutation = useUpdateTripStatus();
@@ -73,6 +79,15 @@ export default function TransportOfficerDashboard() {
   // the correct label. Hard-coding en-KE/KES printed "KSh" over a Nigerian
   // school's naira fuel spend.
   const { formatCurrency } = useTenantConfig();
+
+  const failedRead = [statsRead, vehiclesRead, routesRead, tripsRead, fuelRead]
+    .find((read) => read.error);
+  // INV-TRUTH-001: an outage in any fleet read is not an all-zero/empty fleet.
+  // Keep the failed state distinct and let the officer retry every dependent read.
+  if (failedRead?.error) {
+    return <ErrorState error={failedRead.error} title="Failed to load transport dashboard"
+      retry={() => void Promise.all([statsRead, vehiclesRead, routesRead, tripsRead, fuelRead].map((read) => read.refetch()))} />;
+  }
 
   const statCards = [
     { label: "Total Vehicles", value: stats?.totalVehicles || 0, icon: DirectionsBusIcon, color: "text-blue-600" },

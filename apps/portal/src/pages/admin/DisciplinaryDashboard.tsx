@@ -26,25 +26,28 @@ interface Hearing { id: string; hearing_date: string; hearing_time?: string; dec
 interface Sanction { id: string; sanction_type?: string; status?: string; start_date?: string; end_date?: string; }
 
 export default function DisciplinaryDashboard() {
-  const { data: incidents, isLoading: incidentsLoading, } = useIncidents();
-  const { data: hearings, isLoading: hearingsLoading, } = useHearings();
-  const { data: sanctions, isLoading: sanctionsLoading, error, } = useSanctions();
-  const { data: stats, } = useDisciplinaryStats();
+  const { data: incidents, isLoading: incidentsLoading, error: incidentsError, refetch: refetchIncidents } = useIncidents();
+  const { data: hearings, isLoading: hearingsLoading, error: hearingsError, refetch: refetchHearings } = useHearings();
+  const { data: sanctions, isLoading: sanctionsLoading, error: sanctionsError, refetch: refetchSanctions } = useSanctions();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useDisciplinaryStats();
 
-  const isLoading = incidentsLoading || hearingsLoading || sanctionsLoading;
+  const isLoading = incidentsLoading || hearingsLoading || sanctionsLoading || statsLoading;
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
-  if (error) {
+  // INV-TRUTH-001: no failed incident, hearing, sanction, or KPI read may be
+  // rendered as a zero card or a genuine empty disciplinary register.
+  const readError = incidentsError ?? hearingsError ?? sanctionsError ?? statsError;
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchIncidents(), refetchHearings(), refetchSanctions(), refetchStats()]); }}
       />
     );
   }

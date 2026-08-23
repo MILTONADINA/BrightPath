@@ -698,4 +698,9 @@ class AppLocalizationsYo extends AppLocalizations {
   String daysAgo(int count) {
     return 'ọjọ́ $count sẹ́yìn';
   }
+
+  @override
+  String partialResultsNotice(int count) {
+    return 'Àwọn èsì $count àkọ́kọ́ ni a ń fihàn. Ó lè jẹ́ pé àwọn míì wà.';
+  }
 }

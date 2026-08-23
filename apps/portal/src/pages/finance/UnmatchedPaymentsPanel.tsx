@@ -14,11 +14,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { formatCurrency } from "@/lib/utils";
 
 interface UnmatchedPayment {
   id: string;
   status?: string;
   amount?: number;
+  currency?: string | null;
   receipt_number?: string;
   payment_reference?: string;
   students?: { first_name?: string; last_name?: string; admission_number?: string };
@@ -114,7 +116,11 @@ export function UnmatchedPaymentsPanel({
                     <TableCell sx={{ fontFamily: "monospace", fontSize: "0.875rem" }}>
                       {invoiceNumber}
                     </TableCell>
-                    <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
+                    <TableCell>
+                      {payment.currency
+                        ? formatCurrency(payment.amount ?? 0, payment.currency)
+                        : "Currency unavailable"}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={payment.status === "pending" ? "secondary" : "default"}>
                         {payment.status || "N/A"}

@@ -4,7 +4,6 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { backendApi } from '../backendApi';
-import { prodConsole } from "@/lib/production-logger";
 
 // ============================================================================
 // TYPES
@@ -23,7 +22,10 @@ export async function getCurrentUser() {
 }
 
 export async function fetchUserProfile(_userId: string) {
-    try { const { data } = await backendApi.get('/users/me/profile'); return data; } catch (error) { prodConsole.error('Error fetching user profile:', error); return null; }
+    // INV-TRUTH-001: a rejected profile read is not "no profile". Propagate it
+    // so OAuth and onboarding callers cannot route an existing user to signup.
+    const { data } = await backendApi.get('/users/me/profile');
+    return data;
 }
 
 // ============================================================================

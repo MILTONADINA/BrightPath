@@ -23,8 +23,8 @@ interface FeeStructure { id: string; name: string; description?: string; amount:
 interface FeeStats { currency: string | null; totalInvoiced: number; totalCollected: number; totalOutstanding: number; collectionRate: number; invoiceCount: number; paidInvoices: number; overdueInvoices: number; }
 
 export default function FeeStructuresPage() {
-  const { data: structures, isLoading, error, } = useFeeStructures();
-  const { data: stats, isLoading: statsLoading, } = useFeeStats();
+  const { data: structures, isLoading, error: structuresError, refetch: refetchStructures } = useFeeStructures();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useFeeStats();
 
   if (isLoading || statsLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -32,12 +32,16 @@ export default function FeeStructuresPage() {
 
 
   // Error state
-  if (error) {
+  const readError = structuresError || statsError;
+  // INV-TRUTH-001: failed structure/stat reads are not zero collections or an
+  // empty fee-structure registry.
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetchStructures(), refetchStats()])}
       />
     );
   }

@@ -10,9 +10,12 @@ import { MpesaSubscriptionPaymentDialog } from "@/components/owner/billing/Mpesa
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatSubscriptionMoney } from "@/lib/subscription-currency";
 
-export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice[] }) {
-  const [selectedInvoice, setSelectedInvoice] = useState<BillingInvoice | null>(null);
+type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
+
+export function SubscriptionInvoiceList({ invoices }: { invoices: CurrencyBillingInvoice[] }) {
+  const [selectedInvoice, setSelectedInvoice] = useState<CurrencyBillingInvoice | null>(null);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
 
@@ -31,12 +34,12 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice
     }
   };
 
-  const handleViewInvoice = (invoice: BillingInvoice) => {
+  const handleViewInvoice = (invoice: CurrencyBillingInvoice) => {
     setSelectedInvoice(invoice);
     setShowDetailDialog(true);
   };
 
-  const handlePayInvoice = (invoice: BillingInvoice) => {
+  const handlePayInvoice = (invoice: CurrencyBillingInvoice) => {
     setSelectedInvoice(invoice);
     setShowPaymentDialog(true);
   };
@@ -77,10 +80,10 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice
                     </TableCell>
                     <TableCell>
                       <div>
-                        <Box sx={{ fontWeight: 500 }}>KES {invoice.total_amount.toLocaleString()}</Box>
+                        <Box sx={{ fontWeight: 500 }}>{formatSubscriptionMoney(invoice.total_amount, invoice.currency)}</Box>
                         {invoice.paid_amount > 0 && (
                           <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                            Paid: KES {invoice.paid_amount.toLocaleString()}
+                            Paid: {formatSubscriptionMoney(invoice.paid_amount, invoice.currency)}
                           </Box>
                         )}
                       </div>

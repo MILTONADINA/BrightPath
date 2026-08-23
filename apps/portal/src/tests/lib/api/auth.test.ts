@@ -80,10 +80,9 @@ describe('auth API', () => {
       expect(profile).toEqual({ id: 'u1', full_name: 'Alice' });
     });
 
-    it('returns null on error', async () => {
+    it('INV-TRUTH-001: propagates an error instead of reporting no profile', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      const profile = await fetchUserProfile('u1');
-      expect(profile).toBeNull();
+      await expect(fetchUserProfile('u1')).rejects.toThrow('fail');
     });
   });
 
@@ -230,9 +229,14 @@ describe('auth API', () => {
     });
 
     it('returns false after max retries when no profile', async () => {
-      mockGet.mockRejectedValue(new Error('Not found'));
+      mockGet.mockResolvedValue({ data: null });
       const result = await verifyProfileSetup('u1', false, 1, 10);
       expect(result).toBe(false);
+    });
+
+    it('INV-TRUTH-001: propagates a profile outage instead of reporting setup incomplete', async () => {
+      mockGet.mockRejectedValue(new Error('profile unavailable'));
+      await expect(verifyProfileSetup('u1', false, 1, 10)).rejects.toThrow('profile unavailable');
     });
 
     it('requires tenant_id when requireSchoolId=true', async () => {

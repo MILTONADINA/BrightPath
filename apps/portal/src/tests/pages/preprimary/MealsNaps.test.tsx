@@ -4,10 +4,11 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const { useFeedingLogsMock, useNapLogsMock, tenantTodayMock } = vi.hoisted(() => ({
-  useFeedingLogsMock: vi.fn(() => ({ data: [] })),
-  useNapLogsMock: vi.fn(() => ({ data: [] })),
+const { useFeedingLogsMock, useNapLogsMock, tenantTodayMock, mealsState } = vi.hoisted(() => ({
+  useFeedingLogsMock: vi.fn(() => ({ data: [], error: null, refetch: vi.fn() })),
+  useNapLogsMock: vi.fn(() => ({ data: [], error: null, refetch: vi.fn() })),
   tenantTodayMock: vi.fn(() => '2026-08-21'),
+  mealsState: { error: null as Error | null },
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -24,7 +25,7 @@ vi.mock('@/hooks/useTenantConfig', () => ({
 vi.mock('@/lib/date/tenant-day', () => ({ tenantToday: tenantTodayMock }));
 
 vi.mock('@/hooks/useMealsNaps', () => ({
-  useEcdChildren: () => ({ data: [{ id: 'c1', first_name: 'Kwame', last_name: 'Osei' }] }),
+  useEcdChildren: () => ({ data: [{ id: 'c1', first_name: 'Kwame', last_name: 'Osei' }], error: mealsState.error, refetch: vi.fn() }),
   useFeedingLogs: (...args: unknown[]) => useFeedingLogsMock(...args),
   useNapLogs: (...args: unknown[]) => useNapLogsMock(...args),
   useLogMeal: () => ({ mutate: vi.fn(), isPending: false }),
@@ -34,6 +35,7 @@ vi.mock('@/hooks/useMealsNaps', () => ({
 vi.mock('@/pages/preprimary/NapLogSection', () => ({
   NapLogSection: ({ napLogs }: any) => <div data-testid="nap-log-section">{napLogs?.length || 0} naps</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 // Globals used directly in source without explicit import
 (globalThis as any).Utensils = () => null;
@@ -90,6 +92,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MealsNaps', () => {
+  it('INV-TRUTH-001: distinguishes a roster outage from an empty child selector', () => {
+    mealsState.error = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<MealsNaps />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    expect(queryByText('Please select a child to log meals and naps')).toBeNull();
+    mealsState.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<MealsNaps />);
     expect(container).toBeTruthy();

@@ -33,6 +33,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('SchoolSettingsChannelsTab', () => {
   const defaultProps = {
+    settingsLoaded: true,
     communicationSettings: { enableSMS: false, enableWhatsApp: true, enableEmail: true },
     setCommunicationSettings: vi.fn(),
     handleSaveCommunication: vi.fn(),
@@ -51,5 +52,14 @@ describe('SchoolSettingsChannelsTab', () => {
   it('shows Save Communication Settings button', () => {
     const { getByText } = wrap(<SchoolSettingsChannelsTab {...defaultProps} />);
     expect(getByText('Save Communication Settings')).toBeTruthy();
+  });
+
+  it('disables editing and saving when stored settings are unavailable', () => {
+    const { getByText, getAllByRole, getByRole } = wrap(
+      <SchoolSettingsChannelsTab {...defaultProps} settingsLoaded={false} />
+    );
+    expect(getByText(/could not be loaded/i)).toBeTruthy();
+    expect(getByRole('button', { name: 'Save Communication Settings' })).toBeDisabled();
+    expect(getAllByRole('checkbox').every((input) => input.hasAttribute('disabled'))).toBe(true);
   });
 });

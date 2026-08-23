@@ -16,8 +16,10 @@ export function useImportHistory() {
     queryKey: ["import-history", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      try { const response = await backendApi.get('/admin/import-history?limit=10'); return response.data || []; }
-      catch { return []; }
+      // INV-TRUTH-001: a transport/database failure is not proof that no
+      // imports have ever run. Preserve the rejection for every renderer.
+      const response = await backendApi.get('/admin/import-history?limit=10');
+      return response.data || [];
     },
     enabled: !!profile?.tenant_id,
   });

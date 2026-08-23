@@ -55,9 +55,25 @@ required even once the plist exists — are in
 
 ---
 
-## 4. 42 migrations are committed but not applied
+## 4. 46 migrations are committed but not applied
 
 Applied ledger head: `20260726140338`. Everything after it is pending.
+
+### R103 security cutover (new replacement, not yet applied)
+
+The previously rejected R103 files remain absent. Their forward-only
+replacement is now `20260822010000_r122_org_scope_and_grade_release_claims.sql`
+followed by `20260822132000_enforce_postgrest_privilege_boundaries.sql`.
+
+Before `supabase db push`, follow the exact ambiguity query and all-nine
+precondition matrix in
+[OWNER_PENDING_MIGRATIONS.md](OWNER_PENDING_MIGRATIONS.md). Deploy the current
+`gdpr-delete-data`, `gdpr-export-data`, `generate-pdf-report`,
+`webauthn-register`, and `webauthn-verify` functions first; otherwise the
+currently deployed caller-bound versions would lose their PostgREST reads at
+the ACL cutover. Do not apply either replacement migration by hand or out of
+queue. The code is closed; production remains open until this owner action and
+the post-apply smoke checks complete.
 
 These are not cosmetic. They include atomic mobile-money settlement, Stripe
 refund/dispute lifecycle, over-credit prevention on late receipts, race-proof

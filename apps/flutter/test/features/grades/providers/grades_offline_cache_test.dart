@@ -207,19 +207,19 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     await db.gradesDao.replaceForScope('tenant-1', 'user-1:staff', [
-      CachedGradesCompanion(
-        id: const Value('user-1:staff:__feed_marker__'),
-        data: const Value('{"_brightpath_grade_feed":true}'),
-        tenantId: const Value('tenant-1'),
-        feedScope: const Value('user-1:staff'),
+      const CachedGradesCompanion(
+        id: Value('user-1:staff:__feed_marker__'),
+        data: Value('{"_brightpath_grade_feed":true}'),
+        tenantId: Value('tenant-1'),
+        feedScope: Value('user-1:staff'),
       ),
-      CachedGradesCompanion(
-        id: const Value('user-1:staff:grade-1'),
-        data: const Value(
+      const CachedGradesCompanion(
+        id: Value('user-1:staff:grade-1'),
+        data: Value(
           '{"id":"grade-1","score":0,"total_marks":100}',
         ),
-        tenantId: const Value('tenant-1'),
-        feedScope: const Value('user-1:staff'),
+        tenantId: Value('tenant-1'),
+        feedScope: Value('user-1:staff'),
       ),
     ]);
 
@@ -234,12 +234,12 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     await db.gradesDao.replaceForScope('tenant-1', 'user-1:staff', [
-      CachedGradesCompanion(
-        id: const Value('user-1:staff:__feed_marker__'),
+      const CachedGradesCompanion(
+        id: Value('user-1:staff:__feed_marker__'),
         // Exact preceding writer marker: schema key did not exist yet.
-        data: const Value('{"_brightpath_grade_feed":true}'),
-        tenantId: const Value('tenant-1'),
-        feedScope: const Value('user-1:staff'),
+        data: Value('{"_brightpath_grade_feed":true}'),
+        tenantId: Value('tenant-1'),
+        feedScope: Value('user-1:staff'),
       ),
     ]);
 
@@ -256,20 +256,20 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     await db.gradesDao.replaceForScope('tenant-1', 'user-1:staff', [
-      CachedGradesCompanion(
-        id: const Value('user-1:staff:__feed_marker__'),
-        data: const Value('{"_brightpath_grade_feed":true}'),
-        tenantId: const Value('tenant-1'),
-        feedScope: const Value('user-1:staff'),
+      const CachedGradesCompanion(
+        id: Value('user-1:staff:__feed_marker__'),
+        data: Value('{"_brightpath_grade_feed":true}'),
+        tenantId: Value('tenant-1'),
+        feedScope: Value('user-1:staff'),
       ),
-      CachedGradesCompanion(
-        id: const Value('user-1:staff:grade-real-zero'),
-        data: const Value(
+      const CachedGradesCompanion(
+        id: Value('user-1:staff:grade-real-zero'),
+        data: Value(
           '{"id":"grade-real-zero","marks_obtained":"42.00",'
           '"max_marks":80,"score":0,"total_marks":100}',
         ),
-        tenantId: const Value('tenant-1'),
-        feedScope: const Value('user-1:staff'),
+        tenantId: Value('tenant-1'),
+        feedScope: Value('user-1:staff'),
       ),
     ]);
 

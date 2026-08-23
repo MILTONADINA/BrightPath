@@ -1,5 +1,13 @@
 import '../../../core/api/api_client.dart';
+import '../../../core/api/strict_data_list.dart';
 import '../models/message_models.dart';
+import 'capped_list_result.dart';
+
+export 'capped_list_result.dart'
+    show
+        CappedListResult,
+        conversationListServerCap,
+        availableRecipientsServerCap;
 
 /// Repository for messaging API calls through the NestJS backend.
 /// All business data flows through the backend — never directly to Supabase.
@@ -67,8 +75,15 @@ class MessagesRepository {
     return PaginatedMessages.fromJson(messagesData);
   }
 
-  /// List the user's conversations.
-  Future<List<Conversation>> listConversations() async {
+  /// List the user's conversations, stating whether the server's cap may have
+  /// truncated the answer.
+  ///
+  /// The endpoint takes no page/limit/cursor and publishes no `meta`, so a
+  /// full-cap response is the only truncation signal that exists. Reading it as
+  /// the complete set hid conversations 101+ by `last_message_at` from any
+  /// admin or year-head busy enough to have them — with no indicator, so the
+  /// messages in them were simply never answered.
+  Future<CappedListResult<Conversation>> listConversationsPage() async {
     final response = await _apiClient.get<Map<String, dynamic>>(
       '/messages/conversations',
     );
@@ -76,20 +91,21 @@ class MessagesRepository {
     final body = response.data;
     if (body == null) throw Exception('Empty response from list conversations');
 
-    // Handle wrapped response { data: [...] } or direct array
-    final List<dynamic> list;
-    if (body['data'] is List) {
-      list = body['data'] as List<dynamic>;
-    } else if (body is List) {
-      list = body as List<dynamic>;
-    } else {
-      list = [];
-    }
-
-    return list
-        .map((c) => Conversation.fromJson(c as Map<String, dynamic>))
-        .toList();
+    // A 200 whose shape is not the documented envelope is contract drift or an
+    // error body through a proxy — never evidence of an empty inbox.
+    final rows = parseStrictDataList(body, responseName: 'Conversations');
+    return CappedListResult.againstCap(
+      rows.map(Conversation.fromJson).toList(),
+      conversationListServerCap,
+    );
   }
+
+  /// List the user's conversations.
+  ///
+  /// Callers that render the list are expected to move to
+  /// [listConversationsPage] so they can show the truncation this drops.
+  Future<List<Conversation>> listConversations() async =>
+      (await listConversationsPage()).items;
 
   /// Create a new direct or group conversation.
   ///
@@ -111,8 +127,9 @@ class MessagesRepository {
     );
 
     final body = response.data;
-    if (body == null)
+    if (body == null) {
       throw Exception('Empty response from create conversation');
+    }
 
     // Handle wrapped response { data: { id, ... } } or a bare object.
     final created = body['data'] is Map<String, dynamic>
@@ -125,25 +142,28 @@ class MessagesRepository {
     return id;
   }
 
-  /// Teachers the caller may start a conversation with (tenant-scoped).
+  /// Teachers the caller may start a conversation with (tenant-scoped), with
+  /// the same explicit truncation as [listConversationsPage].
   /// Backend: GET /conversations/available-teachers.
-  Future<List<MessageRecipient>> availableRecipients() async {
+  Future<CappedListResult<MessageRecipient>> availableRecipientsPage() async {
     final response = await _apiClient.get<dynamic>(
       '/conversations/available-teachers',
     );
-    final body = response.data;
-    final List<dynamic> list;
-    if (body is List) {
-      list = body;
-    } else if (body is Map && body['data'] is List) {
-      list = body['data'] as List<dynamic>;
-    } else {
-      list = const [];
-    }
-    return list
-        .map((e) => MessageRecipient.fromJson(e as Map<String, dynamic>))
-        .toList();
+    // An unrecognised 200 body used to render as "there is nobody you may
+    // message", which a parent reads as a fact about the school.
+    final rows = parseStrictDataList(
+      response.data,
+      responseName: 'Available recipients',
+    );
+    return CappedListResult.againstCap(
+      rows.map(MessageRecipient.fromJson).toList(),
+      availableRecipientsServerCap,
+    );
   }
+
+  /// Teachers the caller may start a conversation with (tenant-scoped).
+  Future<List<MessageRecipient>> availableRecipients() async =>
+      (await availableRecipientsPage()).items;
 
   /// Get conversation details.
   Future<Conversation> getConversation(String conversationId) async {

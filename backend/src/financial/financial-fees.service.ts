@@ -13,6 +13,7 @@ import {
 } from './invoice-balance.helper';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { Prisma } from '@prisma/client';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 
 @Injectable()
 export class FinancialFeesService {
@@ -26,14 +27,24 @@ export class FinancialFeesService {
       academic_year_id: data.academic_year_id as string | undefined,
       grade_level_id: data.grade_level_id as string | undefined,
     });
-    // R86-01: idempotency before create (no natural @@unique) — dedup on tenant-scoped
-    // natural key to avoid double-billing on retry/double-click/offline-replay.
-    // prettier-ignore
-    const existing = await findExistingFeeStructure(this.prisma, tenantId, data);
-    if (existing) return existing;
-    return this.prisma.fee_structures.create({
-      data: buildFeeStructureCreateData(tenantId, data),
-    });
+    return withNaturalKeyLock(
+      this.prisma,
+      'fee-structure',
+      [
+        tenantId,
+        data.academic_year_id,
+        data.grade_level_id ?? null,
+        data.name,
+        data.category,
+      ],
+      async (tx) => {
+        const existing = await findExistingFeeStructure(tx, tenantId, data);
+        if (existing) return existing;
+        return tx.fee_structures.create({
+          data: buildFeeStructureCreateData(tenantId, data),
+        });
+      },
+    );
   }
 
   async findAllFeeStructures(tenantId: string) {

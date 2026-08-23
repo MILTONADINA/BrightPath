@@ -93,8 +93,14 @@ export class OwnerService {
       email?: string;
       type?: string;
     },
+    actorUserId: string,
   ) {
-    return this.schoolsSvc.createSchool(organizationId, tenantId, data);
+    return this.schoolsSvc.createSchool(
+      organizationId,
+      tenantId,
+      data,
+      actorUserId,
+    );
   }
 
   updateSchool(
@@ -141,9 +147,7 @@ export class OwnerService {
       tenantId,
     );
   }
-
   // ========== ANALYTICS ==========
-
   getSchoolComparison(
     tenantId: string,
     dateRange?: { start: string; end: string },
@@ -154,17 +158,25 @@ export class OwnerService {
   getSharedResources(_tenantId: string): unknown[] {
     return [];
   }
-
   // ========== OWNER CONTEXT ==========
-
   getOwnerContext(userId: string, tenantId?: string) {
     return this.contextSvc.getOwnerContext(userId, tenantId);
   }
 
   // ========== DASHBOARD ==========
 
-  getDashboardSchools(tenantId: string, search?: string) {
-    return this.dashboardSvc.getDashboardSchools(tenantId, search);
+  getDashboardSchools(
+    tenantId: string,
+    search?: string,
+    organizationId?: string,
+    actorUserId?: string,
+  ) {
+    return this.dashboardSvc.getDashboardSchools(
+      tenantId,
+      search,
+      organizationId,
+      actorUserId,
+    );
   }
 
   getDashboardMetrics(tenantId: string) {

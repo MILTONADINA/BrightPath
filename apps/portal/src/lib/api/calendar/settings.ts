@@ -15,7 +15,10 @@ export interface CalendarSettings {
 }
 
 export async function fetchCalendarSettings(_tenantId?: string): Promise<CalendarSettings | null> {
-  try { const { data } = await backendApi.get<CalendarSettings>('/calendar/settings'); return data; } catch { return null; }
+  // INV-TRUTH-001: only a successful null body means "not configured"; an
+  // outage must reach the calendar instead of manufacturing default weekends.
+  const { data } = await backendApi.get<CalendarSettings | null>('/calendar/settings');
+  return data ?? null;
 }
 
 export async function saveCalendarSettings(_tenantId: string, settings: { weekend_days: number[]; work_week_start: number; academic_year_start_month: number }): Promise<void> {

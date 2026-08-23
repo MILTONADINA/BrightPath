@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -16,12 +16,17 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 // Source file references lucide-react icons without importing them (source bug) — stub globally
 vi.stubGlobal('PackageMinus', (props: any) => React.createElement('span', { 'data-testid': 'icon-package-minus', ...props }));
 vi.stubGlobal('PackagePlus', (props: any) => React.createElement('span', { 'data-testid': 'icon-package-plus', ...props }));
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Stores data unavailable</button>,
+}));
 
 vi.mock('@/hooks/useStores', () => ({
-  useStoresStats: () => ({ data: { totalItems: 100, lowStock: 5, outOfStock: 2, pendingRequests: 3 }, isLoading: false }),
-  useStoreItems: () => ({ data: [], isLoading: false }),
-  useStoreTransactions: () => ({ data: [] }),
-  useStoreRequisitions: () => ({ data: [] }),
+  useStoresStats: () => ({ data: { totalItems: 100, lowStock: 5, outOfStock: 2, pendingRequests: 3 }, isLoading: false, ...reads }),
+  useStoreItems: () => ({ data: [], isLoading: false, ...reads }),
+  useStoreTransactions: () => ({ data: [], ...reads }),
+  useStoreRequisitions: () => ({ data: [], ...reads }),
   useAdjustStock: () => ({ mutate: vi.fn(), isPending: false }),
   useProcessRequisition: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -58,7 +63,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+afterEach(() => {
+  reads.error = null;
+  reads.refetch.mockClear();
+});
+
 describe('StoresDashboard', () => {
+  it('renders an outage instead of zero stores KPIs and empty operational lists', () => {
+    reads.error = new Error('stores offline');
+    const { getByTestId, queryByText } = wrap(<StoresDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    getByTestId('read-error').click();
+    expect(reads.refetch).toHaveBeenCalledTimes(4);
+    expect(queryByText('Total Items')).toBeNull();
+    expect(queryByText('Store Keeper Dashboard')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<StoresDashboard />);
     expect(container).toBeTruthy();

@@ -22,6 +22,18 @@ interface FeesSummaryStatsProps {
 }
 
 export function FeesSummaryStats({ stats }: FeesSummaryStatsProps) {
+  const countLabel = (value: number | undefined) => value ?? "—";
+  const rateLabel = (value: number | undefined) =>
+    value === undefined ? "—" : `${value}%`;
+  const impact = stats?.collectionImpact;
+  const impactLabel =
+    impact === undefined ? "—" : `${impact > 0 ? "+" : ""}${impact}%`;
+  const impactColor =
+    impact === undefined || impact === 0
+      ? "text.secondary"
+      : impact > 0
+        ? "success.main"
+        : "error.main";
   return (
     <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
       <Card>
@@ -30,7 +42,7 @@ export function FeesSummaryStats({ stats }: FeesSummaryStatsProps) {
           <NotificationsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.activeRules || 0}</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{countLabel(stats?.activeRules)}</Box>
         </CardContent>
       </Card>
       <Card>
@@ -39,7 +51,7 @@ export function FeesSummaryStats({ stats }: FeesSummaryStatsProps) {
           <ChatIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.sentThisMonth || 0}</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{countLabel(stats?.sentThisMonth)}</Box>
         </CardContent>
       </Card>
       <Card>
@@ -48,7 +60,7 @@ export function FeesSummaryStats({ stats }: FeesSummaryStatsProps) {
           <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.deliveryRate || 0}%</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{rateLabel(stats?.deliveryRate)}</Box>
         </CardContent>
       </Card>
       <Card>
@@ -57,7 +69,7 @@ export function FeesSummaryStats({ stats }: FeesSummaryStatsProps) {
           <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>+{stats?.collectionImpact || 0}%</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: impactColor }}>{impactLabel}</Box>
         </CardContent>
       </Card>
     </Box>

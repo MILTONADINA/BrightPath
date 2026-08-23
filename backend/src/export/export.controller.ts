@@ -124,17 +124,17 @@ export class ExportController {
       .filter((id): id is string => !!id);
     const roleByUser = new Map<string, string>();
     if (userIds.length) {
-      const { data: roleRows } = await client
+      const { data: roleRows, error: roleError } = await client
         .from('user_roles')
         .select('user_id, role')
         .eq('tenant_id', tenantId)
         .in('user_id', userIds);
+      if (roleError) throw roleError;
       for (const r of (roleRows || []) as Record<string, unknown>[]) {
         const uid = r.user_id as string;
         if (!roleByUser.has(uid)) roleByUser.set(uid, r.role as string);
       }
     }
-
     return staffRows.map((s) => {
       const profiles = s.profiles as Record<string, unknown> | undefined;
       return {

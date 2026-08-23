@@ -33,6 +33,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('SchoolSettingsPrivacyTab', () => {
   const defaultProps = {
+    settingsLoaded: true,
     privacySettings: { requireConsentForCommunications: true, allowDataExport: true, auditLogging: true },
     setPrivacySettings: vi.fn(),
     handleUpdatePrivacy: vi.fn(),

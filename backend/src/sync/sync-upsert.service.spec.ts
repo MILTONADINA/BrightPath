@@ -89,6 +89,11 @@ describe('SyncUpsertService', () => {
 
   beforeEach(() => {
     tx = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { id: U.assessment, status: 'draft', max_marks: 100 },
+        ]),
       attendance_records: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest
@@ -1407,6 +1412,7 @@ describe('SyncUpsertService', () => {
     id: U.id,
     student_id: U.student,
     complaint: 'headache',
+    visit_date: '2026-06-09',
     status: 'observation',
   });
 
@@ -1479,17 +1485,18 @@ describe('SyncUpsertService', () => {
     expect(data.visit_time).toEqual(new Date('1970-01-01T14:30:00Z'));
   });
 
-  it('omits visit date/time when absent so DB defaults apply (old clients)', async () => {
-    await service.upsert(
-      'clinic_visits' as any,
-      clinicRaw(),
-      USER,
-      TENANT,
-      NURSE,
-    );
-    const data = prisma.clinic_visits.create.mock.calls[0][0].data;
-    expect(data).not.toHaveProperty('visit_date');
-    expect(data).not.toHaveProperty('visit_time');
+  it('rejects an old-client create without a visit date instead of guessing UTC day', async () => {
+    const { visit_date: _omitted, ...oldClientPayload } = clinicRaw();
+    await expect(
+      service.upsert(
+        'clinic_visits' as any,
+        oldClientPayload,
+        USER,
+        TENANT,
+        NURSE,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
   });
 
   it('rejects a clinic status outside the DB check constraint (treated)', async () => {

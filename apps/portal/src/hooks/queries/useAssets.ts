@@ -13,7 +13,7 @@ export type { Asset, AssetCategory, CreateAssetInput } from '@/lib/api/assets';
 
 // Queries
 export function useAssetCategories() { return useQuery({ queryKey: ['asset-categories'], queryFn: assetsApi.fetchAssetCategories }); }
-export function useAssets(filters?: { categoryId?: string; status?: assetsApi.Asset['status']; search?: string; limit?: number; offset?: number }) { return useQuery({ queryKey: ['assets', filters], queryFn: () => assetsApi.fetchAssets(filters) }); }
+export function useAssets(filters?: { category_id?: string; status?: assetsApi.Asset['status']; assigned_to?: string; search?: string; page?: number; limit?: number }) { return useQuery({ queryKey: ['assets', filters], queryFn: () => assetsApi.fetchAssets(filters) }); }
 export function useAsset(id: string) { return useQuery({ queryKey: ['assets', id], queryFn: () => assetsApi.fetchAssetById(id), enabled: !!id }); }
 export function useAssetStats() { return useQuery({ queryKey: ['asset-stats'], queryFn: assetsApi.getAssetStats }); }
 

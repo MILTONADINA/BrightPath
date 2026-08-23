@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -29,15 +29,25 @@ vi.mock('@/components/ui/skeleton', () => ({
 }));
 
 import { FinanceSummaryCards } from '@/components/finance/FinanceSummaryCards';
+import { fetchFinanceSummaryStats } from '@/lib/api/financial';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('FinanceSummaryCards', () => {
   it('renders FinanceSummaryCards without crashing', () => {
     const { container } = wrap(<FinanceSummaryCards />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders summary amounts in the backend-named currency', async () => {
+    vi.mocked(fetchFinanceSummaryStats).mockResolvedValue({
+      currency: 'NGN', totalRevenue: 12500, totalPending: 3000,
+      paidCount: 2, pendingCount: 1, overdueCount: 0, totalOutstanding: 3000,
+    });
+    wrap(<FinanceSummaryCards />);
+    expect(await screen.findByText('₦ 12,500')).toBeInTheDocument();
+    expect(screen.getByText('₦ 3,000')).toBeInTheDocument();
   });
 });

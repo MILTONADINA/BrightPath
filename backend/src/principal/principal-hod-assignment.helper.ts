@@ -40,7 +40,19 @@ async function ensureHodRole(
   organizationId: string | null,
 ) {
   const role = await tx.user_roles.findFirst({
-    where: { tenant_id: tenantId, user_id: userId, role: { in: HOD_ROLES } },
+    where: {
+      tenant_id: tenantId,
+      user_id: userId,
+      role: { in: HOD_ROLES },
+      ...(organizationId == null
+        ? { organization_id: null }
+        : {
+            OR: [
+              { organization_id: organizationId },
+              { organization_id: null },
+            ],
+          }),
+    },
     select: { id: true },
   });
   if (!role) {

@@ -183,10 +183,8 @@ export async function fetchUsageMetrics(): Promise<{
 }
 
 export async function fetchTenantPlanCode(): Promise<string | null> {
-  try {
-    const { data } = await backendApi.get<{ planCode: string | null }>('/owner/plan-code');
-    return data.planCode;
-  } catch {
-    return null;
-  }
+  // INV-TRUTH-001: a successful null means no plan; transport/database failure
+  // must reject so quota metrics cannot present a genuine-looking empty state.
+  const { data } = await backendApi.get<{ planCode: string | null }>('/owner/plan-code');
+  return data.planCode;
 }

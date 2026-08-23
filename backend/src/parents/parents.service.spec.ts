@@ -24,6 +24,8 @@ describe('ParentsService', () => {
       create: jest.fn(),
     },
     $executeRaw: jest.fn(),
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
     student_enrollments: {
       findFirst: jest.fn(),
     },
@@ -44,6 +46,12 @@ describe('ParentsService', () => {
   };
 
   beforeEach(async () => {
+    mockPrismaService.$queryRaw.mockImplementation(() =>
+      mockPrismaService.timetable_entries.findMany({ where: { staff: true } }),
+    );
+    mockPrismaService.$transaction.mockImplementation(async (work) =>
+      work({ ...mockPrismaService, $queryRaw: jest.fn() }),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ParentsService,
@@ -329,12 +337,12 @@ describe('ParentsService', () => {
 
   describe('respondToConsent', () => {
     it('should approve consent and set granted_at', async () => {
+      mockPrismaService.parental_consents.updateMany.mockResolvedValue({
+        count: 1,
+      });
       mockPrismaService.parental_consents.findFirst.mockResolvedValue({
         id: 'consent-1',
         tenant_id: 'tenant-1',
-      });
-      mockPrismaService.parental_consents.update.mockResolvedValue({
-        id: 'consent-1',
         granted: true,
         granted_at: new Date(),
       });
@@ -346,20 +354,23 @@ describe('ParentsService', () => {
       );
 
       expect(result.granted).toBe(true);
-      expect(mockPrismaService.parental_consents.update).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.parental_consents.updateMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { id: 'consent-1', tenant_id: 'tenant-1' },
           data: expect.objectContaining({ granted: true }),
         }),
       );
     });
 
     it('should deny consent and clear granted_at', async () => {
+      mockPrismaService.parental_consents.updateMany.mockResolvedValue({
+        count: 1,
+      });
       mockPrismaService.parental_consents.findFirst.mockResolvedValue({
         id: 'consent-1',
         tenant_id: 'tenant-1',
-      });
-      mockPrismaService.parental_consents.update.mockResolvedValue({
-        id: 'consent-1',
         granted: false,
         granted_at: null,
       });
@@ -375,7 +386,9 @@ describe('ParentsService', () => {
     });
 
     it('should throw NotFoundException when consent not found for tenant', async () => {
-      mockPrismaService.parental_consents.findFirst.mockResolvedValue(null);
+      mockPrismaService.parental_consents.updateMany.mockResolvedValue({
+        count: 0,
+      });
 
       await expect(
         service.respondToConsent('tenant-1', 'nonexistent', 'approved'),
@@ -399,17 +412,16 @@ describe('ParentsService', () => {
   });
 
   describe('grantConsent', () => {
-    // R78: grantConsent no longer does findFirst -> update-one/create (which
-    // raced: two concurrent grants both saw "no row" and inserted DUPLICATES, and
-    // a later revoke then updated only ONE of them, leaving consent effectively
-    // still granted). It now does a TOTAL updateMany (collapsing any duplicate
-    // that already exists) and, when nothing matched, an atomic
-    // INSERT ... WHERE NOT EXISTS that cannot double-insert.
-    it('R78: inserts atomically (guarded INSERT) when no consent row exists', async () => {
+    // INV-CONC-001: the transaction-scoped advisory lock serializes the
+    // update-or-create decision; the companion migration provides the DB
+    // uniqueness arbiter.
+    it('serializes and creates when no consent row exists', async () => {
       mockPrismaService.parental_consents.updateMany.mockResolvedValue({
         count: 0,
       });
-      mockPrismaService.$executeRaw.mockResolvedValue(1); // insert won
+      mockPrismaService.parental_consents.create.mockResolvedValue({
+        id: 'consent-new',
+      });
       mockPrismaService.parental_consents.findFirst.mockResolvedValue({
         id: 'consent-new',
         granted: true,
@@ -425,13 +437,15 @@ describe('ParentsService', () => {
       );
 
       expect(result.id).toBe('consent-new');
-      const sql = (
-        mockPrismaService.$executeRaw.mock.calls[0][0] as string[]
-      ).join('');
-      expect(sql).toContain('INSERT INTO parental_consents');
-      expect(sql).toContain('WHERE NOT EXISTS');
-      // Never the old non-atomic create().
-      expect(mockPrismaService.parental_consents.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.parental_consents.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          parent_id: 'parent-1',
+          student_id: 'student-1',
+          consent_type: 'medical',
+        }),
+      });
     });
 
     it('R78: updates ALL matching rows (revoke collapses a pre-existing duplicate)', async () => {
@@ -459,14 +473,16 @@ describe('ParentsService', () => {
           data: expect.objectContaining({ granted: false }),
         }),
       );
-      expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
+      expect(mockPrismaService.parental_consents.create).not.toHaveBeenCalled();
     });
 
-    it('R78: a LOST insert race still applies the caller decision (no silent drop)', async () => {
+    it('performs one decision after the lock instead of a racy retry loop', async () => {
       mockPrismaService.parental_consents.updateMany.mockResolvedValue({
         count: 0,
       });
-      mockPrismaService.$executeRaw.mockResolvedValue(0); // another writer won
+      mockPrismaService.parental_consents.create.mockResolvedValue({
+        id: 'c-winner',
+      });
       mockPrismaService.parental_consents.findFirst.mockResolvedValue({
         id: 'c-winner',
         granted: false,
@@ -480,11 +496,12 @@ describe('ParentsService', () => {
         false,
       );
 
-      // Falls back to updating the winner's row rather than leaving the
-      // caller's decision unrecorded → updateMany called twice.
       expect(
         mockPrismaService.parental_consents.updateMany,
-      ).toHaveBeenCalledTimes(2);
+      ).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.parental_consents.create).toHaveBeenCalledTimes(
+        1,
+      );
     });
 
     it('sets granted_at to null when revoking consent', async () => {

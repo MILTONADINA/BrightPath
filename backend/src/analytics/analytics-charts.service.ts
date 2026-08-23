@@ -3,6 +3,7 @@ import { computeGradeDistribution } from './grade-distribution.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
+import { tenantLocalMonthBounds } from '../common/tenant-timezone.util';
 
 export interface StudentPerformanceChartPoint {
   name: string;
@@ -124,13 +125,9 @@ export class AnalyticsChartsService {
     const tenantId = await this.dashboard.getTenantId(userId);
     if (!tenantId) return [];
 
-    const startDate = new Date();
-    startDate.setMonth(startDate.getMonth() - (months - 1));
-    startDate.setDate(1);
-    // enrollment_date is @db.Date; zero the time-of-day so the >= bound is not a
-    // mid-day timestamp that drops students enrolled on the 1st of the earliest
-    // window month (mirrors owner-aggregated-report.service.ts).
-    startDate.setHours(0, 0, 0, 0);
+    const { monthStart } = await tenantLocalMonthBounds(this.prisma, tenantId);
+    const startDate = new Date(monthStart);
+    startDate.setUTCMonth(startDate.getUTCMonth() - (months - 1));
 
     // Count enrollments per month over the FULL set DB-side; a take:5000 sample
     // silently undercounts a large tenant's trailing-window enrollment curve.

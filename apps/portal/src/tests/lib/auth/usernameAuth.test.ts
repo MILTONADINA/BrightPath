@@ -118,10 +118,10 @@ describe('usernameAuth', () => {
       expect(result).toEqual(identity);
     });
 
-    it('returns null on error', async () => {
-      mockGet.mockRejectedValueOnce(new Error('fail'));
-      const result = await getUserIdentity('u1');
-      expect(result).toBeNull();
+    it('propagates a failed identity request', async () => {
+      const requestFailure = new Error('fail');
+      mockGet.mockRejectedValueOnce(requestFailure);
+      await expect(getUserIdentity('u1')).rejects.toBe(requestFailure);
     });
   });
 
@@ -135,10 +135,12 @@ describe('usernameAuth', () => {
       });
     });
 
-    it('returns null on error', async () => {
-      mockGet.mockRejectedValueOnce(new Error('fail'));
-      const result = await getUserIdentityByUsername('test');
-      expect(result).toBeNull();
+    it('propagates a failed username identity request', async () => {
+      const requestFailure = new Error('fail');
+      mockGet.mockRejectedValueOnce(requestFailure);
+      await expect(getUserIdentityByUsername('test')).rejects.toBe(
+        requestFailure,
+      );
     });
   });
 

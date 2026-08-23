@@ -61,7 +61,7 @@ export function useContractOverrides(tenantId: string | undefined) {
 export function useSecurityEvents(tenantId: string | undefined, limit = 100) {
   return useQuery({
     queryKey: ['security-events', tenantId, limit],
-    queryFn: () => fetchSecurityEvents(tenantId!, limit),
+    queryFn: () => fetchSecurityEvents(limit),
     enabled: !!tenantId,
   });
 }
@@ -69,7 +69,7 @@ export function useSecurityEvents(tenantId: string | undefined, limit = 100) {
 export function useSecurityAuditLogs(tenantId: string | undefined, limit = 100) {
   return useQuery({
     queryKey: ['security-audit-logs', tenantId, limit],
-    queryFn: () => fetchAuditLogs(tenantId!, limit),
+    queryFn: () => fetchAuditLogs(limit),
     enabled: !!tenantId,
   });
 }

@@ -40,6 +40,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('SchoolSettingsLocalizationTab', () => {
   const defaultProps = {
+    settingsLoaded: true,
     localizationSettings: { language: 'en', currency: 'KES', timezone: 'Africa/Nairobi', dateFormat: 'DD/MM/YYYY' },
     setLocalizationSettings: vi.fn(),
     handleSaveLocalization: vi.fn(),

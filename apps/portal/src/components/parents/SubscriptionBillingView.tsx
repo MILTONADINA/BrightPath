@@ -9,6 +9,7 @@ import { SubscriptionInvoiceList } from "./SubscriptionInvoiceList";
 import { SubscriptionPlanCard } from "./SubscriptionPlanCard";
 import { PaymentMethodManager } from "./PaymentMethodManager";
 import { BillingInvoice } from "@/types/common";
+import { fetchInvoiceRows } from "@/lib/api/financial/invoice-list-pages";
 
 export function SubscriptionBillingView() {
   const { profile } = useAuth();
@@ -40,9 +41,7 @@ export function SubscriptionBillingView() {
         // Tenant is derived from the JWT server-side; passing tenant_id as a
         // query param is rejected as non-whitelisted (400) by the global
         // forbidNonWhitelisted ValidationPipe, so it must NOT be sent.
-        const { data } = await backendApi.get("/finance/invoices", {
-          params: { limit: 100 },
-        });
+        const data = await fetchInvoiceRows({ limit: 100 });
 
         setInvoices((data || []).map((inv: Record<string, unknown>) => ({
           ...inv,

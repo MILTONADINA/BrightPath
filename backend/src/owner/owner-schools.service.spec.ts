@@ -11,6 +11,11 @@ describe('OwnerSchoolsService', () => {
     // Queried by assertOrganizationInTenant to confirm the path-param org is
     // in the caller's tenant before the BYPASSRLS write.
     organizations: { findFirst: jest.fn() },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'owner', organization_id: null }]),
+    },
   };
   const mockStaffService = { create: jest.fn() };
 
@@ -38,9 +43,12 @@ describe('OwnerSchoolsService', () => {
       mockPrisma.organizations.findFirst.mockResolvedValue({ id: mockOrgId });
       mockPrisma.schools.create.mockResolvedValue({ id: 'school-1' });
 
-      const result = await service.createSchool(mockOrgId, mockTenantId, {
-        name: 'New School',
-      });
+      const result = await service.createSchool(
+        mockOrgId,
+        mockTenantId,
+        { name: 'New School' },
+        'owner-1',
+      );
 
       expect(mockPrisma.organizations.findFirst).toHaveBeenCalledWith({
         where: { id: mockOrgId, tenant_id: mockTenantId },
@@ -62,7 +70,12 @@ describe('OwnerSchoolsService', () => {
       mockPrisma.organizations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createSchool('foreign-org', mockTenantId, { name: 'Evil' }),
+        service.createSchool(
+          'foreign-org',
+          mockTenantId,
+          { name: 'Evil' },
+          'owner-1',
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
 
       expect(mockPrisma.schools.create).not.toHaveBeenCalled();

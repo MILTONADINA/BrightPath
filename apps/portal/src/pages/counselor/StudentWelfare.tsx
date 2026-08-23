@@ -15,6 +15,7 @@ import { useWelfareRecords, useCreateWelfareRecord, useUpdateWelfareStatus } fro
 import { useStudents } from "@/hooks/useStudents";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 type WelfareCategory = 'mental_health' | 'family' | 'financial' | 'social' | 'health' | 'other';
 type WelfareSeverity = 'low' | 'medium' | 'high' | 'critical';
@@ -29,10 +30,10 @@ interface WelfareRecordWithStudent {
 }
 
 export default function StudentWelfare() {
-    const { data: records = [] } = useWelfareRecords();
+    const { data: records = [], error: recordsError, refetch: refetchRecords } = useWelfareRecords();
     const { mutate: createRecord } = useCreateWelfareRecord();
     const { mutate: updateStatus } = useUpdateWelfareStatus();
-    const { data: students } = useStudents();
+    const { data: students, error: studentsError, refetch: refetchStudents } = useStudents();
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
@@ -84,6 +85,11 @@ export default function StudentWelfare() {
         return studentName.includes(searchTerm.toLowerCase()) ||
             r.category.includes(searchTerm.toLowerCase());
     });
+
+    // INV-TRUTH-001: welfare/student-directory outages must not become an
+    // empty case table or an empty report-concern selector.
+    const readError = recordsError ?? studentsError;
+    if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchRecords(), refetchStudents()]); }} />;
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

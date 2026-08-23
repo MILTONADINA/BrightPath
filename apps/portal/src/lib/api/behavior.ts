@@ -101,9 +101,10 @@ export async function createHouse(input: {
   return data;
 }
 
-export async function fetchHouses(_organizationId?: string) {
-  // Backend scopes houses by tenant from the JWT; org param is not used.
-  const { data } = await backendApi.get('/activities/houses/list');
+export async function fetchHouses(organizationId: string) {
+  const { data } = await backendApi.get('/activities/houses/list', {
+    params: { organization_id: organizationId },
+  });
   return data;
 }
 

@@ -14,10 +14,36 @@ type TransferClient = Pick<
   ) => Promise<T>;
 };
 
+/**
+ * INV-TIME-001 — the tenant's LOCAL calendar day, resolved per row from the
+ * tenant's configured IANA zone.
+ *
+ * `effective_date` is `@db.Date` on `principal_transfer_requests` (schema.prisma
+ * `model principal_transfer_requests`): a CALENDAR DAY chosen by a school, not
+ * an instant. Comparing it to bare `CURRENT_DATE` answered "has that day
+ * arrived for THIS school?" with the Postgres session day, which on Supabase is
+ * UTC — so the handover fired on the UTC boundary rather than the school's:
+ *   - Africa/Praia (UTC-1): a sweep at 23:30 local on the 31st saw CURRENT_DATE
+ *     already the 1st and moved the school + role a full calendar day early.
+ *   - Africa/Nairobi (UTC+3): an approval at 01:00 local ON the effective day
+ *     still read `effective_date > CURRENT_DATE`, so the transfer was parked as
+ *     `scheduled` and the incoming principal held no school for three hours of
+ *     the day the transfer was meant to take effect.
+ *
+ * The zone is validated against `pg_timezone_names` inside the query: a bad or
+ * missing `tenants.timezone` degrades to UTC instead of raising 22023 and
+ * killing the whole cross-tenant sweep. The joined tenants row must be aliased
+ * `tenant` wherever this fragment is embedded.
+ */
+const TENANT_TODAY = Prisma.sql`(CURRENT_TIMESTAMP AT TIME ZONE COALESCE(
+      (SELECT zone.name FROM pg_timezone_names AS zone
+        WHERE zone.name = tenant.timezone),
+      'UTC'
+    ))::date`;
+
 export interface PrincipalTransferRow {
   id: string;
   tenant_id: string;
-  school_id: string | null;
   from_principal_id: string;
   to_principal_id: string;
   reason: string;
@@ -42,17 +68,15 @@ async function updateSchoolAndRole(
     UPDATE public.schools AS school
        SET principal_id = COALESCE(target_staff.profile_id, target_staff.user_id),
            updated_at = NOW()
-      FROM public.principal_transfer_requests AS request,
-           public.staff AS source_staff,
+      FROM public.staff AS source_staff,
            public.staff AS target_staff
-     WHERE request.id = ${request.id}::uuid
-       AND request.tenant_id = ${request.tenant_id}::uuid
-       AND request.school_id = school.id
-       AND school.tenant_id = request.tenant_id
-       AND source_staff.tenant_id = request.tenant_id
-       AND source_staff.user_id = request.from_principal_id
-       AND target_staff.tenant_id = request.tenant_id
-       AND target_staff.user_id = request.to_principal_id
+     WHERE school.tenant_id = ${request.tenant_id}::uuid
+       AND (${assignment.organization_id}::uuid IS NULL
+            OR school.organization_id = ${assignment.organization_id}::uuid)
+       AND source_staff.tenant_id = ${request.tenant_id}::uuid
+       AND source_staff.user_id = ${request.from_principal_id}::uuid
+       AND target_staff.tenant_id = ${request.tenant_id}::uuid
+       AND target_staff.user_id = ${request.to_principal_id}::uuid
        AND source_staff.deleted_at IS NULL
        AND target_staff.deleted_at IS NULL
        AND school.principal_id = COALESCE(source_staff.profile_id, source_staff.user_id)
@@ -116,12 +140,16 @@ export async function decidePrincipalTransfer(
       return 'rejected';
     }
 
+    // INV-TIME-001: "is the effective day still in the future?" is a
+    // TENANT-calendar question — see TENANT_TODAY. This one boolean decides
+    // whether updateSchoolAndRole runs now or the request is parked.
     const [clock] = await tx.$queryRaw<Array<{ is_future: boolean }>>(
       Prisma.sql`
-        SELECT effective_date > CURRENT_DATE AS is_future
-          FROM public.principal_transfer_requests
-         WHERE id = ${request.id}::uuid
-           AND tenant_id = ${request.tenant_id}::uuid
+        SELECT request.effective_date > ${TENANT_TODAY} AS is_future
+          FROM public.principal_transfer_requests AS request
+          LEFT JOIN public.tenants AS tenant ON tenant.id = request.tenant_id
+         WHERE request.id = ${request.id}::uuid
+           AND request.tenant_id = ${request.tenant_id}::uuid
       `,
     );
     if (!clock) {
@@ -155,13 +183,17 @@ export async function decidePrincipalTransfer(
 export async function activateDuePrincipalTransfers(
   prisma: TransferClient,
 ): Promise<number> {
+  // INV-TIME-001: the sweep spans every tenant, so "due" must be decided
+  // against EACH row's own tenant calendar day (TENANT_TODAY), never the shared
+  // UTC session day.
   const due = await prisma.$queryRaw<PrincipalTransferRow[]>(Prisma.sql`
-    SELECT id, tenant_id, school_id, from_principal_id, to_principal_id,
-           reason, effective_date
-      FROM public.principal_transfer_requests
-     WHERE status = 'scheduled'
-       AND effective_date <= CURRENT_DATE
-     ORDER BY effective_date ASC, id ASC
+    SELECT request.id, request.tenant_id, request.from_principal_id, request.to_principal_id,
+           request.reason, request.effective_date
+      FROM public.principal_transfer_requests AS request
+      LEFT JOIN public.tenants AS tenant ON tenant.id = request.tenant_id
+     WHERE request.status = 'scheduled'
+       AND request.effective_date <= ${TENANT_TODAY}
+     ORDER BY request.effective_date ASC, request.id ASC
      LIMIT 100
   `);
   let activated = 0;

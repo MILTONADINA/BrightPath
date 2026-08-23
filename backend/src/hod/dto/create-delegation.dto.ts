@@ -11,13 +11,10 @@ import {
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-export const HOD_DELEGATION_PERMISSIONS = [
-  'verify_grades',
-  'approve_courses',
-  'send_communications',
-  'view_reports',
-  'manage_staff',
-] as const;
+// Only expose permissions enforced by a production authorization path. Adding
+// a label here is a security contract, not a UI convenience: accepting a grant
+// that no guard consumes would persist a delegation that can never take effect.
+export const HOD_DELEGATION_PERMISSIONS = ['verify_grades'] as const;
 export type HodDelegationPermission =
   (typeof HOD_DELEGATION_PERMISSIONS)[number];
 

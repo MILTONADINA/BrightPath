@@ -10,6 +10,7 @@ import {
   ListExamSlotsQueryDto,
   UpdateExamSlotDto,
 } from './dto/exam-timetable-slots.dto';
+import { createExamSlotOnce } from './exam-slot-create.helper';
 import * as slotTime from './exam-slot-time-guard';
 
 /** TERM-scoped exam slots; tenant from JWT, soft deletes. course_id carries a
@@ -103,30 +104,15 @@ export class ExamTimetableSlotsService {
     const venue = dto.venue?.trim() ?? null;
 
     // Idempotency: dedup a byte-identical re-submit on the full natural key.
-    const existing = await this.prisma.exam_timetable_slots.findFirst({
-      where: {
-        tenant_id: tenantId,
-        term_id: dto.term_id,
-        course_id: dto.course_id,
-        exam_date: examDate,
-        start_time: startTime,
-        venue,
-        deleted_at: null,
-      },
-    });
-    if (existing) return existing;
-
-    return this.prisma.exam_timetable_slots.create({
-      data: {
-        tenant_id: tenantId,
-        term_id: dto.term_id,
-        course_id: dto.course_id,
-        exam_date: examDate,
-        start_time: startTime,
-        end_time: endTime,
-        venue,
-        invigilator_id: dto.invigilator_id ?? null,
-      },
+    return createExamSlotOnce(this.prisma, {
+      tenantId,
+      termId: dto.term_id,
+      courseId: dto.course_id,
+      examDate,
+      startTime,
+      endTime,
+      venue,
+      invigilatorId: dto.invigilator_id ?? null,
     });
   }
 

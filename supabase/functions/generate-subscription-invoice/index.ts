@@ -117,6 +117,15 @@ export function buildInvoiceLineItems(
 // ([{ plan_instance_id }]) scopes the match to THIS plan instance.
 // Fail closed on a read error — minting blind on a failed dedup read is how
 // duplicates happen.
+/**
+ * The largest set of open invoices this dedup read can reason about completely.
+ * Not caller-controllable.
+ */
+export const OPEN_INVOICE_DEDUP_MAX_CANDIDATES = 50;
+/** One extra row is fetched solely to detect that the read was truncated. */
+export const OPEN_INVOICE_DEDUP_SCAN_LIMIT = OPEN_INVOICE_DEDUP_MAX_CANDIDATES +
+  1;
+
 export async function findExistingOpenInvoice(
   db: InvoiceDb,
   tenantId: string,
@@ -133,10 +142,29 @@ export async function findExistingOpenInvoice(
   // containment filter would miss them entirely and re-mint duplicates for
   // exactly the tenants with billing history.
   //
-  // The (tenant, period, status) key is narrow — at most a handful of open
+  // The (tenant, period, status) key is narrow — normally a handful of open
   // invoices — so fetch those and discriminate here: a row matches when it
   // names this plan instance, OR when it names none at all (legacy row, which
   // the original key already treated as the tenant's invoice for the period).
+  //
+  // INV-TRUTH-004: "normally a handful" is an ASSUMPTION, and a `.limit(N)`
+  // result must never be diffed as if it were the complete candidate set. The
+  // backend mints one invoice per plan instance per period
+  // (owner-invoice.helper.ts:253, :328), so a tenant with many plan instances
+  // can carry more than the cap in one billing window; past the cap a truncated
+  // read's `null` is indistinguishable from a genuine absence and the caller
+  // mints a DUPLICATE BILLABLE INVOICE. The `@@unique([tenant_id,
+  // plan_instance_id, billing_period_start, billing_period_end])` does not
+  // backstop it: this INSERT never populates `plan_instance_id` (the
+  // discriminator lives only inside `line_items` JSON), and Postgres treats
+  // NULLs as distinct — and every duplicate makes the next read likelier to
+  // truncate.
+  //
+  // So read ONE row past the cap purely to detect truncation. A hit inside the
+  // rows we did get is definitive (return it — that is the idempotent answer).
+  // A MISS on a truncated set proves nothing, so fail closed and raise: the
+  // caller answers 500 and the operator can retry or narrow, which is strictly
+  // better than silently double-billing a tenant.
   const { data: candidates, error } = await db
     .from("subscription_invoices")
     .select()
@@ -145,7 +173,7 @@ export async function findExistingOpenInvoice(
     .eq("billing_period_end", periodEnd)
     .in("status", ["draft", "pending"])
     .order("created_at", { ascending: true })
-    .limit(50);
+    .limit(OPEN_INVOICE_DEDUP_SCAN_LIMIT);
   if (error) {
     throw new Error(
       `subscription_invoices dedup read failed for tenant ${tenantId}: ${
@@ -164,7 +192,14 @@ export async function findExistingOpenInvoice(
         (li as Record<string, unknown>).plan_instance_id === planInstanceId,
     );
   };
-  return rows.find(namesThisPlan) ?? null;
+  const match = rows.find(namesThisPlan);
+  if (match) return match;
+  if (rows.length >= OPEN_INVOICE_DEDUP_SCAN_LIMIT) {
+    throw new Error(
+      `subscription_invoices dedup read was truncated at ${OPEN_INVOICE_DEDUP_MAX_CANDIDATES} open invoices for tenant ${tenantId} (${periodStart}..${periodEnd}); refusing to mint a possibly duplicate invoice`,
+    );
+  }
+  return null;
 }
 
 export const handleGenerateSubscriptionInvoice = async (

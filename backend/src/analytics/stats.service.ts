@@ -84,8 +84,8 @@ export class StatsService {
     return this.metricsService.fetchLatestUsageSnapshot();
   }
 
-  getNetworkAnalytics() {
-    return this.metricsService.getNetworkAnalytics();
+  getNetworkAnalytics(userId: string, organizationId: string) {
+    return this.metricsService.getNetworkAnalytics(userId, organizationId);
   }
 
   getAttendanceByClass(tenantId: string) {

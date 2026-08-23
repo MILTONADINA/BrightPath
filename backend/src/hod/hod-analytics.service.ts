@@ -9,6 +9,7 @@ import type {
   DepartmentAnalyticsCourse,
   DepartmentCoverageItem,
 } from './hod-analytics.types';
+import { requireHodAppliedSchema } from './hod-applied-schema.helper';
 
 /**
  * HOD department analytics: courses (detailed + minimal) and assessment
@@ -34,18 +35,20 @@ export class HodAnalyticsService {
       roles,
     );
     if (!d) return [];
-    const rows = await this.prisma.subjects.findMany({
-      where: { tenant_id: d.tenantId, department_id: departmentId },
-      select: {
-        id: true,
-        code: true,
-        name: true,
-        description: true,
-        is_active: true,
-      },
-      orderBy: { name: 'asc' },
-      take: CAP,
-    });
+    const rows = await requireHodAppliedSchema('HOD course analytics', () =>
+      this.prisma.subjects.findMany({
+        where: { tenant_id: d.tenantId, department_id: departmentId },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          description: true,
+          is_active: true,
+        },
+        orderBy: { name: 'asc' },
+        take: CAP,
+      }),
+    );
     return rows.map((s) => ({
       id: s.id,
       code: s.code,
@@ -67,12 +70,14 @@ export class HodAnalyticsService {
       roles,
     );
     if (!d) return [];
-    const rows = await this.prisma.subjects.findMany({
-      where: { tenant_id: d.tenantId, department_id: departmentId },
-      select: { id: true, name: true, code: true },
-      orderBy: { name: 'asc' },
-      take: CAP,
-    });
+    const rows = await requireHodAppliedSchema('HOD course analytics', () =>
+      this.prisma.subjects.findMany({
+        where: { tenant_id: d.tenantId, department_id: departmentId },
+        select: { id: true, name: true, code: true },
+        orderBy: { name: 'asc' },
+        take: CAP,
+      }),
+    );
     return rows.map((s) => ({ id: s.id, name: s.name, code: s.code }));
   }
 
@@ -88,17 +93,18 @@ export class HodAnalyticsService {
       roles,
     );
     if (!d) return [];
-    const subs = await this.prisma.subjects.findMany({
-      // INV-TRUTH-004: planned coverage qualifies subjects before take:CAP;
-      // zero-assessment subjects must not evict later reportable subjects.
-      where: {
-        tenant_id: d.tenantId,
-        department_id: departmentId,
-        assessments: { some: { tenant_id: d.tenantId } },
-      },
-      select: { id: true, code: true },
-      take: CAP,
-    });
+    const subs = await requireHodAppliedSchema('HOD assessment coverage', () =>
+      this.prisma.subjects.findMany({
+        // INV-TRUTH-004: qualify subjects before take:CAP.
+        where: {
+          tenant_id: d.tenantId,
+          department_id: departmentId,
+          assessments: { some: { tenant_id: d.tenantId } },
+        },
+        select: { id: true, code: true },
+        take: CAP,
+      }),
+    );
     if (!subs.length) return [];
     const subIds = subs.map((s) => s.id);
     const base = { tenant_id: d.tenantId, subject_id: { in: subIds } };

@@ -102,6 +102,7 @@ describe('HodService', () => {
       // department is queried by the resolved staff.id, NOT the auth user id
       expect(mockPrismaService.departments.findFirst).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1', head_of_department_id: 'staff-1' },
+        omit: { school_id: true },
       });
     });
 
@@ -273,6 +274,9 @@ describe('HodService', () => {
       // FK-tenant guards: department + delegate looked up scoped to caller tenant
       expect(mockPrismaService.departments.findFirst).toHaveBeenCalledWith({
         where: { id: 'dept-1', tenant_id: 'tenant-1' },
+        // INV-CONTRACT-008: departments.school_id is not an applied column, so
+        // the read must project around it.
+        omit: { school_id: true },
       });
       expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
         where: { id: 'staff-2', tenant_id: 'tenant-1' },

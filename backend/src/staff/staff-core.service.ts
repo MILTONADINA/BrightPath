@@ -49,6 +49,7 @@ export class StaffCoreService {
       tenantId,
       creatorId,
       createStaffDto.role,
+      context.organizationId,
     );
 
     const staffNumber = createStaffDto.staffNumber || generateStaffNumber();
@@ -67,9 +68,7 @@ export class StaffCoreService {
     );
 
     if (!authResult || authResult.error !== null || !authResult.data?.user) {
-      throw new BadRequestException(
-        `Failed to create auth user: ${authResult?.error?.message ?? 'unknown error'}`,
-      );
+      throw new BadRequestException('Failed to create auth user');
     }
 
     const userId = authResult.data.user.id;
@@ -113,18 +112,14 @@ export class StaffCoreService {
           'A staff member with this staff number already exists',
         );
       }
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      throw new InternalServerErrorException(
-        `Failed to create staff records: ${errorMessage}`,
-      );
+      throw new InternalServerErrorException('Failed to create staff records');
     }
   }
 
   // ── Delegated to StaffCoreCrudService ──
 
-  getStats(tenantId: string) {
-    return this.crudService.getStats(tenantId);
+  getStats(tenantId: string, organizationId?: string) {
+    return this.crudService.getStats(tenantId, organizationId);
   }
 
   findAll(params: Parameters<StaffCoreCrudService['findAll']>[0]) {

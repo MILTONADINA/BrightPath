@@ -46,7 +46,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { AppRole } from '@/types/roles';
 
 // ---------------------------------------------------------------- boundaries
 
@@ -80,7 +79,6 @@ import {
   deleteWithAuthAndAudit,
   type MutationContext,
 } from '@/lib/mutations/mutationHelpers';
-import { checkRolePermission } from '@/lib/authorization/checkPermissions';
 import {
   checkQuotaAvailable,
   checkAndIncrementQuota,
@@ -232,7 +230,6 @@ describe('System Tests - Complete Workflows', () => {
         {
           event_type: 'student.enrolled',
           user_id: AUTH_USER,
-          ip_address: null,
           severity: 'low',
           description: 'student.enrolled on students student-1',
         },
@@ -283,24 +280,6 @@ describe('System Tests - Complete Workflows', () => {
 
   // ==================================================== grade entry
   describe('Grade Entry Workflow', () => {
-    it('grants grade entry to teachers and withholds it from everyone else', () => {
-      const may = (roles: AppRole[], action: string) =>
-        checkRolePermission(roles, action, 'grades');
-
-      expect(may(['teacher'], 'create')).toBe(true);
-      expect(may(['teacher'], 'update')).toBe(true);
-      expect(may(['parent'], 'create')).toBe(false);
-      expect(may(['student'], 'update')).toBe(false);
-      // Verifiers verify; they do not author marks.
-      expect(may(['hod'], 'verify')).toBe(true);
-      expect(may(['hod'], 'create')).toBe(false);
-      expect(may(['exam_officer'], 'verify')).toBe(true);
-      expect(may(['exam_officer'], 'create')).toBe(false);
-      // Release is the principal's call.
-      expect(may(['principal'], 'release')).toBe(true);
-      expect(may(['teacher'], 'release')).toBe(false);
-    });
-
     it('records an updated mark with its prior value and the entity it gates on', async () => {
       const ctx = await context();
       const getOldValues = vi.fn().mockResolvedValue({ score: 62 });
@@ -341,14 +320,12 @@ describe('System Tests - Complete Workflows', () => {
         {
           event_type: 'grade_verification_hod',
           user_id: AUTH_USER,
-          ip_address: null,
           severity: 'low',
           description: 'grade_verification_hod on assessment assessment-1',
         },
         {
           event_type: 'grade_release',
           user_id: AUTH_USER,
-          ip_address: null,
           severity: 'low',
           description: 'grade_release on assessment assessment-1',
         },
@@ -358,19 +335,6 @@ describe('System Tests - Complete Workflows', () => {
 
   // ============================================== payment processing
   describe('Payment Processing Workflow', () => {
-    it('lets finance take payments and refuses teachers and parents', () => {
-      expect(checkRolePermission(['finance'], 'create', 'payments')).toBe(true);
-      expect(checkRolePermission(['finance'], 'create', 'invoices')).toBe(true);
-      expect(checkRolePermission(['teacher'], 'create', 'payments')).toBe(false);
-      expect(checkRolePermission(['parent'], 'create', 'payments')).toBe(false);
-      expect(checkRolePermission(['parent'], 'read', 'payments')).toBe(true);
-      // Nobody but platform_admin gets a blanket yes.
-      expect(checkRolePermission(['platform_admin'], 'delete', 'payments')).toBe(
-        true,
-      );
-      expect(checkRolePermission(['finance'], 'delete', 'payments')).toBe(false);
-    });
-
     it('audits a processed payment against the payment it settled', async () => {
       await logPaymentProcessing('payment-1', 'invoice-1', 500, 'mpesa', 'TX1');
 
@@ -378,7 +342,6 @@ describe('System Tests - Complete Workflows', () => {
         {
           event_type: 'payment_processed',
           user_id: AUTH_USER,
-          ip_address: null,
           severity: 'low',
           description: 'payment_processed on payment payment-1',
         },
@@ -486,7 +449,6 @@ describe('System Tests - Complete Workflows', () => {
       expect(Object.keys(body).sort()).toEqual([
         'description',
         'event_type',
-        'ip_address',
         'severity',
         'user_id',
       ]);

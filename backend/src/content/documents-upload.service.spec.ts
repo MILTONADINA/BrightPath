@@ -125,6 +125,23 @@ describe('DocumentsUploadService', () => {
         InternalServerErrorException,
       );
     });
+
+    it.each([
+      { data: null, error: { message: 'signing unavailable' } },
+      { data: null, error: null },
+    ])(
+      'fails and removes the object when signing has no usable URL',
+      async (outcome) => {
+        prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+        createSignedUrl.mockResolvedValue(outcome);
+
+        await expect(
+          service.uploadFile('u1', makeFile()),
+        ).rejects.toBeInstanceOf(InternalServerErrorException);
+        const uploadedPath = upload.mock.calls[0][0] as string;
+        expect(remove).toHaveBeenCalledWith([uploadedPath]);
+      },
+    );
   });
 
   describe('create', () => {

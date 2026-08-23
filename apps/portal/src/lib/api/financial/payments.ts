@@ -153,20 +153,22 @@ export async function verifyReceiptUniquenessViaBackend(
   return data.unique;
 }
 
-// Duplicate Check
+// Duplicate Check — INV-TRUTH-001. `null` means one thing only: the backend
+// looked and found no earlier payment with this transaction id. A lookup that never completed (500,
+// or 403 outside FIN_ROLES) must not flatten into that null —
+// DuplicatePaymentDetector warns only on a truthy result, so swallowing the
+// failure answered "no duplicate" from no evidence and a clerk recorded a second
+// payment for an already-credited M-Pesa transaction. Callers fail closed on the
+// rejection rather than read silence as an all-clear.
 export async function checkDuplicatePayment(
   transactionId: string,
   paymentMethod: string
 ): Promise<DuplicatePaymentResult | null> {
-  try {
-    const { data } = await backendApi.get<DuplicatePaymentResult | null>(
-      '/finance/payments/check-duplicate',
-      { params: { transactionId, paymentMethod } }
-    );
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<DuplicatePaymentResult | null>(
+    '/finance/payments/check-duplicate',
+    { params: { transactionId, paymentMethod } }
+  );
+  return data ?? null;
 }
 
 // M-Pesa

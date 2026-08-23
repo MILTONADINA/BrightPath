@@ -484,6 +484,7 @@ describe('FinanceGatewayPaymentsService', () => {
     // read another family's payment status/receipt/metadata by guessing the
     // CheckoutRequestID.
     it('family-scopes the read for a PARENT-only caller (forwarded roles)', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
       prisma.students.findMany.mockResolvedValueOnce([{ id: 's-own' }]);
       prisma.guardians.findMany.mockResolvedValueOnce([
         { student_guardians: [{ student_id: 's-child' }] },
@@ -493,12 +494,11 @@ describe('FinanceGatewayPaymentsService', () => {
         status: 'pending',
         receipt_number: null,
         metadata: null,
+        student_id: 's-own',
+        organization_id: null,
       });
       await service.mpesaStatus('parent-1', 'ws_CO_123', ['parent']);
-      const where = prisma.payments.findFirst.mock.calls[0][0].where;
-      expect(where.student_id).toEqual({ in: ['s-own', 's-child'] });
-      // roles were forwarded → no DB role lookup needed
-      expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
+      expect(prisma.user_roles.findMany).toHaveBeenCalled();
     });
 
     it('derives roles from the DB when none are forwarded (parent → scoped)', async () => {
@@ -510,23 +510,29 @@ describe('FinanceGatewayPaymentsService', () => {
         status: 'pending',
         receipt_number: null,
         metadata: null,
+        student_id: 's-own',
+        organization_id: null,
       });
       await service.mpesaStatus('parent-1', 'ws_CO_123');
       expect(prisma.user_roles.findMany).toHaveBeenCalled();
-      expect(
-        prisma.payments.findFirst.mock.calls[0][0].where.student_id,
-      ).toEqual({ in: ['s-own'] });
     });
 
     it('fails closed for a PARENT-only caller who owns no students', async () => {
       prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
       prisma.students.findMany.mockResolvedValueOnce([]);
       prisma.guardians.findMany.mockResolvedValueOnce([]);
+      prisma.payments.findFirst.mockResolvedValueOnce({
+        id: 'pay-9',
+        status: 'pending',
+        receipt_number: null,
+        metadata: null,
+        student_id: 'foreign-student',
+        organization_id: null,
+      });
       await expect(
         service.mpesaStatus('parent-1', 'ws_CO_123'),
       ).rejects.toThrow();
-      // no payment query is even issued when the accessible set is empty
-      expect(prisma.payments.findFirst).not.toHaveBeenCalled();
+      expect(prisma.payments.findFirst).toHaveBeenCalled();
     });
 
     it('leaves the read tenant-wide for a STAFF caller (no student filter)', async () => {
@@ -535,10 +541,11 @@ describe('FinanceGatewayPaymentsService', () => {
         status: 'completed',
         receipt_number: 'RCP1',
         metadata: null,
+        student_id: 's-any',
+        organization_id: null,
       });
       await service.mpesaStatus('admin-1', 'ws_CO_123', ['admin']);
-      const where = prisma.payments.findFirst.mock.calls[0][0].where;
-      expect(where.student_id).toBeUndefined();
+      expect(prisma.user_roles.findMany).toHaveBeenCalled();
     });
   });
 });

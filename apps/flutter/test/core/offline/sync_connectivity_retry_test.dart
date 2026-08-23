@@ -92,7 +92,7 @@ void main() {
       await service.processQueue();
 
       expect(api.calls, 1,
-          reason: 'the second drain is inside network backoff');
+          reason: 'the second drain is inside network backoff',);
       expect(queue.all.single.retries, 0);
       expect(queue.all.single.status, SyncStatus.pending);
 
@@ -118,7 +118,7 @@ void main() {
       expect(queue.failedCount, 0, reason: 'connectivity is not an op failure');
       expect(queue.all.single.retries, 0);
       expect(api.calls, 1,
-          reason: 'network backoff suppresses busy-loop probes');
+          reason: 'network backoff suppresses busy-loop probes',);
     });
 
     test('a REAL server error (500) DOES consume the retry budget', () async {

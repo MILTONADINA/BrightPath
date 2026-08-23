@@ -1,4 +1,4 @@
-import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 /**
  * R78 idempotency: a double-click on "start conversation" with the same single
@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * conversations are legitimately repeatable, so this only dedupes `direct`).
  */
 export async function existingDirectConv(
-  prisma: PrismaService,
+  prisma: Pick<Prisma.TransactionClient, 'conversations'>,
   memberIds: string[],
   tenantId: string,
 ): Promise<{ id: string; type: string; title: string | null } | null> {

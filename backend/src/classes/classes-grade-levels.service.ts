@@ -41,12 +41,13 @@ export class ClassesGradeLevelsService {
     });
     if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // R53-01: client-supplied organization_id is a cross-tenant FK; validate it
-    // in the caller's tenant before the write (Prisma bypasses RLS; no-op when absent).
+    // Validate the client-supplied organization against tenant and actor scope
+    // before the BYPASSRLS write (no-op when absent).
     await assertOrganizationInTenant(
       this.prisma,
       user.tenant_id,
       data.organization_id,
+      userId,
     );
 
     return this.prisma.grade_levels.create({
@@ -58,18 +59,20 @@ export class ClassesGradeLevelsService {
     id: string,
     tenantId: string,
     data: Prisma.grade_levelsUncheckedUpdateInput,
+    actorUserId: string,
   ) {
     const existing = await this.prisma.grade_levels.findFirst({
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Grade level not found');
-    // R53-01: validate a re-pointed organization_id stays in the caller's tenant.
+    // A re-pointed organization must remain inside the actor's school scope.
     await assertOrganizationInTenant(
       this.prisma,
       tenantId,
       typeof data.organization_id === 'string'
         ? data.organization_id
-        : undefined,
+        : existing.organization_id,
+      actorUserId,
     );
     return this.prisma.grade_levels.update({ where: { id }, data });
   }

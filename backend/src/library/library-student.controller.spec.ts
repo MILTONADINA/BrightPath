@@ -42,7 +42,7 @@ describe('LibraryStudentController', () => {
     it('scopes the borrowings query to the path studentId and the caller tenant', () => {
       mockService.findBorrowings.mockReturnValue([{ id: 'b1' }]);
       const result = controller.findStudentBorrowings('s1', req);
-      expect(mockService.findBorrowings).toHaveBeenCalledWith('t1', {
+      expect(mockService.findBorrowings).toHaveBeenCalledWith('t1', 'u1', {
         borrowerId: 's1',
       });
       expect(result).toEqual([{ id: 'b1' }]);
@@ -51,7 +51,7 @@ describe('LibraryStudentController', () => {
     it('falls back to empty tenant when req.user has no tenant_id', () => {
       mockService.findBorrowings.mockReturnValue([]);
       controller.findStudentBorrowings('s2', noTenantReq());
-      expect(mockService.findBorrowings).toHaveBeenCalledWith('', {
+      expect(mockService.findBorrowings).toHaveBeenCalledWith('', 'u1', {
         borrowerId: 's2',
       });
     });
@@ -59,7 +59,7 @@ describe('LibraryStudentController', () => {
     it('falls back to empty tenant when req.user is undefined', () => {
       mockService.findBorrowings.mockReturnValue([]);
       controller.findStudentBorrowings('s3', reqNoUser());
-      expect(mockService.findBorrowings).toHaveBeenCalledWith('', {
+      expect(mockService.findBorrowings).toHaveBeenCalledWith('', '', {
         borrowerId: 's3',
       });
     });

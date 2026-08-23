@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useToast } from "@/hooks/useToast";
 import { backendApi } from "@/lib/api/backendApi";
 import {
@@ -92,12 +93,12 @@ export default function SubscriptionPlans() {
     },
   });
 
-  const { data: plans, isLoading } = useQuery({
+  const { data: plans, isLoading, error: plansError, refetch: refetchPlans } = useQuery({
     queryKey: ["plan-catalog"],
     queryFn: () => fetchPlanCatalog(),
   });
 
-  const { data: planFeatures } = useQuery({
+  const { data: planFeatures, isLoading: featuresLoading, error: featuresError, refetch: refetchFeatures } = useQuery({
     queryKey: ["plan-features"],
     queryFn: () => fetchPlanFeatures(),
   });
@@ -117,9 +118,14 @@ export default function SubscriptionPlans() {
     },
   });
 
-  if (isLoading) {
+  if (isLoading || featuresLoading) {
     return <LoadingSpinner size="lg" text="Loading plans..." />;
   }
+
+  // INV-TRUTH-001: plan/feature outages are not an empty catalog or plans
+  // with zero enabled features; do not expose create/edit against false state.
+  const readError = plansError ?? featuresError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchPlans(), refetchFeatures()]); }} />;
 
   const getPlanFeatures = (planId: string) => {
     return planFeatures?.filter((f: PlanFeatureItem) => f.plan_id === planId) || [];

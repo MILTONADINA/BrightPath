@@ -28,11 +28,12 @@ async function setupDashboard() {
 
   // 2. Check if Tenant exists (Step 1 result)
   // We check if they have a profile with a tenant_id
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('tenant_id')
     .eq('id', user.id)
     .single();
+  if (profileError) throw profileError;
 
   if (!profile?.tenant_id) {
     console.log('⚠️ No Tenant linked. Running initialize_tenant_for_signup RPC...');
@@ -47,23 +48,20 @@ async function setupDashboard() {
         p_email: TEST_USER_EMAIL
     });
 
-    if (rpcError) {
-        // Ignore unique violation if it's just a retry race condition
-        console.error('RPC Error:', rpcError);
-    } else {
-        console.log('✅ Tenant Initialized via RPC.');
-    }
+    if (rpcError) throw rpcError;
+    console.log('✅ Tenant Initialized via RPC.');
   } else {
     console.log('✅ Tenant already exists.');
   }
 
   // 3. Mark Onboarding as Complete (Steps 2-12)
-  const { data: onboardingState } = await supabase
+  const { data: onboardingState, error: onboardingError } = await supabase
     .from('onboarding_state')
     .select('*')
     .eq('user_id', user.id)
     .eq('persona', 'school_admin')
     .maybeSingle();
+  if (onboardingError) throw onboardingError;
 
   if (!onboardingState || !onboardingState.completed_at) {
     console.log('⚠️ Onboarding incomplete. Marking as complete...');

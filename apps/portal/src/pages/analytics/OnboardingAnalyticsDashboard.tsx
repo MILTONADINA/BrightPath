@@ -18,9 +18,9 @@ import Box from "@mui/material/Box";
 
 export default function OnboardingAnalyticsDashboard() {
 
-  const { data: funnel, isLoading: funnelLoading, } = useOnboardingFunnelData();
-  const { dau, wau, mau, error } = useActiveUserMetrics();
-  const { isLoading: engLoading } = useEngagementMetrics(30);
+  const { data: funnel, isLoading: funnelLoading, error: funnelError, refetch: refetchFunnel } = useOnboardingFunnelData();
+  const { dau, wau, mau } = useActiveUserMetrics();
+  const { isLoading: engLoading, error: engagementError, refetch: refetchEngagement } = useEngagementMetrics(30);
 
   const isLoading = funnelLoading || engLoading;
 
@@ -28,13 +28,15 @@ export default function OnboardingAnalyticsDashboard() {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-  // Error state
+  const error = funnelError || engagementError;
+  // INV-TRUTH-001: failed funnel or engagement reads must not render invented zero activity.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchFunnel(), refetchEngagement()]); }}
       />
     );
   }

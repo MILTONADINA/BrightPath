@@ -206,5 +206,6 @@
   "hoursAgo": "il y a {count} h",
   "daysAgo": "il y a {count} j",
   "selectClassToMarkAttendance": "Sélectionnez une classe pour noter les présences",
-  "attendanceAlreadyMarked": "Présences déjà enregistrées"
+  "attendanceAlreadyMarked": "Présences déjà enregistrées",
+  "partialResultsNotice": "Affichage des {count} premiers résultats. Il peut y en avoir d’autres."
 }

@@ -26,6 +26,7 @@ import {
 
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function LabTechnicianDashboard() {
 
@@ -34,14 +35,19 @@ export default function LabTechnicianDashboard() {
   const [isMaintenanceDialogOpen, setIsMaintenanceDialogOpen] = useState(false);
   const [newMaintenance, setNewMaintenance] = useState<CreateMaintenanceInput>({ equipmentId: "", type: "routine", description: "", scheduledDate: "" });
 
-  const { data: stats, isLoading, } = useLabStats();
-  const { data: equipment, isLoading: equipmentLoading, } = useLabEquipment(searchTerm);
-  const { data: maintenanceSchedule, } = useLabMaintenance();
-  const { data: chemicals, } = useLabChemicals();
+  const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useLabStats();
+  const { data: equipment, isLoading: equipmentLoading, error: equipmentError, refetch: refetchEquipment } = useLabEquipment(searchTerm);
+  const { data: maintenanceSchedule, error: maintenanceError, refetch: refetchMaintenance } = useLabMaintenance();
+  const { data: chemicals, error: chemicalsError, refetch: refetchChemicals } = useLabChemicals();
 
   const updateStatusMutation = useUpdateEquipmentStatus();
   const scheduleMutation = useScheduleLabMaintenance();
   const completeMutation = useCompleteLabMaintenance();
+  // INV-TRUTH-001: rejected lab reads are not zero assets/stock and cannot
+  // support the success claim that no maintenance work is pending.
+  const readError = statsError || equipmentError || maintenanceError || chemicalsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchEquipment(), refetchMaintenance(), refetchChemicals()])} />;
+
 
   const handleSchedule = () => {
     scheduleMutation.mutate(newMaintenance, { onSuccess: () => { setIsMaintenanceDialogOpen(false); setNewMaintenance({ equipmentId: "", type: "routine", description: "", scheduledDate: "" }); } });

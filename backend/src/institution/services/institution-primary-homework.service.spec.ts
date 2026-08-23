@@ -9,6 +9,7 @@ const T = 'tenant-1';
 describe('InstitutionPrimaryHomeworkService', () => {
   let service: InstitutionPrimaryHomeworkService;
   let prisma: {
+    tenants: { findUnique: jest.Mock };
     profiles: { findUnique: jest.Mock };
     lms_assignments: { findMany: jest.Mock; create: jest.Mock };
     classes: { findFirst: jest.Mock };
@@ -21,6 +22,9 @@ describe('InstitutionPrimaryHomeworkService', () => {
 
   beforeEach(async () => {
     prisma = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       lms_assignments: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -199,6 +203,36 @@ describe('InstitutionPrimaryHomeworkService', () => {
       status: 'active',
       max_points: 50,
     });
+  });
+
+  it('interprets offset-less homework due time in the tenant timezone', async () => {
+    prisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
+    prisma.lms_assignments.create.mockResolvedValueOnce({
+      id: 'new-2',
+      tenant_id: T,
+      class_id: 'c1',
+      subject_id: 's1',
+      title: 'Read',
+      description: null,
+      due_date: new Date('2026-09-01T14:00:00.000Z'),
+      max_score: null,
+      created_by: U,
+      created_at: past,
+      updated_at: past,
+    });
+
+    await service.createHomework(U, {
+      class_id: 'c1',
+      subject_id: 's1',
+      title: 'Read',
+      due_date: '2026-09-01T17:00',
+    });
+
+    expect(
+      prisma.lms_assignments.create.mock.calls[0][0].data.due_date,
+    ).toEqual(new Date('2026-09-01T14:00:00.000Z'));
   });
 
   it('createHomework defaults description to empty and due_date to null', async () => {

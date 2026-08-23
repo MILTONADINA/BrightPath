@@ -31,6 +31,7 @@ import {
 
 import Box from "@mui/material/Box";
 import { NapLogSection } from "./NapLogSection";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 const MealsNaps: React.FC = () => {
   const { locale, isLoading: configLoading } = useTenantConfig();
@@ -52,9 +53,9 @@ const MealsNaps: React.FC = () => {
   });
 
   // Use hooks instead of inline queries
-  const { data: children } = useEcdChildren();
-  const { data: feedingLogs } = useFeedingLogs(selectedChild || undefined, today);
-  const { data: napLogs } = useNapLogs(selectedChild || undefined, today);
+  const { data: children, error: childrenError, refetch: refetchChildren } = useEcdChildren();
+  const { data: feedingLogs, error: feedingError, refetch: refetchFeeding } = useFeedingLogs(selectedChild || undefined, today);
+  const { data: napLogs, error: napError, refetch: refetchNaps } = useNapLogs(selectedChild || undefined, today);
   const logMealMutation = useLogMeal(selectedChild, () => 
     setMealForm({ meal_type: '', ate_amount: '', food_items: '', notes: '' })
   );
@@ -81,6 +82,10 @@ const MealsNaps: React.FC = () => {
     return feedingLogs?.find(log => log.meal_type === mealType);
   };
 
+  const readError = childrenError || feedingError || napError;
+  // INV-TRUTH-001: an unavailable care log must not render as no meals or naps recorded.
+  if (readError) return <ErrorState error={readError} retry={() => { void refetchChildren(); if (selectedChild) { void refetchFeeding(); void refetchNaps(); } }} />;
+
   return (
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -88,7 +93,7 @@ const MealsNaps: React.FC = () => {
         <div>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <RestaurantIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
-            Meals & Naps
+            Meals &amp; Naps
           </Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Track feeding and rest times • {formatDbDate(today, 'EEEE, MMMM d, yyyy', '')}

@@ -9,12 +9,50 @@ cd "$(dirname "$0")/../../.."
 mode="${1:---check}"
 source_spec="backend/openapi.json"
 target_dir="packages/dart-sdk/lib/src/api"
+target_model_dir="packages/dart-sdk/lib/src/model"
 generator_wrapper_version="2.30.2"
 generator_version="7.20.0"
 
-if [[ "$mode" != "--check" && "$mode" != "--write" ]]; then
-  echo "usage: bash packages/dart-sdk/tool/regenerate_contract_apis.sh [--check|--write]" >&2
+if [[ "$mode" != "--check" && "$mode" != "--write" && "$mode" != "--selftest" ]]; then
+  echo "usage: bash packages/dart-sdk/tool/regenerate_contract_apis.sh [--check|--write|--selftest]" >&2
   exit 2
+fi
+
+validate_model_imports() {
+  local api_file="$1"
+  local model_dir="$2"
+  local missing=0
+  local model_file
+  while IFS= read -r model_file; do
+    if [[ ! -f "$model_dir/$model_file" ]]; then
+      echo "$api_file imports missing generated model $model_file" >&2
+      missing=1
+    fi
+  done < <(
+    sed -n "s#^import 'package:brightpath_api/src/model/\\([^']*\\)';#\\1#p" \
+      "$api_file"
+  )
+  return "$missing"
+}
+
+if [[ "$mode" == "--selftest" ]]; then
+  selftest_dir="$(mktemp -d "${TMPDIR:-/tmp}/brightpath-contract-selftest.XXXXXX")"
+  trap 'rm -rf "$selftest_dir"' EXIT
+  mkdir -p "$selftest_dir/models"
+  printf "// fixture\n" >"$selftest_dir/models/present.dart"
+  printf "import 'package:brightpath_api/src/model/present.dart';\n" \
+    >"$selftest_dir/pass.dart"
+  printf "import 'package:brightpath_api/src/model/missing.dart';\n" \
+    >"$selftest_dir/fail.dart"
+  validate_model_imports "$selftest_dir/pass.dart" "$selftest_dir/models"
+  if validate_model_imports "$selftest_dir/fail.dart" "$selftest_dir/models" \
+    >"$selftest_dir/failure.log" 2>&1; then
+    echo "model-import validator accepted a missing generated model" >&2
+    exit 1
+  fi
+  grep -q 'missing generated model missing.dart' "$selftest_dir/failure.log"
+  echo "legacy Dart SDK model-import selftest PASS"
+  exit 0
 fi
 
 work_dir="$(mktemp -d "${TMPDIR:-/tmp}/brightpath-contract-sdk.XXXXXX")"
@@ -36,7 +74,6 @@ common_args=(
   -g dart-dio
   -o "$generated_dir"
   --additional-properties=pubName=brightpath_api,pubVersion=1.0.0,serializationLibrary=built_value
-  --import-mappings JsonObject=package:built_value/json_object.dart
 )
 
 # RecordPaymentDto is fully described in OpenAPI and validated server-side.
@@ -48,21 +85,33 @@ npx --yes "@openapitools/openapi-generator-cli@${generator_wrapper_version}" \
   --model-name-mappings RecordPaymentDto=JsonObject \
   >"$work_dir/financial.log" 2>&1
 
-# The table path chooses one of four DTOs, so no single Dart nominal type can
-# represent it. Keep the exact oneOf in OpenAPI and expose a required JsonObject
-# at the legacy client boundary; the backend applies the selected table DTO.
+# Each generic record path chooses one of four DTOs, so no single Dart nominal
+# type can represent it. Keep the exact oneOf in OpenAPI and expose a required
+# JsonObject at this legacy client boundary; the backend applies the selected
+# table DTO. Every inline request schema is named explicitly so adding a route
+# cannot leave generated imports pointing at a model this partial SDK omits.
 npx --yes "@openapitools/openapi-generator-cli@${generator_wrapper_version}" \
   "${common_args[@]}" \
   --global-property apis=Sync \
-  --inline-schema-name-mappings SyncController_syncTable_request=JsonObject \
+  --inline-schema-name-mappings SyncController_syncTable_request=JsonObject,SyncRecordController_syncRecordCreate_request=JsonObject,SyncRecordController_syncRecordUpdate_request=JsonObject \
   --model-name-mappings OfflinePackRequestDto=JsonObject \
   >"$work_dir/sync.log" 2>&1
 
 generated_files=(financial_api.dart sync_api.dart)
+for file in "${generated_files[@]}"; do
+  generated_file="$generated_dir/lib/src/api/$file"
+  awk '!(/^import / && seen[$0]++) { print }' "$generated_file" \
+    >"$generated_file.deduplicated"
+  mv "$generated_file.deduplicated" "$generated_file"
+done
 dart format \
   "$generated_dir/lib/src/api/financial_api.dart" \
   "$generated_dir/lib/src/api/sync_api.dart" \
   >/dev/null
+
+for file in "${generated_files[@]}"; do
+  validate_model_imports "$generated_dir/lib/src/api/$file" "$target_model_dir"
+done
 
 if [[ "$mode" == "--write" ]]; then
   for file in "${generated_files[@]}"; do

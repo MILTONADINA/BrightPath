@@ -61,6 +61,9 @@ describe('Impersonation', () => {
     vi.clearAllMocks();
     // Clear mock store
     Object.keys(sessionStorageStore).forEach(k => delete sessionStorageStore[k]);
+    mockSessionStorage.getItem.mockImplementation(
+      (key: string) => sessionStorageStore[key] ?? null,
+    );
   });
 
   // ============================================================================
@@ -130,6 +133,19 @@ describe('Impersonation', () => {
       mockAuthGetUser.mockResolvedValue({ data: { user: null } as any, error: null });
       await expect(startImpersonation('user-target', 'reason')).rejects.toThrow('Not authenticated');
     });
+
+    it('propagates a resolved auth error without starting a session', async () => {
+      mockAuthGetUser.mockResolvedValue({
+        data: { user: null } as any,
+        error: new Error('auth unavailable') as any,
+      });
+
+      await expect(startImpersonation('user-target', 'reason')).rejects.toThrow(
+        'auth unavailable',
+      );
+      expect(mockPost).not.toHaveBeenCalled();
+      expect(mockSessionStorage.setItem).not.toHaveBeenCalled();
+    });
   });
 
   // ============================================================================
@@ -155,17 +171,53 @@ describe('Impersonation', () => {
       expect(mockSessionStorage.removeItem).toHaveBeenCalledWith('original_user_id');
     });
 
-    it('does nothing when user is not authenticated', async () => {
+    it('fails closed when user is not authenticated', async () => {
       mockAuthGetUser.mockResolvedValue({ data: { user: null } as any, error: null });
-      await endImpersonation('session-1');
+      await expect(endImpersonation('session-1')).rejects.toThrow('Not authenticated');
       expect(mockPost).not.toHaveBeenCalled();
     });
 
-    it('does nothing when no original_user_id in storage', async () => {
+    it('propagates a resolved auth error and preserves retryable impersonation state', async () => {
+      sessionStorageStore['original_user_id'] = 'admin-1';
+      sessionStorageStore['impersonation_token'] = 'token-1';
+      sessionStorageStore['impersonation_session_id'] = 'session-1';
+      mockAuthGetUser.mockResolvedValue({
+        data: { user: { id: 'user-target' } } as any,
+        error: new Error('auth unavailable') as any,
+      });
+
+      await expect(endImpersonation('session-1')).rejects.toThrow('auth unavailable');
+      expect(mockPost).not.toHaveBeenCalled();
+      expect(sessionStorageStore['impersonation_token']).toBe('token-1');
+      expect(sessionStorageStore['impersonation_session_id']).toBe('session-1');
+      expect(sessionStorageStore['original_user_id']).toBe('admin-1');
+      expect(mockSessionStorage.removeItem).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when local impersonation state is missing', async () => {
       mockAuthGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } as any, error: null });
       mockSessionStorage.getItem.mockReturnValue(null);
-      await endImpersonation('session-1');
+      await expect(endImpersonation('session-1')).rejects.toThrow(
+        'Impersonation session state is missing',
+      );
       expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('keeps local state when the authoritative end transition fails', async () => {
+      sessionStorageStore['original_user_id'] = 'admin-1';
+      sessionStorageStore['impersonation_token'] = 'token-1';
+      sessionStorageStore['impersonation_session_id'] = 'session-1';
+      mockAuthGetUser.mockResolvedValue({
+        data: { user: { id: 'user-target' } } as any,
+        error: null,
+      });
+      mockPost.mockRejectedValue(new Error('backend unavailable'));
+
+      await expect(endImpersonation('session-1')).rejects.toThrow('backend unavailable');
+      expect(sessionStorageStore['impersonation_token']).toBe('token-1');
+      expect(sessionStorageStore['impersonation_session_id']).toBe('session-1');
+      expect(sessionStorageStore['original_user_id']).toBe('admin-1');
+      expect(mockSessionStorage.removeItem).not.toHaveBeenCalled();
     });
   });
 

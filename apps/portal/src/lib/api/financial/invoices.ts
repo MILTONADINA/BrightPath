@@ -247,18 +247,6 @@ export async function fetchFinancialReportByTerm(
   return data;
 }
 
-/**
- * Fetch academic years for a specific school
- */
-export async function fetchAcademicYearsBySchool(
-  schoolId: string
-): Promise<AcademicYear[]> {
-  const { data } = await backendApi.get<AcademicYear[]>('/academic/years', {
-    params: { schoolId },
-  });
-  return data;
-}
-
 export async function fetchAcademicYears(): Promise<AcademicYear[]> {
   const { data } = await backendApi.get<AcademicYear[]>('/academic/years');
   return data;

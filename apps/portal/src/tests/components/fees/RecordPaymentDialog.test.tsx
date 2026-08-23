@@ -79,10 +79,35 @@ vi.mock('@/components/ui/separator', () => ({
 }));
 
 vi.mock('@/components/fees/RecordPaymentForm', () => ({
-  RecordPaymentForm: ({ invoice, balance }: any) => (
+  RecordPaymentForm: ({
+    invoice,
+    balance,
+    formData,
+    onFormDataChange,
+    onDuplicateVerificationChange,
+  }: any) => (
     <div data-testid="record-payment-form">
       <span>Invoice: {invoice.invoice_number}</span>
       <span>Balance: {balance}</span>
+      <button
+        type="button"
+        onClick={() => {
+          onFormDataChange({
+            ...formData,
+            method: 'mpesa',
+            payment_reference: 'MPESA-NEEDS-CHECK',
+          });
+          onDuplicateVerificationChange('checking');
+        }}
+      >
+        Use checked reference
+      </button>
+      <button type="button" onClick={() => onDuplicateVerificationChange('error')}>
+        Fail duplicate check
+      </button>
+      <button type="button" onClick={() => onDuplicateVerificationChange('clear')}>
+        Pass duplicate check
+      </button>
     </div>
   ),
 }));
@@ -194,6 +219,24 @@ describe('RecordPaymentDialog', () => {
   it('passes balance to RecordPaymentForm', () => {
     wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
     expect(screen.getByText('Balance: 8000')).toBeInTheDocument();
+  });
+
+  it('blocks a referenced mobile-money payment until duplicate verification succeeds', async () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use checked reference' }));
+    const submit = screen.getByRole('button', { name: 'Record Payment' });
+    expect(submit).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fail duplicate check' }));
+    expect(submit).toBeDisabled();
+    fireEvent.click(submit);
+    expect(mockRecordPayment).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pass duplicate check' }));
+    expect(submit).not.toBeDisabled();
+    fireEvent.click(submit);
+    await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
   });
 
   it('submits a CreatePaymentDto-shaped payload (receipt_number/payment_date/payment_method, no method/paid_at)', async () => {

@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+let alumniStatsError: Error | null = null;
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -16,7 +17,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/useAlumni', () => ({
   useAlumni: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useAlumniEvents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAlumniStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAlumniStats: () => ({ data: [], isLoading: false, error: alumniStatsError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -63,6 +64,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AlumniManager', () => {
+  it('INV-TRUTH-001: distinguishes an alumni stats outage from zero alumni', () => { alumniStatsError = new Error('offline'); const { getByTestId, queryByText } = wrap(<AlumniManager />); expect(getByTestId('errorstate')).toBeTruthy(); expect(queryByText('Total Alumni')).toBeNull(); alumniStatsError = null; });
   it('renders without crashing', () => {
     const { container } = wrap(<AlumniManager />);
     expect(container).toBeTruthy();

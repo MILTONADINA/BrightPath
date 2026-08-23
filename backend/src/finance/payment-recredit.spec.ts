@@ -20,7 +20,13 @@ const makeTx = (overrides: {
   existing: unknown;
   // ids of invoices that exist under the tenant (the increment claims a row);
   // each maps to its starting {amount_paid,total_amount}. Absent → count 0.
-  invoices?: Record<string, { amount_paid: number; total_amount: number }>;
+  invoices?: Record<
+    string,
+    {
+      amount_paid: number; // justified: mutable test-double ledger only.
+      total_amount: number; // justified: mutable test-double ledger only.
+    }
+  >;
   // a re-pointed target invoice's existence check (creditInvoice-independent)
   target?: unknown;
   processedRefund?: unknown;

@@ -31,7 +31,7 @@ export default function MpesaPayments() {
 
   const handleInitiate = () => {
     if (invoiceId && phoneNumber && amount) {
-      initiatePayment.mutate({ invoiceId, phoneNumber, amount: parseFloat(amount) }, {
+      initiatePayment.mutate({ invoiceId, phoneNumber, amount: Number(amount) }, {
         onSuccess: (data) => {
           if (data?.paymentId) {
             setPaymentId(data.paymentId);

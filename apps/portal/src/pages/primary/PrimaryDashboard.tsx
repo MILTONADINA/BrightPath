@@ -33,13 +33,13 @@ const PrimaryDashboard: React.FC = () => {
 
   // Use existing hook instead of inline queries
   const { data: schoolStats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useSchoolStats();
-  const { data: gradeLevels = [], isLoading: gradeLevelsLoading } = useGradeLevelOverview();
-  const { announcements, isLoading: announcementsLoading } = useAnnouncements();
+  const { data: gradeLevels = [], isLoading: gradeLevelsLoading, error: gradeLevelsError, refetch: refetchGradeLevels } = useGradeLevelOverview();
+  const { announcements, isLoading: announcementsLoading, error: announcementsError, refetch: refetchAnnouncements } = useAnnouncements();
 
   // R121-35 / INV-TIME-001: event dates are calendar days. Resolve the tenant's
   // day once; a UTC/device instant could query and retain yesterday's school day.
   const today = tenantToday(locale.timezone);
-  const { data: calendarEvents = [], isLoading: eventsLoading } = useCalendarEvents(today);
+  const { data: calendarEvents = [], isLoading: eventsLoading, error: eventsError, refetch: refetchEvents } = useCalendarEvents(today);
   const upcomingEvents = [...calendarEvents]
     .filter((event) => !isPastDueDay(event.start_date, today))
     .sort((a, b) => a.start_date.localeCompare(b.start_date))
@@ -55,6 +55,10 @@ const PrimaryDashboard: React.FC = () => {
     return <ErrorState error={statsError || new Error('School statistics unavailable')}
       title="Failed to load school statistics" retry={() => void refetchStats()} />;
   }
+  // INV-TRUTH-001: failed grade, announcement, or calendar reads are not genuine empty panels.
+  const supportingError = gradeLevelsError || announcementsError || eventsError;
+  if (supportingError) return <ErrorState error={supportingError} title="Failed to load dashboard details"
+    retry={() => void Promise.all([refetchGradeLevels(), refetchAnnouncements(), refetchEvents()])} />;
 
   // Quick stats cards
   const statsCards = [

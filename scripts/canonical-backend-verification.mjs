@@ -186,7 +186,61 @@ function parseCoverage(output) {
   return coverage;
 }
 
-function dockerArguments(repoRoot, profilePath) {
+/**
+ * The dependency tree the canonical run is allowed to test against.
+ *
+ * `/app/node_modules` is a PERSISTENT named volume (bp_nm) that overlays the
+ * bind-mounted checkout, and nothing installed into it: the command ran
+ * straight to `npm run test:cov`, whose only pre-hook is `prisma generate`.
+ * So every module under test came from a tree derived from no tracked file,
+ * with no freshness gate — and the receipt, which binds exact HEAD and tracked
+ * state, had no field that could describe it. Bump a dependency and the local
+ * gate certifies a tree CI (`npm ci --workspaces=false`) never runs.
+ *
+ * The fingerprint below is derived from the two tracked files that DEFINE the
+ * tree. The container compares it with a stamp inside the volume and reinstalls
+ * from the lockfile when they differ, so a stale or hand-populated bp_nm cannot
+ * supply the evidence for a PASS.
+ */
+export const DEPENDENCY_STAMP = '/app/node_modules/.brightpath-deps-fingerprint';
+const DEPENDENCY_INPUTS = Object.freeze(['package.json', 'package-lock.json']);
+
+export function computeDependencyFingerprint(repoRoot) {
+  const hash = createHash('sha256');
+  for (const name of DEPENDENCY_INPUTS) {
+    const absolutePath = path.join(repoRoot, 'backend', name);
+    let content;
+    try {
+      content = readFileSync(absolutePath);
+    } catch {
+      // An absent lockfile is a distinct, recorded state — never a silent
+      // "same as before".
+      content = Buffer.from('ABSENT');
+    }
+    hash.update(Buffer.from(`${name}\0`));
+    hash.update(content);
+    hash.update(Buffer.from('\0'));
+  }
+  return hash.digest('hex');
+}
+
+function containerCommand() {
+  // Fail-closed: `set -eu` means a failed install aborts before any test runs,
+  // and the caller deletes the receipt on a non-zero exit.
+  return [
+    'set -eu',
+    `stamp=${DEPENDENCY_STAMP}`,
+    'if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$BP_DEPS_FINGERPRINT" ]; then',
+    '  echo "BP_DEPS install: node_modules does not match backend/package-lock.json"',
+    '  npm ci --workspaces=false --include-workspace-root=false',
+    '  printf %s "$BP_DEPS_FINGERPRINT" > "$stamp"',
+    'fi',
+    'echo "BP_DEPS current: $BP_DEPS_FINGERPRINT"',
+    'npm run test:cov -- --maxWorkers=2',
+  ].join('\n');
+}
+
+function dockerArguments(repoRoot, profilePath, dependencyFingerprint) {
   return [
     'run',
     '--rm',
@@ -206,11 +260,10 @@ function dockerArguments(repoRoot, profilePath) {
     'HOME=/root',
     'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
     'NODE_OPTIONS=--max-old-space-size=8192',
-    'npm',
-    'run',
-    'test:cov',
-    '--',
-    '--maxWorkers=2',
+    `BP_DEPS_FINGERPRINT=${dependencyFingerprint}`,
+    'bash',
+    '-c',
+    containerCommand(),
   ];
 }
 
@@ -284,7 +337,11 @@ export async function runCanonicalBackendVerification({
     // empty file. Jest supplies NODE_ENV=test itself; no application config is
     // admitted into the canonical process.
     await writeFile(profilePath, '', { mode: 0o600 });
-    const docker = await spawnDocker(dockerArguments(repoRoot, profilePath), repoRoot);
+    const dependencyFingerprint = computeDependencyFingerprint(repoRoot);
+    const docker = await spawnDocker(
+      dockerArguments(repoRoot, profilePath, dependencyFingerprint),
+      repoRoot,
+    );
     await writeFile(logPath, docker.output, { mode: 0o600 });
     if (docker.status !== 0 || docker.signal) {
       throw new Error(
@@ -311,6 +368,7 @@ export async function runCanonicalBackendVerification({
       profile: PROFILE_ID,
       head: before.head,
       trackedState: before.trackedState,
+      dependencies: { fingerprint: dependencyFingerprint, inputs: [...DEPENDENCY_INPUTS] },
       startedAt,
       endedAt: new Date().toISOString(),
       testSuites,
@@ -352,6 +410,22 @@ export async function assertCanonicalBackendReceiptCurrent({
     receipt.profile !== PROFILE_ID
   ) {
     throw new Error('canonical backend receipt has an unsupported or non-passing shape');
+  }
+
+  // The dependency tree is evidence like any other input. A receipt written
+  // before this binding existed cannot say which tree produced it, so it is
+  // stale by definition rather than accepted by default.
+  const dependencyFingerprint = computeDependencyFingerprint(repoRoot);
+  if (typeof receipt.dependencies?.fingerprint !== 'string') {
+    throw new Error(
+      'canonical backend receipt records no dependency fingerprint — rerun the verification',
+    );
+  }
+  if (receipt.dependencies.fingerprint !== dependencyFingerprint) {
+    throw new Error(
+      'canonical backend receipt is stale: backend dependencies changed ' +
+        `(${receipt.dependencies.fingerprint.slice(0, 12)} -> ${dependencyFingerprint.slice(0, 12)})`,
+    );
   }
 
   const current = captureRepositoryState(repoRoot);

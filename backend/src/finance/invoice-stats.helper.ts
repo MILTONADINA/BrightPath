@@ -27,6 +27,13 @@ export interface InvoiceStats {
   overdueCount: number;
 }
 
+export interface InvoiceStatsScope {
+  organizationId?: string;
+  /** Inclusive invoice issue-date bounds (calendar days). */
+  startDate?: string;
+  endDate?: string;
+}
+
 /** Zero-valued stats for the no-tenant / empty case. */
 export function emptyInvoiceStats(): InvoiceStats {
   return {
@@ -78,14 +85,28 @@ function toDecimal(
 export async function computeInvoiceStats(
   prisma: PrismaService,
   tenantId: string,
+  scope: InvoiceStatsScope = {},
 ): Promise<InvoiceStats> {
   const currency = await resolveTenantCurrency(prisma, tenantId);
   const currencyWhere = sameCurrencyWhere(currency);
+  const issueDate = {
+    ...(scope.startDate
+      ? { gte: new Date(`${scope.startDate}T00:00:00.000Z`) }
+      : {}),
+    ...(scope.endDate
+      ? { lte: new Date(`${scope.endDate}T00:00:00.000Z`) }
+      : {}),
+  };
+  const reportWhere: Prisma.invoicesWhereInput = {
+    ...(scope.organizationId ? { organization_id: scope.organizationId } : {}),
+    ...(Object.keys(issueDate).length ? { issue_date: issueDate } : {}),
+  };
 
   const realInvoiceWhere: Prisma.invoicesWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,
     status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
+    ...reportWhere,
     ...currencyWhere,
   };
 
@@ -100,6 +121,7 @@ export async function computeInvoiceStats(
       tenant_id: tenantId,
       deleted_at: null,
       status: 'paid',
+      ...reportWhere,
       ...currencyWhere,
     },
   });
@@ -108,7 +130,15 @@ export async function computeInvoiceStats(
     where: {
       tenant_id: tenantId,
       deleted_at: null,
-      status: { in: ['pending', 'draft'] },
+      // Pending card = issued obligations not yet overdue. Derive it from the
+      // canonical owing cohort so partial invoices count and drafts never do;
+      // overdue has its own count below and must not be double-classified.
+      status: {
+        in: OUTSTANDING_INVOICE_STATUSES.filter(
+          (status) => status !== 'overdue',
+        ),
+      },
+      ...reportWhere,
       ...currencyWhere,
     },
   });
@@ -118,6 +148,7 @@ export async function computeInvoiceStats(
       tenant_id: tenantId,
       deleted_at: null,
       status: 'overdue',
+      ...reportWhere,
       ...currencyWhere,
     },
   });

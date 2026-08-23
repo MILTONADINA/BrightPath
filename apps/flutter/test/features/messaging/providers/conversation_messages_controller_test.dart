@@ -11,6 +11,7 @@ import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/features/messaging/providers/conversation_messages_controller.dart';
 import 'package:brightpath/features/messaging/repositories/messages_repository.dart';
 
+import '../../../helpers/async_wait.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
 /// Records every offline-enqueue call so the controller's offline branch can be
@@ -169,12 +170,20 @@ class _FakeMessagesRepository implements MessagesRepository {
       Future.error(UnsupportedError('listConversations not stubbed'));
 
   @override
+  Future<CappedListResult<Conversation>> listConversationsPage() =>
+      Future.error(UnsupportedError('listConversationsPage not stubbed'));
+
+  @override
   Future<Conversation> getConversation(String conversationId) =>
       Future.error(UnsupportedError('getConversation not stubbed'));
 
   @override
   Future<List<MessageRecipient>> availableRecipients() =>
       Future.error(UnsupportedError('availableRecipients not stubbed'));
+
+  @override
+  Future<CappedListResult<MessageRecipient>> availableRecipientsPage() =>
+      Future.error(UnsupportedError('availableRecipientsPage not stubbed'));
 
   @override
   Future<String> createConversation({
@@ -286,9 +295,10 @@ void main() {
         historyReplace: (messages) async => replaced.add(messages.toList()),
         realtimeSubscribe: (_, __, ___) => () async {},
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'initial conversation messages load',
+      );
 
       expect(appended, hasLength(1));
       expect(appended.single, hasLength(2));
@@ -322,9 +332,10 @@ void main() {
         historyReplace: (messages) async => replaced.add(messages.toList()),
         realtimeSubscribe: (_, __, ___) => () async {},
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'initial conversation messages load',
+      );
 
       expect(appended, isEmpty);
       expect(replaced, hasLength(1));
@@ -374,9 +385,10 @@ void main() {
           return () async => cancelled = true;
         },
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'initial conversation messages load',
+      );
       expect(ctrl.state.messages, isNotEmpty);
       expect(ctrl.state.messages.single.id, 'm1');
 
@@ -401,11 +413,10 @@ void main() {
           ],
         ),
       );
-      for (var i = 0;
-          i < 20 && !ctrl.state.messages.any((message) => message.id == 'm2');
-          i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => ctrl.state.messages.any((message) => message.id == 'm2'),
+        reason: 'reconnect backfill to include m2',
+      );
 
       expect(ctrl.state.messages, isNotEmpty);
       expect(ctrl.state.messages.map((message) => message.id), [
@@ -470,14 +481,16 @@ void main() {
           return () async {};
         },
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'initial conversation messages load',
+      );
 
       reconnect();
-      for (var i = 0; i < 50 && ctrl.state.messages.length != 53; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => ctrl.state.messages.length == 53,
+        reason: 'reconnect backfill to install 53 messages',
+      );
 
       expect(repo.listCalls, hasLength(3));
       expect(
@@ -538,14 +551,16 @@ void main() {
           return () async {};
         },
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'initial conversation messages load',
+      );
 
       reconnect();
-      for (var i = 0; i < 20 && ctrl.state.messages.length != 3; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => ctrl.state.messages.length == 3,
+        reason: 'reconnect backfill to install three messages',
+      );
 
       expect(repo.listCalls, hasLength(2));
       expect(ctrl.state.messages, hasLength(3));
@@ -605,17 +620,16 @@ void main() {
           return () async {};
         },
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'initial conversation messages load',
+      );
 
       reconnect();
-      for (var i = 0;
-          i < 20 &&
-              !ctrl.state.messages.any((message) => message.id == 'missed-2');
-          i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => ctrl.state.messages.any((message) => message.id == 'missed-2'),
+        reason: 'reconnect backfill to include missed-2',
+      );
 
       expect(repo.listCalls, hasLength(2));
       expect(repo.listCalls.map((call) => call.after), [null, null]);
@@ -681,9 +695,10 @@ void main() {
           return () async {};
         },
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'initial conversation messages load',
+      );
       expect(ctrl.state.messages, hasLength(120));
       expect(repo.listCalls, hasLength(1));
 
@@ -697,8 +712,10 @@ void main() {
       expect(repo.listCalls.map((call) => call.after), [null, null]);
       expect(repo.listCalls.every((call) => call.limit == 50), isTrue);
       expect(ctrl.state.messages, hasLength(120));
-      expect(ctrl.state.messages.map((message) => message.id).toSet(),
-          cached.map((message) => message.id).toSet());
+      expect(
+        ctrl.state.messages.map((message) => message.id).toSet(),
+        cached.map((message) => message.id).toSet(),
+      );
       expect(
         ctrl.state.messages
             .singleWhere((message) => message.id == 'complete-119')
@@ -754,16 +771,16 @@ void main() {
           return () async {};
         },
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'initial conversation messages load',
+      );
       offline = false;
       reconnect();
-      for (var i = 0;
-          i < 100 && savedMetadata.backfillCursor != 'bounded-002';
-          i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => savedMetadata.backfillCursor == 'bounded-002',
+        reason: 'bounded backfill cursor to persist',
+      );
 
       expect(repo.listCalls, hasLength(5));
       expect(repo.listCalls.map((call) => call.after), [
@@ -778,9 +795,10 @@ void main() {
       expect(installed.containsKey('bounded-001'), isFalse);
 
       reconnect();
-      for (var i = 0; i < 100 && savedMetadata.backfillCursor != null; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => savedMetadata.backfillCursor == null,
+        reason: 'bounded backfill to reach its terminal cursor',
+      );
 
       expect(repo.listCalls, hasLength(7));
       expect(repo.listCalls.skip(5).map((call) => call.after), [
@@ -791,7 +809,9 @@ void main() {
       expect(savedMetadata.backfillCursor, isNull);
       expect(installed, hasLength(202));
       expect(
-          installed.keys.toSet(), server.map((message) => message.id).toSet());
+        installed.keys.toSet(),
+        server.map((message) => message.id).toSet(),
+      );
       expect(installed['bounded-001']?.content, 'bounded-server-tag-1');
       expect(
         ctrl.state.messages.where((row) => row.id == 'bounded-152'),
@@ -851,16 +871,16 @@ void main() {
           return () async {};
         },
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'initial conversation messages load',
+      );
       offline = false;
       reconnect();
-      for (var i = 0;
-          i < 100 && savedMetadata.backfillCursor != 'changing-002';
-          i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => savedMetadata.backfillCursor == 'changing-002',
+        reason: 'changing-head backfill cursor to persist',
+      );
 
       expect(savedMetadata.backfillCursor, 'changing-002');
       expect(installed, hasLength(201));
@@ -878,13 +898,12 @@ void main() {
       ]);
 
       reconnect();
-      for (var i = 0;
-          i < 100 &&
-              (savedMetadata.backfillCursor != null ||
-                  installed.length != server.length);
-          i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () =>
+            savedMetadata.backfillCursor == null &&
+            installed.length == server.length,
+        reason: 'changing-head backfill to reconcile every server message',
+      );
 
       expect(repo.listCalls, hasLength(7));
       expect(repo.listCalls.skip(5).map((call) => call.after), [
@@ -954,9 +973,10 @@ void main() {
           return () async {};
         },
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'initial conversation messages load',
+      );
       insert({
         'id': 'm102',
         'conversation_id': 'conv-1',
@@ -966,9 +986,10 @@ void main() {
       });
 
       reconnect();
-      for (var i = 0; i < 50 && ctrl.state.messages.length != 103; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => ctrl.state.messages.length == 103,
+        reason: 'reconnect backfill to bridge 103 messages',
+      );
 
       expect(repo.listCalls, hasLength(3));
       expect(repo.listCalls.map((call) => call.after), [
@@ -1041,9 +1062,10 @@ void main() {
         },
         realtimeSubscribe: (_, __, ___) => () async {},
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'initial conversation messages load',
+      );
       await ctrl.loadMore();
 
       expect(appended, hasLength(1));
@@ -1138,9 +1160,10 @@ void main() {
           ],
         ),
       );
-      for (var i = 0; i < 20 && ctrl.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !ctrl.state.isLoading,
+        reason: 'snapshot conversation messages load',
+      );
 
       expect(installed, hasLength(2));
       expect(installed.keys.toSet(), {
@@ -1196,9 +1219,10 @@ void main() {
         historyReplace: replace,
         realtimeSubscribe: (_, __, ___) => () async {},
       );
-      for (var i = 0; i < 20 && newer.state.isLoading; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => !newer.state.isLoading,
+        reason: 'new owner conversation messages load',
+      );
       expect(installed, hasLength(1));
       expect(installed.single.id, 'new-owner-row');
 
@@ -1286,9 +1310,10 @@ void main() {
       );
 
       final send = ctrl.sendMessage('survive process death');
-      for (var i = 0; i < 20 && repo.sendCalls.isEmpty; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => repo.sendCalls.isNotEmpty,
+        reason: 'message send request to start',
+      );
 
       expect(repo.sendCalls, isNotEmpty);
       expect(queue.pending, isNotEmpty);
@@ -1436,9 +1461,10 @@ void main() {
       );
 
       final send = ctrl.sendMessage('belongs to A');
-      for (var i = 0; i < 20 && repo.sendCalls.isEmpty; i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
+      await waitForCondition(
+        () => repo.sendCalls.isNotEmpty,
+        reason: 'owner-scoped message send request to start',
+      );
       expect(repo.sendCalls, isNotEmpty);
       liveUserId = 'user-b';
       liveTenantId = 'tenant-b';

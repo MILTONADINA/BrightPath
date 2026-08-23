@@ -13,7 +13,7 @@ typedef SecureConnector = Future<SecureSocket> Function(
 /// Evaluates the certificate a completed handshake used. Returns `null` to
 /// allow, or a rejection reason.
 typedef PeerPinCheck = String? Function(
-    X509Certificate? certificate, String host);
+    X509Certificate? certificate, String host,);
 
 /// Decides what to do with a certificate the system trust store REJECTED
 /// (expired, wrong host, unknown CA, MITM).
@@ -23,14 +23,14 @@ typedef PeerPinCheck = String? Function(
 /// replacement for it, so a pin match must not resurrect a chain the platform
 /// already refused.
 bool allowUnauthenticatedCertificate(String host,
-    {bool releaseMode = kReleaseMode}) {
+    {bool releaseMode = kReleaseMode,}) {
   if (!releaseMode) {
     debugPrint(
-        '[ApiClient] Dev build: allowing unauthenticated certificate for $host');
+        '[ApiClient] Dev build: allowing unauthenticated certificate for $host',);
     return true;
   }
   debugPrint(
-      '[ApiClient] REJECTED $host — certificate rejected by the system trust store');
+      '[ApiClient] REJECTED $host — certificate rejected by the system trust store',);
   return false;
 }
 

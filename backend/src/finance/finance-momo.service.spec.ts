@@ -378,13 +378,14 @@ describe('FinanceMomoService', () => {
     expect(res).toEqual({
       success: false,
       status: 'failed',
-      error_message: 'timeout',
+      error_message: 'Initiation failed',
     });
     // Phase-1 failure raised no charge — no pending row, but the outage is
     // logged (the old bare catch hid gateway outages on a money path).
     expect(prisma.payments.create).not.toHaveBeenCalled();
     expect(errSpy).toHaveBeenCalledTimes(1);
     expect(errSpy.mock.calls[0][0]).toContain('request-to-pay failed');
+    expect(errSpy.mock.calls[0][0]).not.toContain('timeout');
     expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
     errSpy.mockRestore();
   });

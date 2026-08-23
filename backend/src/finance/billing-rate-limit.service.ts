@@ -1,6 +1,12 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckRateLimitDto, RecordUsageDto } from './dto/billing.dto';
+import { tenantLocalMonthBounds } from '../common/tenant-timezone.util';
 
 /**
  * Billing Rate Limit Service (extracted from BillingRateLimitController)
@@ -26,13 +32,17 @@ export class BillingRateLimitService {
     const limit = this.limits[data.operation] || 100;
 
     try {
+      const { monthStart } = await tenantLocalMonthBounds(
+        this.prisma,
+        tenantId,
+      );
       const result = await this.prisma.$queryRaw<
         Array<{ current_value: number }>
       >`
         SELECT current_value FROM usage_counters
         WHERE tenant_id = ${tenantId}
         AND counter_key = ${data.operation}
-        AND period_end >= NOW()
+        AND period_start = ${monthStart}
         LIMIT 1
       `;
       const currentUsage = result?.[0]?.current_value ?? 0;
@@ -70,10 +80,14 @@ export class BillingRateLimitService {
     if (!tenantId) throw new ForbiddenException('No tenant context');
 
     try {
+      const { monthStart, nextMonthStart } = await tenantLocalMonthBounds(
+        this.prisma,
+        tenantId,
+      );
       await this.prisma.$executeRaw`
         INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
         VALUES (${tenantId}, ${data.operation}, ${data.count},
-                date_trunc('month', NOW()), (date_trunc('month', NOW()) + INTERVAL '1 month - 1 day'))
+                ${monthStart}, ${nextMonthStart})
         ON CONFLICT (tenant_id, counter_key, period_start)
         DO UPDATE SET current_value = usage_counters.current_value + ${data.count}
       `;
@@ -83,7 +97,7 @@ export class BillingRateLimitService {
         'recordUsage failed',
         (error as Error)?.message || error,
       );
-      return { success: true, note: 'Usage tracking not configured' };
+      throw new ServiceUnavailableException('Usage could not be recorded');
     }
   }
 
@@ -94,13 +108,17 @@ export class BillingRateLimitService {
     const limit = operation ? this.limits[operation] || null : null;
 
     try {
+      const { monthStart } = await tenantLocalMonthBounds(
+        this.prisma,
+        tenantId,
+      );
       const result = await this.prisma.$queryRaw<
         Array<{ current_value: number }>
       >`
         SELECT current_value FROM usage_counters
         WHERE tenant_id = ${tenantId}
         AND counter_key = ${operation}
-        AND period_end >= NOW()
+        AND period_start = ${monthStart}
         LIMIT 1
       `;
       const current = result?.[0]?.current_value ?? 0;
@@ -111,7 +129,7 @@ export class BillingRateLimitService {
         'getUsageStats failed',
         (error as Error)?.message || error,
       );
-      return { current: 0, limit, percent_used: 0, unlimited: !limit };
+      throw new ServiceUnavailableException('Usage statistics are unavailable');
     }
   }
 }

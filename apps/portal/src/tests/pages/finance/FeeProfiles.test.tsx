@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -16,6 +16,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 const mutate = vi.fn();
+const yearsRead = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock('@/hooks/useFees', () => ({
   useFeeStructures: () => ({
     data: [{
@@ -23,13 +24,17 @@ vi.mock('@/hooks/useFees', () => ({
       billing_frequency: 'per_term', academic_year_id: 'ay-1', is_active: true,
       is_mandatory: true,
     }],
-    isLoading: false,
+    isLoading: false, error: null, refetch: vi.fn(),
   }),
-  useFeeStats: () => ({ data: { currency: 'NGN' } }),
-  useAcademicYearsDirect: () => ({ data: [{ id: 'ay-1', name: '2026', is_current: true }] }),
+  useFeeStats: () => ({ data: { currency: 'NGN' }, error: null, refetch: vi.fn() }),
+  useAcademicYearsDirect: () => yearsRead.current,
   useCreateFeeStructure: () => ({ mutate, isPending: false }),
   useUpdateFeeStructure: () => ({ mutate, isPending: false }),
   useDeleteFeeStructure: () => ({ mutate, isPending: false }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: any) => <div data-testid="fees-error">{title}</div>,
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -47,9 +52,20 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  yearsRead.current = { data: [{ id: 'ay-1', name: '2026', is_current: true }], error: null, refetch: vi.fn() };
+});
+
 describe('FeeProfiles', () => {
   it('wires the tenant aggregate currency into the routed fee table', () => {
     wrap(<FeeProfiles />);
     expect(screen.getByText('₦ 15,000')).toBeInTheDocument();
+  });
+
+  it('renders an error instead of a blank academic-year form when that read fails', () => {
+    yearsRead.current = { data: undefined, error: new Error('offline'), refetch: vi.fn() };
+    wrap(<FeeProfiles />);
+    expect(screen.getByTestId('fees-error')).toHaveTextContent('Failed to load fee structures');
+    expect(screen.queryByText('Create Structure')).toBeNull();
   });
 });

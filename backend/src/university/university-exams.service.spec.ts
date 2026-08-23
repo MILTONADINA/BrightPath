@@ -214,16 +214,14 @@ describe('UniversityExamsService', () => {
     it('rejects a duplicate registration', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
-      prisma.university_exam_registrations.findFirst.mockResolvedValue({
-        id: 'dup',
-      });
+      prisma.university_exam_registrations.create.mockRejectedValue(
+        Object.assign(new Error('unique constraint'), { code: 'P2002' }),
+      );
 
       await expect(
         service.createRegistration(USER, dto),
       ).rejects.toBeInstanceOf(ConflictException);
-      expect(
-        prisma.university_exam_registrations.create,
-      ).not.toHaveBeenCalled();
+      expect(prisma.university_exam_registrations.create).toHaveBeenCalled();
     });
 
     it('throws NotFound when the exam period is in another tenant', async () => {
@@ -233,9 +231,6 @@ describe('UniversityExamsService', () => {
       await expect(
         service.createRegistration(USER, dto),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(
-        prisma.university_exam_registrations.findFirst,
-      ).not.toHaveBeenCalled();
       expect(
         prisma.university_exam_registrations.create,
       ).not.toHaveBeenCalled();
@@ -405,11 +400,14 @@ describe('UniversityExamsService', () => {
       expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
     });
 
-    // R86 idempotency: a retry on the same (tenant, period, course offering)
-    // returns the existing row instead of inserting a duplicate.
-    it('R86: returns the existing timetable row on the natural key (no duplicate insert)', async () => {
+    // R122 idempotency: the unique index arbitrates a retry on the same
+    // (tenant, period, course offering), and the loser returns the winner.
+    it('R122: returns the database winner after a natural-key race', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_timetable.create.mockRejectedValue(
+        Object.assign(new Error('unique constraint'), { code: 'P2002' }),
+      );
       prisma.university_exam_timetable.findFirst.mockResolvedValue({
         id: 'tt-existing',
       });
@@ -424,7 +422,19 @@ describe('UniversityExamsService', () => {
           course_offering_id: 'co1',
         },
       });
-      expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
+      expect(prisma.university_exam_timetable.create).toHaveBeenCalled();
+    });
+
+    it('does not disguise a unique error when the winning row is unavailable', async () => {
+      const race = Object.assign(new Error('unique constraint'), {
+        code: 'P2002',
+      });
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_timetable.create.mockRejectedValue(race);
+      prisma.university_exam_timetable.findFirst.mockResolvedValue(null);
+
+      await expect(service.createTimetableEntry(USER, dto)).rejects.toBe(race);
     });
   });
 });

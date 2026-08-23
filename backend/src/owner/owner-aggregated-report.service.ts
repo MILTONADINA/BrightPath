@@ -2,12 +2,27 @@ import { Injectable } from '@nestjs/common';
 import { endOfDayExclusive } from '../common/date-query.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantCurrency } from '../financial/financial-currency.helper';
+import { DEFAULT_CURRENCY } from '../finance/currency-default';
+import { sameCurrencyWhere } from '../finance/reconciliation-currency';
 import { utcMonthKey, utcMonthStart } from './month-bucket.helper';
 import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
 
 interface MonthBucketRow {
   month: string;
   value: number | bigint | Prisma.Decimal | null;
+}
+
+/**
+ * Raw-SQL twin of `sameCurrencyWhere` (INV-MONEY-003) for the monthly bucket
+ * query. A NULL `invoices.currency` is the schema default (KES), so the default
+ * denomination must also match the legacy null rows — otherwise the trend and
+ * the total disagree for the same tenant and window.
+ */
+function sameCurrencySql(currency: string): Prisma.Sql {
+  return currency === DEFAULT_CURRENCY
+    ? Prisma.sql`AND (currency = ${currency} OR currency IS NULL)`
+    : Prisma.sql`AND currency = ${currency}`;
 }
 
 // Cross-school aggregated report extracted from OwnerDashboardService
@@ -55,9 +70,19 @@ export class OwnerAggregatedReportService {
     // aggregate that excludes soft-deleted rows. amount_paid/total_amount are
     // invoice-level settled fields (balance is generated as total - paid), while
     // the shared obligation scope keeps non-collectible lifecycle rows out.
+    //
+    // INV-MONEY-003: `invoices.currency` is per ROW. Summing across
+    // denominations produced a scalar in NO currency at all (KES 300,000 +
+    // USD 10,000 published as 310,000) which the payload then stated with no
+    // unit, so no client could render it correctly. Narrow the aggregate to
+    // ONE denomination — the tenant's — and say which in the response, exactly
+    // as the sibling owner-analytics.service.ts already does. A NULL column is
+    // the schema default (KES), not USD; sameCurrencyWhere encodes that.
+    const currency = await resolveTenantCurrency(this.prisma, tenantId);
     const totalsAgg = await this.prisma.invoices.aggregate({
       where: {
         ...buildOwnerInvoiceWhere(tenantId),
+        ...sameCurrencyWhere(currency),
         created_at: { gte: startDate, lt: endExclusive },
         // Real obligations only. Without this the aggregate counted `draft`
         // invoices (invoice-status.ts: "created, not yet issued to the payer" —
@@ -100,6 +125,7 @@ export class OwnerAggregatedReportService {
         FROM invoices
         WHERE tenant_id = ${tenantId}::uuid
           AND deleted_at IS NULL
+          ${sameCurrencySql(currency)}
           AND created_at >= ${sixMonthsAgo}
         GROUP BY 1
       `),
@@ -115,7 +141,7 @@ export class OwnerAggregatedReportService {
     }
 
     const enrollmentTrend: { month: string; count: number }[] = [];
-    const revenueTrend: { month: string; amount: number }[] = [];
+    const revenueTrend: { month: string; amount: number }[] = []; // justified: presentation aggregate produced after Decimal SUM
     for (let i = 5; i >= 0; i--) {
       const monthKey = utcMonthKey(now, i);
       enrollmentTrend.push({
@@ -137,6 +163,9 @@ export class OwnerAggregatedReportService {
       total_students: totalStudents,
       total_staff: totalStaff,
       total_revenue: totalRevenue,
+      // The denomination `total_revenue` / `revenue_trend[].amount` are in.
+      // Without it the figures are unrenderable (INV-MONEY-003).
+      currency,
       avg_collection_rate:
         totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0,
       avg_attendance_rate: 0,

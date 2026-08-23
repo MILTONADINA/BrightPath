@@ -196,7 +196,7 @@ const JSSPrincipalDashboard: React.FC = () => {
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <PersonAddIcon sx={{ height: 20, width: 20 }} />
-              Clubs & Societies
+              Clubs &amp; Societies
             </CardTitle>
             <CardDescription>Active extracurricular clubs at your school</CardDescription>
           </CardHeader>
@@ -207,7 +207,7 @@ const JSSPrincipalDashboard: React.FC = () => {
               <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                 <Box component="p" sx={{ fontWeight: 500 }}>No clubs yet</Box>
                 <Box component="p" sx={{ fontSize: '0.875rem' }}>
-                  Create clubs in <Box component={Link} to="/jss/clubs" sx={{ color: 'primary.main' }}>Clubs & Societies</Box>.
+                  Create clubs in <Box component={Link} to="/jss/clubs" sx={{ color: 'primary.main' }}>Clubs &amp; Societies</Box>.
                 </Box>
               </Box>
             ) : (

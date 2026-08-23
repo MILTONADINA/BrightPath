@@ -1,15 +1,20 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { resolvePaymentAuthorizedRoles } from './payments-roles.util';
+import { resolveAccessibleStudentIds } from './payments-scope.util';
 import {
   normalizeInvoiceStatus,
   OUTSTANDING_INVOICE_STATUSES,
 } from './invoice-status';
+import { Prisma } from '@prisma/client';
 
 export interface ChargeContext {
   studentId: string;
-  balance: number; // justified: Prisma Decimal converted once at the gateway boundary
+  organizationId: string | null;
+  balance: Prisma.Decimal;
   currency: string;
 }
 
@@ -42,6 +47,7 @@ export async function resolveChargeContext(
       amount_paid: true,
       currency: true,
       status: true,
+      organization_id: true,
     },
   });
   if (!inv) return null;
@@ -49,13 +55,14 @@ export async function resolveChargeContext(
   if (!PAYABLE_INVOICE_STATUSES.has(normalizeInvoiceStatus(inv.status))) {
     return null;
   }
-  const balance =
-    Math.round(
-      (Number(inv.total_amount) - (Number(inv.amount_paid) || 0)) * 100,
-    ) / 100;
+  const balance = Prisma.Decimal.max(
+    new Prisma.Decimal(inv.total_amount ?? 0).minus(inv.amount_paid ?? 0),
+    0,
+  );
   return {
     studentId: inv.student_id,
-    balance: Math.max(0, balance),
+    organizationId: inv.organization_id ?? null,
+    balance,
     currency: (inv.currency || 'KES').toLowerCase(),
   };
 }
@@ -66,10 +73,15 @@ export async function resolveChargeContext(
  * Blocks both zero/negative amounts and overcharging beyond what is owed.
  */
 export function isValidChargeAmount(
-  amount: number, // justified: provider-bound value already converted from Decimal
-  balance: number, // justified: invoice Decimal converted by resolveChargeContext
+  amount: Prisma.Decimal.Value,
+  balance: Prisma.Decimal.Value,
 ): boolean {
-  return Number.isFinite(amount) && amount > 0 && amount <= balance + 0.001;
+  try {
+    const requested = new Prisma.Decimal(amount);
+    return requested.greaterThan(0) && requested.lessThanOrEqualTo(balance);
+  } catch {
+    return false;
+  }
 }
 
 /** M-Pesa/Daraja accepts only whole major units denominated in KES. */
@@ -111,6 +123,7 @@ export async function assertCallerLinkedToInvoiceStudent(
     userId,
     tenantId,
     authorizedRoles,
+    ctx.organizationId,
   );
   if (roles.length === 0) {
     throw new ForbiddenException('Payment authorization context is missing');
@@ -122,4 +135,56 @@ export async function assertCallerLinkedToInvoiceStudent(
     roles,
     tenantId,
   );
+}
+
+/** Resolve an M-Pesa status only inside the caller's organization/family scope. */
+export async function resolveMpesaPaymentStatus(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string,
+  checkoutRequestId: string,
+  authorizedRoles?: string[],
+) {
+  const notFound = () =>
+    new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Payment not found', {
+      checkoutRequestId,
+    });
+  const payment = await prisma.payments.findFirst({
+    where: {
+      tenant_id: tenantId,
+      OR: [
+        { payment_reference: checkoutRequestId },
+        { receipt_number: checkoutRequestId },
+      ],
+    },
+    select: {
+      id: true,
+      status: true,
+      receipt_number: true,
+      metadata: true,
+      student_id: true,
+      organization_id: true,
+    },
+    orderBy: { payment_date: 'desc' },
+  });
+  if (!payment) throw notFound();
+  const roles = await resolvePaymentAuthorizedRoles(
+    prisma,
+    userId,
+    tenantId,
+    authorizedRoles,
+    payment.organization_id,
+  );
+  if (roles.length === 0) throw notFound();
+  const studentIds = await resolveAccessibleStudentIds(
+    prisma,
+    userId,
+    tenantId,
+    roles,
+  );
+  if (studentIds !== null && !studentIds.includes(payment.student_id)) {
+    throw notFound();
+  }
+  const { student_id: _studentId, organization_id: _orgId, ...view } = payment;
+  return view;
 }

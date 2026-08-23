@@ -33,17 +33,24 @@ import { join } from 'node:path';
 import ts from 'typescript';
 
 const ROOT = 'apps/portal/src';
+const FLUTTER_ROOT = 'apps/flutter/lib';
+const I18N_ROOT = 'apps/portal/src/i18n/languages';
 const BASELINE_FILE = 'scripts/.portal-money-currency-baseline';
 /** A walk that finds nothing is not a pass — see scripts/check-gate-floors.mjs. */
 const MIN_FILES = 500;
 const MIN_TSX_FILES = 250;
+const MIN_DART_FILES = 350;
+const MIN_I18N_FILES = 35;
 const ISO_CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const JSX_CURRENCY_AT_END = /\b([A-Z]{3})(?:\s|&nbsp;|&#160;|&#xA0;)*$/i;
 const JSX_CURRENCY_AT_START = /^(?:\s|&nbsp;|&#160;|&#xA0;)*([A-Z]{3})\b/i;
+// INV-MONEY-001 / INV-VERIFY-013: a sigil adjacent to an expression invents a
+// unit just as surely as `KES` does. Use Unicode's complete currency-symbol
+// category so the guard covers every tenant currency, not a hand-curated list.
 const JSX_CURRENCY_SIGIL_AT_END =
-  /[$€£¥₦₹₩₽₺₴₫₱₪₡₲₵₸₼₾₪₿](?:\s|&nbsp;|&#160;|&#xA0;)*$/;
+  /\p{Sc}(?:\s|&nbsp;|&#160;|&#xA0;)*$/u;
 const JSX_CURRENCY_SIGIL_AT_START =
-  /^(?:\s|&nbsp;|&#160;|&#xA0;)*[$€£¥₦₹₩₽₺₴₫₱₪₡₲₵₸₼₾₪₿]/;
+  /^(?:\s|&nbsp;|&#160;|&#xA0;)*\p{Sc}/u;
 const MONEY_FORMATTER = /^(?:formatCurrency|formatMoney|formatAmount|formatStoredFeeMoney|formatStoredFeeBalance|formatFeeAggregate|formatBillingAmounts|formatInvoiceTotalsByCurrency)$/;
 const CURRENCY_ARGUMENT = new Map([
   ['formatCurrency', 1],
@@ -52,15 +59,15 @@ const CURRENCY_ARGUMENT = new Map([
   ['formatStoredFeeMoney', 1],
   ['formatStoredFeeBalance', 2],
 ]);
-const BASELINE_PROVENANCE = `# R120 detector expansion (INV-MONEY-001, INV-VERIFY-011):
-# bare-call coverage previously existed; literal second arguments and JSX
-# currency literals were newly made visible. Five InvoiceDetail literals were
-# removed before this baseline; the remaining residue is detector debt to drive
-# down, never a reason to re-baseline a future increase. The legacy bare-call
-# baseline was 58; AST parsing no longer counts four examples inside comments.
-# Final adversarial review also covered alternate money helpers, i18n options,
-# JSX string expressions/entities/nesting, and amount-before-code rendering;
-# those newly visible sites are detector debt, not product regressions.\n`;
+const MONEY_LABEL_KEY = /(?:^|_)(?:amount|balance|price|fee|total|subtotal|cost)(?:_|$)/i;
+const BASELINE_PROVENANCE = `# R121-29 detector expansion (INV-MONEY-001, INV-VERIFY-013):
+# R120 established AST coverage for money helpers and JSX currency literals.
+# R121 additionally makes literal Intl.NumberFormat currency options and every
+# Unicode Sc currency sigil adjacent to JSX money visible; the old helper-only
+# scan and hand-curated sigil list missed those general shapes. Assigned R121
+# sites were removed before this baseline; the remaining newly visible residue
+# is reviewed detector debt to drive down, never a product regression or a
+# reason to re-baseline a future increase.\n`;
 
 function parseSource(src, scriptKind) {
   return ts.createSourceFile(
@@ -156,7 +163,7 @@ export function bareCallsIn(src, scriptKind = ts.ScriptKind.TSX) {
   return out;
 }
 
-/** Calls whose second argument invents a unit instead of reading one. */
+/** Formatter arguments/options that invent a unit instead of reading one. */
 export function literalCurrencyCallsIn(src, scriptKind = ts.ScriptKind.TSX) {
   const sourceFile = parseSource(src, scriptKind);
   const out = [];
@@ -231,6 +238,19 @@ function currencyFrom(text, pattern) {
   ) return null;
   const code = rawCode.toUpperCase();
   return code && ISO_CURRENCIES.has(code) ? code : null;
+}
+
+function hasHardcodedCurrencyText(text, allowLowercase = true) {
+  if (!text) return false;
+  if (/\p{Sc}/u.test(text)) return true;
+  for (const match of text.matchAll(/\b([A-Za-z]{3})\b/g)) {
+    const raw = match[1];
+    if (
+      (raw === raw.toUpperCase() || (allowLowercase && raw === raw.toLowerCase())) &&
+      ISO_CURRENCIES.has(raw.toUpperCase())
+    ) return true;
+  }
+  return false;
 }
 
 function hasHardcodedCurrencyAtEnd(text) {
@@ -316,6 +336,113 @@ export function jsxCurrencyLiteralsIn(src, scriptKind = ts.ScriptKind.TSX) {
   return out;
 }
 
+function functionName(node) {
+  if (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)) {
+    return node.name && ts.isIdentifier(node.name) ? node.name.text : null;
+  }
+  if (
+    (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
+    ts.isVariableDeclaration(node.parent) &&
+    ts.isIdentifier(node.parent.name)
+  ) return node.parent.name.text;
+  return null;
+}
+
+/** Custom fixed-unit formatter definitions, independent of helper allow-lists. */
+export function currencyInventingFormatterDefinitionsIn(
+  src,
+  scriptKind = ts.ScriptKind.TSX,
+) {
+  const sourceFile = parseSource(src, scriptKind);
+  const out = [];
+  walkAst(sourceFile, (node) => {
+    if (
+      !ts.isFunctionDeclaration(node) &&
+      !ts.isMethodDeclaration(node) &&
+      !ts.isArrowFunction(node) &&
+      !ts.isFunctionExpression(node)
+    ) return;
+    const name = functionName(node);
+    const fixedCodeName = name?.startsWith('format')
+      ? name.slice('format'.length).toUpperCase()
+      : '';
+    if (
+      !name ||
+      (!/^format.*(?:money|currency|amount|price|fee|balance|total)$/i.test(name) &&
+        !ISO_CURRENCIES.has(fixedCodeName))
+    ) {
+      return;
+    }
+    const parameters = node.parameters
+      .filter((parameter) => ts.isIdentifier(parameter.name))
+      .map((parameter) => parameter.name.text);
+    if (parameters.some((parameter) => /currency|currencyCode|moneyUnit/i.test(parameter))) {
+      return;
+    }
+    let hasUnit = false;
+    let usesValue = false;
+    const body = node.body;
+    if (!body) return;
+    walkAst(body, (candidate) => {
+      if (
+        (ts.isStringLiteral(candidate) ||
+          ts.isNoSubstitutionTemplateLiteral(candidate) ||
+          candidate.kind === ts.SyntaxKind.TemplateHead ||
+          candidate.kind === ts.SyntaxKind.TemplateMiddle ||
+          candidate.kind === ts.SyntaxKind.TemplateTail) &&
+        hasHardcodedCurrencyText(candidate.text)
+      ) hasUnit = true;
+      if (ts.isIdentifier(candidate) && parameters.includes(candidate.text)) usesValue = true;
+    });
+    if (hasUnit && usesValue) out.push(lineOf(sourceFile, node));
+  });
+  return out;
+}
+
+/** Hardcoded units combined with a Dart interpolation or concatenated value. */
+export function dartCurrencyRendersIn(src) {
+  const out = [];
+  const strings = /'''[\s\S]*?'''|"""[\s\S]*?"""|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g;
+  for (const match of src.matchAll(strings)) {
+    const before = src.slice(Math.max(0, match.index - 1), match.index);
+    if (before === 'r' || before === 'R') continue;
+    const raw = match[0];
+    const body = raw.startsWith("'''") || raw.startsWith('"""')
+      ? raw.slice(3, -3)
+      : raw.slice(1, -1);
+    const interpolates = /\$\{[^}]+\}|\$[A-Za-z_]\w*/.test(body);
+    const literalPortion = body
+      .replace(/\$\{[^}]+\}|\$[A-Za-z_]\w*/g, '')
+      .replace(/\$(?=\{|[A-Za-z_])/g, '');
+    if (!hasHardcodedCurrencyText(literalPortion, false)) continue;
+    const after = src.slice(match.index + raw.length).match(/^\s*\+\s*/);
+    if (interpolates || after) {
+      out.push(src.slice(0, match.index).split('\n').length);
+    }
+  }
+  return [...new Set(out)];
+}
+
+/** Currency-bearing static labels on amount-like i18n keys. */
+export function jsonCurrencyLabelsIn(src) {
+  const value = JSON.parse(src);
+  const out = [];
+  function visit(node, path = []) {
+    if (!node || typeof node !== 'object' || Array.isArray(node)) return;
+    for (const [key, child] of Object.entries(node)) {
+      const childPath = [...path, key];
+      if (
+        typeof child === 'string' &&
+        MONEY_LABEL_KEY.test(key) &&
+        hasHardcodedCurrencyText(child)
+      ) out.push({ path: childPath.join('.'), value: child });
+      else visit(child, childPath);
+    }
+  }
+  visit(value);
+  return out;
+}
+
 const SELFTEST = [
   ['formatCurrency(total)', 1, 0, 0],
   ['formatCurrency(Number(x || 0))', 1, 0, 0],
@@ -345,8 +472,11 @@ const SELFTEST = [
   ['myFormatCurrency(x)', 0, 0, 0],
   ['formatCurrency(a); formatCurrency(b, c); formatCurrency(d)', 2, 0, 0],
   ['new Intl.NumberFormat("en-US", { style: "currency", currency: "KES" }).format(amount)', 0, 1, 0],
+  ['new Intl.NumberFormat("en-US", { style: "currency", "currency": "KES" }).format(amount)', 0, 1, 0],
   ['new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount)', 0, 0, 0],
   ['Intl.NumberFormat("en-US", { currency: `USD` }).format(amount)', 0, 1, 0],
+  ['new Intl.NumberFormat("en-US", currencyOptions).format(amount)', 0, 0, 0],
+  ['new Other.NumberFormat("en-US", { currency: "KES" }).format(amount)', 0, 0, 0],
   ['new Intl.NumberFormat("en-US", { currencyDisplay: "code" }).format(amount)', 0, 0, 0],
   ['<span>KES {invoice.total_amount}</span>', 0, 0, 1],
   ['<span>\n  NGN\n  {balance.toLocaleString()}\n</span>', 0, 0, 1],
@@ -361,14 +491,61 @@ const SELFTEST = [
   ['<span>{"KES " + amount}</span>', 0, 0, 1],
   ['<span>{amount + " KES"}</span>', 0, 0, 1],
   ['<span>${amount}</span>', 0, 0, 1],
-  ['<span>€&nbsp;{amount}</span>', 0, 0, 1],
+  // U+20AD is intentionally outside the old hand-curated symbol list.
+  ['<span>₭&nbsp;{amount}</span>', 0, 0, 1],
   ['<span>{amount} £</span>', 0, 0, 1],
+  ['<span>{"€ "}{amount}</span>', 0, 0, 1],
+  ['<span>$<strong>{amount}</strong></span>', 0, 0, 1],
   ['<span>{`$${amount}`}</span>', 0, 0, 1],
   ['<span>{"$" + amount}</span>', 0, 0, 1],
   ['<span>{/* note */} KES {amount}</span>', 0, 0, 1],
   ['<span>All {students.length} students</span>', 0, 0, 0],
   ['<span>{row.currency} {row.amount}</span>', 0, 0, 0],
   ['const example = "KES {amount}";', 0, 0, 0],
+];
+
+const EXTENDED_SELFTEST = [
+  {
+    label: 'custom formatter',
+    got: () => currencyInventingFormatterDefinitionsIn(
+      'function formatKes(amount: number) { return `KES ${amount}`; }',
+      ts.ScriptKind.TS,
+    ).length,
+    want: 1,
+  },
+  {
+    label: 'currency-aware formatter',
+    got: () => currencyInventingFormatterDefinitionsIn(
+      'function formatMoney(amount: number, currency: string) { return `${currency} ${amount}`; }',
+      ts.ScriptKind.TS,
+    ).length,
+    want: 0,
+  },
+  {
+    label: 'Dart interpolated fixed unit',
+    got: () => dartCurrencyRendersIn("Text('KES ${invoice.balance}')").length,
+    want: 1,
+  },
+  {
+    label: 'Dart concatenated fixed unit',
+    got: () => dartCurrencyRendersIn("Text('USD ' + invoice.balance.toString())").length,
+    want: 1,
+  },
+  {
+    label: 'Dart row currency',
+    got: () => dartCurrencyRendersIn("Text('${invoice.currency} ${invoice.balance}')").length,
+    want: 0,
+  },
+  {
+    label: 'i18n amount label',
+    got: () => jsonCurrencyLabelsIn('{"amount_label":"Amount (KES)"}').length,
+    want: 1,
+  },
+  {
+    label: 'i18n generic M-Pesa constraint',
+    got: () => jsonCurrencyLabelsIn('{"mpesa_kes_only":"M-Pesa accepts KES only"}').length,
+    want: 0,
+  },
 ];
 
 function walk(dir, acc) {
@@ -382,6 +559,21 @@ function walk(dir, acc) {
       acc.push(p);
     }
   }
+  return acc;
+}
+
+function walkByExtension(dir, extension) {
+  const acc = [];
+  function visit(current) {
+    for (const name of readdirSync(current)) {
+      const path = join(current, name);
+      const metadata = statSync(path);
+      if (metadata.isDirectory()) {
+        if (name !== 'node_modules' && name !== 'test' && name !== 'tests') visit(path);
+      } else if (extension.test(name)) acc.push(path);
+    }
+  }
+  visit(dir);
   return acc;
 }
 
@@ -402,13 +594,22 @@ function main() {
         bad += 1;
       }
     }
+    for (const test of EXTENDED_SELFTEST) {
+      const got = test.got();
+      if (got !== test.want) {
+        console.error(`SELFTEST MISMATCH ${test.label}: want=${test.want} got=${got}`);
+        bad += 1;
+      }
+    }
     if (bad) process.exit(1);
-    console.log(`PASS: ${SELFTEST.length} selftest cases`);
+    console.log(`PASS: ${SELFTEST.length + EXTENDED_SELFTEST.length} selftest cases`);
     return;
   }
 
   const files = walk(ROOT, []);
   const tsxFiles = files.filter((file) => file.endsWith('.tsx'));
+  const dartFiles = walkByExtension(FLUTTER_ROOT, /\.dart$/);
+  const i18nFiles = walkByExtension(I18N_ROOT, /\.json$/);
   if (files.length < MIN_FILES) {
     console.error(
       `FAIL: scanned only ${files.length} portal source files (expected >= ${MIN_FILES}) — the tree is missing or the walk broke.`,
@@ -421,10 +622,25 @@ function main() {
     );
     process.exit(1);
   }
+  if (dartFiles.length < MIN_DART_FILES) {
+    console.error(
+      `FAIL: scanned only ${dartFiles.length} Flutter Dart files (expected >= ${MIN_DART_FILES}).`,
+    );
+    process.exit(1);
+  }
+  if (i18nFiles.length < MIN_I18N_FILES) {
+    console.error(
+      `FAIL: scanned only ${i18nFiles.length} portal i18n files (expected >= ${MIN_I18N_FILES}).`,
+    );
+    process.exit(1);
+  }
 
   const bareHits = [];
   const literalHits = [];
   const jsxHits = [];
+  const customFormatterHits = [];
+  const dartHits = [];
+  const i18nHits = [];
   for (const f of files) {
     const src = readFileSync(f, 'utf8');
     const scriptKind = f.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
@@ -432,6 +648,29 @@ function main() {
     for (const line of literalCurrencyCallsIn(src, scriptKind)) literalHits.push(`${f}:${line}`);
     if (f.endsWith('.tsx')) {
       for (const line of jsxCurrencyLiteralsIn(src, scriptKind)) jsxHits.push(`${f}:${line}`);
+    }
+    for (const line of currencyInventingFormatterDefinitionsIn(src, scriptKind)) {
+      customFormatterHits.push(`${f}:${line}`);
+    }
+  }
+  for (const f of dartFiles) {
+    for (const line of dartCurrencyRendersIn(readFileSync(f, 'utf8'))) {
+      dartHits.push(`${f}:${line}`);
+    }
+  }
+  for (const f of i18nFiles) {
+    const src = readFileSync(f, 'utf8');
+    let labels;
+    try {
+      labels = jsonCurrencyLabelsIn(src);
+    } catch (error) {
+      console.error(`FAIL: cannot parse i18n JSON ${f}: ${error.message}`);
+      process.exit(1);
+    }
+    for (const label of labels) {
+      const index = src.indexOf(JSON.stringify(label.value).slice(1, -1));
+      const line = index < 0 ? 1 : src.slice(0, index).split('\n').length;
+      i18nHits.push(`${f}:${line} (${label.path})`);
     }
   }
 
@@ -481,14 +720,28 @@ function main() {
     `  hardcoded JSX currency literals: ${counts.jsx_currency_literals} (baseline ${baseline.jsx_currency_literals})`,
   );
 
+  const zeroBaselineRegressions = [
+    ['fixed-unit custom formatter definition', customFormatterHits],
+    ['hardcoded Flutter currency render', dartHits],
+    ['hardcoded amount-like i18n label', i18nHits],
+  ].filter(([, hits]) => hits.length > 0);
+
   const regressions = [
     ['bare money-formatter call', bareHits, 'bare_calls'],
-    ['hardcoded formatCurrency argument', literalHits, 'literal_currency_args'],
+    ['hardcoded formatter currency literal', literalHits, 'literal_currency_args'],
     ['hardcoded JSX currency literal', jsxHits, 'jsx_currency_literals'],
   ].filter(([, hits, name]) => hits.length > baseline[name]);
   if (regressions.length > 0) {
     console.error('FAIL: new money figures invent a currency instead of reading it:');
     for (const [label, hits] of regressions) {
+      console.error(`  ${label}:`);
+      for (const hit of hits.slice(0, 40)) console.error(`    ${hit}`);
+    }
+    process.exit(1);
+  }
+  if (zeroBaselineRegressions.length > 0) {
+    console.error('FAIL: money-unit invariant has zero-baseline findings:');
+    for (const [label, hits] of zeroBaselineRegressions) {
       console.error(`  ${label}:`);
       for (const hit of hits.slice(0, 40)) console.error(`    ${hit}`);
     }

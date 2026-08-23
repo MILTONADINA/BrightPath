@@ -11,10 +11,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
-  ApiBody,
-  ApiExtraModels,
   ApiResponse,
-  getSchemaPath,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -22,10 +19,11 @@ import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
 import { ALLOWED_SYNC_TABLES, SyncableTable } from './sync-helper.service';
 import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
-import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
-import { SyncPushClinicVisitDto } from './dto/sync-push-clinic.dto';
-import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
-import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
+import {
+  definedSyncPushPayload,
+  SyncPushRecordDto,
+} from './dto/sync-push-record.dto';
+import { ApiSyncPushBody } from './sync-push-body.decorator';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -49,12 +47,6 @@ interface AuthenticatedRequest extends Request {
  */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
-@ApiExtraModels(
-  SyncPushAttendanceDto,
-  SyncPushGradeDto,
-  SyncPushClinicVisitDto,
-  SyncPushSecurityRoundDto,
-)
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
 // Legacy PWA offline write path — staff-only (was @SkipRoles()).
@@ -67,17 +59,7 @@ export class SyncController {
    */
   @Post(':table')
   @ApiOperation({ summary: 'Push offline sync data for a table (PWA)' })
-  @ApiBody({
-    required: true,
-    schema: {
-      oneOf: [
-        { $ref: getSchemaPath(SyncPushAttendanceDto) },
-        { $ref: getSchemaPath(SyncPushGradeDto) },
-        { $ref: getSchemaPath(SyncPushClinicVisitDto) },
-        { $ref: getSchemaPath(SyncPushSecurityRoundDto) },
-      ],
-    },
-  })
+  @ApiSyncPushBody()
   @ApiResponse({ status: 201, description: 'Sync data pushed' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -85,10 +67,9 @@ export class SyncController {
   async syncTable(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
-    // Loose body type on purpose: the global ValidationPipe (whitelist +
-    // forbidNonWhitelisted) would strip every field not on a DTO, so the
-    // per-table whitelist DTO is applied inside SyncUpsertService instead.
-    @Body() data: Record<string, unknown>,
+    // The aggregate DTO powers the global whitelist; SyncUpsertService then
+    // applies the selected table's stricter required-field DTO.
+    @Body() data: SyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
     return this.handleSyncPush(req, table, data);
   }
@@ -96,7 +77,7 @@ export class SyncController {
   private async handleSyncPush(
     req: AuthenticatedRequest,
     table: string,
-    data: Record<string, unknown>,
+    data: SyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
@@ -113,7 +94,7 @@ export class SyncController {
     // non-2xx as a retryable failure, never silently dropping the write).
     return this.upsertService.upsert(
       table as SyncableTable,
-      data,
+      definedSyncPushPayload(data),
       req.user.sub,
       tenantId,
       req.userRoles,

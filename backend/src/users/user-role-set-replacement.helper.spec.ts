@@ -171,7 +171,16 @@ describe('replaceUserRoleSet W010 serialization', () => {
 
     expect([...roles].sort()).toEqual(['admin', 'teacher']);
     expect(tx.user_roles.createMany).toHaveBeenCalledWith({
-      data: [{ user_id: 'target-1', tenant_id: 'tenant-1', role: 'admin' }],
+      data: [
+        {
+          user_id: 'target-1',
+          tenant_id: 'tenant-1',
+          // INV-TENANCY-002: written explicitly — a tenant-wide actor mints the
+          // tenant-wide grant, a school-scoped one mints inside their school.
+          organization_id: null,
+          role: 'admin',
+        },
+      ],
       skipDuplicates: true,
     });
   });

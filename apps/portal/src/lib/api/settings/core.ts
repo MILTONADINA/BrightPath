@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { unwrapPage } from '../pagination';
 
 // ============================================================================
 // TYPES
@@ -161,18 +162,22 @@ export async function getNextAdmissionNumber(): Promise<string> {
 export async function fetchSecurityEvents(
   limit = 100
 ): Promise<SecurityAuditLog[]> {
-  const { data } = await backendApi.get<SecurityAuditLog[]>(
+  const response = await backendApi.get<
+    SecurityAuditLog[] | { data: SecurityAuditLog[]; meta?: { hasMore?: boolean } }
+  >(
     '/settings/security-logs',
     { params: { limit } }
   );
-  return data;
+  return unwrapPage({ data: response.data }).data;
 }
 
 export async function fetchAuditLogs(limit = 100): Promise<AuditLog[]> {
-  const { data } = await backendApi.get<AuditLog[]>('/settings/audit-logs', {
+  const response = await backendApi.get<
+    AuditLog[] | { data: AuditLog[]; meta?: { hasMore?: boolean } }
+  >('/settings/audit-logs', {
     params: { limit },
   });
-  return data;
+  return unwrapPage({ data: response.data }).data;
 }
 
 // ============================================================================

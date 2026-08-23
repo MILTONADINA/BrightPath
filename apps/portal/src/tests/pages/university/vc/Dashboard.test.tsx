@@ -17,11 +17,11 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
-const vcState = vi.hoisted(() => ({ error: null as Error | null }));
+const vcState = vi.hoisted(() => ({ error: null as Error | null, faculties: [{ id: 'faculty-1', name: 'Science', code: 'SCI', is_active: true }] }));
 const vcQuery = (data: unknown) => ({ data, isLoading: false, error: vcState.error, refetch: vi.fn() });
 vi.mock('@/hooks/useUniversity', () => ({
   useVCStats: () => vcQuery({ students: 5000, staff: 200, faculties: 6, departments: 25, programs: 40, courses: 150 }),
-  useVCFaculties: () => vcQuery([]),
+  useVCFaculties: () => vcQuery(vcState.faculties),
   useVCAnnouncements: () => vcQuery([]),
 }));
 vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ title }: any) => <div>{title}</div> }));
@@ -100,9 +100,9 @@ describe('VCDashboard', () => {
     expect(getByTestId('tabs')).toBeTruthy();
   });
 
-  it('shows no faculties empty state when no faculties', () => {
+  it('offers a real faculty-directory action for each overview row', () => {
     const { getByText } = wrap(<VCDashboard />);
-    expect(getByText('No faculties configured yet')).toBeTruthy();
+    expect(getByText('View directory').tagName).toBe('BUTTON');
   });
 
   it('shows no announcements empty state when no announcements', () => {

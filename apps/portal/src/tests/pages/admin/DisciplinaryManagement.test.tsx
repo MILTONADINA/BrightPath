@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -41,15 +41,24 @@ const HEARING = {
   behavior_incidents: { id: 'inc-1', student_id: 'stu-1', students: { first_name: 'Kwame', last_name: 'Mensah' } },
 };
 
+const statsQuery = vi.hoisted(() => ({
+  current: { data: null as any, isLoading: false, error: null as Error | null, refetch: vi.fn() },
+}));
+const disciplineReads = vi.hoisted(() => ({
+  incidents: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  hearings: { data: [] as any[], error: null as Error | null, refetch: vi.fn() },
+  sanctions: { data: [] as any[], error: null as Error | null, refetch: vi.fn() },
+}));
+
 vi.mock('@/hooks/useDisciplinary', () => ({
-  useIncidents: () => ({ data: [INCIDENT], isLoading: false }),
+  useIncidents: () => disciplineReads.incidents,
   useCreateIncident: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateIncident: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useHearings: () => ({ data: [HEARING] }),
-  useSanctions: () => ({ data: [] }),
-  useDisciplinaryStats: () => ({ data: null, isLoading: false }),
+  useHearings: () => disciplineReads.hearings,
+  useSanctions: () => disciplineReads.sanctions,
+  useDisciplinaryStats: () => statsQuery.current,
 }));
-vi.mock('@/hooks/useStudents', () => ({ useStudents: () => ({ data: [] }) }));
+vi.mock('@/hooks/useStudents', () => ({ useStudents: () => ({ data: [], error: null, refetch: vi.fn() }) }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, action, ...p }: any) => <div data-testid="pageheader" {...p}>{children}{action}</div>,
@@ -78,7 +87,9 @@ vi.mock('@/components/ui/tabs', () => ({
   TabsTrigger: ({ children, ...p }: any) => <button data-testid="tabstrigger" {...p}>{children}</button>,
 }));
 
-vi.mock('@/pages/admin/disciplinary/DisciplinaryStats', () => ({ DisciplinaryStats: () => <div data-testid="disciplinarystats" /> }));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry?: () => void }) => <div data-testid="stats-error">{title}{retry && <button onClick={retry}>Retry</button>}</div>,
+}));
 vi.mock('@/pages/admin/disciplinary/IncidentTable', () => ({
   IncidentTable: ({ onViewClick }: { onViewClick: (id: string) => void }) => (
     <button data-testid="view-incident" onClick={() => onViewClick('inc-1')}>view</button>
@@ -108,6 +119,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DisciplinaryManagement', () => {
+  beforeEach(() => {
+    statsQuery.current = { data: null, isLoading: false, error: null, refetch: vi.fn() };
+    disciplineReads.incidents = { data: [INCIDENT], isLoading: false, error: null, refetch: vi.fn() };
+    disciplineReads.hearings = { data: [HEARING], error: null, refetch: vi.fn() };
+    disciplineReads.sanctions = { data: [], error: null, refetch: vi.fn() };
+  });
   afterEach(() => vi.useRealTimers());
 
   it('renders without crashing', () => {
@@ -118,6 +135,23 @@ describe('DisciplinaryManagement', () => {
   it('renders tabs for incidents, hearings, sanctions', () => {
     const { getByText } = wrap(<DisciplinaryManagement />);
     expect(getByText('Incidents')).toBeTruthy();
+  });
+
+  it('passes a stats rejection into the visible error state instead of zero cards', () => {
+    statsQuery.current = { data: undefined, isLoading: false, error: new Error('stats outage'), refetch: vi.fn() };
+    const { getByTestId, queryByText } = wrap(<DisciplinaryManagement />);
+    expect(getByTestId('stats-error')).toHaveTextContent('Disciplinary data unavailable');
+    expect(queryByText('Total Incidents')).toBeNull();
+  });
+
+  it.each(['incidents', 'hearings', 'sanctions'] as const)('renders and retries a %s read rejection before empty tabs', (key) => {
+    disciplineReads[key].data = [];
+    disciplineReads[key].error = new Error(`${key} outage`);
+    wrap(<DisciplinaryManagement />);
+    expect(screen.getByTestId('stats-error')).toHaveTextContent('Disciplinary data unavailable');
+    expect(screen.queryByTestId('tabs')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(disciplineReads[key].refetch).toHaveBeenCalledTimes(1);
   });
 
   it('seeds behavior_incidents.incident_date from the tenant day (INV-TIME-001)', () => {

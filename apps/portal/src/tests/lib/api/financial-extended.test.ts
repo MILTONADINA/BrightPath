@@ -210,13 +210,19 @@ describe('Financial API Extended', () => {
       expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices', {
         params: { limit: 100 },
       });
-      // Keeping the raw name here proves the student-fee screen cannot regress
-      // to showing a 50,000 face value when only 10,000 remains payable.
-      expect(result).toEqual([{
-        id: 'inv1',
-        total_amount: 50000,
-        paid_amount: 40000,
-      }]);
+      // Prisma Decimal values stay exact strings at the transport boundary;
+      // arithmetic consumers must convert them to integer minor units.
+      expect(result).toEqual([
+        {
+          id: 'inv1',
+          subtotal: '0',
+          discount_amount: '0',
+          total_amount: '50000.00',
+          paid_amount: '40000.00',
+          balance: null,
+          invoiceItems: undefined,
+        },
+      ]);
     });
   });
 

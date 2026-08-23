@@ -41,7 +41,7 @@ import {
   fetchStudentsListBasic,
   checkDuplicatePayment,
   fetchFinancialReportByTerm,
-  fetchAcademicYearsBySchool,
+  fetchAcademicYears,
   fetchFinanceSummaryStats,
 } from '@/lib/api/financial';
 
@@ -250,10 +250,14 @@ describe('Financial API — Miscellaneous', () => {
     expect(result).toEqual(dup);
   });
 
-  it('checkDuplicatePayment returns null on error', async () => {
+  // INV-TRUTH-001: this used to assert `result === null` on a failed lookup,
+  // i.e. it certified that a 500/403 was reported to the caller as "no duplicate
+  // exists" — the exact fail-open the duplicate-payment interlock must not have.
+  // The failure is now propagated; see
+  // src/tests/lib/api/financial/duplicate-payment-check.test.ts.
+  it('checkDuplicatePayment propagates a failed lookup instead of answering null', async () => {
     mockGet.mockRejectedValue(new Error('not found'));
-    const result = await checkDuplicatePayment('txn999', 'card');
-    expect(result).toBeNull();
+    await expect(checkDuplicatePayment('txn999', 'card')).rejects.toThrow('not found');
   });
 
   it('fetchFinancialReportByTerm calls GET with termId', async () => {
@@ -264,10 +268,10 @@ describe('Financial API — Miscellaneous', () => {
     expect(result.totalExpected).toBe(1000);
   });
 
-  it('fetchAcademicYearsBySchool calls GET with schoolId', async () => {
+  it('fetchAcademicYears calls the tenant-scoped endpoint without a fake school filter', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'ay1', name: '2025/2026' }] });
-    const result = await fetchAcademicYearsBySchool('sch1');
-    expect(mockGet).toHaveBeenCalledWith('/academic/years', { params: { schoolId: 'sch1' } });
+    const result = await fetchAcademicYears();
+    expect(mockGet).toHaveBeenCalledWith('/academic/years');
     expect(result[0].name).toBe('2025/2026');
   });
 

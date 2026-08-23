@@ -18,13 +18,14 @@ import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 export function buildAssessmentUpdateData(
   data: GradesUpdateAssessmentDto,
   classSectionId: string | null | undefined,
+  dueDate?: Date,
 ): Prisma.assessmentsUncheckedUpdateManyInput {
   return {
     ...(data.name && { name: data.name }),
     ...(data.type && { type: data.type }),
     ...(data.weight !== undefined && { weight: data.weight }),
     ...(data.max_marks !== undefined && { max_marks: data.max_marks }),
-    ...(data.due_date && { due_date: new Date(data.due_date) }),
+    ...(data.due_date && { due_date: dueDate }),
     // Keep workflow_status + is_published in lock-step with status (twin).
     ...(data.status && {
       status: data.status,

@@ -80,6 +80,30 @@ describe('resolvePrincipalApprovalScope', () => {
     );
   });
 
+  it('binds an organization admin capability to its populated role-row organization', async () => {
+    prisma.user_roles.findFirst.mockImplementation(({ where }) => {
+      const roles = where.role.in as string[];
+      return Promise.resolve(
+        where.organization_id?.not === null && roles.includes('org_admin')
+          ? { organization_id: 'school-org-admin' }
+          : null,
+      );
+    });
+
+    await expect(
+      resolvePrincipalApprovalScope(prisma as unknown as PrismaService, 'u-1'),
+    ).resolves.toEqual({
+      tenantId: 'tenant-A',
+      organizationId: 'school-org-admin',
+      tenantWide: false,
+    });
+
+    const tenantQuery = prisma.user_roles.findFirst.mock.calls[0][0];
+    const schoolQuery = prisma.user_roles.findFirst.mock.calls[1][0];
+    expect(tenantQuery.where.role.in).not.toContain('org_admin');
+    expect(schoolQuery.where.role.in).toContain('org_admin');
+  });
+
   it('uses canonical profile scope for a qualifying legacy school grant', async () => {
     prisma.profiles.findUnique.mockResolvedValue({
       tenant_id: 'tenant-A',

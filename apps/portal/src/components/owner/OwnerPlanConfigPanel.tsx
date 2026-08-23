@@ -71,7 +71,7 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
                   {feature.name}
                   {feature.base_price !== null && feature.base_price !== undefined && feature.base_price > 0 && (
                     <Badge variant="outline" sx={{ ml: 1 }}>
-                      +KES {Number(feature.base_price).toLocaleString()}
+                      +{Number(feature.base_price).toLocaleString()}
                     </Badge>
                   )}
                 </Label>
@@ -144,7 +144,7 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
                 >
                   {addon.name}
                   <Badge variant="outline" sx={{ ml: 1 }}>
-                    +KES {Number(addon.price).toLocaleString()}
+                    +{Number(addon.price).toLocaleString()}
                   </Badge>
                 </Label>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>

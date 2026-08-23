@@ -9,6 +9,8 @@ import { invoiceRemainingBalance } from './reconciliation-multi-apply';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { completeOverpaymentReconciliation } from './reconciliation-overpayment-record.helper';
 import { createOverpaymentCreditNote } from './reconciliation-overpayment-credit.helper';
+import { Prisma } from '@prisma/client';
+import { alreadyReconciledResult } from './reconciliation-results.helper';
 
 /**
  * Payment-to-invoice matching and overpayment orchestration engine.
@@ -62,13 +64,14 @@ export class ReconciliationEngineService {
         };
       }
 
-      const paymentAmount = Math.round(Number(payment.amount) * 100) / 100;
-      const paymentCents = Math.round(paymentAmount * 100);
+      const paymentAmount = new Prisma.Decimal(payment.amount).toDecimalPlaces(
+        2,
+      );
       const paymentCurrency = payment.currency || DEFAULT_CURRENCY;
 
       const exactMatch = candidates.find(
         (inv) =>
-          Math.round(invoiceRemainingBalance(inv) * 100) === paymentCents &&
+          invoiceRemainingBalance(inv).equals(paymentAmount) &&
           (inv.currency || DEFAULT_CURRENCY) === paymentCurrency,
       );
 
@@ -82,13 +85,7 @@ export class ReconciliationEngineService {
           { amount: payment.amount, currency: payment.currency },
         );
         if (!applied) {
-          return {
-            payment_id: payment.id,
-            matched_invoices: [],
-            status: 'flagged' as const,
-            confidence: 0,
-            notes: 'Payment already reconciled — no action taken',
-          };
+          return alreadyReconciledResult(payment.id);
         }
         return {
           payment_id: payment.id,
@@ -109,7 +106,12 @@ export class ReconciliationEngineService {
       if (multiMatch) return multiMatch;
 
       // Keep the partial apply in this transaction.
-      const applyFn = (pid: string, iid: string, amt: number, tid: string) =>
+      const applyFn = (
+        pid: string,
+        iid: string,
+        amt: Prisma.Decimal.Value,
+        tid: string,
+      ) =>
         this.matching.applyPaymentToInvoice(pid, iid, amt, tid, tx, {
           amount: payment.amount,
           currency: payment.currency,
@@ -124,12 +126,14 @@ export class ReconciliationEngineService {
       if (partialMatch) return partialMatch;
 
       const smallestInvoice = candidates.reduce((min, inv) =>
-        invoiceRemainingBalance(inv) < invoiceRemainingBalance(min) ? inv : min,
+        invoiceRemainingBalance(inv).lessThan(invoiceRemainingBalance(min))
+          ? inv
+          : min,
       );
       const balance = invoiceRemainingBalance(smallestInvoice);
 
-      if (paymentAmount > balance) {
-        const appliedAmount = Math.min(paymentAmount, balance);
+      if (paymentAmount.greaterThan(balance)) {
+        const appliedAmount = Prisma.Decimal.min(paymentAmount, balance);
         const applied = await this.matching.applyPaymentToInvoice(
           payment.id,
           smallestInvoice.id,
@@ -139,16 +143,9 @@ export class ReconciliationEngineService {
           { amount: payment.amount, currency: payment.currency },
         );
         if (!applied) {
-          return {
-            payment_id: payment.id,
-            matched_invoices: [],
-            status: 'flagged' as const,
-            confidence: 0,
-            notes: 'Payment already reconciled — no action taken',
-          };
+          return alreadyReconciledResult(payment.id);
         }
-        const remainingAmount =
-          Math.round((paymentAmount - appliedAmount) * 100) / 100;
+        const remainingAmount = paymentAmount.minus(appliedAmount);
 
         const creditNoteId = await createOverpaymentCreditNote(
           this.credit,

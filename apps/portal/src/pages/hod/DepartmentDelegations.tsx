@@ -16,6 +16,7 @@ import { AddDelegationDialog } from "@/components/hod/AddDelegationDialog";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 // GET /hod/department/:id/delegations/active returns RAW department_delegations
 // rows: no `profiles` relation is included, the permission is stored in the
@@ -40,14 +41,14 @@ const DepartmentDelegations = () => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
   // Get HOD's department via API
-  const { data: hodDepartment } = useQuery({
+  const { data: hodDepartment, isLoading: departmentLoading, error: departmentError, refetch: refetchDepartment } = useQuery({
     queryKey: ["hod-department", user?.id],
     queryFn: () => fetchHodDepartmentId(),
     enabled: !!user?.id && !!profile?.id,
   });
 
   // Fetch delegations
-  const { data: delegations, isLoading } = useQuery({
+  const { data: delegations, isLoading, error: delegationsError, refetch: refetchDelegations } = useQuery({
     queryKey: ["department-delegations", hodDepartment],
     queryFn: () => {
       if (!hodDepartment) return [];
@@ -96,6 +97,12 @@ const DepartmentDelegations = () => {
     return new Date(expiresAt) < new Date();
   };
 
+  if (departmentLoading || isLoading) return <Box sx={{ py: 6, textAlign: "center" }}>Loading...</Box>;
+  // INV-TRUTH-001: a failed department/delegations read must not enable an
+  // empty-department form or claim that there are no active delegations.
+  const readError = departmentError ?? delegationsError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchDepartment(), refetchDelegations()]); }} />;
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -122,9 +129,7 @@ const DepartmentDelegations = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
-            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading...</Box>
-          ) : !delegations || delegations.length === 0 ? (
+          {!delegations || delegations.length === 0 ? (
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               No active delegations. Click "Add Delegation" to grant permissions to staff.
             </Box>

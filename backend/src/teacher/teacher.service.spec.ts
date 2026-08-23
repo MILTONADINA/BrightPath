@@ -22,7 +22,10 @@ describe('TeacherService', () => {
   const mockPrismaService: any = {
     $queryRaw: jest
       .fn()
-      .mockResolvedValue([{ id: 'assessment-1', status: 'draft' }]),
+      .mockResolvedValue([
+        { id: 'assessment-1', status: 'draft', max_marks: 100 },
+      ]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     staff: {
       findFirst: jest.fn(),
     },
@@ -144,6 +147,13 @@ describe('TeacherService', () => {
     }).compile();
 
     service = module.get<TeacherService>(TeacherService);
+    mockPrismaService.assessments.findFirst.mockReset().mockResolvedValue(null);
+    mockPrismaService.$queryRaw
+      .mockReset()
+      .mockResolvedValue([
+        { id: 'assessment-1', status: 'draft', max_marks: 100 },
+      ]);
+    mockPrismaService.$executeRaw.mockReset().mockResolvedValue(1);
     // R16-01: re-establish the saveGrades FK-guard default (cleared in afterEach):
     // echo the requested student ids back so all are treated as in-tenant.
     mockPrismaService.students.findMany.mockImplementation(({ where }: any) => {
@@ -1336,7 +1346,12 @@ describe('TeacherService', () => {
 
       expect(result.count).toBe(1);
       expect(mockPrismaService.assessments.deleteMany).toHaveBeenCalledWith({
-        where: { id: 'a-1', tenant_id: 'tenant-1' },
+        where: {
+          id: 'a-1',
+          tenant_id: 'tenant-1',
+          class_section_id: 'class-1',
+          subject_id: 'subj-1',
+        },
       });
     });
 

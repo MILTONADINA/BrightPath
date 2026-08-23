@@ -26,6 +26,8 @@ import {
 import type { FeeProfile } from "@/types/database";
 import type { CreateFeeStructureInput } from "@/lib/api/financial/types";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { FEE_PROFILE_CATEGORIES, FEE_PROFILE_FREQUENCIES } from "./fee-profile-dialog-options";
 
 interface CreateFeeProfileDialogProps {
   open: boolean;
@@ -33,33 +35,10 @@ interface CreateFeeProfileDialogProps {
   feeProfile?: FeeProfile; currencyCode?: string | null;
 }
 
-const FEE_CATEGORIES: CreateFeeStructureInput["category"][] = [
-  "tuition",
-  "boarding",
-  "transport",
-  "activity",
-  "exam",
-  "uniform",
-  "books",
-  "lunch",
-  "miscellaneous",
-];
-
-const BILLING_FREQUENCIES: {
-  value: CreateFeeStructureInput["billing_frequency"];
-  label: string;
-}[] = [
-  { value: "one_time", label: "One Time" },
-  { value: "per_term", label: "Per Term" },
-  { value: "per_semester", label: "Per Semester" },
-  { value: "annual", label: "Annual" },
-  { value: "monthly", label: "Monthly" },
-];
-
 export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currencyCode }: CreateFeeProfileDialogProps) {
   const createMutation = useCreateFeeProfile();
   const updateMutation = useUpdateFeeProfile();
-  const { data: academicYears } = useAcademicYearsDirect();
+  const { data: academicYears, error: yearsError, refetch: refetchYears } = useAcademicYearsDirect();
 
   const [formData, setFormData] = useState<{
     name: string;
@@ -151,6 +130,12 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currenc
     onOpenChange(false);
   };
 
+  // INV-TRUTH-001: an academic-year outage is not evidence that the school has
+  // no years; never present the empty warning or editable form on a failed read.
+  if (yearsError) return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent>
+    <ErrorState error={yearsError} title="Failed to load academic years" retry={() => void refetchYears()} />
+  </DialogContent></Dialog>;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -235,7 +220,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currenc
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {FEE_CATEGORIES.map((category) => (
+                  {FEE_PROFILE_CATEGORIES.map((category) => (
                     <SelectItem key={category} value={category}>
                       {category.charAt(0).toUpperCase() + category.slice(1)}
                     </SelectItem>
@@ -260,7 +245,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currenc
                   <SelectValue placeholder="Select billing frequency" />
                 </SelectTrigger>
                 <SelectContent>
-                  {BILLING_FREQUENCIES.map((freq) => (
+                  {FEE_PROFILE_FREQUENCIES.map((freq) => (
                     <SelectItem key={freq.value} value={freq.value}>
                       {freq.label}
                     </SelectItem>

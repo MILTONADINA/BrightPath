@@ -100,7 +100,7 @@ void main() {
         'admission_number': 'ADM-100',
       };
       expect(GradeEntryModel.fromJson(json1, maxMarks: 100).admissionNumber,
-          'ADM-100');
+          'ADM-100',);
 
       final json2 = {
         'student_id': 's',
@@ -108,7 +108,7 @@ void main() {
         'admissionNumber': 'ADM-200',
       };
       expect(GradeEntryModel.fromJson(json2, maxMarks: 100).admissionNumber,
-          'ADM-200');
+          'ADM-200',);
     });
   });
 

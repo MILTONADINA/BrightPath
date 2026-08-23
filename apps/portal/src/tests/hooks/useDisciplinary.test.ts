@@ -59,6 +59,7 @@ import {
   useSanctions,
   useDisciplinaryStats,
 } from '@/hooks/useDisciplinary';
+import { backendApi } from '@/lib/backend-api';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -147,5 +148,14 @@ describe('useDisciplinary', () => {
     const { result } = renderHook(() => useDisciplinaryStats(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.data).toBeDefined();
+  });
+
+  // INV-TRUTH-001: a rejected read must not resolve to a zero-filled object.
+  it('useDisciplinaryStats exposes a backend failure with no fabricated data', async () => {
+    vi.mocked(backendApi.get).mockRejectedValueOnce(new Error('disciplinary stats outage'));
+    const { result } = renderHook(() => useDisciplinaryStats(), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.error).toEqual(expect.objectContaining({ message: 'disciplinary stats outage' }));
   });
 });

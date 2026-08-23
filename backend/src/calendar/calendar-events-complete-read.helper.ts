@@ -5,6 +5,10 @@ import {
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import {
+  organizationRecordScopeWhere,
+  resolveActorOrganizationScope,
+} from '../common/organization-scope.helper';
 
 const CALENDAR_EVENT_PAGE_SIZE = 200;
 
@@ -14,7 +18,25 @@ type CalendarEventRow = Prisma.calendar_eventsGetPayload<object>;
 export async function loadCompleteCalendarEventRows(
   prisma: PrismaService,
   where: Prisma.calendar_eventsWhereInput,
+  actorUserId?: string,
 ): Promise<CalendarEventRow[]> {
+  const tenantId =
+    typeof where.tenant_id === 'string' ? where.tenant_id : undefined;
+  if (actorUserId && !tenantId) {
+    throw new Error('Actor-scoped calendar reads require a tenant id');
+  }
+  const scopedWhere = actorUserId
+    ? {
+        ...where,
+        ...organizationRecordScopeWhere(
+          await resolveActorOrganizationScope(
+            prisma,
+            tenantId ?? '',
+            actorUserId,
+          ),
+        ),
+      }
+    : where;
   const complete: CalendarEventRow[] = [];
   let cursor: CreatedAtCursor | null = null;
 
@@ -22,7 +44,7 @@ export async function loadCompleteCalendarEventRows(
     const page: CalendarEventRow[] = await prisma.calendar_events.findMany({
       // prisma-scan-allow-unbounded: this query supplies a stable 200-row cursor.
       // INV-TRUTH-004: only exhausting every page makes conflict filtering true.
-      where,
+      where: scopedWhere,
       orderBy: [{ start_date: 'asc' }, { id: 'asc' }],
       take: CALENDAR_EVENT_PAGE_SIZE,
       ...createdAtCursorArgs(cursor),

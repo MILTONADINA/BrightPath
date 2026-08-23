@@ -57,10 +57,10 @@ describe('TransportController', () => {
     it('should call service with tenant_id merged into data', () => {
       const data = { registration: 'KAA 123A', capacity: 50 } as any;
       controller.createVehicle(data, mockReq());
-      expect(mockTransportService.createVehicle).toHaveBeenCalledWith({
-        ...data,
-        tenant_id: 'tenant-1',
-      });
+      expect(mockTransportService.createVehicle).toHaveBeenCalledWith(
+        { ...data, tenant_id: 'tenant-1' },
+        'user-1',
+      );
     });
 
     it('should throw BadRequestException when tenant_id is empty', () => {

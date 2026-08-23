@@ -145,13 +145,17 @@ describe('Finance API Service', () => {
   });
 
   describe('fetchPaymentsByMethod', () => {
-    it('calls GET /finance/payments/by-method', async () => {
-      mockGet.mockResolvedValueOnce({ data: { mpesa: 50000, cash: 30000 } });
+    it('uses the routed payment analytics breakdown contract', async () => {
+      const breakdown = [
+        { payment_method: 'mpesa', amount: 50000 },
+        { payment_method: 'cash', amount: 30000 },
+      ];
+      mockGet.mockResolvedValueOnce({ data: { payment_method_breakdown: breakdown } });
       const result = await fetchPaymentsByMethod('t1', '2025-01-01', '2025-06-30');
-      expect(mockGet).toHaveBeenCalledWith('/finance/payments/by-method', {
-        params: { startDate: '2025-01-01', endDate: '2025-06-30' },
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments', {
+        params: { from: '2025-01-01', to: '2025-06-30' },
       });
-      expect(result).toEqual({ mpesa: 50000, cash: 30000 });
+      expect(result).toEqual(breakdown);
     });
   });
 
@@ -229,6 +233,20 @@ describe('Finance API Service', () => {
       mockGet.mockResolvedValueOnce({ data: [] });
       await fetchInvoices();
       expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params: undefined });
+    });
+
+    it('unwraps the cursor page and forwards only canonical invoice filter names', async () => {
+      mockGet.mockResolvedValueOnce({
+        data: { data: [{ id: 'i-page' }], meta: { hasMore: false } },
+      });
+      const filters = {
+        student_id: 'student-1',
+        start_date: '2026-01-01',
+        end_date: '2026-01-31',
+        limit: 100,
+      };
+      await expect(fetchInvoices(filters)).resolves.toEqual([{ id: 'i-page' }]);
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params: filters });
     });
   });
 

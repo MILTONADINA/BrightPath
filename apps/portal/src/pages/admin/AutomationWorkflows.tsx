@@ -70,7 +70,7 @@ export default function AutomationWorkflows() {
     updateWorkflow,
     toggleWorkflow,
     deleteWorkflow,
-    error,
+    error, refetch,
   } = useAutomationWorkflows();
 
   const configureWorkflow =
@@ -98,8 +98,8 @@ export default function AutomationWorkflows() {
     resetForm();
   };
 
-  const handleToggle = (id: string, currentState: boolean) => {
-    toggleWorkflow({ id, is_active: !currentState });
+  const handleToggle = (id: string, nextEnabled: boolean) => {
+    toggleWorkflow({ id, enabled: nextEnabled });
   };
 
   const handleDelete = () => {
@@ -125,14 +125,10 @@ export default function AutomationWorkflows() {
     );
   }
 
-  // Error state
+  // INV-TRUTH-001: query failure is distinct from a genuine empty workflow list.
   if (error) {
     return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
+      <ErrorState error={error} title="Failed to load" message="Please try again or contact support." retry={() => { void refetch(); }} />
     );
   }
   return (
@@ -158,7 +154,7 @@ export default function AutomationWorkflows() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {workflows?.filter((w) => w.is_active).length || 0}
+              {workflows?.filter((w) => w.is_enabled).length || 0}
             </Box>
           </CardContent>
         </Card>
@@ -189,7 +185,7 @@ export default function AutomationWorkflows() {
             <AutomationWorkflowCard
               key={workflow.id}
               workflow={workflow}
-              onToggle={(id, currentState) => handleToggle(id, currentState)}
+              onToggle={handleToggle}
               onDelete={(id) => setDeleteWorkflowId(id)}
               onConfigure={(id) => setConfigureWorkflowId(id)}
             />

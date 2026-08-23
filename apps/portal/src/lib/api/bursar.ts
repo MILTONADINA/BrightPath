@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { unwrapPage } from './pagination';
 
 // ============================================================================
 // TYPES
@@ -228,10 +229,12 @@ export async function fetchInvoices(
   studentId?: string,
   status?: string
 ): Promise<Invoice[]> {
-  const { data } = await backendApi.get<Invoice[]>('/finance/invoices', {
-    params: { student_id: studentId, status },
-  });
-  return data;
+  const page = unwrapPage(
+    await backendApi.get<RawInvoiceRow[]>('/finance/invoices', {
+      params: { student_id: studentId, status },
+    }),
+  );
+  return page.data.map(mapInvoiceRow);
 }
 
 /**

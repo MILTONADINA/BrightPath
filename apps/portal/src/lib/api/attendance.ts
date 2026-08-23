@@ -5,6 +5,8 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllRows } from './pagination';
+import { assertCallerOwnSchool } from './self-school-scope';
 
 interface _AttendanceEntryStatus {
     status: 'present' | 'absent' | 'late' | 'excused';
@@ -171,12 +173,22 @@ export interface AttendanceTrendPoint {
 }
 
 /**
- * Get school-wide attendance trends for a date range
+ * Daily attendance trends for the CALLER'S OWN school.
+ *
+ * GET /attendance/trends carries no school selector: AttendanceTrendsQueryDto
+ * declares `days` as its only key and the global forbidNonWhitelisted pipe
+ * rejects anything else, so the server resolves the scope from the caller's
+ * identity. `schoolId` was previously accepted and silently dropped — the
+ * literal falsifier of INV-TENANCY-003 — while the hook, the cache key and the
+ * "school-wide" label all promised a per-school figure. The argument is now
+ * USED: a request for any school other than the caller's own fails closed
+ * rather than returning a figure this endpoint cannot scope.
  */
 export async function fetchAttendanceTrends(
     schoolId: string,
     days: number = 7
 ): Promise<AttendanceTrendPoint[]> {
+    await assertCallerOwnSchool(schoolId, 'GET /attendance/trends');
     const { data } = await backendApi.get<AttendanceTrendPoint[]>('/attendance/trends', {
         params: { days }
     });
@@ -197,9 +209,21 @@ export interface CourseItem {
     name: string;
 }
 
-export async function fetchClassSectionsForAttendance(): Promise<ClassSectionItem[]> {
-    const { data } = await backendApi.get<ClassSectionItem[]>('/classes/sections');
-    return data;
+/**
+ * GET /classes/sections paginates — `listClassSectionsPage` returns
+ * `{ data, meta }` on both its offset and its keyset branch, and
+ * ClassesGradeLevelsController does NOT hoist it, so the interceptor's single
+ * `{ success, data }` unwrap leaves the page object in `data`. Returning that
+ * object made every `classes.map(...)` consumer throw (INV-CONTRACT-004). The
+ * dropdown needs every section, so follow the cursor to exhaustion the way the
+ * scheduling module's decoder for this same route does.
+ */
+export async function fetchClassSectionsForAttendance(pageSize = 100): Promise<ClassSectionItem[]> {
+    return fetchAllRows<ClassSectionItem>((after) =>
+        backendApi.get<ClassSectionItem[]>('/classes/sections', {
+            params: { limit: pageSize, ...(after ? { after } : {}) },
+        })
+    );
 }
 
 export async function fetchCoursesForAttendance(): Promise<CourseItem[]> {

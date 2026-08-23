@@ -220,8 +220,9 @@ describe('admin API', () => {
 
   it('fetchAcademicYearsForSettings returns data', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'ay1' }] });
-    const result = await fetchAcademicYearsForSettings('s1');
+    const result = await fetchAcademicYearsForSettings();
     expect(result).toHaveLength(1);
+    expect(mockGet).toHaveBeenCalledWith('/academic/years');
   });
 
   it('fetchTermsForAcademicYear returns terms', async () => {
@@ -267,6 +268,9 @@ describe('admin API', () => {
     mockGet.mockResolvedValue({ data: [{ id: 's1', first_name: 'Dr', last_name: 'Smith' }] });
     const result = await fetchStaffSupervisors('t1');
     expect(result[0].profiles!.full_name).toBe('Dr Smith');
+    expect(mockGet).toHaveBeenCalledWith('/staff', {
+      params: { limit: 100 },
+    });
   });
 
   it('fetchStaffSupervisors unwraps the paginated { data, meta } envelope before mapping', async () => {

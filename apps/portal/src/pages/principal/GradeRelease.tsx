@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
@@ -33,7 +34,7 @@ const GradeRelease = () => {
   const today = tenantToday(locale.timezone);
 
   // Get current term
-  const { data: currentTerm } = useQuery({
+  const { data: currentTerm, error: termError, refetch: refetchTerm } = useQuery({
     queryKey: ["current-term", profile?.tenant_id, today],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
@@ -49,7 +50,7 @@ const GradeRelease = () => {
   const {
     data: assessments,
     isLoading: assessmentsLoading,
-    isError: assessmentsFailed,
+    error: assessmentsError,
     refetch: refetchAssessments,
   } = useQuery({
     queryKey: ["term-assessments-release", currentTerm?.id, profile?.tenant_id],
@@ -61,7 +62,7 @@ const GradeRelease = () => {
   });
 
   // Get grade entry statistics per assessment
-  const { data: gradeStats } = useQuery({
+  const { data: gradeStats, error: gradeStatsError, refetch: refetchGradeStats } = useQuery({
     queryKey: ["grade-stats", currentTerm?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id || !currentTerm?.id) return [];
@@ -71,7 +72,7 @@ const GradeRelease = () => {
   });
 
   // Get total students for reference
-  const { data: totalStudents } = useQuery({
+  const { data: totalStudents, error: studentsError, refetch: refetchStudents } = useQuery({
     queryKey: ["total-students", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return 0;
@@ -129,26 +130,11 @@ const GradeRelease = () => {
     );
   }
 
-  // A failed/incomplete load must never render as a legitimately empty term —
-  // otherwise a principal reads "0/0 Released" and treats a broken fetch as
-  // "nothing left to release".
-  if (assessmentsFailed) {
-    return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <PageHeader title="Grade Release" description="Final release step for academic reports" />
-        <Alert>
-          <ErrorIcon sx={{ height: 16, width: 16 }} />
-          <AlertDescription>
-            Could not load this term&apos;s assessments. Release totals and bulk release are
-            unavailable until the full list loads — retry before releasing anything.
-          </AlertDescription>
-        </Alert>
-        <Box>
-          <Button variant="outline" onClick={() => { void refetchAssessments(); }}>Retry</Button>
-        </Box>
-      </Box>
-    );
-  }
+  // INV-TRUTH-001: every read below feeds release totals/checklist figures. A
+  // rejected term, assessment, grade-stat, or student-count read must win over
+  // the legitimate null/empty/zero branches.
+  const readError = termError ?? assessmentsError ?? gradeStatsError ?? studentsError;
+  if (readError) return <ErrorState error={readError} title="Failed to load grade release data" retry={() => { void refetchTerm(); void refetchAssessments(); void refetchGradeStats(); void refetchStudents(); }} />;
 
   // Calculate statistics
   const { publishedCount, unpublishedCount, totalCount, progressPercent } = computeReleaseStats(assessments);

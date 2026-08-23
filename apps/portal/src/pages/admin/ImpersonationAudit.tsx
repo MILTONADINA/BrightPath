@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CancelIcon from "@mui/icons-material/Cancel";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -7,8 +6,6 @@ import PeopleIcon from "@mui/icons-material/People";
 import PersonIcon from "@mui/icons-material/Person";
 import SecurityIcon from "@mui/icons-material/Security";
 import { useImpersonationAudit, useImpersonationStats, useEndImpersonation } from "@/hooks/useImpersonationAudit";
-import { useAuth } from "@/contexts/AuthContext";
-import * as sessionsApi from "@/lib/api/sessions";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,9 +23,6 @@ export default function ImpersonationAuditPage() {
   >("all");
   const [searchTerm, setSearchTerm] = useState("");
 
-  const { hasAnyRole, roles } = useAuth();
-  const canAudit = hasAnyRole?.(["admin", "owner", "school_admin", "school_owner"])
-    ?? roles.some(({ role }) => ["admin", "owner", "school_admin", "school_owner"].includes(role));
   const filters = {
     isActive:
       statusFilter === "active"
@@ -38,25 +32,16 @@ export default function ImpersonationAuditPage() {
         : undefined,
     limit: 100,
   };
-  const legacyLogs = useImpersonationAudit(filters);
-  const legacyStats = useImpersonationStats(period);
-  const logsQuery = useQuery({
-    queryKey: ["impersonation-audit-authorized", filters],
-    queryFn: () => sessionsApi.fetchImpersonationLogs(filters),
-    enabled: canAudit && legacyLogs.data === undefined,
-  });
-  const statsQuery = useQuery({
-    queryKey: ["impersonation-stats-authorized", period],
-    queryFn: () => sessionsApi.fetchImpersonationStats(period === "7d" ? 7 : period === "30d" ? 30 : 90),
-    enabled: canAudit && legacyStats.data === undefined,
-  });
+  // INV-CONTRACT-004: the shared hooks authorize from /auth/roles; the old
+  // duplicate fallback existed only to bypass their phantom profile.role gate.
+  const logsQuery = useImpersonationAudit(filters);
+  const statsQuery = useImpersonationStats(period);
   const endImpersonation = useEndImpersonation();
-  const logs = legacyLogs.data ?? logsQuery.data;
-  const stats = legacyStats.data ?? statsQuery.data;
-  const queryError = (legacyLogs.data === undefined ? logsQuery.error : null)
-    || (legacyStats.data === undefined ? statsQuery.error : null);
-  const queriesLoading = (legacyLogs.data === undefined && logsQuery.isPending)
-    || (legacyStats.data === undefined && statsQuery.isPending);
+  const { canAudit } = logsQuery;
+  const logs = logsQuery.data;
+  const stats = statsQuery.data;
+  const queryError = logsQuery.error || statsQuery.error;
+  const queriesLoading = logsQuery.isPending || statsQuery.isPending;
 
   const filteredLogs = logs?.filter((log) => {
     if (!searchTerm) return true;

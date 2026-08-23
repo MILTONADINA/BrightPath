@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 import { timetableTimeToDate } from './timetable-time-coerce';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 const STANDARD_SLOTS = [
   { periodNumber: 1, start: '08:00', end: '08:40', name: 'Period 1' },
   { periodNumber: 2, start: '08:40', end: '09:20', name: 'Period 2' },
@@ -41,7 +42,7 @@ export class TimetableSchedulesService {
         teacher_id: staffId,
       },
       take: 100,
-      include: { class_sections: true, subjects: true },
+      include: { class_sections: true, subjects: { select: SUBJECT_APPLIED_SELECT } }, // prettier-ignore
       orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
     });
   }
@@ -59,7 +60,7 @@ export class TimetableSchedulesService {
         class_section_id: classSectionId,
       },
       take: 100,
-      include: { subjects: true, staff: { select: STAFF_IDENTITY_SELECT } },
+      include: { subjects: { select: SUBJECT_APPLIED_SELECT }, staff: { select: STAFF_IDENTITY_SELECT } }, // prettier-ignore
       orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
     });
   }
@@ -92,11 +93,8 @@ export class TimetableSchedulesService {
       ],
     };
 
-    if (data.periodNumber) {
-      if (where.OR && Array.isArray(where.OR)) {
-        where.OR.push({ period_number: data.periodNumber });
-      }
-    }
+    if (data.periodNumber && where.OR && Array.isArray(where.OR))
+      where.OR.push({ period_number: data.periodNumber });
 
     const resourceConditions: Prisma.timetable_entriesWhereInput[] = [];
     if (data.classSectionId)

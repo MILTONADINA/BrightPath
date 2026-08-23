@@ -10,11 +10,18 @@ import {
   IsUUID,
   IsIn,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
 
 const TRIGGERS = ['before_due', 'on_due', 'after_due'];
 const CHANNELS = ['email', 'sms', 'whatsapp'];
+
+export class ToggleFeeReminderRuleDto {
+  @ApiProperty({ type: Boolean })
+  @IsBoolean()
+  enabled!: boolean;
+}
 
 export class CreateFeeReminderRuleDto {
   @ApiProperty()
@@ -30,6 +37,10 @@ export class CreateFeeReminderRuleDto {
   @ApiProperty({ example: 3 })
   @IsInt()
   @Min(0)
+  // INV-CONTRACT-007 / INV-VERIFY-013: the conditional mapper writes either
+  // fee_reminder_rules.days_before_due or days_after_due, both int4. Mirror the
+  // established assignment-reminder horizon rather than letting 22003 escape.
+  @Max(365)
   days_offset!: number;
 
   @ApiPropertyOptional()
@@ -69,6 +80,7 @@ export class UpdateFeeReminderRuleDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(365)
   days_offset?: number;
 
   @ApiPropertyOptional()

@@ -101,6 +101,20 @@ export class NotificationController {
     return { success: true };
   }
 
+  @Delete('read-all')
+  @SkipRoles() // Any authenticated user can clear their own read notifications
+  @ApiOperation({
+    summary: 'Delete all read notifications for the current user',
+  })
+  @ApiResponse({ status: 200, description: 'Read notifications deleted' })
+  async deleteAllRead(@CurrentUser() user: AuthenticatedUser) {
+    await this.notificationService.deleteAllRead(
+      user.sub,
+      user.tenant_id ?? '',
+    );
+    return { success: true };
+  }
+
   @Delete(':id')
   @SkipRoles() // Any authenticated user can delete their own notifications
   @ApiOperation({ summary: 'Delete a notification' })

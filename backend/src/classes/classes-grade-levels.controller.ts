@@ -92,6 +92,7 @@ export class ClassesGradeLevelsController {
       id,
       req.user?.tenant_id ?? '',
       data,
+      req.user?.sub ?? '',
     ); // DTO→Prisma type bridge
   }
 

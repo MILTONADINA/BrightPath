@@ -82,7 +82,7 @@ Widget _timetable(Locale locale) => ProviderScope(
           () => FakeAuthNotifier(fakeRoles: const ['teacher']),
         ),
         timetableFeedProvider.overrideWith(
-          (_) async => TimetableFeed.live(const []),
+          (_) async => const TimetableFeed.live([]),
         ),
       ],
       child: _localizedApp(locale, const TimetableScreen()),

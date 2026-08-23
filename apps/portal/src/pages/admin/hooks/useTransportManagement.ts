@@ -42,8 +42,8 @@ export interface TransportRoute {
 }
 
 export function useTransportManagement() {
-  const { data: routes, isLoading } = useTransportRoutes();
-  const { data: stats } = useTransportStats();
+  const { data: routes, isLoading: routesLoading, error: routesError, refetch: refetchRoutes } = useTransportRoutes();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useTransportStats();
   const createRoute = useCreateTransportRoute();
   const updateRoute = useUpdateTransportRoute();
   const deleteRoute = useDeleteTransportRoute();
@@ -114,10 +114,17 @@ export function useTransportManagement() {
     updateRoute.mutate({ id: routeId, is_active: !currentStatus });
   };
 
+  // INV-TRUTH-001: the wrapper must preserve both rejected reads so its sole
+  // consumer cannot turn route/stats outages into an empty transport dashboard.
+  const error = routesError ?? statsError;
+  const refetch = () => Promise.all([refetchRoutes(), refetchStats()]);
+
   return {
     routes,
-    isLoading,
+    isLoading: routesLoading || statsLoading,
     stats,
+    error,
+    refetch,
     createRoute,
     updateRoute,
     deleteRoute,

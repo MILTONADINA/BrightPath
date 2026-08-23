@@ -22,18 +22,29 @@ export async function announcementDepartmentScope(
       // complete tenant role set; a cap could hide the granting role and make
       // a genuinely school-wide caller appear department-scoped.
       where: { tenant_id: tenantId, user_id: userId },
-      select: { role: true },
+      select: { role: true, organization_id: true },
       // prisma-scan-allow-unbounded: every role held by this one tenant user is
       // authoritative for the school-wide/dept-scoped decision.
     })) ?? [];
-  if (
-    roles.some(({ role }) => SCHOOL_WIDE_ROLES.has(normalizeRole(role) ?? role))
-  ) {
+  const schoolWide = roles.filter(({ role }) =>
+    SCHOOL_WIDE_ROLES.has(normalizeRole(role) ?? role),
+  );
+  if (schoolWide.some(({ organization_id }) => organization_id == null)) {
     return {};
   }
+  const organizationIds = [
+    ...new Set(
+      schoolWide.flatMap(({ organization_id }) =>
+        organization_id ? [organization_id] : [],
+      ),
+    ),
+  ];
   return {
     OR: [
       { department_id: null },
+      ...(organizationIds.length
+        ? [{ departments: { organization_id: { in: organizationIds } } }]
+        : []),
       {
         announcement_department_recipients: {
           some: { tenant_id: tenantId, user_id: userId },

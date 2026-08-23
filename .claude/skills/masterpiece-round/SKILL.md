@@ -1,13 +1,31 @@
 ---
 name: masterpiece-round
-description: Run ONE round of the BrightPath masterpiece audit loop — detect (candidate-first, budgeted agents) → refute-by-default verify → fix ALL confirmed → central-verify via /docker-verify → commit+push. Use when the /loop directive fires, when asked to "run a round", or when resuming the loop after a break. Encodes every hard-won validity rule (false-zero detection, schema verification, per-surface verification) so a fresh session runs the loop optimally without re-learning.
+description: Run ONE spec-driven round of the BrightPath masterpiece audit loop — DETECT → CLASSIFY → SPECIFY → FIX → VERIFY → RECORD. Use when the /loop directive fires, when asked to "run a round", or when resuming the loop after a break. Encodes every hard-won validity rule (false-zero detection, schema verification, per-surface verification) so a fresh session runs the loop optimally without re-learning.
 ---
 
 # masterpiece-round — one loop iteration, done right
 
-The standing directive: the loop STOPS only after **two consecutive
-genuinely-different-angle rounds each find ZERO new-actionable findings**,
-empirically verified — never assumed. One invocation = one round.
+The standing directive: the loop STOPS only after **two consecutive qualifying
+exact-repeat sweeps each find ZERO actionable findings**, empirically verified
+on one unchanged source tree — never assumed. A fresh sweep never advances the
+streak. Any finding from any mode, or any INDETERMINATE execution, resets it to
+zero. One invocation = one round.
+
+## Mode law — decide this before Phase 1
+
+1. `repeat_sweep` is the only stop test. Re-run the immediately preceding
+   complete anchor/repeat matrix with identical angle briefs, scopes, detector
+   configuration, required hostile self-review, coverage contract, and central
+   verification contract. Do not add, retire, or rotate an angle.
+2. `fresh_sweep` or a changed matrix expands coverage and can create the next
+   complete anchor. Its zero does not increment the streak. Any actionable
+   finding still resets the streak.
+3. A killed, stalled, timed-out, partial, uncalibrated, uncovered,
+   artifact-less, or moving-tree result is `INDETERMINATE`, not zero, and resets
+   the streak. Re-run the missing work; never infer its result.
+4. If the previous sweep omitted a mandatory pinned angle or surface, it is not
+   a complete anchor. Run a non-counting complete anchor before attempting the
+   two exact repeats.
 
 ## Phase 1 — Detect (candidate-first; never broad-discovery agents)
 
@@ -22,9 +40,10 @@ empirically verified — never assumed. One invocation = one round.
    `guard-invariants.mjs` classifies `.sql` as a doc. Those trees are examined
    only if a round spends an angle on them.
 
-2. **Three PINNED angles, every round, before any fresh ones. Not optional and
-   NOT subject to the disjointness rule** — these three earn their keep every
-   time, so "we did that last round" is not a reason to skip them.
+2. **Three PINNED angles belong in every complete anchor.** They are not
+   optional, so an anchor that omitted one cannot qualify for repetition. Once
+   the complete matrix is frozen, an exact-repeat sweep reuses these same briefs
+   unchanged; "we did that last round" is not a reason to skip them.
 
    a. **Self-review of the previous round's own fixes.** Read `git diff HEAD~1`
       and `git show HEAD` as hostile third-party code. In one round 8 of 12
@@ -55,8 +74,9 @@ empirically verified — never assumed. One invocation = one round.
       backend handler's `return`/`.map()` projection — NOT against
       `openapi.json`, which regenerates from the same wrong DTO.
 
-3. **SATURATE THE WHOLE PLATFORM EVERY ROUND. This replaces the old "2-4 fresh
-   angles" rule, which was the reason this loop never converged.**
+3. **SATURATE THE WHOLE PLATFORM TO CREATE THE COMPLETE ANCHOR, THEN REPEAT THAT
+   EXACT MATRIX. This replaces the old "2-4 fresh angles" rotation, which was
+   the reason this loop never converged.**
 
    For ~97 rounds across two months this skill sampled a handful of angles per
    round and rotated a surface ledger. That CANNOT converge: sampling a slice
@@ -64,8 +84,9 @@ empirically verified — never assumed. One invocation = one round.
    findings never run out and the clean-round counter stayed at 0 forever. The
    ledger made the sampling orderly; it did not make it finite.
 
-   Every round now dispatches ONE DETECTOR PER ANGLE BELOW, ALL AT ONCE, in
-   parallel. Not a subset. Not a rotation. The full set, every round:
+   A fresh anchor run dispatches ONE DETECTOR PER ANGLE BELOW. A qualifying
+   repeat dispatches the exact frozen version of that same complete set. Not a
+   subset. Not a rotation:
 
    | # | Angle | Scope |
    |---|-------|-------|
@@ -125,11 +146,18 @@ empirically verified — never assumed. One invocation = one round.
    as "PASS (improved)", so a rule gone stale against a renamed symbol drops to
    0 and invites you to lock the blindness into the baseline.
 
-## Phase 2 — Verify (refute-by-default)
+## Phase 2 — Adjudicate, CLASSIFY, and SPECIFY (refute-by-default)
 
 - Every candidate finding gets an independent verification whose default
   verdict is REFUTED; CONFIRMED requires quoting the trigger and the corrupted
   state from the actual code.
+- Every confirmed finding MUST name the existing invariant clause it violates.
+  If none fits, record `NEW-CLAUSE` and write a general, normative, falsifiable
+  clause before or in the same commit as the fix. Name its real enforcement or
+  admit `UNENFORCED`; never cite a file merely because it exists.
+- A new or repeatedly violated clause triggers a sibling sweep across every
+  applicable surface before the fix wave. Satisfy the class, not just the
+  reported instance (INV-VERIFY-013).
 - Any claim touching a DB column type/existence goes through the
   `prisma-schema-verifier` agent FIRST (R52 shipped two regressions off a
   wrong-model citation). Any claim about soft-delete visibility is checked
@@ -212,6 +240,14 @@ it. Run a separate regression-hunter over the fix diff before the round closes.
 
 ## Phase 4 — Central verify (never trust agents' green claims)
 
+Before starting any leg, stop every working-tree writer and capture the complete
+source identity for the inputs that leg can read. Keep writers at zero through
+the entire battery, compare the source identity afterward, and retain a receipt
+bound to that exact source. A passing child process on a moving tree is
+INVALIDATED, not green (INV-VERIFY-006). Today the canonical backend runner
+implements this binding for its own input tree; do not pretend the other legs
+have equivalent mechanical receipts until they actually do.
+
 Invoke the `docker-verify` skill and follow it exactly. Key laws it encodes:
 `docker info` first (dead daemon = exit-0 false green); mount `backend/` with
 the bp_nm/bp_npmcache volumes; PASS = 0 FAIL suites AND coverage ≥ 99/99/99/80;
@@ -284,30 +320,29 @@ the dead-Docker-daemon case in docker-verify.
 
 ## Phase 5 — Close the round
 
-- Commit with the round number and per-finding summary; push to origin/main
-  ONLY when the full battery is green (see feedback_push_only_when_loop_done).
-- **CLOSED requires LIVE, not "the source changed."** A finding touching
-  `supabase/functions/**` or `supabase/migrations/**` may NOT be marked CLOSED
-  on a code diff alone — run `/edge-deploy-drift` in the SAME round, not at
-  convergence. (It is currently only reachable on the two-clean-rounds branch,
-  and the clean counter has been 0 for ~92 rounds, so that step has never
-  fired.) Record the deployed version or applied migration id in the finding.
-  Ground truth: an R92 `process-fee-reminders` money fix was committed,
-  Docker-green, mutation-tested and marked CLOSED while the DEPLOYED function
-  was still the pre-fix version from 2026-07-13. Deploying is genuinely
-  owner-gated; claiming CLOSED while undeployed is not. Mark those
-  `FIXED-NOT-LIVE`.
+- Commit with the round number and per-finding summary only after the full
+  battery is green; push the audit branch, never `main`, and never bypass hooks.
+- **Code convergence excludes production owner actions.** Do not run production
+  migrations or edge deploys, create credentials or release signing material,
+  change billing/accounts, or submit to either store merely to earn the code
+  streak. A source repair that still requires one of those actions is
+  `FIXED-NOT-LIVE`, is surfaced in the owner-gated backlog, and is never called
+  deployed or `CLOSED`. Ground truth: an R92 `process-fee-reminders` money fix
+  was committed, Docker-green, mutation-tested and marked CLOSED while the
+  DEPLOYED function was still the pre-fix version from 2026-07-13. Production
+  closure remains separate from repository code convergence.
 - Update the masterpiece-loop handoff memory: round number, find-count,
   severities, refuted list (so future rounds don't re-report), owner-gated
   additions, **the surface ledger from Phase 1.3**, and **which angles were
   power-proven vs UNPROVEN under Phase 1.6**.
-- Round counts as CLEAN only if ALL of: Phase 1 was VALID (false-zero law),
-  every angle passed the power rule, the three pinned angles ran, Phase 4
-  passed, and **Phase 4b produced a real artifact on disk** — and it produced
-  zero confirmed findings. Two consecutive clean rounds with disjoint fresh
-  angles = loop complete; then surface the full owner-gated backlog (migrations
-  via `supabase db push`, edge redeploys via /edge-deploy-drift, the release
-  keystore, open product decisions).
+- A result is a trustworthy ZERO only if ALL of: Phase 1 was VALID
+  (false-zero law), every angle passed the power rule, the complete frozen
+  matrix ran, Phase 4 passed on one unchanged source identity, and **Phase 4b
+  produced real fresh artifacts** — and it produced zero confirmed findings.
+  It increments the streak only in `repeat_sweep` mode. A fresh zero does not
+  advance; any finding or INDETERMINATE run resets the streak. Two consecutive
+  qualifying exact-repeat zeros = code convergence; then surface the full
+  owner-gated production backlog without executing it.
 - **A round is NOT clean because nothing was found where nothing looked.**
   Before declaring the loop complete, state explicitly which of the nine
   surfaces in the ledger the two clean rounds actually examined. If the answer

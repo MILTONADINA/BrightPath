@@ -556,6 +556,37 @@ describe('OwnerBillingService', () => {
       });
     });
 
+    it('does not invent tax when the payer never configured one', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'monthly',
+        plan_definition_id: 'pd-1',
+      });
+      prisma.plan_definitions.findFirst.mockResolvedValueOnce({
+        monthly_price: '50.00',
+        yearly_price: '500.00',
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+      prisma.tenants.findFirst.mockResolvedValueOnce({ settings: {} });
+      prisma.subscription_invoices.create.mockResolvedValueOnce({
+        id: 'inv-no-tax-config',
+      });
+
+      await service.generateInvoice(T, dto);
+
+      // INV-MONEY-005: an absent settings.taxConfig must persist no statutory
+      // charge and no visible tax line; the old 16% fallback failed all four.
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.amount.toString()).toBe('50');
+      expect(data.tax_amount.toString()).toBe('0');
+      expect(data.total_amount.toString()).toBe('50');
+      expect(data.line_items).toHaveLength(1);
+      expect(data.line_items[0].tax_snapshot).toMatchObject({
+        enabled: false,
+        rate: 0,
+      });
+    });
+
     it('uses the yearly price for annual billing cycles', async () => {
       prisma.plan_instances.findFirst.mockResolvedValueOnce({
         id: 'pi-1',

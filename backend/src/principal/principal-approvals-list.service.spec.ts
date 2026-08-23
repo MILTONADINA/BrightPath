@@ -44,9 +44,11 @@ describe('PrincipalApprovalsListService', () => {
   });
 
   describe('pendingAssessments', () => {
-    it('returns [] and does not query when the caller has no tenant', async () => {
+    it('fails closed and does not query when the caller has no tenant', async () => {
       noTenant();
-      expect(await service.pendingAssessments('u-1')).toEqual([]);
+      await expect(service.pendingAssessments('u-1')).rejects.toThrow(
+        'Principal approval scope is unavailable',
+      );
       expect(mockPrisma.assessments.findMany).not.toHaveBeenCalled();
     });
 
@@ -73,9 +75,11 @@ describe('PrincipalApprovalsListService', () => {
   });
 
   describe('pendingLeaveRequests', () => {
-    it('returns [] when the caller has no tenant', async () => {
+    it('fails closed when the caller has no tenant', async () => {
       noTenant();
-      expect(await service.pendingLeaveRequests('u-1')).toEqual([]);
+      await expect(service.pendingLeaveRequests('u-1')).rejects.toThrow(
+        'Principal approval scope is unavailable',
+      );
       expect(mockPrisma.staff_leave_requests.findMany).not.toHaveBeenCalled();
     });
 

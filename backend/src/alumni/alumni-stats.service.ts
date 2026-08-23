@@ -73,36 +73,45 @@ export class AlumniStatsService {
       other: 0,
     };
     let totalDonations = 0;
-    let summedAmount = 0;
+    let summedAmount = new Prisma.Decimal(0);
     const knownCurrencies = new Set<string>();
     const amounts = new Map<
       string,
-      { currency: string | null; amount: number }
+      { currency: string | null; amount: Prisma.Decimal }
     >();
     let unknownCurrency = false;
     for (const g of grouped) {
       totalDonations += g._count._all;
-      const amount = Number(g._sum.amount ?? 0);
-      summedAmount += amount;
+      const amount = new Prisma.Decimal(g._sum.amount ?? 0);
+      summedAmount = summedAmount.plus(amount);
       const currency = g.currency?.trim().toUpperCase() || null;
       if (g._count._all > 0) {
         if (currency) knownCurrencies.add(currency);
         else unknownCurrency = true;
       }
       const bucketKey = currency ?? '__UNKNOWN__';
-      const bucket = amounts.get(bucketKey) ?? { currency, amount: 0 };
-      bucket.amount += amount;
-      amounts.set(bucketKey, bucket);
+      const bucket = amounts.get(bucketKey) ?? {
+        currency,
+        amount: new Prisma.Decimal(0),
+      };
+      amounts.set(bucketKey, { ...bucket, amount: bucket.amount.plus(amount) });
       byType[AlumniStatsService.typeKey(g.contribution_type)] += g._count._all;
     }
-    const amountsByCurrency = [...amounts.values()].sort((a, b) =>
-      (a.currency ?? '').localeCompare(b.currency ?? ''),
-    );
+    const amountsByCurrency = [...amounts.values()]
+      .sort((a, b) => (a.currency ?? '').localeCompare(b.currency ?? ''))
+      .map(({ currency, amount }) => ({
+        currency,
+        amount: amount.toFixed(2),
+      }));
     const scalarIsSafe = knownCurrencies.size === 1 && !unknownCurrency;
     return {
       totalDonations,
       totalAmount:
-        totalDonations === 0 ? 0 : scalarIsSafe ? summedAmount : null,
+        totalDonations === 0
+          ? '0.00'
+          : scalarIsSafe
+            ? summedAmount.toFixed(2)
+            : null,
       currency: scalarIsSafe ? [...knownCurrencies][0] : null,
       mixedCurrency: knownCurrencies.size > 1,
       unknownCurrency,

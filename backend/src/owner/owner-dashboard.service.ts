@@ -6,19 +6,42 @@ import {
   loadAllOwnerSchools,
   loadAllPrincipalRoles,
 } from './owner-complete-read.helper';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class OwnerDashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getDashboardSchools(tenantId: string, search?: string) {
-    const schools = await loadAllOwnerSchools(this.prisma, tenantId, search);
+  async getDashboardSchools(
+    tenantId: string,
+    search?: string,
+    organizationId?: string,
+    actorUserId?: string,
+  ) {
+    if (organizationId) {
+      await assertOrganizationInTenant(
+        this.prisma,
+        tenantId,
+        organizationId,
+        actorUserId ?? '',
+      );
+    }
+    const schools = await loadAllOwnerSchools(
+      this.prisma,
+      tenantId,
+      search,
+      organizationId,
+    );
+    const organizationWhere = organizationId
+      ? { organization_id: organizationId }
+      : {};
 
     const [studentCounts, staffCounts] = await Promise.all([
       this.prisma.students.groupBy({
         by: ['organization_id'],
         where: {
           tenant_id: tenantId,
+          ...organizationWhere,
           deleted_at: null,
           current_status: 'active',
         },
@@ -26,7 +49,7 @@ export class OwnerDashboardService {
       }),
       this.prisma.staff.groupBy({
         by: ['organization_id'],
-        where: { tenant_id: tenantId, deleted_at: null },
+        where: { tenant_id: tenantId, deleted_at: null, ...organizationWhere },
         _count: { id: true },
       }),
     ]);
@@ -123,12 +146,7 @@ export class OwnerDashboardService {
   }
 
   async getSchoolsWithPrincipals(tenantId: string) {
-    const schools = await this.prisma.schools.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, name: true, is_active: true, organization_id: true },
-      orderBy: { name: 'asc' },
-      take: 100,
-    });
+    const schools = await loadAllOwnerSchools(this.prisma, tenantId);
 
     // BDB-7: batch the principal lookup — the old shape ran 2 queries per
     // school (up to 200 round trips on the owner dashboard). Two grouped
@@ -159,21 +177,19 @@ export class OwnerDashboardService {
     const profileById = new Map(profiles.map((p) => [p.id, p]));
 
     return schools.map((school) => {
-      {
-        const principalId = school.organization_id
-          ? principalByOrg.get(school.organization_id)
-          : undefined;
-        const profile = principalId ? profileById.get(principalId) : undefined;
-        const principalInfo = profile
-          ? { name: profile.full_name, email: profile.email }
-          : null;
-        return {
-          id: school.id,
-          name: school.name,
-          is_active: school.is_active,
-          principal: principalInfo,
-        };
-      }
+      const principalId = school.organization_id
+        ? principalByOrg.get(school.organization_id)
+        : undefined;
+      const profile = principalId ? profileById.get(principalId) : undefined;
+      const principalInfo = profile
+        ? { name: profile.full_name, email: profile.email }
+        : null;
+      return {
+        id: school.id,
+        name: school.name,
+        is_active: school.is_active,
+        principal: principalInfo,
+      };
     });
   }
 }

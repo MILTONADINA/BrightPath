@@ -24,6 +24,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Box } from "@mui/material";
 import { CostMetricCard } from "./CostMetricCard";
+import { formatCurrency } from "@/lib/utils";
+
+// Supabase publishes the infrastructure price book used below in USD. Keep
+// that provider denomination explicit; these are not tenant-ledger amounts.
+const SUPABASE_BILLING_CURRENCY = "USD" as const;
 
 interface CostMetrics {
   apiRequests: { current: number; estimated: number; limit: number | null };
@@ -145,24 +150,24 @@ export function CostMonitoringDashboard() {
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '2.25rem', fontWeight: 700 }}>
-            ${metrics.estimatedMonthlyCost.toFixed(2)}
+            {formatCurrency(metrics.estimatedMonthlyCost, SUPABASE_BILLING_CURRENCY)}
           </Box>
           <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Database:</span>
-              <span>${metrics.costBreakdown.database.toFixed(2)}</span>
+              <span>{formatCurrency(metrics.costBreakdown.database, SUPABASE_BILLING_CURRENCY)}</span>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Storage:</span>
-              <span>${metrics.costBreakdown.storage.toFixed(2)}</span>
+              <span>{formatCurrency(metrics.costBreakdown.storage, SUPABASE_BILLING_CURRENCY)}</span>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>API Requests:</span>
-              <span>${metrics.costBreakdown.api.toFixed(2)}</span>
+              <span>{formatCurrency(metrics.costBreakdown.api, SUPABASE_BILLING_CURRENCY)}</span>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Realtime:</span>
-              <span>${metrics.costBreakdown.realtime.toFixed(2)}</span>
+              <span>{formatCurrency(metrics.costBreakdown.realtime, SUPABASE_BILLING_CURRENCY)}</span>
             </Box>
           </Box>
         </CardContent>

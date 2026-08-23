@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -33,7 +33,12 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('FeesSummaryStats', () => {
   it('renders FeesSummaryStats without crashing', () => {
-    const { container } = wrap(<FeesSummaryStats totalOutstanding={undefined as any} totalPaid={undefined as any} invoiceCount={undefined as any} currency={undefined as any} />);
+    const { container } = wrap(<FeesSummaryStats totalOutstanding={0} totalPaid={0} invoiceCount={0} currencyResolution={{ kind: 'empty' }} />);
     expect(container).toBeTruthy();
+  });
+
+  it('labels mixed-currency aggregates instead of stamping them with one unit', () => {
+    wrap(<FeesSummaryStats totalOutstanding={300} totalPaid={150} invoiceCount={2} currencyResolution={{ kind: 'mixed' }} />);
+    expect(screen.getAllByText('Mixed currencies')).toHaveLength(2);
   });
 });

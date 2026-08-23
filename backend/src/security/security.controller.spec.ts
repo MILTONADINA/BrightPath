@@ -8,6 +8,7 @@ import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.servi
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
+import { SecuritySettingsService } from './security-settings.service';
 
 // Mock dynamic imports used in enableMfa
 jest.mock('otplib', () => ({
@@ -54,6 +55,10 @@ describe('SecurityController', () => {
     remaining: jest.fn(),
   };
 
+  const mockSettingsService = {
+    getSessionDetails: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
@@ -63,6 +68,7 @@ describe('SecurityController', () => {
       ],
       providers: [
         { provide: SecurityService, useValue: mockSecurityService },
+        { provide: SecuritySettingsService, useValue: mockSettingsService },
         {
           provide: SecurityMfaBackupCodesService,
           useValue: mockBackupCodesService,
@@ -108,6 +114,29 @@ describe('SecurityController', () => {
   });
 
   // ========== SESSIONS ==========
+
+  describe('getMySessionDetails', () => {
+    it('derives both scopes from the authenticated caller', async () => {
+      const sessions = [{ id: 'session-1', is_current: true }];
+      mockSettingsService.getSessionDetails.mockResolvedValue(sessions);
+      const req = {
+        user: {
+          sub: 'caller-1',
+          tenant_id: 'tenant-1',
+          sessionId: 'jwt-session-1',
+        },
+      } as any;
+
+      await expect(controller.getMySessionDetails(req)).resolves.toEqual(
+        sessions,
+      );
+      expect(mockSettingsService.getSessionDetails).toHaveBeenCalledWith(
+        'caller-1',
+        'tenant-1',
+        'jwt-session-1',
+      );
+    });
+  });
 
   describe('getUserSessions', () => {
     it('returns sessions, passing the caller tenant for the ownership check', async () => {

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,14 +13,19 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const extraReads = vi.hoisted(() => ({
+  activities: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  sessions: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  stats: { data: null as any, isLoading: false, error: null as Error | null, refetch: vi.fn() },
+}));
 vi.mock('@/hooks/useExtraCurricular', () => ({
-  useActivities: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useActivitySessions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useActivitiesStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useActivities: () => extraReads.activities,
+  useActivitySessions: () => extraReads.sessions,
+  useActivitiesStats: () => extraReads.stats,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, retry }: any) => <div data-testid="errorstate">{title}<button onClick={retry}>Retry</button></div>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -63,8 +68,24 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ExtraCurricularManager', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    extraReads.activities = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+    extraReads.sessions = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+    extraReads.stats = { data: null, isLoading: false, error: null, refetch: vi.fn() };
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ExtraCurricularManager />);
     expect(container).toBeTruthy();
+  });
+
+  it.each(['sessions', 'stats'] as const)('renders and retries a %s rejection before empty tabs/KPIs', (key) => {
+    extraReads[key].error = new Error(`${key} outage`);
+    wrap(<ExtraCurricularManager />);
+    expect(screen.getByTestId('errorstate')).toHaveTextContent('Extra-curricular data unavailable');
+    expect(screen.queryByTestId('tabs')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(extraReads[key].refetch).toHaveBeenCalledTimes(1);
   });
 });

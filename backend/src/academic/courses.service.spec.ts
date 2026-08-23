@@ -63,6 +63,7 @@ describe('CoursesService', () => {
       findMany: jest.fn(),
       deleteMany: jest.fn(),
       create: jest.fn(),
+      createMany: jest.fn(),
     },
     student_course_enrollments: {
       count: jest.fn(),
@@ -311,8 +312,9 @@ describe('CoursesService', () => {
     it('should update course with new program_id', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
       mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-2' });
-      mockPrismaService.program_courses.deleteMany.mockResolvedValue({});
-      mockPrismaService.program_courses.create.mockResolvedValue({});
+      mockPrismaService.program_courses.createMany.mockResolvedValue({
+        count: 1,
+      });
       mockPrismaService.courses.update.mockResolvedValue({
         id: 'c-1',
         course_name: 'Updated',
@@ -328,18 +330,27 @@ describe('CoursesService', () => {
         where: { id: 'prog-2', tenant_id: 'tenant-1' },
         select: { id: true },
       });
-      // The three writes run inside one transaction.
+      // The writes run inside one transaction.
       expect(mockPrismaService.$transaction).toHaveBeenCalled();
-      expect(mockPrismaService.program_courses.deleteMany).toHaveBeenCalledWith(
-        { where: { course_id: 'c-1' } },
+      // INV-CONC-004: the request names ONE programme, so the course's links to
+      // every other programme — and the authored year_level/semester/is_core of
+      // an existing link — must survive the edit. A deleteMany keyed on
+      // course_id alone erased the whole curriculum map.
+      expect(
+        mockPrismaService.program_courses.deleteMany,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.program_courses.createMany).toHaveBeenCalledWith(
+        {
+          data: [
+            expect.objectContaining({
+              course_id: 'c-1',
+              program_id: 'prog-2',
+              tenant_id: 'tenant-1',
+            }),
+          ],
+          skipDuplicates: true,
+        },
       );
-      expect(mockPrismaService.program_courses.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          course_id: 'c-1',
-          program_id: 'prog-2',
-          tenant_id: 'tenant-1',
-        }),
-      });
     });
 
     it('should reject a program_id from another tenant (IDOR)', async () => {
@@ -360,12 +371,11 @@ describe('CoursesService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('should keep the link atomic: a failed create rolls back the delete', async () => {
+    it('should keep the link atomic: a failed link write rolls the update back', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
       mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-2' });
-      mockPrismaService.program_courses.deleteMany.mockResolvedValue({});
-      // The new-link create fails mid-transaction.
-      mockPrismaService.program_courses.create.mockRejectedValue(
+      // The link write fails mid-transaction.
+      mockPrismaService.program_courses.createMany.mockRejectedValue(
         new Error('db write failed'),
       );
 

@@ -58,18 +58,21 @@ describe('Regression Tests - All Features', () => {
         id: 'user-1',
         tenant_id: 'tenant-1',
         school_id: 'school-1',
-        role: 'teacher' as const,
       };
 
       vi.mocked(useAuth).mockReturnValue({
         profile: mockProfile,
+        roles: [{ role: 'teacher' }],
+        hasRole: (role: string) => role === 'teacher',
+        hasAnyRole: (roles: string[]) => roles.includes('teacher'),
         user: { id: 'user-1' },
         loading: false,
         signOut: vi.fn(),
       });
 
-      const { profile } = useAuth();
-      expect(profile?.role).toBe('teacher');
+      const { roles, hasRole } = useAuth();
+      expect(roles).toEqual([{ role: 'teacher' }]);
+      expect(hasRole('teacher')).toBe(true);
     });
   });
 
@@ -79,11 +82,12 @@ describe('Regression Tests - All Features', () => {
         id: 'user-1',
         tenant_id: 'tenant-1',
         school_id: 'school-1',
-        role: 'principal' as const,
       };
 
       vi.mocked(useAuth).mockReturnValue({
         profile: mockProfile,
+        roles: [{ role: 'principal' }],
+        hasRole: (role: string) => role === 'principal',
         user: { id: 'user-1' },
         loading: false,
         signOut: vi.fn(),
@@ -114,11 +118,12 @@ describe('Regression Tests - All Features', () => {
         id: 'user-1',
         tenant_id: 'tenant-1',
         school_id: 'school-1',
-        role: 'teacher' as const,
       };
 
       vi.mocked(useAuth).mockReturnValue({
         profile: mockProfile,
+        roles: [{ role: 'teacher' }],
+        hasRole: (role: string) => role === 'teacher',
         user: { id: 'user-1' },
         loading: false,
         signOut: vi.fn(),
@@ -138,11 +143,12 @@ describe('Regression Tests - All Features', () => {
         id: 'user-1',
         tenant_id: 'tenant-1',
         school_id: 'school-1',
-        role: 'finance' as const,
       };
 
       vi.mocked(useAuth).mockReturnValue({
         profile: mockProfile,
+        roles: [{ role: 'finance' }],
+        hasRole: (role: string) => role === 'finance',
         user: { id: 'user-1' },
         loading: false,
         signOut: vi.fn(),
@@ -162,11 +168,12 @@ describe('Regression Tests - All Features', () => {
         id: 'user-1',
         tenant_id: 'tenant-1',
         school_id: 'school-1',
-        role: 'teacher' as const,
       };
 
       vi.mocked(useAuth).mockReturnValue({
         profile: mockProfile,
+        roles: [{ role: 'teacher' }],
+        hasRole: (role: string) => role === 'teacher',
         user: { id: 'user-1' },
         loading: false,
         signOut: vi.fn(),
@@ -203,4 +210,3 @@ describe('Regression Tests - All Features', () => {
     });
   });
 });
-

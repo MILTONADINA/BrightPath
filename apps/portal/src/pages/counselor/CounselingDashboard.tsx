@@ -24,8 +24,8 @@ interface CounselingSession { id: string; student_id: string; date: string; sess
 interface WelfareRecord { id: string; student_id: string; category: string; severity: string; status: string; description: string; reported_at: string; student?: { first_name: string; last_name: string } }
 
 export default function CounselingDashboard() {
-  const { data: sessions, isLoading: sessionsLoading, error, } = useCounselingSessions();
-  const { data: welfareRecords, isLoading: welfareLoading } = useWelfareRecords();
+  const { data: sessions, isLoading: sessionsLoading, error: sessionsError, refetch: refetchSessions } = useCounselingSessions();
+  const { data: welfareRecords, isLoading: welfareLoading, error: welfareError, refetch: refetchWelfare } = useWelfareRecords();
 
   const isLoading = sessionsLoading || welfareLoading;
 
@@ -34,13 +34,16 @@ export default function CounselingDashboard() {
   }
 
 
-  // Error state
-  if (error) {
+  // INV-TRUTH-001: failed session or welfare reads must not become zero cards
+  // or genuine-looking empty counseling tables.
+  const readError = sessionsError ?? welfareError;
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchSessions(), refetchWelfare()]); }}
       />
     );
   }

@@ -203,6 +203,17 @@ describe('AirtelMoneyPaymentDialog', () => {
     expect(screen.getByText('UGX 10000')).toBeInTheDocument();
   });
 
+  it('renders a non-UGX invoice in its own currency', () => {
+    wrap(
+      <AirtelMoneyPaymentDialog
+        {...defaultProps}
+        invoice={{ ...defaultInvoice, currency: 'ZMW' }}
+      />
+    );
+    expect(screen.getByText('ZMW 10000')).toBeInTheDocument();
+    expect(screen.queryByText('UGX 10000')).not.toBeInTheDocument();
+  });
+
   it('derives the dialing prefix from the invoice currency (Zambia, not Uganda)', () => {
     wrap(
       <AirtelMoneyPaymentDialog

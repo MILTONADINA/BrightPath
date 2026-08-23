@@ -21,7 +21,7 @@ export default function IntegrationsManagement() {
         <Box sx={{ mb: { xs: 4, sm: 3 } }}>
           <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, display: 'flex', alignItems: 'center', gap: { sm: 1 } }}>
             <BoltIcon sx={{ height: { sm: 32 }, width: { sm: 32 } }} />
-            Integrations & Automation
+            Integrations &amp; Automation
           </Box>
           <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
             Manage API keys, webhooks, payment gateways, and automation workflows

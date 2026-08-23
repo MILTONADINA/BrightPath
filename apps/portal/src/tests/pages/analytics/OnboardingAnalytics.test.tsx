@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -15,18 +15,24 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/lib/production-logger', () => ({ default: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-// OnboardingAnalytics.tsx references undeclared variables funnelLoading and engagementLoading.
-// Patch globalThis so they resolve to false to prevent ReferenceError.
-Object.defineProperty(globalThis, 'funnelLoading', { value: false, configurable: true, writable: true });
-Object.defineProperty(globalThis, 'engagementLoading', { value: false, configurable: true, writable: true });
+const analytics = vi.hoisted(() => ({
+  funnel: {
+    data: { total_started: 120, overall_completion_rate: 78.5, avg_completion_time: 900, step_completion: [] } as any,
+    isLoading: false,
+    error: null as unknown,
+    refetch: vi.fn(),
+  },
+  engagement: { data: [] as any[], isLoading: false, error: null as unknown, refetch: vi.fn() },
+}));
 
 vi.mock('@/hooks/useOnboardingAnalytics', () => ({
-  useOnboardingFunnelData: () => ({
-    data: { total_started: 120, overall_completion_rate: 78.5, avg_completion_time: 900, step_completion: [] },
-    isLoading: false,
-  }),
+  useOnboardingFunnelData: () => analytics.funnel,
   useActiveUserMetrics: () => ({ dau: 45, wau: 210, mau: 850 }),
-  useEngagementMetrics: () => ({ data: [], isLoading: false }),
+  useEngagementMetrics: () => analytics.engagement,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div><span>{title}</span><button onClick={retry}>Retry</button></div>,
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -77,7 +83,15 @@ function Wrapper({ children }: { children: React.ReactNode }) {
 }
 
 describe('OnboardingAnalytics', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.assign(analytics.funnel, {
+      data: { total_started: 120, overall_completion_rate: 78.5, avg_completion_time: 900, step_completion: [] },
+      isLoading: false,
+      error: null,
+    });
+    Object.assign(analytics.engagement, { data: [], isLoading: false, error: null });
+  });
 
   it('renders page header', () => {
     render(<OnboardingAnalytics />, { wrapper: Wrapper });
@@ -113,5 +127,16 @@ describe('OnboardingAnalytics', () => {
     render(<OnboardingAnalytics />, { wrapper: Wrapper });
     expect(screen.getByText('Onboarding Funnel')).toBeTruthy();
     expect(screen.getByText('Step-by-step completion breakdown')).toBeTruthy();
+  });
+
+  it('renders and retries an aggregate read failure instead of zeroed cards', () => {
+    analytics.funnel.error = new Error('funnel unavailable');
+    render(<OnboardingAnalytics />, { wrapper: Wrapper });
+
+    expect(screen.getByText('Failed to load onboarding analytics')).toBeTruthy();
+    expect(screen.queryByText('Started Onboarding')).toBeNull();
+    fireEvent.click(screen.getByText('Retry'));
+    expect(analytics.funnel.refetch).toHaveBeenCalledTimes(1);
+    expect(analytics.engagement.refetch).toHaveBeenCalledTimes(1);
   });
 });

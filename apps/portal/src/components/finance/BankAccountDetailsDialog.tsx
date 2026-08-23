@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { BankTransactionsTable } from "./BankTransactionsTable";
-import { formatCurrency } from "@/lib/utils";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
 import { format } from "date-fns";
 import { fetchBankAccountById } from "@/lib/api/financial";
 import {
@@ -49,6 +49,11 @@ export function BankAccountDetailsDialog({
     useBankTransactions(accountId, 100);
   const syncMutation = useSyncBankAccount();
   const [isExporting, setIsExporting] = useState(false);
+  const rawAccountCurrency = account && "currency" in account ? account.currency : undefined;
+  const accountCurrencyResolution = resolveNamedFeeCurrency(rawAccountCurrency);
+  const accountCurrency = accountCurrencyResolution.kind === "single"
+    ? accountCurrencyResolution.currency
+    : null;
 
   const handleSync = () => {
     syncMutation.mutate(accountId);
@@ -142,10 +147,7 @@ export function BankAccountDetailsDialog({
                   Current Balance
                 </Box>
                 <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                  {formatCurrency(
-                    account.balance || 0,
-                    account.currency || "KES"
-                  )}
+                  {formatFeeAggregate(account.balance ?? 0, accountCurrencyResolution)}
                 </Box>
               </div>
               <div>
@@ -205,8 +207,12 @@ export function BankAccountDetailsDialog({
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
                   <LoadingSpinner />
                 </Box>
+              ) : transactions && transactions.length > 0 && accountCurrency ? (
+                <BankTransactionsTable transactions={transactions} currency={accountCurrency} />
               ) : transactions && transactions.length > 0 ? (
-                <BankTransactionsTable transactions={transactions} currency={account.currency || "KES"} />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <p>Transaction currency unavailable.</p>
+                </Box>
               ) : (
                 <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   <p>No transactions found for this account.</p>

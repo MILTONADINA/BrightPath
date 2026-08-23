@@ -193,11 +193,10 @@ export async function markEventAttendance(
  * Fetch upcoming events
  */
 export async function fetchUpcomingEvents(
-  organizationId?: string,
   limit = 10
 ): Promise<Event[]> {
   const { data } = await backendApi.get<Event[]>('/calendar/events/upcoming', {
-    params: { organizationId, limit },
+    params: { limit },
   });
   return data;
 }
@@ -207,8 +206,7 @@ export async function fetchUpcomingEvents(
  */
 export async function fetchEventsByMonth(
   year: number,
-  month: number,
-  organizationId?: string
+  month: number
 ): Promise<Event[]> {
   const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
   const lastDay = new Date(year, month, 0).getDate();
@@ -216,7 +214,7 @@ export async function fetchEventsByMonth(
     lastDay
   ).padStart(2, '0')}`;
   const { data } = await backendApi.get<Event[]>('/calendar/events', {
-    params: { startDate, endDate, organizationId },
+    params: { startDate, endDate },
   });
   return data;
 }
@@ -226,11 +224,10 @@ export async function fetchEventsByMonth(
  */
 export async function fetchEventsForDateRange(
   startDate: string,
-  endDate: string,
-  organizationId?: string
+  endDate: string
 ): Promise<Event[]> {
   const { data } = await backendApi.get<Event[]>('/calendar/events', {
-    params: { startDate, endDate, organizationId },
+    params: { startDate, endDate },
   });
   return data;
 }

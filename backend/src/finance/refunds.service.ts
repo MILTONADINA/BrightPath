@@ -12,6 +12,7 @@ import { RefundsQueryService } from './refunds-query.service';
 import { RefundsWorkflowService } from './refunds-workflow.service';
 import { readStripeRefundedAmount } from './refund-payment-state.helper';
 import { softDeleteRefund } from './refund-row-lock.helper';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class RefundsService {
@@ -85,20 +86,22 @@ export class RefundsService {
         },
       });
 
-      const totalRefunded = Number(refundedAgg._sum.amount) || 0;
-      const paymentAmount = Number(payment.amount);
+      const totalRefunded = new Prisma.Decimal(refundedAgg._sum.amount ?? 0);
+      const paymentAmount = new Prisma.Decimal(payment.amount ?? 0);
       // Stripe's webhook records its cumulative portion separately from manual
       // refund rows. Include both or a later manual request can exceed the
       // original capture after an earlier Stripe partial refund.
-      const stripeRefunded = readStripeRefundedAmount(payment.metadata);
-      const remaining =
-        Math.round((paymentAmount - totalRefunded - stripeRefunded) * 100) /
-        100;
+      const stripeRefunded = new Prisma.Decimal(
+        readStripeRefundedAmount(payment.metadata),
+      );
+      const remaining = paymentAmount
+        .minus(totalRefunded)
+        .minus(stripeRefunded);
 
-      if (dto.amount > remaining) {
+      if (new Prisma.Decimal(dto.amount).greaterThan(remaining)) {
         throw new BadRequestException(
-          `Refund amount (${dto.amount}) exceeds remaining refundable amount (${remaining}). ` +
-            `Payment: ${paymentAmount}, already refunded: ${totalRefunded + stripeRefunded}`,
+          `Refund amount (${dto.amount}) exceeds remaining refundable amount (${remaining.toFixed(2)}). ` +
+            `Payment: ${paymentAmount.toFixed(2)}, already refunded: ${totalRefunded.plus(stripeRefunded).toFixed(2)}`,
         );
       }
 

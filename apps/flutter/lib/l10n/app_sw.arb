@@ -206,5 +206,6 @@
   "hoursAgo": "saa {count} zilizopita",
   "daysAgo": "siku {count} zilizopita",
   "selectClassToMarkAttendance": "Chagua darasa kuweka mahudhurio",
-  "attendanceAlreadyMarked": "Mahudhurio tayari yamewekwa"
+  "attendanceAlreadyMarked": "Mahudhurio tayari yamewekwa",
+  "partialResultsNotice": "Inaonyesha matokeo {count} ya kwanza. Huenda mengine yapo."
 }

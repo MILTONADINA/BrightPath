@@ -4,6 +4,9 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiBody,
+  ApiExtraModels,
+  getSchemaPath,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
@@ -11,15 +14,18 @@ import { AttendanceService } from './attendance.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
 import {
   CreateAttendanceRecordDto,
   UpsertAttendanceEntryDto,
   BulkAttendanceEntriesArrayPipe,
   BulkMarkAttendanceDto,
+  MAX_BULK_ATTENDANCE_ENTRIES,
 } from './dto';
 
 @ApiTags('Attendance')
+@ApiExtraModels(UpsertAttendanceEntryDto)
 @ApiBearerAuth('supabase-jwt')
 @Controller('attendance')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -29,7 +35,7 @@ export class AttendanceWriteController {
   // ============ RECORDS ============
 
   @Post('records')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({
     summary: 'Create an attendance record for a class on a date',
   })
@@ -48,7 +54,7 @@ export class AttendanceWriteController {
   }
 
   @Post('entries')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({
     summary: 'Create or update a single attendance entry for a student',
   })
@@ -65,9 +71,16 @@ export class AttendanceWriteController {
   }
 
   @Post('entries/bulk')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({
     summary: 'Bulk upsert attendance entries for multiple students',
+  })
+  @ApiBody({
+    schema: {
+      type: 'array',
+      maxItems: MAX_BULK_ATTENDANCE_ENTRIES,
+      items: { $ref: getSchemaPath(UpsertAttendanceEntryDto) },
+    },
   })
   bulkUpsertEntries(
     @Body(BulkAttendanceEntriesArrayPipe) dtos: UpsertAttendanceEntryDto[],
@@ -85,7 +98,7 @@ export class AttendanceWriteController {
   }
 
   @Post('records/bulk')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({
     summary: 'Mark attendance for multiple students at once',
     description:

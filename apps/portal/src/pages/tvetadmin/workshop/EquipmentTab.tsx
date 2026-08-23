@@ -32,6 +32,13 @@ interface EquipmentTabProps {
 }
 
 export function EquipmentTab({ equipment, equipmentLoading, searchTerm, onSearchTermChange, onLogMaintenance }: EquipmentTabProps) {
+  const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
+  const filteredEquipment = (equipment ?? []).filter((item) =>
+    normalizedSearch.length === 0 ||
+    [item.name, item.asset_code, item.status].some((value) =>
+      value?.toLocaleLowerCase().includes(normalizedSearch),
+    ),
+  );
   return (
     <Card>
       <CardHeader>
@@ -56,7 +63,7 @@ export function EquipmentTab({ equipment, equipmentLoading, searchTerm, onSearch
       <CardContent>
         {equipmentLoading ? (
           <p>Loading equipment...</p>
-        ) : equipment && equipment.length > 0 ? (
+        ) : filteredEquipment.length > 0 ? (
           <Box sx={{ overflowX: 'auto' }}>
             <table sx={{ width: '100%' }}>
               <thead>
@@ -68,7 +75,7 @@ export function EquipmentTab({ equipment, equipmentLoading, searchTerm, onSearch
                 </tr>
               </thead>
               <tbody>
-                {equipment.map((item: Equipment) => (
+                {filteredEquipment.map((item: Equipment) => (
                   <tr key={item.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
                     <td sx={{ py: 1.5, px: 2 }}>
                       <Box component="p" sx={{ fontWeight: 500 }}>{item.name}</Box>

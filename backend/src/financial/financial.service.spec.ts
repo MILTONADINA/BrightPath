@@ -21,6 +21,7 @@ describe('FinancialService', () => {
 
   const mockPrismaService = {
     $executeRaw: jest.fn().mockResolvedValue(0),
+    $queryRaw: jest.fn().mockResolvedValue([]),
     $transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
       callback(mockPrismaService),
     ),
@@ -134,6 +135,8 @@ describe('FinancialService', () => {
       });
 
       expect(result).toEqual(created);
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
       expect(mockPrismaService.fee_structures.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 't1',

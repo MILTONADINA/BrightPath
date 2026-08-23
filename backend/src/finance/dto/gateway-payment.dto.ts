@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsString,
-  IsNumber,
   IsInt,
   IsUUID,
   IsOptional,
@@ -10,6 +9,7 @@ import {
   Max,
   MaxLength,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 export class MpesaInitiateDto {
   @ApiProperty()
@@ -26,6 +26,7 @@ export class MpesaInitiateDto {
   @ApiProperty({ example: 5000 })
   @IsInt()
   @Min(1)
+  @Max(100_000_000)
   amount!: number; // justified: INV-MONEY-002 — whole-KES provider unit; @IsInt + the charge guard require a safe integer before Daraja.
 }
 
@@ -35,10 +36,9 @@ export class StripeIntentDto {
   @IsUUID()
   invoiceId!: string;
 
-  @ApiProperty({ example: 5000 })
-  @IsNumber()
-  @Min(1)
-  amount!: number;
+  @ApiProperty({ example: '5000.00', type: String })
+  @IsExactMoney({ min: '1', max: '100000000' })
+  amount!: string;
 }
 
 export class MobileMoneyInitiateDto {
@@ -53,11 +53,9 @@ export class MobileMoneyInitiateDto {
   @MaxLength(20)
   phone!: string;
 
-  @ApiProperty({ example: 5000 })
-  @IsNumber()
-  @Min(1)
-  @Max(100_000_000)
-  amount!: number;
+  @ApiProperty({ example: '5000.00', type: String })
+  @IsExactMoney({ min: '1', max: '100000000' })
+  amount!: string;
 
   @ApiProperty()
   @IsNotEmpty()
@@ -79,11 +77,9 @@ export class BankTransferDto {
   @IsUUID()
   invoice_id!: string;
 
-  @ApiProperty({ example: 5000 })
-  @IsNumber()
-  @Min(1)
-  @Max(100_000_000)
-  amount!: number;
+  @ApiProperty({ example: '5000.00', type: String })
+  @IsExactMoney({ min: '1', max: '100000000' })
+  amount!: string;
 
   @ApiPropertyOptional({
     description: 'Bank transaction reference the payer enters from their bank',

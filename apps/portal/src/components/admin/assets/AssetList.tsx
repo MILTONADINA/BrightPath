@@ -13,6 +13,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from '@/components/ui/button';
 import { Tables } from '@/types/database.types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
 import { Box, useTheme } from "@mui/material";
 import type { Theme } from "@mui/material/styles";
 
@@ -21,6 +22,7 @@ type Asset = Tables<'assets'>;
 interface AssetListProps {
     assets?: Asset[];
     isLoading: boolean;
+    currency: string;
     onView?: (asset: Asset) => void;
     onEdit?: (asset: Asset) => void;
     onDelete?: (asset: Asset) => void;
@@ -45,7 +47,7 @@ const conditionPalette: Record<string, (t: Theme) => string> = {
     disposed: (t) => t.palette.grey[500],
 };
 
-export function AssetList({ assets, isLoading, onView, onEdit, onDelete }: AssetListProps) {
+export function AssetList({ assets, isLoading, currency, onView, onEdit, onDelete }: AssetListProps) {
     const theme = useTheme();
     if (isLoading) {
         return (
@@ -100,11 +102,11 @@ export function AssetList({ assets, isLoading, onView, onEdit, onDelete }: Asset
                             </Badge>
                         </TableCell>
                         <TableCell>
+                            {/* INV-MONEY-001/INV-VERIFY-013: assets have no
+                                per-row unit; their values use the tenant's
+                                stored currency, never a hardcoded KES label. */}
                             {asset.current_value
-                                ? new Intl.NumberFormat('en-US', {
-                                    style: 'currency',
-                                    currency: 'KES',
-                                }).format(asset.current_value)
+                                ? formatStoredFeeMoney(asset.current_value, currency)
                                 : '-'
                             }
                         </TableCell>

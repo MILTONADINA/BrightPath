@@ -10,10 +10,26 @@ import '../data/timetable_cache.dart';
 import 'timetable_page_loader.dart';
 
 /// Administrative roles that need the tenant-wide entries feed.
+///
+/// INV-CONTRACT-006: this mirrors the backend's own `TIMETABLE_READ_ROLES`
+/// (`backend/src/timetable/timetable-policy.roles.ts`, enforced by
+/// `@Roles(...)` on `GET /timetables/entries`) minus TEACHER, which has its own
+/// server-derived branch below. `deputy_academics` and `director_of_studies`
+/// are canonical, assignable roles the backend admits on that feed; while they
+/// were missing here those users matched no branch, fell through to the
+/// terminal `else`, and had an EMPTY week cached as "synced and empty" — a
+/// durable lie that survived restarts, for a role the server would have served
+/// the whole tenant timetable to.
 const _administrativeTimetableRoles = <String>{
   'admin',
   'principal',
+  'deputy_academics',
+  'director_of_studies',
 };
+
+/// Pure role-policy seam used by the provider and its parity proof.
+bool hasAdministrativeTimetableRole(Iterable<String> roles) =>
+    roles.any(_administrativeTimetableRoles.contains);
 
 /// Timetable rows for the signed-in user, resolved by role:
 /// - teacher → their server-derived weekly schedule, which also backs the
@@ -41,8 +57,7 @@ final timetableFeedProvider =
   final isStudent = roles.contains('student');
   final isParent = roles.contains('parent');
   final isTeacher = roles.contains('teacher');
-  final isAdministrativeStaff =
-      roles.any(_administrativeTimetableRoles.contains);
+  final isAdministrativeStaff = hasAdministrativeTimetableRole(roles);
   final feedKind = isStudent
       ? 'student'
       : isParent

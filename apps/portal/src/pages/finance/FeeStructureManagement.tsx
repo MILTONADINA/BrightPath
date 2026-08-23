@@ -72,10 +72,10 @@ export default function FeeStructureManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newFee, setNewFee] = useState<NewFeeForm>(EMPTY_FEE);
 
-  const { data: feeStructures, isLoading, error } = useFeeStructures();
+  const { data: feeStructures, isLoading, error, refetch: refetchStructures } = useFeeStructures();
   const createFeeStructure = useCreateFeeStructure();
   const isCreating = createFeeStructure.isPending;
-  const { data: academicYears } = useAcademicYearsDirect();
+  const { data: academicYears, error: yearsError, refetch: refetchYears } = useAcademicYearsDirect();
 
   const amountValid = newFee.amount >= 0.01 && newFee.amount <= 10_000_000;
 
@@ -107,12 +107,16 @@ export default function FeeStructureManagement() {
   }
 
   // Error state
-  if (error) {
+  const readError = error || yearsError;
+  // INV-TRUTH-001: an academic-year outage is not a real empty selector that
+  // should disable fee creation without explanation.
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetchStructures(), refetchYears()])}
       />
     );
   }

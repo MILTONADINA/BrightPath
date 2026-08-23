@@ -74,7 +74,7 @@ void main() {
       // A full-certificate digest would change here; an SPKI pin must not.
       expect(_pemCert(filler: 0x0A), isNot(_pemCert(filler: 0x77)));
       expect(computeSpkiHash(FakeX509Certificate(_pemCert(filler: 0x77))),
-          _expectedPin);
+          _expectedPin,);
     });
 
     test('strips the BEGIN/END armour lines before decoding', () {
@@ -100,12 +100,12 @@ void main() {
         ..writeln('');
 
       expect(computeSpkiHash(FakeX509Certificate(messyPem.toString())),
-          _expectedPin);
+          _expectedPin,);
     });
 
     test('handles a single-line (unwrapped) Base64 body', () {
       expect(computeSpkiHash(FakeX509Certificate(_pemCert(chunk: 100000))),
-          _expectedPin);
+          _expectedPin,);
     });
 
     test('an empty PEM body fails closed instead of hashing nothing', () {
@@ -113,7 +113,7 @@ void main() {
       // looking 44-char "pin" derived from no certificate at all.
       expect(
         () => computeSpkiHash(FakeX509Certificate(
-            '-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n')),
+            '-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n',),),
         throwsFormatException,
       );
     });

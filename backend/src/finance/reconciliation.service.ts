@@ -31,7 +31,7 @@ export class ReconciliationService {
   async applyPaymentToInvoice(
     paymentId: string,
     invoiceId: string,
-    amount: number, // justified: API amount checked against the locked Decimal payment
+    amount: Prisma.Decimal.Value,
     tenantId: string,
   ): Promise<void> {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
@@ -47,12 +47,8 @@ export class ReconciliationService {
       if (!rows[0]) {
         throw new NotFoundException(`Payment ${paymentId} not found`);
       }
-      const requestedCents = Math.round(Number(amount) * 100);
-      const paymentCents = Math.round(Number(rows[0].amount) * 100);
-      if (
-        !Number.isSafeInteger(requestedCents) ||
-        requestedCents !== paymentCents
-      ) {
+      const requested = new Prisma.Decimal(amount);
+      if (!requested.equals(rows[0].amount)) {
         throw new BadRequestException(
           'Direct reconciliation must apply the full payment amount',
         );
@@ -92,7 +88,7 @@ export class ReconciliationService {
     return this.applyPaymentToInvoice(
       paymentId,
       invoiceId,
-      Number(payment.amount),
+      payment.amount,
       tenantId,
     );
   }
@@ -110,7 +106,7 @@ export class ReconciliationService {
   async applyCreditNote(
     creditNoteId: string,
     invoiceId: string,
-    amount: number, // justified: validated major-unit amount delegated to Decimal accounting
+    amount: Prisma.Decimal.Value,
     tenantId: string,
   ) {
     return this.credit.applyCreditNote(

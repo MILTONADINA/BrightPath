@@ -52,11 +52,31 @@ export interface OrganizationScopeClient {
 export const ORGANIZATION_REQUIRED_CODE = "ORGANIZATION_REQUIRED";
 
 /**
- * Bound on the tenant-organization scan. Only used to decide "exactly one" vs
- * "ambiguous", so a tenant with more organizations than this is still correctly
- * reported as ambiguous.
+ * The largest tenant-organization set this resolver can reason about
+ * COMPLETELY. `organizations` has no ordering guarantee without an ORDER BY,
+ * and the import must never be routed by creation order (see the header note
+ * and the fake in organization-scope_test.ts, which throws on `.order()`), so
+ * past this size the resolver cannot know which organizations it did not see.
  */
-export const TENANT_ORGANIZATION_SCAN_LIMIT = 50;
+export const TENANT_ORGANIZATION_MAX_CANDIDATES = 50;
+
+/**
+ * Bound on the tenant-organization scan: the ceiling above PLUS one probe row,
+ * fetched purely so a truncated read is detectable.
+ *
+ * INV-TRUTH-004: the previous `.limit(50)` was counted as the complete set to
+ * make two TERMINAL decisions — `candidates.length === 1` silently auto-selects
+ * an organization and stamps every imported student/staff row with it, and
+ * `candidates.length === 0` refuses a legitimate import outright. A tenant with
+ * more than 50 organizations, of which the unordered 50-row slice happened to
+ * contain one (or none) of the caller's active ones, therefore imported a whole
+ * roster into the WRONG school, or was denied. With the probe row, a truncated
+ * read is recognised and answered with ORGANIZATION_REQUIRED — asking the
+ * caller to name the organization, which is always available to them — instead
+ * of guessing or denying.
+ */
+export const TENANT_ORGANIZATION_SCAN_LIMIT =
+  TENANT_ORGANIZATION_MAX_CANDIDATES + 1;
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -126,6 +146,13 @@ export function decideImportOrganization(input: {
   requestedOrganizationId: string | null;
   requestedOrganization: OrganizationRow | null;
   tenantOrganizations: OrganizationRow[];
+  /**
+   * True when the tenant-organization read hit its scan limit, i.e.
+   * `tenantOrganizations` is a SLICE and not the tenant's whole set. Defaults
+   * to false so the requested-id path (which reads exactly one row) and direct
+   * unit callers are unaffected.
+   */
+  tenantOrganizationsTruncated?: boolean;
   callerRoles: CallerRoleRow[] | null | undefined;
 }): OrganizationResolution {
   const scope = callerOrganizationScope(input.callerRoles);
@@ -174,19 +201,26 @@ export function decideImportOrganization(input: {
       scope.organizationIds.some((scoped) => sameId(scoped, id))
     );
 
-  if (candidates.length === 1) {
-    return { ok: true, organizationId: candidates[0] };
-  }
-  if (candidates.length === 0) {
-    return {
-      ok: false,
-      status: 400,
-      // Response shape preserved for the pre-existing "tenant has no
-      // organization at all" case; a scope miss gets its own message.
-      error: input.tenantOrganizations.length === 0
-        ? "No organization for tenant"
-        : "No active organization is in scope for this caller",
-    };
+  // INV-TRUTH-004: a truncated read is not a candidate set. "Exactly one" and
+  // "none at all" are both unprovable when organizations were left unread, and
+  // both of those branches are terminal (silent auto-selection / outright
+  // denial). Fall through to the ambiguous answer, which asks the caller for the
+  // organizationId rather than inventing or refusing one.
+  if (!input.tenantOrganizationsTruncated) {
+    if (candidates.length === 1) {
+      return { ok: true, organizationId: candidates[0] };
+    }
+    if (candidates.length === 0) {
+      return {
+        ok: false,
+        status: 400,
+        // Response shape preserved for the pre-existing "tenant has no
+        // organization at all" case; a scope miss gets its own message.
+        error: input.tenantOrganizations.length === 0
+          ? "No organization for tenant"
+          : "No active organization is in scope for this caller",
+      };
+    }
   }
   return {
     ok: false,
@@ -245,10 +279,17 @@ export async function resolveImportOrganization(
     .eq("tenant_id", args.tenantId)
     .limit(TENANT_ORGANIZATION_SCAN_LIMIT);
   if (error) throw new Error(readErrorMessage(error));
+  const tenantOrganizations = Array.isArray(data)
+    ? data as OrganizationRow[]
+    : [];
   return decideImportOrganization({
     requestedOrganizationId: null,
     requestedOrganization: null,
-    tenantOrganizations: Array.isArray(data) ? data as OrganizationRow[] : [],
+    tenantOrganizations,
+    // The scan asks for one row more than it can reason about; getting that
+    // many back proves the tenant has organizations this read did not see.
+    tenantOrganizationsTruncated:
+      tenantOrganizations.length >= TENANT_ORGANIZATION_SCAN_LIMIT,
     callerRoles: args.callerRoles,
   });
 }

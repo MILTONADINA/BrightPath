@@ -72,6 +72,7 @@ const mockPayment: any = {
   id: 'pay1',
   payment_reference: 'REF-001',
   amount: 15000,
+  currency: 'GHS',
   method: 'bank_transfer',
   paid_at: '2024-01-15T00:00:00Z',
   created_at: '2024-01-15T00:00:00Z',
@@ -118,7 +119,7 @@ describe('ReceiptGenerator', () => {
 
   it('shows amount paid', () => {
     render(wrap(<ReceiptGenerator payment={mockPayment} invoice={mockInvoice} />));
-    expect(screen.getByText(/15,000/)).toBeTruthy();
+    expect(screen.getByText('GH₵ 15,000')).toBeTruthy();
   });
 
   it('shows transaction reference', () => {

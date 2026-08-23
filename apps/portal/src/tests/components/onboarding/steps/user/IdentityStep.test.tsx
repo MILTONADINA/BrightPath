@@ -97,6 +97,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { IdentityStep } from '@/components/onboarding/steps/user/IdentityStep';
+import { identityPasswordSchema } from '@/components/onboarding/steps/user/identity-password-schema';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -199,11 +200,11 @@ describe('IdentityStep', () => {
 
     const pw = screen.getByTestId('input-password') as HTMLInputElement;
     const confirm = screen.getByTestId('input-confirmPassword') as HTMLInputElement;
-    fireEvent.input(pw, { target: { value: 'StrongPass123' } });
-    fireEvent.input(confirm, { target: { value: 'StrongPass123' } });
+    fireEvent.input(pw, { target: { value: 'StrongPass123!' } });
+    fireEvent.input(confirm, { target: { value: 'StrongPass123!' } });
     fireEvent.click(screen.getByText('Set Password & Continue'));
 
-    await waitFor(() => expect(updateUserMock).toHaveBeenCalledWith({ password: 'StrongPass123' }));
+    await waitFor(() => expect(updateUserMock).toHaveBeenCalledWith({ password: 'StrongPass123!' }));
     await waitFor(() => expect(onNext).toHaveBeenCalled());
     expect(setupMFAAsyncMock).not.toHaveBeenCalled();
   });
@@ -212,8 +213,8 @@ describe('IdentityStep', () => {
     const onNext = vi.fn();
     wrap(<IdentityStep {...defaultProps} onNext={onNext} />);
 
-    fireEvent.input(screen.getByTestId('input-password'), { target: { value: 'StrongPass123' } });
-    fireEvent.input(screen.getByTestId('input-confirmPassword'), { target: { value: 'StrongPass123' } });
+    fireEvent.input(screen.getByTestId('input-password'), { target: { value: 'StrongPass123!' } });
+    fireEvent.input(screen.getByTestId('input-confirmPassword'), { target: { value: 'StrongPass123!' } });
     fireEvent.click(screen.getByTestId('switch-mfa'));
     fireEvent.click(screen.getByText('Set Password & Continue'));
 
@@ -226,11 +227,28 @@ describe('IdentityStep', () => {
     const onNext = vi.fn();
     wrap(<IdentityStep {...defaultProps} onNext={onNext} />);
 
-    fireEvent.input(screen.getByTestId('input-password'), { target: { value: 'StrongPass123' } });
-    fireEvent.input(screen.getByTestId('input-confirmPassword'), { target: { value: 'StrongPass123' } });
+    fireEvent.input(screen.getByTestId('input-password'), { target: { value: 'StrongPass123!' } });
+    fireEvent.input(screen.getByTestId('input-confirmPassword'), { target: { value: 'StrongPass123!' } });
     fireEvent.click(screen.getByText('Set Password & Continue'));
 
     await waitFor(() => expect(updateUserMock).toHaveBeenCalled());
     expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('binds onboarding to the shared special-character requirement', () => {
+    expect(
+      identityPasswordSchema.safeParse({
+        password: 'StrongPass123',
+        confirmPassword: 'StrongPass123',
+        enableMFA: false,
+      }).success,
+    ).toBe(false);
+    expect(
+      identityPasswordSchema.safeParse({
+        password: 'StrongPass123!',
+        confirmPassword: 'StrongPass123!',
+        enableMFA: false,
+      }).success,
+    ).toBe(true);
   });
 });

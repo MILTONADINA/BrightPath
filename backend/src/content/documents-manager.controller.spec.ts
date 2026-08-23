@@ -8,6 +8,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 describe('DocumentsManagerController', () => {
   let controller: DocumentsManagerController;
   const service = {
+    list: jest.fn(),
     getById: jest.fn(),
     downloadUrl: jest.fn(),
     accessLogs: jest.fn(),
@@ -35,6 +36,16 @@ describe('DocumentsManagerController', () => {
     user: { sub: 'u1' },
     userRoles: ['teacher'],
   } as unknown as AuthenticatedRequest;
+
+  it('delegates the validated collection query with JWT scope and roles', async () => {
+    const query = { page: 2, limit: 10, search: 'policy' };
+    service.list.mockResolvedValue({
+      items: [],
+      pageInfo: { page: 2, limit: 10, total: 0, hasMore: false },
+    });
+    await controller.list(query, req);
+    expect(service.list).toHaveBeenCalledWith('u1', ['teacher'], query);
+  });
 
   it('delegates getById with the JWT subject, id and caller roles', async () => {
     service.getById.mockResolvedValue({ id: 'd1' });

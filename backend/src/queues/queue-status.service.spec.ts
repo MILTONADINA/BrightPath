@@ -86,6 +86,7 @@ describe('QueueStatusService', () => {
       roles: [APP_ROLES.PLATFORM_ADMIN],
       userId: 'u-platform',
     });
+    expect(count).toHaveBeenCalledTimes(3);
     for (const call of count.mock.calls) {
       expect(call[0].where).not.toHaveProperty('tenant_id');
     }
@@ -94,6 +95,7 @@ describe('QueueStatusService', () => {
 
   it('accepts the super_admin alias as platform admin (role normalization)', async () => {
     await service.getStatus({ roles: ['super_admin'] });
+    expect(count).toHaveBeenCalledTimes(3);
     for (const call of count.mock.calls) {
       expect(call[0].where).not.toHaveProperty('tenant_id');
     }

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -17,10 +17,12 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.stubGlobal('Bed', (props: any) => React.createElement('span', { 'data-testid': 'icon-bed', ...props }));
 vi.stubGlobal('error', null);
 
+const wardenReads = vi.hoisted(() => ({ pendingError: null as Error | null }));
+
 vi.mock('@/hooks/useWarden', () => ({
   useWardenStats: () => ({ data: { hostels: 4, capacity: 200, occupancy: 150, pendingRequests: 5 }, isLoading: false, error: null }),
   useBoardingHouses: () => ({ data: [], isLoading: false, error: null }),
-  usePendingAllocations: () => ({ data: [], error: null }),
+  usePendingAllocations: () => ({ data: [], error: wardenReads.pendingError }),
   useHostelAttendance: () => ({ data: [], error: null }),
   useApproveAllocation: () => ({ mutate: vi.fn(), isPending: false }),
   useCreateAllocation: () => ({ mutate: vi.fn(), isPending: false }),
@@ -90,6 +92,10 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  wardenReads.pendingError = null;
+});
+
 describe('WardenDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<WardenDashboard />);
@@ -129,5 +135,13 @@ describe('WardenDashboard', () => {
     const { getAllByTestId } = wrap(<WardenDashboard />);
     // hostels, allocations, and attendance tabs all render an empty EmptyState.
     expect(getAllByTestId('empty-state-icon').length).toBe(3);
+  });
+
+  it('REGRESSION INV-TRUTH-001: renders an outage instead of claiming all pending requests were processed', () => {
+    wardenReads.pendingError = new Error('allocation database unavailable');
+
+    const { getByTestId, queryByTestId } = wrap(<WardenDashboard />);
+    expect(getByTestId('error-state')).toHaveTextContent('Error loading data');
+    expect(queryByTestId('empty-state')).toBeNull();
   });
 });

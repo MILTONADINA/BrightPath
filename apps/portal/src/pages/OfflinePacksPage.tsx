@@ -9,10 +9,11 @@ import SearchIcon from "@mui/icons-material/Search";
 import { useOfflinePacks } from "@/hooks/useOfflinePacks";
 import { OfflinePackCard } from "@/components/offline/OfflinePackCard";
 import { Input } from "@/components/ui/input";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 
 export default function OfflinePacksPage() {
-  const { packs, isLoading, downloadPack } = useOfflinePacks();
+  const { packs, isLoading, error, refetch, downloadPack } = useOfflinePacks();
   const [searchQuery, setSearchQuery] = useState("");
   const [downloadingPackId, setDownloadingPackId] = useState<string | null>(null);
 
@@ -36,6 +37,18 @@ export default function OfflinePacksPage() {
       }
     );
   };
+
+  // INV-TRUTH-001: a rejected catalog read is not "No offline packs available".
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Failed to load offline packs"
+        message="Offline packs are unavailable. Please try again."
+        retry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <Box sx={{ maxWidth: '80rem', mx: 'auto', px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 } }}>

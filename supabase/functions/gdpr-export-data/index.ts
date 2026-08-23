@@ -26,13 +26,21 @@ serve(async (req: Request) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
+    // Keep caller authentication and privileged database access on different
+    // clients. Supplying the caller Authorization header overrides the service
+    // JWT for PostgREST, so using one client for both made this server function
+    // depend on browser table grants. The data client is service-role only;
+    // every query below is pinned to the verified user's immutable id.
+    const authClient = createClient(supabaseUrl, supabaseServiceKey, {
       global: { headers: { Authorization: authHeader } },
+    });
+    const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
     });
 
     const {
       data: { user },
-    } = await supabase.auth.getUser();
+    } = await authClient.auth.getUser();
     if (!user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
@@ -50,13 +58,13 @@ serve(async (req: Request) => {
       user,
       {
         loadProfile: () =>
-          supabase
+          serviceClient
             .from("profiles")
             .select()
             .eq("id", user.id)
             .maybeSingle(),
         loadRoles: (afterId, limit) => {
-          let query = supabase
+          let query = serviceClient
             .from("user_roles")
             .select()
             .eq("user_id", user.id)
@@ -67,7 +75,7 @@ serve(async (req: Request) => {
         },
         // Notifications use recipient_id (FK -> public_users.id), not user_id.
         loadNotifications: (afterId, limit) => {
-          let query = supabase
+          let query = serviceClient
             .from("notifications")
             .select()
             .eq("recipient_id", user.id)
@@ -77,7 +85,7 @@ serve(async (req: Request) => {
           return query;
         },
         loadSessions: (afterId, limit) => {
-          let query = supabase
+          let query = serviceClient
             .from("user_sessions")
             .select()
             .eq("user_id", user.id)

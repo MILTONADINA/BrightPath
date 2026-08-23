@@ -332,6 +332,15 @@ void main() {
       expect(api.queries, hasLength(2));
     });
 
+    test('[INV-TRUTH-006] oversized complete snapshot fails at page one',
+        () async {
+      final api = _CursorEntriesApi(total: 5001);
+      final container = _container(api, roles: ['admin'], userId: 'admin-1');
+
+      await _expectTimetableFormatFailure(container);
+      expect(api.queries, hasLength(1));
+    });
+
     test('[INV-TRUTH-004] continuation beyond total fails after one page',
         () async {
       final api = _CursorEntriesApi(total: 100, forceHasMore: true);
@@ -408,12 +417,11 @@ void main() {
 
     test('student resolves class section then reads its schedule', () async {
       final api = MapApiClient({
-        '/students/by-profile/stu-user/with-enrollments': {
-          'data': {
-            'student_enrollments': [
-              {'status': 'active', 'class_section_id': 'cs-1'},
-            ],
-          },
+        '/students/by-profile/stu-user/id': {
+          'data': {'id': 'student-1'},
+        },
+        '/students/student-1/class-section': {
+          'data': {'class_section_id': 'cs-1'},
         },
         '/timetables/class/cs-1/schedule': {
           'data': [
@@ -426,7 +434,8 @@ void main() {
       final rows = await container.read(timetableProvider.future);
 
       expect(api.requestedPaths, [
-        '/students/by-profile/stu-user/with-enrollments',
+        '/students/by-profile/stu-user/id',
+        '/students/student-1/class-section',
         '/timetables/class/cs-1/schedule',
       ]);
       expect(rows.single['day_of_week'], 'tuesday');
@@ -434,8 +443,11 @@ void main() {
 
     test('student with no enrollment yields empty', () async {
       final api = MapApiClient({
-        '/students/by-profile/stu-user/with-enrollments': {
-          'data': {'student_enrollments': <dynamic>[]},
+        '/students/by-profile/stu-user/id': {
+          'data': {'id': 'student-1'},
+        },
+        '/students/student-1/class-section': {
+          'data': {'class_section_id': null},
         },
       });
       final container = _container(api, roles: ['student'], userId: 'stu-user');
@@ -531,8 +543,11 @@ void main() {
       expect(before.rows, isNotEmpty);
 
       final api = MapApiClient({
-        '/students/by-profile/stu-user/with-enrollments': {
-          'data': {'student_enrollments': <dynamic>[]},
+        '/students/by-profile/stu-user/id': {
+          'data': {'id': 'student-1'},
+        },
+        '/students/student-1/class-section': {
+          'data': {'class_section_id': null},
         },
       });
       final container = _container(

@@ -13,21 +13,19 @@ export class LabService {
     private readonly prisma: PrismaService,
     private readonly chemicalsService: LabChemicalsService,
   ) {}
-
-  // ========== LAB EQUIPMENT ==========
-
-  async createEquipment(data: Prisma.lab_equipmentUncheckedCreateInput) {
-    // R42-xx: the optional body organization_id is a client-supplied FK into the
-    // cross-tenant organizations table. The DB role bypasses RLS and the FK only
-    // requires the org to exist in SOME tenant, so without this a tenant-A caller
-    // could stamp tenant_id=A equipment that references tenant-B's organization
-    // (leaking its existence / corrupting org-scoped reporting). No-op when null.
+  async createEquipment(
+    data: Prisma.lab_equipmentUncheckedCreateInput,
+    actorUserId: string,
+  ) {
+    // Validate the optional body organization_id against both tenant and actor
+    // scope before the BYPASSRLS write. No-op when it is null.
     await assertOrganizationInTenant(
       this.prisma,
       String(data.tenant_id),
       typeof data.organization_id === 'string'
         ? data.organization_id
         : undefined,
+      actorUserId,
     );
     return this.prisma.lab_equipment.create({ data });
   }

@@ -38,6 +38,11 @@ describe('TransportRoutesService', () => {
     organizations: {
       findFirst: jest.fn(),
     },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     $transaction: jest.fn((arg: unknown) =>
       typeof arg === 'function'
         ? (arg as (tx: unknown) => unknown)(mockPrismaService)
@@ -64,7 +69,7 @@ describe('TransportRoutesService', () => {
     it('creates a route with the supplied data', async () => {
       mockPrismaService.transport_routes.create.mockResolvedValue({ id: 'r1' });
       const data = { route_name: 'A', tenant_id: 'tenant-1' } as never;
-      const result = await service.createRoute(data);
+      const result = await service.createRoute(data, 'actor-1');
       expect(mockPrismaService.transport_routes.create).toHaveBeenCalledWith({
         data,
       });
@@ -81,7 +86,7 @@ describe('TransportRoutesService', () => {
         organization_id: '22222222-2222-4222-8222-222222222222',
       } as never;
 
-      await expect(service.createRoute(data)).rejects.toThrow(
+      await expect(service.createRoute(data, 'actor-1')).rejects.toThrow(
         NotFoundException,
       );
       expect(mockPrismaService.transport_routes.create).not.toHaveBeenCalled();

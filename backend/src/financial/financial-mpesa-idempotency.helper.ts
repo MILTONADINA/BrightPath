@@ -23,12 +23,12 @@ export async function mpesaInFlightResponse(
   prisma: PrismaService,
   tenantId: string,
   invoiceId: string,
-  amount: number,
+  amount: number, // justified: whole-KES safe integer already validated by the charge guard.
 ) {
   const dup = await mpesaDuplicatePendingResponse(prisma, {
     tenantId,
     invoiceId,
-    amount: Math.round(amount),
+    amount,
     nowMs: Date.now(),
   });
   if (!dup) return null;

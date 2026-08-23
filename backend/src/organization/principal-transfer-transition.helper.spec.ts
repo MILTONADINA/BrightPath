@@ -24,7 +24,6 @@ describe('principal-transfer-transition.helper', () => {
   ): PrincipalTransferRow => ({
     id: 'transfer-1',
     tenant_id: tenantId,
-    school_id: 'school-1',
     from_principal_id: 'from-user',
     to_principal_id: 'to-user',
     reason: 'handover',
@@ -205,8 +204,8 @@ describe('principal-transfer-transition.helper', () => {
     it('keeps activating the remaining due rows after one fails, then surfaces the failure', async () => {
       const prisma = makePrisma();
       prisma.$queryRaw.mockResolvedValue([
-        request({ id: 'transfer-broken', school_id: 'school-broken' }),
-        request({ id: 'transfer-ok', school_id: 'school-ok' }),
+        request({ id: 'transfer-broken' }),
+        request({ id: 'transfer-ok' }),
       ]);
       // Row 1: the school no longer names the source principal -> 409.
       const broken = makeTx([{ count: 1 }], [[]]);

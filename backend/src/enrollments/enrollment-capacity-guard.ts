@@ -1,10 +1,18 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  resolveTenantCalendarDateInput,
+  resolveTenantLocalDate,
+} from '../common/tenant-timezone.util';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
 import { lockAndAssertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
+import { findActiveYearEnrollment } from './enrollment-active-year-guard';
 
 type EnrollmentInput = {
   student_id: string;
@@ -64,7 +72,11 @@ export async function insertEnrollmentWithCapacity(
   // enrollment_date is @db.Date. A raw now() truncates to the UTC day, so an
   // enrolment created after local midnight can be stored under yesterday.
   const enrollmentDate = data.enrollment_date
-    ? new Date(data.enrollment_date)
+    ? await resolveTenantCalendarDateInput(
+        prisma,
+        data.tenant_id,
+        data.enrollment_date,
+      )
     : new Date(await resolveTenantLocalDate(prisma, data.tenant_id));
   return runEnrollmentSerializableTransaction(prisma, async (tx) => {
     await lockAndAssertEnrollmentTargetsInTenant(tx, data.tenant_id, {
@@ -73,6 +85,22 @@ export async function insertEnrollmentWithCapacity(
       gradeLevelId: data.grade_level_id,
       academicYearId: data.academic_year_id,
     });
+    // The target guard locks the student row. Recheck the student+year natural
+    // key only after that shared lock is held: two different-section creates
+    // otherwise both pass the service's optimistic pre-read and neither
+    // collides with the section-scoped partial unique index (INV-CONC-001).
+    const active = await findActiveYearEnrollment(
+      tx,
+      data.tenant_id,
+      data.student_id,
+      data.academic_year_id,
+    );
+    if (active) {
+      if (active.class_section_id === data.class_section_id) return active;
+      throw new ConflictException(
+        'Student already has an active enrollment for this academic year',
+      );
+    }
     await assertSectionHasCapacity(tx, data.tenant_id, data.class_section_id);
     return tx.student_enrollments.create({
       data: {

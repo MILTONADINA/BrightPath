@@ -9,6 +9,7 @@ import { STUDENT_DETAIL_SELECT } from './student-detail-select';
 import { softDeleteStudentCascade } from './student-soft-delete.helper';
 import { transitionStudentStatus } from './student-status-transition.helper';
 import { normalizeAdmissionNumber } from './student-admission-number.helper';
+import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
 
 interface FindAllOptions {
   userId: string;
@@ -33,7 +34,6 @@ export class StudentsCoreService {
         ErrorCode.TENANT_NOT_FOUND,
         'User tenant not found',
       );
-
     const { search, status, classId, page = 1, limit = 20 } = options || {};
     const where: Prisma.studentsWhereInput = {
       tenant_id: user.tenant_id,
@@ -142,6 +142,10 @@ export class StudentsCoreService {
         ErrorCode.TENANT_NOT_FOUND,
         'User tenant not found',
       );
+    const { periodStart } = await tenantLocalMonthInstantBounds(
+      this.prisma,
+      user.tenant_id,
+    );
 
     const base = { tenant_id: user.tenant_id, deleted_at: null };
     const [total, active, suspended, newThisMonth] = await Promise.all([
@@ -155,9 +159,7 @@ export class StudentsCoreService {
       this.prisma.students.count({
         where: {
           ...base,
-          created_at: {
-            gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-          },
+          created_at: { gte: periodStart },
         },
       }),
     ]);

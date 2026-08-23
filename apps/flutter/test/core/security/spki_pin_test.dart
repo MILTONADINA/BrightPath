@@ -27,7 +27,7 @@ void main() {
     test('REGRESSION: does not hash the full certificate DER', () {
       final pin = computeSpkiHash(FakeX509Certificate(certAPem));
       expect(certAFullDerHash, isNot(certASpkiPin),
-          reason: 'fixture sanity: the two digests must genuinely differ');
+          reason: 'fixture sanity: the two digests must genuinely differ',);
       expect(pin, isNot(certAFullDerHash));
     });
 
@@ -77,13 +77,13 @@ void main() {
 
     test('changing bytes outside the SPKI does not change the pin', () {
       final one = computeSpkiHashFromDer(
-          syntheticCertificateDer(withVersion: true, filler: 0x0A));
+          syntheticCertificateDer(withVersion: true, filler: 0x0A),);
       final other = computeSpkiHashFromDer(
-          syntheticCertificateDer(withVersion: true, filler: 0x5C));
+          syntheticCertificateDer(withVersion: true, filler: 0x5C),);
 
       // Fixture sanity: the two certificates are genuinely different bytes.
       expect(syntheticCertificateDer(withVersion: true, filler: 0x0A),
-          isNot(syntheticCertificateDer(withVersion: true, filler: 0x5C)));
+          isNot(syntheticCertificateDer(withVersion: true, filler: 0x5C)),);
 
       expect(one, other);
       expect(one, sha256Base64(syntheticSpki));
@@ -108,7 +108,7 @@ void main() {
     test('a PEM with no body is rejected', () {
       expect(
         () => computeSpkiHash(FakeX509Certificate(
-            '-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n')),
+            '-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n',),),
         throwsFormatException,
       );
     });
@@ -157,7 +157,7 @@ void main() {
     test('an unsupported long-form length is rejected', () {
       expect(
         () => readDerElement(
-            Uint8List.fromList(<int>[0x30, 0x85, 0, 0, 0, 0, 1, 0]), 0),
+            Uint8List.fromList(<int>[0x30, 0x85, 0, 0, 0, 0, 1, 0]), 0,),
         throwsFormatException,
       );
     });

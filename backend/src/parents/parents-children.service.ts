@@ -6,7 +6,11 @@ import { ENROLLED_STATUSES } from '../students/enrollment-status';
 export class ParentsChildrenService {
   constructor(private prisma: PrismaService) {}
 
-  async getParentChildren(tenantId: string, parentId: string) {
+  async getParentChildren(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
     const links = await this.prisma.student_guardians.findMany({
       // R128: filter soft-deleted children via the top-level relation where
       // (students is a to-ONE include — Prisma rejects a `where` inside it).
@@ -17,7 +21,12 @@ export class ParentsChildrenService {
         // on user_id (mirrors parents-consents.service's proven join).
         guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
-        students: { deleted_at: null },
+        students: {
+          deleted_at: null,
+          ...(organizationIds
+            ? { organization_id: { in: organizationIds } }
+            : {}),
+        },
       },
       include: {
         students: {
@@ -59,7 +68,11 @@ export class ParentsChildrenService {
     }));
   }
 
-  async getParentLinkedStudents(tenantId: string, parentId: string) {
+  async getParentLinkedStudents(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
     const links = await this.prisma.student_guardians.findMany({
       // students:{deleted_at:null} drops links to soft-deleted children so a
       // withdrawn/removed student stops appearing in the parent's list.
@@ -70,7 +83,12 @@ export class ParentsChildrenService {
         // on user_id (mirrors parents-consents.service's proven join).
         guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
-        students: { deleted_at: null },
+        students: {
+          deleted_at: null,
+          ...(organizationIds
+            ? { organization_id: { in: organizationIds } }
+            : {}),
+        },
       },
       // PII clamp: the parent-reachable list only renders id + first/last name.
       // `include:{students:true}` would serialize national_id / date_of_birth /
@@ -87,7 +105,11 @@ export class ParentsChildrenService {
     }));
   }
 
-  async getParentChildrenActive(tenantId: string, parentId: string) {
+  async getParentChildrenActive(
+    tenantId: string,
+    parentId: string,
+    organizationIds?: string[],
+  ) {
     const links = await this.prisma.student_guardians.findMany({
       // R128: filter soft-deleted children via the top-level relation where
       // (students is a to-ONE include — Prisma rejects a `where` inside it).
@@ -102,6 +124,9 @@ export class ParentsChildrenService {
         // capped rows later let inactive links hide later active children.
         students: {
           deleted_at: null,
+          ...(organizationIds
+            ? { organization_id: { in: organizationIds } }
+            : {}),
           student_enrollments: {
             some: {
               status: { in: ENROLLED_STATUSES },

@@ -63,10 +63,11 @@ serve(async (req: Request) => {
       status: "active",
     }));
 
-    const { data: students } = await supabase
+    const { data: students, error: studentsError } = await supabase
       .from("students")
       .insert(studentData)
       .select("id");
+    if (studentsError) throw studentsError;
     results.students = students?.length || 0;
 
     // Seed courses (subjects)
@@ -82,10 +83,11 @@ serve(async (req: Request) => {
       code: name.substring(0, 3).toUpperCase(),
     }));
 
-    const { data: courses } = await supabase
+    const { data: courses, error: coursesError } = await supabase
       .from("courses")
       .insert(courseData)
       .select("id");
+    if (coursesError) throw coursesError;
     results.courses = courses?.length || 0;
 
     // Seed grades if full type
@@ -103,10 +105,11 @@ serve(async (req: Request) => {
         }
       }
 
-      const { data: grades } = await supabase
+      const { data: grades, error: gradesError } = await supabase
         .from("grades")
         .insert(gradeData)
         .select("id");
+      if (gradesError) throw gradesError;
       results.grades = grades?.length || 0;
     }
 
@@ -124,10 +127,11 @@ serve(async (req: Request) => {
         status: "unpaid",
       }));
 
-      const { data: invoices } = await supabase
+      const { data: invoices, error: invoicesError } = await supabase
         .from("invoices")
         .insert(invoiceData)
         .select("id");
+      if (invoicesError) throw invoicesError;
       results.invoices = invoices?.length || 0;
     }
 

@@ -270,7 +270,7 @@ void main() {
       );
 
       expect(find.textContaining('Check the details and try again'),
-          findsOneWidget);
+          findsOneWidget,);
       expect(find.textContaining('Server exploded'), findsNothing);
     });
 

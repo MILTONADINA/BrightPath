@@ -87,18 +87,18 @@ export const principalPortalService = {
     // There is no `/academic/terms/current` route; `current` would be parsed as a
     // term :id (uuid) → 400. Fetch the tenant's terms (tenant-scoped from the JWT)
     // and pick the one flagged `is_current` (falling back to the date-spanning term).
-    try {
-      const { data } = await backendApi.get<{ id: string; name: string; start_date: string; end_date: string; is_current?: boolean }[]>('/academic/terms');
-      const terms = data || [];
-      // R121-35 / INV-TIME-001: term bounds are @db.Date calendar days. The
-      // caller must supply its tenant-resolved day; an API mapper has no zone
-      // context and must never substitute a browser/UTC instant.
-      const current =
-        terms.find((t) => t.is_current) ??
-        terms.find((t) => t.start_date.slice(0, 10) <= today && t.end_date.slice(0, 10) >= today) ??
-        null;
-      return current ? { id: current.id, name: current.name, start_date: current.start_date, end_date: current.end_date } : null;
-    } catch { return null; }
+    const { data } = await backendApi.get<{ id: string; name: string; start_date: string; end_date: string; is_current?: boolean }[]>('/academic/terms');
+    // INV-TRUTH-001: an empty successful list has no current term; a rejected
+    // list must propagate instead of becoming that legitimate null state.
+    const terms = data ?? [];
+    // R121-35 / INV-TIME-001: term bounds are @db.Date calendar days. The
+    // caller must supply its tenant-resolved day; an API mapper has no zone
+    // context and must never substitute a browser/UTC instant.
+    const current =
+      terms.find((t) => t.is_current) ??
+      terms.find((t) => t.start_date.slice(0, 10) <= today && t.end_date.slice(0, 10) >= today) ??
+      null;
+    return current ? { id: current.id, name: current.name, start_date: current.start_date, end_date: current.end_date } : null;
   },
 
   async getTermAssessmentsForRelease(_tenantId: string, termId: string): Promise<TermReleaseAssessment[]> {
@@ -141,7 +141,10 @@ export const principalPortalService = {
 
   async getGradeStats(_tenantId: string, termId: string): Promise<{ assessment_id: string; entered_count: number }[]> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
-    try { const { data } = await backendApi.get<{ assessment_id: string; entered_count: number }[]>('/grades/stats', { params: { termId } }); return data || []; } catch { return []; }
+    // INV-TRUTH-001: preserve a genuine empty response, but never translate a
+    // rejected stats read into zero entered grades for every assessment.
+    const { data } = await backendApi.get<{ assessment_id: string; entered_count: number }[]>('/grades/stats', { params: { termId } });
+    return data ?? [];
   },
 
   async getTotalActiveStudents(_tenantId: string): Promise<number> {

@@ -17,12 +17,14 @@ const SELECTED_REQUEST = {
 
 // Controllable so a test can supply the array shape the backend actually
 // returns (staff_leave_balances[]), not the keyed object the page consumes.
-const balanceMock = vi.hoisted(() => ({ current: null as unknown }));
+const balanceMock = vi.hoisted(() => ({ current: null as unknown, error: null as Error | null }));
 
 vi.mock('@/hooks/queries/useStaff', () => ({
-  useLeaveRequests: () => ({ data: [SELECTED_REQUEST] }),
-  useStaffLeaveBalance: () => ({ data: balanceMock.current }),
+  useLeaveRequests: () => ({ data: [SELECTED_REQUEST], error: null, refetch: vi.fn() }),
+  useStaffLeaveBalance: () => ({ data: balanceMock.current, error: balanceMock.error, refetch: vi.fn() }),
 }));
+vi.mock('@/hooks/useTeacherPortal', () => ({ useTeacherStaffId: () => ({ data: 'staff-1', error: null, refetch: vi.fn() }) }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 // Expose onSelect so the regression test can trigger the previously-crashing path.
 vi.mock('@/pages/staff/LeaveManagementComponents', () => ({
@@ -71,6 +73,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StaffLeaveManagementPage', () => {
+  it('INV-TRUTH-001: distinguishes a leave balance outage from zero balances', () => { balanceMock.error = new Error('offline'); const { getByTestId, queryByText } = wrap(<StaffLeaveManagementPage />); expect(getByTestId('read-error')).toBeTruthy(); expect(queryByText('Annual Leave')).toBeNull(); balanceMock.error = null; });
   it('renders StaffLeaveManagementPage without crashing', () => {
     const { container } = wrap(<StaffLeaveManagementPage />);
     expect(container).toBeTruthy();

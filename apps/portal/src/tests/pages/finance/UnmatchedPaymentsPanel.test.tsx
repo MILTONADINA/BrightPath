@@ -27,6 +27,10 @@ vi.mock('@/components/ui/table', () => ({
   TableRow: ({ children, ...props }: any) => <tr {...props}>{children}</tr>,
 }));
 
+vi.mock('@/lib/utils', () => ({
+  formatCurrency: (amount: number, currency: string) => `${currency}:${amount}`,
+}));
+
 import { UnmatchedPaymentsPanel } from '@/pages/finance/UnmatchedPaymentsPanel';
 
 const baseProps = {
@@ -64,6 +68,21 @@ describe('UnmatchedPaymentsPanel', () => {
       <UnmatchedPaymentsPanel {...baseProps} payments={[{ id: 'pay-2', status: 'pending', amount: 100 }]} />,
     );
     expect(getAllByText('N/A').length).toBeGreaterThan(0);
+  });
+
+  it('labels each amount with its row currency and surfaces an omitted unit', () => {
+    const { getByText, queryByText } = render(
+      <UnmatchedPaymentsPanel
+        {...baseProps}
+        payments={[
+          { id: 'pay-usd', status: 'pending', amount: 5000, currency: 'USD' },
+          { id: 'pay-unknown', status: 'pending', amount: 7000, currency: null },
+        ]}
+      />,
+    );
+    expect(getByText('USD:5000')).toBeTruthy();
+    expect(getByText('Currency unavailable')).toBeTruthy();
+    expect(queryByText(/KES/)).toBeNull();
   });
 
   // PRESERVATION (F0174): a genuinely reconcilable `pending` row keeps its

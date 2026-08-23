@@ -37,7 +37,18 @@ const SCHEMA_PATH = 'backend/prisma/schema.prisma';
 const MIN_DTO_FILES = 350;
 const MIN_BOUND_DECORATORS = 1400;
 const MIN_PRISMA_MODELS = 280;
-const MIN_BINDINGS = 17;
+// INV-VERIFY-001/013 ratchet: R121 resolved the previously invisible aliases,
+// conditional destinations, controller-local DTO and int4/BigInt writers.
+const MIN_BINDINGS = 86;
+
+const tracedBinding = (
+  dto,
+  className,
+  field,
+  decorator,
+  model,
+  column,
+) => ({ dto, className, field, decorator, model, column });
 
 // Each entry is a reviewed write path, not a same-named-field guess.
 const BINDINGS = [
@@ -177,6 +188,99 @@ const BINDINGS = [
     model: 'lms_assignments',
     column: 'max_score',
   },
+
+  // R121-26 — both controllers ultimately create invoice_items rows.
+  tracedBinding(
+    'backend/src/finance/dto/create-invoice.dto.ts',
+    'InvoiceItemDto',
+    'description',
+    'MaxLength',
+    'invoice_items',
+    'description',
+  ),
+  tracedBinding(
+    'backend/src/financial/financial-invoice.dto.ts',
+    'CreateInvoiceDto',
+    'description',
+    'MaxLength',
+    'invoice_items',
+    'description',
+  ),
+
+  // R121-27 — completed int4 sweep, including aliases and conditional maps.
+  tracedBinding('backend/src/academic/dto/academic.dto.ts', 'CreateTermDto', 'number', 'Max', 'terms', 'number'),
+  tracedBinding('backend/src/academic/dto/academic.dto.ts', 'UpdateTermDto', 'number', 'Max', 'terms', 'number'),
+  tracedBinding('backend/src/boarding/dto/boarding.dto.ts', 'CreateDormitoryDto', 'current_occupancy', 'Max', 'dormitories', 'current_occupancy'),
+  tracedBinding('backend/src/boarding/dto/boarding.dto.ts', 'CreateDormitoryDto', 'floor_count', 'Max', 'dormitories', 'floor_count'),
+  tracedBinding('backend/src/boarding/dto/boarding.dto.ts', 'UpdateDormitoryDto', 'current_occupancy', 'Max', 'dormitories', 'current_occupancy'),
+  tracedBinding('backend/src/boarding/dto/boarding.dto.ts', 'UpdateDormitoryDto', 'floor_count', 'Max', 'dormitories', 'floor_count'),
+  tracedBinding('backend/src/boarding/dto/boarding.dto.ts', 'CreateRoomDto', 'current_occupancy', 'Max', 'dormitory_rooms', 'current_occupancy'),
+  tracedBinding('backend/src/boarding/dto/boarding.dto.ts', 'UpdateRoomDto', 'current_occupancy', 'Max', 'dormitory_rooms', 'current_occupancy'),
+  tracedBinding('backend/src/boarding/dto/boarding.dto.ts', 'CreateMessBillDto', 'meals_consumed', 'Max', 'mess_bills', 'meals_consumed'),
+  tracedBinding('backend/src/boarding/dto/boarding.dto.ts', 'UpdateMessBillDto', 'meals_consumed', 'Max', 'mess_bills', 'meals_consumed'),
+  tracedBinding('backend/src/classes/dto/update-class.dto.ts', 'UpdateClassDto', 'capacity', 'Max', 'classes', 'capacity'),
+  tracedBinding('backend/src/classes/dto/update-class.dto.ts', 'CreateGradeLevelDto', 'level', 'Max', 'grade_levels', 'level'),
+  tracedBinding('backend/src/classes/dto/update-class.dto.ts', 'UpdateGradeLevelDto', 'level', 'Max', 'grade_levels', 'level'),
+  tracedBinding('backend/src/communication/dto/comm-delivery.dto.ts', 'UpdateBroadcastDto', 'sentCount', 'Max', 'broadcast_logs', 'sent_count'),
+  tracedBinding('backend/src/communication/dto/comm-delivery.dto.ts', 'UpdateBroadcastDto', 'deliveredCount', 'Max', 'broadcast_logs', 'delivered_count'),
+  tracedBinding('backend/src/communication/dto/comm-delivery.dto.ts', 'UpdateBroadcastDto', 'failedCount', 'Max', 'broadcast_logs', 'failed_count'),
+  tracedBinding('backend/src/finance/dto/fee-reminder-rule.dto.ts', 'CreateFeeReminderRuleDto', 'days_offset', 'Max', 'fee_reminder_rules', 'days_before_due'),
+  tracedBinding('backend/src/finance/dto/fee-reminder-rule.dto.ts', 'CreateFeeReminderRuleDto', 'days_offset', 'Max', 'fee_reminder_rules', 'days_after_due'),
+  tracedBinding('backend/src/finance/dto/fee-reminder-rule.dto.ts', 'UpdateFeeReminderRuleDto', 'days_offset', 'Max', 'fee_reminder_rules', 'days_before_due'),
+  tracedBinding('backend/src/finance/dto/fee-reminder-rule.dto.ts', 'UpdateFeeReminderRuleDto', 'days_offset', 'Max', 'fee_reminder_rules', 'days_after_due'),
+  tracedBinding('backend/src/grades/dto/create-rubric.dto.ts', 'CreateRubricLevelDto', 'sort_order', 'Max', 'rubric_levels', 'order_index'),
+  tracedBinding('backend/src/grades/dto/create-rubric.dto.ts', 'CreateRubricCriterionDto', 'sort_order', 'Max', 'rubric_criteria', 'order_index'),
+  tracedBinding('backend/src/institution/dto/institution.dto.ts', 'CreateCareerActivityDto', 'max_participants', 'Max', 'career_exploration_activities', 'max_participants'),
+  tracedBinding('backend/src/lms/dto/create-course-material.dto.ts', 'CreateCourseMaterialDto', 'duration_seconds', 'Max', 'course_materials', 'duration_seconds'),
+  tracedBinding('backend/src/lms/dto/create-course-material.dto.ts', 'CreateCourseMaterialDto', 'display_order', 'Max', 'course_materials', 'display_order'),
+  tracedBinding('backend/src/lms/dto/material-progress.dto.ts', 'TrackMaterialProgressDto', 'time_spent_seconds', 'Max', 'material_progress', 'time_spent_seconds'),
+  tracedBinding('backend/src/misc/dto/misc-misc.dto.ts', 'CourseUnitImportRowDto', 'credits', 'Max', 'course_units', 'credits'),
+  tracedBinding('backend/src/misc/dto/misc-misc.dto.ts', 'CourseUnitImportRowDto', 'order_number', 'Max', 'course_units', 'order_number'),
+  tracedBinding('backend/src/security/dto/security-onprem.dto.ts', 'CreateApiKeyDto', 'rate_limit', 'Max', 'api_keys', 'rate_limit_per_hour'),
+  tracedBinding('backend/src/timetable/dto/timetable.dto.ts', 'CreateTimetableEntryDto', 'period_number', 'Max', 'timetable_entries', 'period_number'),
+  tracedBinding('backend/src/transport/dto/transport.dto.ts', 'UpdateVehicleDto', 'capacity', 'Max', 'transport_vehicles', 'capacity'),
+  tracedBinding('backend/src/transport/dto/transport.dto.ts', 'CreateRouteDto', 'capacity', 'Max', 'transport_routes', 'capacity'),
+  tracedBinding('backend/src/transport/dto/transport.dto.ts', 'UpdateRouteDto', 'capacity', 'Max', 'transport_routes', 'capacity'),
+  tracedBinding('backend/src/transport/dto/transport.dto.ts', 'UpdateRouteStopDto', 'stop_order', 'Max', 'route_stops', 'stop_order'),
+  tracedBinding('backend/src/transport/dto/transport.dto.ts', 'StopOrderItemDto', 'order', 'Max', 'route_stops', 'stop_order'),
+  tracedBinding('backend/src/tvet/dto/tvet.dto.ts', 'CreateCompetencyUnitDto', 'theory_hours', 'Max', 'competency_units', 'theory_hours'),
+  tracedBinding('backend/src/tvet/dto/tvet.dto.ts', 'CreateCompetencyUnitDto', 'practical_hours', 'Max', 'competency_units', 'practical_hours'),
+  tracedBinding('backend/src/tvet/dto/tvet.dto.ts', 'CreateCompetencyUnitDto', 'total_hours', 'Max', 'competency_units', 'total_hours'),
+  tracedBinding('backend/src/tvet/dto/tvet.dto.ts', 'UpdateCompetencyUnitDto', 'theory_hours', 'Max', 'competency_units', 'theory_hours'),
+  tracedBinding('backend/src/tvet/dto/tvet.dto.ts', 'UpdateCompetencyUnitDto', 'practical_hours', 'Max', 'competency_units', 'practical_hours'),
+  tracedBinding('backend/src/tvet/dto/tvet.dto.ts', 'UpdateCompetencyUnitDto', 'total_hours', 'Max', 'competency_units', 'total_hours'),
+  tracedBinding('backend/src/tvet/dto/tvet.dto.ts', 'CreateCompetencyAssessmentDto', 'attempt_number', 'Max', 'competency_assessments', 'attempt_number'),
+  tracedBinding('backend/src/tvet/dto/tvet.dto.ts', 'CreateLogbookEntryDto', 'week_number', 'Max', 'attachment_logbooks', 'week_number'),
+  tracedBinding('backend/src/tvet/dto/tvet.dto.ts', 'UpdateLogbookEntryDto', 'week_number', 'Max', 'attachment_logbooks', 'week_number'),
+
+  // Finite BIGINT destinations still need JS-safe DTO bounds.
+  tracedBinding('backend/src/academic/dto/course-material.dto.ts', 'AcademicCreateCourseMaterialDto', 'file_size', 'Max', 'course_materials', 'file_size_bytes'),
+  tracedBinding('backend/src/lms/dto/create-course-material.dto.ts', 'CreateCourseMaterialDto', 'file_size_bytes', 'Max', 'course_materials', 'file_size_bytes'),
+
+  // R121-28 — every disciplinary writer, not one representative per column.
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'DisciplinaryCreateIncidentDto', 'incident_type', 'MaxLength', 'behavior_incidents', 'incident_type'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'DisciplinaryCreateIncidentDto', 'severity', 'MaxLength', 'behavior_incidents', 'severity'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'DisciplinaryCreateIncidentDto', 'status', 'MaxLength', 'behavior_incidents', 'status'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateIncidentDto', 'incident_type', 'MaxLength', 'behavior_incidents', 'incident_type'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateIncidentDto', 'severity', 'MaxLength', 'behavior_incidents', 'severity'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateIncidentDto', 'status', 'MaxLength', 'behavior_incidents', 'status'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateActionDto', 'action_type', 'MaxLength', 'discipline_actions', 'action_type'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateActionDto', 'action_type', 'MaxLength', 'discipline_actions', 'action_type'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateHearingDto', 'decision', 'MaxLength', 'disciplinary_hearings', 'decision'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateHearingDto', 'decision', 'MaxLength', 'disciplinary_hearings', 'decision'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'RecordHearingOutcomeDto', 'decision', 'MaxLength', 'disciplinary_hearings', 'decision'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateSanctionDto', 'sanction_type', 'MaxLength', 'disciplinary_sanctions', 'sanction_type'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateSanctionDto', 'status', 'MaxLength', 'disciplinary_sanctions', 'status'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateSanctionDto', 'sanction_type', 'MaxLength', 'disciplinary_sanctions', 'sanction_type'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateSanctionDto', 'status', 'MaxLength', 'disciplinary_sanctions', 'status'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateCounselingSessionDto', 'session_type', 'MaxLength', 'counseling_sessions', 'session_type'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'CreateCounselingSessionDto', 'status', 'MaxLength', 'counseling_sessions', 'status'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateCounselingSessionDto', 'session_type', 'MaxLength', 'counseling_sessions', 'session_type'),
+  tracedBinding('backend/src/disciplinary/dto/disciplinary.dto.ts', 'UpdateCounselingSessionDto', 'status', 'MaxLength', 'counseling_sessions', 'status'),
+
+  // R121-39 / R121-40 — the last over-wide writers of these columns.
+  tracedBinding('backend/src/misc/dto/misc-staff-import.dto.ts', 'StaffImportStaffRecordDto', 'department', 'MaxLength', 'staff', 'department'),
+  tracedBinding('backend/src/finance/dto/billing-contact.dto.ts', 'BillingContactDto', 'phone', 'MaxLength', 'organizations', 'phone'),
 ];
 
 function escapeRegExp(value) {
@@ -261,7 +365,12 @@ export function parsePrismaSchema(source) {
     if (close === -1) continue;
     const body = source.slice(open + 1, close);
     const fields = new Map();
-    const field = /^[ \t]*(\w+)\s+(String|Decimal|Int|BigInt)(?:\?|\[\])?\s*([^\n]*)$/gm;
+    // INV-VERIFY-001/011: horizontal whitespace only. `\s*` consumed the next
+    // schema line, so the parser silently registered alternating fields and
+    // could not see exactly the optional int4/BigInt/VarChar columns audited in
+    // R121. A parser for a line-oriented contract must never cross the newline.
+    const field =
+      /^[ \t]*(\w+)\s+(String|Decimal|Int|BigInt)(?:\?|\[\])?[ \t]*([^\n]*)$/gm;
     for (let fieldMatch = field.exec(body); fieldMatch; fieldMatch = field.exec(body)) {
       const [, name, prismaType, tail] = fieldMatch;
       const decimal = tail.match(/@db\.Decimal\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)/);

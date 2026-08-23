@@ -3,14 +3,12 @@ import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import FilterListIcon from "@mui/icons-material/FilterList";
 import SearchIcon from "@mui/icons-material/Search";
 import { Badge } from "@/components/ui/badge";
 import { useActivities } from "@/hooks/useActivityFeed";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
 export function AuditLog() {
@@ -34,9 +32,6 @@ export function AuditLog() {
             <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
             <Input placeholder="Search activities..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} sx={{ pl: 5 }} />
           </Box>
-          <Button variant="outline" size="icon" aria-label="Filter activities">
-            <FilterListIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
-          </Button>
         </Box>
       </CardHeader>
       <CardContent>

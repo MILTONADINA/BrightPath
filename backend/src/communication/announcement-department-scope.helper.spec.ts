@@ -62,4 +62,28 @@ describe('announcementDepartmentScope', () => {
       ),
     ).resolves.toEqual({});
   });
+
+  it('does not turn a school-scoped admin row into tenant-wide announcement access', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'school-a' },
+    ]);
+
+    await expect(
+      announcementDepartmentScope(
+        prisma as unknown as PrismaService,
+        'tenant-1',
+        'admin-1',
+      ),
+    ).resolves.toEqual({
+      OR: [
+        { department_id: null },
+        { departments: { organization_id: { in: ['school-a'] } } },
+        {
+          announcement_department_recipients: {
+            some: { tenant_id: 'tenant-1', user_id: 'admin-1' },
+          },
+        },
+      ],
+    });
+  });
 });

@@ -93,6 +93,46 @@ describe('computeInvoiceStats — per-currency aggregate', () => {
     expect(stats.overdueCount).toBe(2);
   });
 
+  it('counts pending and partial obligations, never draft, in pendingCount', async () => {
+    const prisma = makePrisma({ tenantCurrency: 'KES' });
+
+    await computeInvoiceStats(prisma, TENANT);
+
+    const pendingWhere = prisma.invoices.count.mock.calls[1][0].where;
+    // Pin the externally meaningful cohort instead of recomputing the helper's
+    // filter from its production constant (INV-VERIFY-023).
+    expect(pendingWhere.status).toEqual({ in: ['pending', 'partial'] });
+    expect(pendingWhere.status.in).toContain('partial');
+    expect(pendingWhere.status.in).not.toContain('draft');
+    // Overdue has its own card/count and is not double-classified as pending.
+    expect(pendingWhere.status.in).not.toContain('overdue');
+  });
+
+  it('applies one organization and issue-date cohort to every sum and count', async () => {
+    const prisma = makePrisma({ tenantCurrency: 'KES' });
+    await computeInvoiceStats(prisma, TENANT, {
+      organizationId: 'school-a',
+      startDate: '2026-03-01',
+      endDate: '2026-03-31',
+    });
+
+    const calls = [
+      prisma.invoices.aggregate.mock.calls[0],
+      ...prisma.invoices.count.mock.calls,
+    ];
+    expect(calls).toHaveLength(4);
+    for (const [args] of calls) {
+      expect(args.where).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: 'school-a',
+        issue_date: {
+          gte: new Date('2026-03-01T00:00:00.000Z'),
+          lte: new Date('2026-03-31T00:00:00.000Z'),
+        },
+      });
+    }
+  });
+
   it('returns the currency the money fields are denominated in', async () => {
     const prisma = makePrisma({
       tenantCurrency: 'NGN',

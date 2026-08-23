@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,13 +15,22 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
+const hooks = vi.hoisted(() => ({
+  organization: { data: 'org-1', isLoading: false, error: null as Error | null },
+  institutions: { data: [] as any[], isLoading: false, error: null as Error | null },
+  tenants: { data: [] as any[], isLoading: false, error: null as Error | null },
+  refetchOrganization: vi.fn(), refetchInstitutions: vi.fn(), refetchTenants: vi.fn(),
+}));
+
 vi.mock('@/hooks/useSubscriptionManagement', () => ({
-  useOrganizationInstitutions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useOrganizationInstitutions: () => ({ ...hooks.institutions, refetch: hooks.refetchInstitutions }),
   useAssignInstitutionToOrg: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useRemoveInstitutionFromOrg: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAvailableTenants: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useUserOrganization: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAvailableTenants: () => ({ ...hooks.tenants, refetch: hooks.refetchTenants }),
+  useUserOrganization: () => ({ ...hooks.organization, refetch: hooks.refetchOrganization })
 }));
+
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ retry }: any) => <button onClick={retry}>Retry institution data</button> }));
 
 vi.mock('@/components/DashboardLayout', () => ({
   DashboardLayout: ({ children, ...props }: any) => <div data-testid="dashboardlayout" {...props}>{children}</div>
@@ -85,8 +94,26 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('InstitutionManagement', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    hooks.organization.error = null; hooks.organization.data = 'org-1';
+    hooks.institutions.error = null; hooks.tenants.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<InstitutionManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it.each(['organization', 'institutions', 'tenants'] as const)('renders a retryable error before false organization UI when %s fails', (failedRead) => {
+    hooks[failedRead].error = new Error(`${failedRead} unavailable`);
+    wrap(<InstitutionManagement />);
+    expect(screen.getByRole('button', { name: 'Retry institution data' })).toBeTruthy();
+    expect(screen.queryByText('No Institutions Yet')).toBeNull();
+    expect(screen.queryByText('You must be part of an organization to manage institutions.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry institution data' }));
+    expect(hooks.refetchOrganization).toHaveBeenCalledOnce();
+    expect(hooks.refetchInstitutions).toHaveBeenCalledOnce();
+    expect(hooks.refetchTenants).toHaveBeenCalledOnce();
   });
 });

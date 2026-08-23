@@ -129,7 +129,7 @@ export function PlanSelector({
                         Price:
                       </Box>
                       <Box component="span" sx={{ fontWeight: 600 }}>
-                        KES {plan.monthly_price}/month
+                        {plan.monthly_price}/month (currency unavailable)
                       </Box>
                     </Box>
                     <Box sx={{ display: "flex", justifyContent: "space-between" }}>

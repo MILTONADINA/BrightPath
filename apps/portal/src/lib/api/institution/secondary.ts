@@ -36,8 +36,8 @@ export interface FormStream {
   academic_year_id: string;
   form_level: number;
   stream_name: string;
-  combination_id?: string;
   class_teacher_id?: string;
+  class_teacher_name: string | null;
   max_capacity?: number;
   is_active: boolean;
   created_at: string;

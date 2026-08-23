@@ -14,9 +14,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { PlanInstance } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
+
+type CurrencyPlanInstance = PlanInstance & { currency?: string | null };
 
 interface SubscriptionManagementDialogProps {
-  subscription: PlanInstance;
+  subscription: CurrencyPlanInstance;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -30,6 +33,11 @@ export function SubscriptionManagementDialog({
   const { locale } = useTenantConfig();
 
   if (!subscription) return null;
+
+  const formattedMonthlyPrice = formatFeeAggregate(
+    subscription.monthly_price,
+    resolveNamedFeeCurrency(subscription.currency),
+  );
 
   const handleAction = () => {
     switch (action) {
@@ -98,10 +106,7 @@ export function SubscriptionManagementDialog({
               <div>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Price</Box>
                 <Box component="p" sx={{ fontWeight: 500 }}>
-                  {new Intl.NumberFormat("en-KE", {
-                    style: "currency",
-                    currency: "KES",
-                  }).format(subscription.monthly_price)}{" "}
+                  {formattedMonthlyPrice}{" "}
                   / {subscription.cadence === "monthly" ? "month" : "year"}
                 </Box>
               </div>

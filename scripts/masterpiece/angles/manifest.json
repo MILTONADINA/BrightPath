@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "tasks": [
+    {
+      "id": "c1",
+      "kind": "sweep",
+      "brief": "c1.txt",
+      "include": [
+        "backend/src/finance/**",
+        "supabase/functions/_shared/stripe-amount.ts",
+        "supabase/functions/_shared/mobile-money-settlement.ts",
+        "supabase/functions/_shared/subscription-collection-reservation.ts",
+        "supabase/functions/create-stripe-payment-intent/**",
+        "supabase/functions/initiate-*-payment/**",
+        "supabase/functions/*-webhook/**",
+        "apps/portal/src/lib/api/financial/**"
+      ]
+    },
+    {
+      "id": "c2",
+      "kind": "sweep",
+      "brief": "c2.txt",
+      "include": [
+        "backend/src/**/*.controller.ts",
+        "backend/src/**/*.service.ts",
+        "backend/src/auth/**"
+      ]
+    },
+    {
+      "id": "c3",
+      "kind": "sweep",
+      "brief": "c3.txt",
+      "include": [
+        "apps/flutter/lib/core/offline/**",
+        "apps/flutter/lib/features/*/data/**",
+        "apps/flutter/lib/**/*save*service*.dart"
+      ]
+    },
+    {
+      "id": "c4",
+      "kind": "sweep",
+      "brief": "c4.txt",
+      "include": [
+        "supabase/functions/**"
+      ]
+    },
+    {
+      "id": "c5",
+      "kind": "sweep",
+      "brief": "c5.txt",
+      "include": [
+        "apps/portal/src/**",
+        "apps/portal/src/pages/**",
+        "apps/portal/src/components/**"
+      ]
+    },
+    {
+      "id": "c6",
+      "kind": "sweep",
+      "brief": "c6.txt",
+      "include": [
+        "backend/prisma/schema.prisma",
+        "backend/src/**"
+      ]
+    },
+    {
+      "id": "c7",
+      "kind": "sweep",
+      "brief": "c7.txt",
+      "include": [
+        "packages/**",
+        "backend/openapi.json",
+        "apps/marketing/**"
+      ]
+    },
+    {
+      "id": "c8",
+      "kind": "sweep",
+      "brief": "c8.txt",
+      "include": [
+        "apps/flutter/lib/**",
+        "apps/flutter/lib/features/**",
+        "apps/flutter/lib/l10n/**"
+      ]
+    },
+    {
+      "id": "c9",
+      "kind": "sweep",
+      "brief": "c9.txt",
+      "include": [
+        ".github/workflows/**",
+        "supabase/migrations/**",
+        "scripts/**",
+        "vercel.json",
+        "apps/*/vercel.json",
+        "apps/flutter/pubspec.yaml",
+        "apps/flutter/pubspec.lock",
+        "apps/flutter/android/**",
+        "apps/flutter/ios/**"
+      ]
+    },
+    {
+      "id": "c10",
+      "kind": "self_review",
+      "brief": "c10.txt",
+      "pinned_ref": "be7589d0b",
+      "assignment": "pinned_diff",
+      "include": [
+        "**"
+      ]
+    }
+  ]
+}

@@ -229,7 +229,7 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
             {/* Insights */}
             <Card>
                 <CardHeader>
-                    <CardTitle>Insights & Recommendations</CardTitle>
+                    <CardTitle>Insights &amp; Recommendations</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>

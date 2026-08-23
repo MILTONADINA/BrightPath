@@ -15,8 +15,11 @@ export class BoardingService {
   ) {}
 
   // ========== DORMITORIES ==========
-  createDormitory(data: Prisma.dormitoriesUncheckedCreateInput) {
-    return this.rooms.createDormitory(data);
+  createDormitory(
+    data: Prisma.dormitoriesUncheckedCreateInput,
+    actorUserId: string,
+  ) {
+    return this.rooms.createDormitory(data, actorUserId);
   }
   findAllDormitories(
     tenantId: string,

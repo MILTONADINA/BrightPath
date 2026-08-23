@@ -116,7 +116,7 @@ describe('UsageOverageManager', () => {
     expect(screen.getByRole('button', { name: /Retry billing data/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Generate Overage Invoice/i })).toBeDisabled();
     expect(screen.queryByText('173 / 100 allowed')).toBeNull();
-    expect(screen.queryByText('KES 4,850')).toBeNull();
+    expect(screen.queryByText('$ 4,850')).toBeNull();
     expect(invoiceMock).not.toHaveBeenCalled();
   });
 
@@ -190,7 +190,7 @@ describe('UsageOverageManager', () => {
       // 30 students * 50 = 1,500 ; 2.5 GB * 100 = 250 ; total = 1,750
       const totalLabel = await screen.findByText('Total Overage Charges');
       expect(totalLabel).toBeTruthy();
-      expect(await screen.findByText('KES 1,750')).toBeTruthy();
+      expect(await screen.findByText('$ 1,750')).toBeTruthy();
 
       fireEvent.click(screen.getByText(/Generate Overage Invoice/i));
 
@@ -204,7 +204,7 @@ describe('UsageOverageManager', () => {
         (s: number, it: { amount: number }) => s + it.amount,
         0,
       );
-      // The exact money invariant: invoice total == displayed total (1,750 KES).
+      // The exact money invariant: invoice total == displayed total (USD 1,750).
       expect(sumOfAmounts).toBe(1750);
 
       // Each line's amount must equal quantity * unit_price (self-consistent).
@@ -212,7 +212,7 @@ describe('UsageOverageManager', () => {
         expect(item.amount).toBeCloseTo(item.quantity * item.unit_price, 5);
       }
 
-      // Canonical unit prices used (KES 50 / student, KES 100 / GB).
+      // Canonical subscription-ledger unit prices (USD 50 / student, USD 100 / GB).
       const studentLine = call.items.find((it: { description: string }) =>
         /Student Overage/.test(it.description),
       );

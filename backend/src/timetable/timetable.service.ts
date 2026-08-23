@@ -9,6 +9,7 @@ import { assertTimetableFksInTenant } from './timetable-tenant-guard';
 import { createTimetableForTenant } from './timetable-create.helper';
 import { CreateTimetableDto } from './dto/timetable.dto';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 @Injectable()
 export class TimetableService {
@@ -59,7 +60,8 @@ export class TimetableService {
         timetable_entries: {
           include: {
             class_sections: true,
-            subjects: true,
+            // INV-CONTRACT-008: `subjects: true` drags in `department_id`,
+            subjects: { select: SUBJECT_APPLIED_SELECT }, // unapplied → P2022
             staff: { select: STAFF_IDENTITY_SELECT },
           },
           orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],

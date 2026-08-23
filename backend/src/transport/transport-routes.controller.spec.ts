@@ -23,6 +23,11 @@ describe('TransportRoutesController', () => {
   // client omits it (resolveTenantOrganizationId → organizations.findFirst).
   const mockPrisma = {
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: 'org-1' }]),
+    },
     driver_vehicle_assignments: { findMany: jest.fn() },
   };
 
@@ -63,11 +68,10 @@ describe('TransportRoutesController', () => {
     it('should call service with tenant_id + server-resolved organization_id', async () => {
       const data = { route_name: 'Route A' } as any;
       await controller.createRoute(data, mockReq());
-      expect(mockTransportService.createRoute).toHaveBeenCalledWith({
-        ...data,
-        organization_id: 'org-1',
-        tenant_id: 'tenant-1',
-      });
+      expect(mockTransportService.createRoute).toHaveBeenCalledWith(
+        { ...data, organization_id: 'org-1', tenant_id: 'tenant-1' },
+        'user-1',
+      );
     });
 
     it('should use a client-supplied organization_id when present', async () => {
@@ -76,6 +80,7 @@ describe('TransportRoutesController', () => {
       expect(mockPrisma.organizations.findFirst).not.toHaveBeenCalled();
       expect(mockTransportService.createRoute).toHaveBeenCalledWith(
         expect.objectContaining({ organization_id: 'org-x' }),
+        'user-1',
       );
     });
 

@@ -152,12 +152,12 @@ void main() {
     });
 
     test('identity retry stays on its error route while session hydrates', () {
-      final hydrating = AuthState(
+      const hydrating = AuthState(
         status: AuthStatus.unknown,
         user: User(
           id: 'user-1',
-          appMetadata: const {},
-          userMetadata: const {},
+          appMetadata: {},
+          userMetadata: {},
           aud: 'authenticated',
           createdAt: '2026-08-21T00:00:00Z',
         ),

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -70,17 +70,35 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div data-testid="inventory-error">{title}<button onClick={retry}>Retry</button></div>,
+}));
 
 import InventoryManagement from '@/pages/inventory/InventoryManagement';
+import { fetchInventoryItems } from '@/lib/api/inventory';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+};
 
 describe('InventoryManagement', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchInventoryItems).mockResolvedValue([]);
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<InventoryManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders and retries a read rejection before the empty inventory row', async () => {
+    vi.mocked(fetchInventoryItems).mockRejectedValueOnce(new Error('inventory outage'));
+    wrap(<InventoryManagement />);
+    expect(await screen.findByTestId('inventory-error')).toHaveTextContent('Inventory unavailable');
+    expect(screen.queryByText('No items found')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(fetchInventoryItems).toHaveBeenCalledTimes(2));
   });
 });

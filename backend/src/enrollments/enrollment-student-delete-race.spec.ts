@@ -58,6 +58,7 @@ describe('enrollment create versus student deletion', () => {
         findMany: jest.fn().mockResolvedValue([{ id: 'year-race' }]),
       },
       student_enrollments: {
+        findFirst: jest.fn().mockResolvedValue(null),
         count: jest.fn(async () => {
           guarded();
           await insertGate;
@@ -147,6 +148,7 @@ describe('enrollment create versus student deletion', () => {
         findMany: jest.fn().mockResolvedValue([{ id: 'year-live' }]),
       },
       student_enrollments: {
+        findFirst: jest.fn().mockResolvedValue(null),
         count: jest.fn(),
         create: jest.fn().mockResolvedValue(created),
       },

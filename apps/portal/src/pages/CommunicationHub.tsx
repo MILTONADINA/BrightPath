@@ -14,10 +14,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function CommunicationHub() {
-  const { templates, pendingApprovals, isLoading } = useCommunicationTemplates();
+  const { templates, pendingApprovals, isLoading, error, refetch } = useCommunicationTemplates();
   const [selectedTab, setSelectedTab] = useState("templates");
+
+  if (isLoading) return <Box sx={{ textAlign: "center", py: 8 }}>Loading communication data...</Box>;
+  // INV-TRUTH-001: failed template/approval reads must not render zero summaries or writable empty workflows.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   return (
     <Box sx={{ maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
@@ -74,9 +79,7 @@ export default function CommunicationHub() {
         </TabsList>
 
         <TabsContent value="templates" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 3 }}>
-          {isLoading ? (
-            <Box sx={{ textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>Loading templates...</Box>
-          ) : templates.length === 0 ? (
+          {templates.length === 0 ? (
             <Card>
               <CardContent sx={{ textAlign: 'center', py: 6 }}>
                 <DescriptionIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />

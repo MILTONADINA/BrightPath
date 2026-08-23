@@ -52,6 +52,7 @@ export async function studentLifecycleStats(
   prisma: PrismaService,
   tenantId: string,
   at: Date = new Date(),
+  organizationId: string | null = null,
 ): Promise<StudentLifecycleStats> {
   const localDay = await resolveTenantLocalDate(prisma, tenantId, at);
   const monthStart = startOfMonthUtc(localDay);
@@ -62,11 +63,15 @@ export async function studentLifecycleStats(
   // bound counts next term's admissions in THIS month's intake, and counts
   // them again every month until they arrive.
   const nextMonthStart = monthsBefore(monthStart, -1);
+  const organizationWhere = organizationId
+    ? { organization_id: organizationId }
+    : {};
 
   const [newEnrollments, withdrawals, graduated, left] = await Promise.all([
     prisma.students.count({
       where: {
         tenant_id: tenantId,
+        ...organizationWhere,
         deleted_at: null,
         enrollment_date: { gte: monthStart, lt: nextMonthStart },
       },
@@ -74,6 +79,7 @@ export async function studentLifecycleStats(
     prisma.students.count({
       where: {
         tenant_id: tenantId,
+        ...organizationWhere,
         deleted_at: null,
         withdrawal_date: { gte: monthStart, lt: nextMonthStart },
       },
@@ -81,6 +87,7 @@ export async function studentLifecycleStats(
     prisma.students.count({
       where: {
         tenant_id: tenantId,
+        ...organizationWhere,
         deleted_at: null,
         graduation_date: { gte: yearStart, lt: nextMonthStart },
       },
@@ -88,6 +95,7 @@ export async function studentLifecycleStats(
     prisma.students.count({
       where: {
         tenant_id: tenantId,
+        ...organizationWhere,
         deleted_at: null,
         withdrawal_date: { gte: yearStart, lt: nextMonthStart },
       },

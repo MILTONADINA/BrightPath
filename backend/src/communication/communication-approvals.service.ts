@@ -56,7 +56,7 @@ export class CommunicationApprovalsService {
         : Promise.resolve([]),
       requesterIds.length
         ? this.prisma.profiles.findMany({
-            where: { id: { in: requesterIds } },
+            where: { id: { in: requesterIds }, tenant_id: tenantId },
             select: { id: true, full_name: true },
             take: requesterIds.length, // bounded by the in-list
           })

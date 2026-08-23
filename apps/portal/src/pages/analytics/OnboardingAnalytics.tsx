@@ -25,14 +25,15 @@ import {
   useActiveUserMetrics,
   useEngagementMetrics,
 } from "@/hooks/useOnboardingAnalytics";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import Box from "@mui/material/Box";
 
 export default function OnboardingAnalytics() {
 
-  const { data: funnelData, isLoading: funnelLoading } = useOnboardingFunnelData();
+  const { data: funnelData, isLoading: funnelLoading, error: funnelError, refetch: refetchFunnel } = useOnboardingFunnelData();
   const { dau, wau, mau } = useActiveUserMetrics();
-  const { data: engagementData, isLoading: engagementLoading } = useEngagementMetrics(30);
+  const { data: engagementData, isLoading: engagementLoading, error: engagementError, refetch: refetchEngagement } = useEngagementMetrics(30);
 
   if (funnelLoading || engagementLoading) {
     return (
@@ -40,6 +41,12 @@ export default function OnboardingAnalytics() {
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
+  }
+
+  const readError = funnelError || engagementError;
+  if (readError) {
+    // INV-TRUTH-001: failed aggregates must not populate the stat cards with 0.
+    return <ErrorState error={readError} title="Failed to load onboarding analytics" retry={() => { void refetchFunnel(); void refetchEngagement(); }} />;
   }
 
   return (

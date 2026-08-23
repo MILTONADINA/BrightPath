@@ -13,6 +13,7 @@ import {
   MaxLength,
   ValidateNested,
   IsNotEmpty,
+  IsBoolean,
   ArrayMaxSize,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
@@ -42,6 +43,14 @@ export const CALENDAR_EVENT_TYPES = [
   'assembly',
 ] as const;
 export type CalendarEventType = (typeof CALENDAR_EVENT_TYPES)[number];
+export const CALENDAR_MEETING_PLATFORMS = [
+  'google_meet',
+  'zoom',
+  'teams',
+  'other',
+] as const;
+export type CalendarMeetingPlatform =
+  (typeof CALENDAR_MEETING_PLATFORMS)[number];
 
 export class CreateCalendarEventDto {
   @ApiProperty({ description: 'Event title', example: 'Staff Meeting' })
@@ -83,6 +92,7 @@ export class CreateCalendarEventDto {
     default: false,
   })
   @IsOptional()
+  @IsBoolean()
   allDay?: boolean;
 
   @ApiPropertyOptional({ description: 'Event location' })
@@ -95,6 +105,28 @@ export class CreateCalendarEventDto {
   @IsOptional()
   @IsObject()
   metadata?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ enum: CALENDAR_MEETING_PLATFORMS })
+  @IsOptional()
+  @IsEnum(CALENDAR_MEETING_PLATFORMS)
+  meetingPlatform?: CalendarMeetingPlatform;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  syncToCalendar?: boolean;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  reminderEnabled?: boolean;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 168, default: 24 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(168)
+  reminderHoursBefore?: number;
 }
 
 export class UpdateCalendarEventDto {
@@ -135,6 +167,7 @@ export class UpdateCalendarEventDto {
 
   @ApiPropertyOptional({ description: 'Is this an all-day event' })
   @IsOptional()
+  @IsBoolean()
   allDay?: boolean;
 
   // R22-01: mirror the create-DTO 200-char cap on location.
@@ -148,6 +181,28 @@ export class UpdateCalendarEventDto {
   @IsOptional()
   @IsObject()
   metadata?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ enum: CALENDAR_MEETING_PLATFORMS })
+  @IsOptional()
+  @IsEnum(CALENDAR_MEETING_PLATFORMS)
+  meetingPlatform?: CalendarMeetingPlatform;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  syncToCalendar?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  reminderEnabled?: boolean;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 168 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(168)
+  reminderHoursBefore?: number;
 }
 
 export class CalendarEventsQueryDto {

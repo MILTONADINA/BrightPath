@@ -28,7 +28,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateDormitoryDto, UpdateDormitoryDto } from './dto/boarding.dto';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
+import { resolveActorOrganizationId } from '../common/organization-tenant-guard';
 import { BOARDING_WELFARE_READ_ROLES } from './boarding-welfare.access';
 
 @ApiTags('Boarding')
@@ -50,17 +50,19 @@ export class BoardingController {
   async createDormitory(@Body() data: CreateDormitoryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    // organization_id is server-derived from the caller's tenant when the client
-    // does not supply one (mirrors the tenant_id pattern). The service validates
-    // an explicitly-supplied org against the tenant.
+    // Derive an unambiguous actor school when omitted; the service validates an
+    // explicit school against both the tenant and the actor's role scope.
     const organizationId =
       data.organization_id ??
-      (await resolveTenantOrganizationId(this.prisma, tenantId));
-    return this.boardingService.createDormitory({
-      ...data,
-      organization_id: organizationId,
-      tenant_id: tenantId,
-    });
+      (await resolveActorOrganizationId(
+        this.prisma,
+        tenantId,
+        req.user?.sub ?? '',
+      ));
+    return this.boardingService.createDormitory(
+      { ...data, organization_id: organizationId, tenant_id: tenantId },
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('dormitories')

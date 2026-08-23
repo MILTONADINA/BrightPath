@@ -42,6 +42,25 @@ export async function commitBulkAttendance(
         student_id: studentId,
         status: args.status,
       }));
+    const alreadyAbsent =
+      args.status === 'absent'
+        ? await tx.attendance_entries.findMany({
+            // prisma-scan-allow-unbounded: the validated request DTO caps this
+            // exact student_id IN-list at 100 and every prior absence is needed.
+            where: {
+              tenant_id: args.tenantId,
+              attendance_record_id: record.id,
+              student_id: { in: args.studentIds },
+              status: 'absent',
+            },
+            select: { student_id: true },
+          })
+        : [];
+    const priorAbsentIds = new Set(alreadyAbsent.map((row) => row.student_id));
+    const newlyAbsentStudentIds =
+      args.status === 'absent'
+        ? args.studentIds.filter((id) => !priorAbsentIds.has(id))
+        : [];
     const results = await upsertAttendanceEntriesInTransaction(
       tx,
       entries,
@@ -59,6 +78,6 @@ export async function commitBulkAttendance(
     if (completed.count !== 1) {
       throw new ConflictException('Attendance session changed concurrently');
     }
-    return { record, results };
+    return { record, results, newlyAbsentStudentIds };
   });
 }

@@ -16,6 +16,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CLIENT_AUTHORED_INVOICE_STATUSES } from '../invoice-status';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // F-018: every monetary field is bounded to (0.01 .. 10,000,000) with at most
 // two decimal places, mirroring finance/dto/create-payment.dto.ts:41-42. Without
@@ -27,14 +28,19 @@ export class InvoiceItemDto {
   @ApiProperty({ description: 'Line item description', example: 'Tuition Fee' })
   @IsNotEmpty()
   @IsString()
+  // INV-CONTRACT-007 / INV-VERIFY-013: invoice_items.description is
+  // VARCHAR(255); accepting a longer item made the nested create fail as a 500.
+  @MaxLength(255)
   description!: string;
 
-  @ApiProperty({ description: 'Line item amount', example: 15000 })
+  @ApiProperty({
+    description: 'Exact decimal line item amount',
+    example: '15000.00',
+    type: String,
+  })
   @IsNotEmpty()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0.01, { message: 'amount must be at least 0.01' })
-  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
-  amount!: number;
+  @IsExactMoney({ min: '0.01', max: '10000000' })
+  amount!: string;
 
   @ApiPropertyOptional({ description: 'Fee profile UUID for this line item' })
   @IsOptional()
@@ -48,12 +54,14 @@ export class InvoiceItemDto {
   @Max(MONEY_MAX, { message: 'quantity cannot exceed 10,000,000' })
   quantity?: number;
 
-  @ApiPropertyOptional({ description: 'Unit price', example: 15000 })
+  @ApiPropertyOptional({
+    description: 'Exact decimal unit price',
+    example: '15000.00',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0.01, { message: 'unit_price must be at least 0.01' })
-  @Max(MONEY_MAX, { message: 'unit_price cannot exceed 10,000,000' })
-  unit_price?: number;
+  @IsExactMoney({ min: '0.01', max: '10000000' })
+  unit_price?: string;
 }
 
 export class CreateInvoiceWithItemsDto {
@@ -100,30 +108,30 @@ export class CreateInvoiceWithItemsDto {
 
   @ApiPropertyOptional({
     description: 'Subtotal before discounts',
-    example: 30000,
+    example: '30000.00',
+    type: String,
   })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0, { message: 'subtotal cannot be negative' })
-  @Max(MONEY_MAX, { message: 'subtotal cannot exceed 10,000,000' })
-  subtotal?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  subtotal?: string;
 
-  @ApiPropertyOptional({ description: 'Discount amount', example: 2000 })
+  @ApiPropertyOptional({
+    description: 'Exact decimal discount amount',
+    example: '2000.00',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0, { message: 'discount_amount cannot be negative' })
-  @Max(MONEY_MAX, { message: 'discount_amount cannot exceed 10,000,000' })
-  discount_amount?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  discount_amount?: string;
 
   @ApiPropertyOptional({
     description: 'Total amount after discounts',
-    example: 28000,
+    example: '28000.00',
+    type: String,
   })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0, { message: 'total_amount cannot be negative' })
-  @Max(MONEY_MAX, { message: 'total_amount cannot exceed 10,000,000' })
-  total_amount?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  total_amount?: string;
 
   @ApiPropertyOptional({
     description: 'Operator-managed invoice status',

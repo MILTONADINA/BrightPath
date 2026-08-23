@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { applyAccessibilityPreferences } from "@/lib/accessibility/preference-effects";
 
 export type { AccessibilityPreferences } from "@/lib/api/analytics";
 
@@ -51,13 +52,23 @@ export function useAccessibility() {
     ...DEFAULT_PREFERENCES, ...dbPreferences, ...localPrefs,
   }), [dbPreferences, localPrefs]);
 
+  // Apply the preferences, don't just record them. `high-contrast` and
+  // `reduced-motion` have rules in index.css; `large-text` and
+  // `focus-indicators` had NONE anywhere in the portal, so both toggles
+  // persisted (localStorage + backend) and changed nothing on screen.
+  // preference-effects.ts installs the rules that make them real
+  // (INV-TRUTH-003).
   useEffect(() => {
     if (typeof document === "undefined") return;
-    const root = document.documentElement;
-    root.classList.toggle("high-contrast", preferences.high_contrast);
-    root.classList.toggle("large-text", preferences.large_text);
-    root.classList.toggle("focus-indicators", preferences.focus_indicators);
-    root.classList.toggle("reduced-motion", preferences.reduce_motion);
+    applyAccessibilityPreferences(
+      {
+        high_contrast: preferences.high_contrast,
+        large_text: preferences.large_text,
+        focus_indicators: preferences.focus_indicators,
+        reduce_motion: preferences.reduce_motion,
+      },
+      document,
+    );
   }, [preferences]);
 
   const updateMutation = useMutation({

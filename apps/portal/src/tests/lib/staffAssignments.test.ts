@@ -30,9 +30,9 @@ import {
   updateStaffAssignment,
   endStaffAssignment,
   deleteStaffAssignment,
-  listTenantStaffAssignments,
   type StaffAssignment,
 } from '@/lib/staffAssignments';
+import * as staffAssignmentsApi from '@/lib/staffAssignments';
 
 const SAMPLE: StaffAssignment = {
   id: 'sa-1',
@@ -44,6 +44,10 @@ const SAMPLE: StaffAssignment = {
   created_at: '2025-01-01',
   updated_at: '2025-01-01',
 };
+
+it('does not export a tenant-list wrapper for the nonexistent GET /staff/assignments route', () => {
+  expect('listTenantStaffAssignments' in staffAssignmentsApi).toBe(false);
+});
 
 describe('getUserStaffAssignments', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -177,21 +181,5 @@ describe('deleteStaffAssignment', () => {
     const result = await deleteStaffAssignment('sa-1');
     expect(result.success).toBe(false);
     expect(result.error).toContain('Forbidden');
-  });
-});
-
-describe('listTenantStaffAssignments', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('fetches all assignments', async () => {
-    mockGet.mockResolvedValue({ data: [SAMPLE] });
-    const result = await listTenantStaffAssignments();
-    expect(result).toEqual([SAMPLE]);
-    expect(mockGet).toHaveBeenCalledWith('/staff/assignments');
-  });
-
-  it('returns empty array when data is null', async () => {
-    mockGet.mockResolvedValue({ data: null });
-    expect(await listTenantStaffAssignments()).toEqual([]);
   });
 });

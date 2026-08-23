@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,19 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const funnel = vi.hoisted(() => ({
+  data: null as any,
+  isLoading: true,
+  error: null as unknown,
+  refetch: vi.fn(),
+}));
+
 vi.mock('@/hooks/useOnboardingAnalytics', () => ({
-  useOnboardingFunnelData: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useOnboardingFunnelData: () => funnel,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div><span>{title}</span><button onClick={retry}>Retry</button></div>,
 }));
 
 vi.mock('@/lib/utils/time', () => ({
@@ -37,8 +48,23 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('OnboardingFunnel', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.assign(funnel, { data: null, isLoading: true, error: null });
+  });
+
   it('renders OnboardingFunnel without crashing', () => {
     const { container } = wrap(<OnboardingFunnel startDate={undefined as any} endDate={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders and retries a failed funnel read instead of returning null', () => {
+    Object.assign(funnel, { isLoading: false, error: new Error('funnel unavailable') });
+
+    wrap(<OnboardingFunnel />);
+
+    expect(screen.getByText('Failed to load onboarding funnel')).toBeTruthy();
+    fireEvent.click(screen.getByText('Retry'));
+    expect(funnel.refetch).toHaveBeenCalledTimes(1);
   });
 });

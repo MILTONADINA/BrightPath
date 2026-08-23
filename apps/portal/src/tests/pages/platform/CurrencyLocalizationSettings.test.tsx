@@ -301,8 +301,8 @@ describe('CurrencyLocalizationSettings', () => {
     expect(screen.queryByText('Currency & Localization')).toBeNull();
   });
 
-  it('renders the error state when a settings query fails', () => {
-    settings.byKey = { default_language: { data: undefined, isLoading: false, error: new Error('boom') } };
+  it.each(['currencies', 'languages', 'default_currency', 'default_language'])('renders the error state when %s fails', (key) => {
+    settings.byKey = { [key]: { data: undefined, isLoading: false, error: new Error('boom') } };
     wrap(<CurrencyLocalizationSettings />);
     expect(screen.getByTestId('errorstate')).toBeTruthy();
     expect(screen.queryByText('Currency & Localization')).toBeNull();

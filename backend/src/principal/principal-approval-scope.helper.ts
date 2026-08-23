@@ -1,9 +1,9 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES, ROLE_ALIASES } from '../auth/app-roles';
+import { ForbiddenException } from '@nestjs/common';
 
 const TENANT_WIDE_ROLES = new Set<string>([
   APP_ROLES.OWNER,
-  APP_ROLES.ORG_ADMIN,
   APP_ROLES.PLATFORM_ADMIN,
 ]);
 
@@ -12,6 +12,7 @@ const SCHOOL_LEADERSHIP_ROLES = new Set<string>([
   APP_ROLES.DEPUTY_PRINCIPAL,
   APP_ROLES.TVET_PRINCIPAL,
   APP_ROLES.ADMIN,
+  APP_ROLES.ORG_ADMIN,
 ]);
 
 function storedRoleNames(roles: ReadonlySet<string>): string[] {
@@ -106,4 +107,16 @@ export async function resolvePrincipalApprovalScope(
 
 export function schoolScopeMissing(scope: PrincipalApprovalScope): boolean {
   return !scope.tenantWide && !scope.organizationId;
+}
+
+/** Missing approval authority is an error state, never an all-clear queue. */
+export async function requirePrincipalApprovalScope(
+  prisma: PrismaService,
+  userId: string,
+): Promise<PrincipalApprovalScope> {
+  const scope = await resolvePrincipalApprovalScope(prisma, userId);
+  if (!scope || schoolScopeMissing(scope)) {
+    throw new ForbiddenException('Principal approval scope is unavailable');
+  }
+  return scope;
 }

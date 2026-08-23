@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -44,5 +44,12 @@ describe('HelpCenter', () => {
   it('renders HelpCenter without crashing', () => {
     const { container } = wrap(<HelpCenter />);
     expect(container).toBeTruthy();
+  });
+
+  it('labels unavailable articles as summaries without clickable affordances', () => {
+    const { container } = wrap(<HelpCenter />);
+    expect(screen.getAllByText('Summary only')).toHaveLength(7);
+    expect(container.querySelectorAll('a')).toHaveLength(0);
+    expect(container.querySelector('[data-testid="OpenInNewIcon"]')).toBeNull();
   });
 });

@@ -21,6 +21,7 @@ import { Separator } from "@/components/ui/separator";
 import { useState } from "react";
 import { UpgradeRequestDialog } from "./UpgradeRequestDialog";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function PlanSettings() {
   const { profile } = useAuth();
@@ -29,11 +30,7 @@ export function PlanSettings() {
   const { currentUsage: usage } = useUsageTracking();
   const typedUsage = usage as UsageData | null | undefined;
 
-  // Fetch current plan instance. When the tenant has no active plan (or the
-  // endpoint is unavailable) we return null and let the render fall back to the
-  // "Free Plan" defaults below — throwing here put the query into a retrying
-  // error state and left the page stuck/blank.
-  const { data: planInstance, isLoading: planLoading } = useQuery({
+  const { data: planInstance, isLoading: planLoading, error: planError, refetch: refetchPlan } = useQuery({
     queryKey: ["current-plan", profile?.tenant_id],
     queryFn: async () => {
       return (await fetchActivePlanInstance()) ?? null;
@@ -44,6 +41,10 @@ export function PlanSettings() {
   if (planLoading) {
     return <div>Loading plan information...</div>;
   }
+  // INV-TRUTH-001: a failed subscription read must not relabel the tenant as
+  // "Free Plan" with invented active/monthly/zero-price defaults.
+  if (planError) return <ErrorState error={planError} title="Failed to load plan information"
+    retry={() => void refetchPlan()} />;
 
   type TemplateSnapshot = {
     name?: string;

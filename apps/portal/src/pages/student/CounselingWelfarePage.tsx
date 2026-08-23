@@ -10,6 +10,7 @@ import WarningIcon from "@mui/icons-material/Warning";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -24,12 +25,22 @@ interface CounselingSession { id: string; student_id: string; date: string; sess
 interface WelfareRecord { id: string; student_id: string; category: string; severity: string; status: string; description: string; reported_at: string; student?: { first_name: string; last_name: string }; }
 
 export default function CounselingWelfarePage() {
-  const { data: sessions, isLoading: sessionsLoading, } = useCounselingSessions();
-  const { data: welfare, isLoading: welfareLoading, } = useWelfareRecords();
+  const {
+    data: sessions, isLoading: sessionsLoading, error: sessionsError, refetch: refetchSessions,
+  } = useCounselingSessions();
+  const {
+    data: welfare, isLoading: welfareLoading, error: welfareError, refetch: refetchWelfare,
+  } = useWelfareRecords();
 
   if (sessionsLoading || welfareLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
+
+  const readError = sessionsError || welfareError;
+  // INV-TRUTH-001: failed counseling/welfare reads are not zero sessions,
+  // zero open concerns, or genuinely empty record tables.
+  if (readError) return <ErrorState error={readError} title="Failed to load counseling and welfare"
+    retry={() => void Promise.all([refetchSessions(), refetchWelfare()])} />;
 
   const typedSessions = (sessions || []) as CounselingSession[];
   const typedWelfare = (welfare || []) as WelfareRecord[];

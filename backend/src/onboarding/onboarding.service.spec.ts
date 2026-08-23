@@ -89,6 +89,10 @@ describe('OnboardingService', () => {
     }).compile();
 
     service = module.get<OnboardingService>(OnboardingService);
+    mockPrismaService.user_roles.findMany.mockReset();
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'owner', organization_id: null },
+    ]);
     mockPrismaService.profiles.findFirst.mockResolvedValue({
       organization_id: 'org-1',
       school_id: null,

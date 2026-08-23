@@ -18,6 +18,7 @@ describe('ConsentsController', () => {
   const prisma = {
     $queryRaw: jest.fn(),
     $executeRaw: jest.fn(),
+    user_roles: { findMany: jest.fn() },
     $transaction: jest.fn((callback: (client: typeof tx) => unknown) =>
       callback(tx),
     ),
@@ -31,6 +32,9 @@ describe('ConsentsController', () => {
     prisma.$transaction.mockImplementation(
       (callback: (client: typeof tx) => unknown) => callback(tx),
     );
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ConsentsController],
       providers: [
@@ -51,7 +55,9 @@ describe('ConsentsController', () => {
     await expect(controller.checkConsent(req, 'analytics')).resolves.toEqual({
       opted_in: true,
     });
-    expect(prisma.$queryRaw.mock.calls[0]).toContain('tenant-controller-tag');
+    expect(JSON.stringify(prisma.$queryRaw.mock.calls[0])).toContain(
+      'tenant-controller-tag',
+    );
   });
 
   it('preserves a successful no-row consent check as false', async () => {
@@ -114,7 +120,9 @@ describe('ConsentsController', () => {
       { user_id: 'user-1-tag', opted_in: true },
       { user_id: 'user-2-tag', opted_in: false },
     ]);
-    expect(prisma.$queryRaw.mock.calls[0]).toContain('tenant-controller-tag');
+    expect(JSON.stringify(prisma.$queryRaw.mock.calls[0])).toContain(
+      'tenant-controller-tag',
+    );
   });
 
   it('propagates batch lookup outages and rejects missing tenant context', async () => {

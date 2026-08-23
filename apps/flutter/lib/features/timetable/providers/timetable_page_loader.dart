@@ -1,6 +1,7 @@
 import '../../../core/api/api_client.dart';
 
 const _pageSize = 100;
+const _materializationLimit = 5000;
 
 final class _TimetablePage {
   final List<Map<String, dynamic>> rows;
@@ -39,6 +40,11 @@ Future<List<Map<String, dynamic>>> loadAllTimetableEntries(
       },
     );
     final page = _decodeTimetablePage(response.data);
+    if (page.total > _materializationLimit) {
+      throw const FormatException(
+        'Timetable exceeds the 5000-row snapshot ceiling',
+      );
+    }
     final total = expectedTotal ?? page.total;
     expectedTotal = total;
     if (page.total != total) {

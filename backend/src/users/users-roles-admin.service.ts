@@ -6,9 +6,11 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeRole, APP_ROLES } from '../auth/app-roles';
 import {
-  assertRoleTargetInTenant,
-  resolveRoleForMutation,
-} from '../auth/role-mutation-policy';
+  resolveActorRoleRows,
+  scopeFromRoleRows,
+  organizationRecordScopeWhere,
+} from '../common/organization-scope.helper';
+import { assignRoleInActorScope } from './user-role-grant.helper';
 import {
   replaceUserRoleSet,
   UserAccountProfilePatch,
@@ -64,12 +66,32 @@ export class UsersRolesAdminService {
     return [...new Set(roles)].map((role) => ({ role }));
   }
 
-  /** List a user's role rows within the caller's tenant. */
-  async listRoles(userId: string, tenantId?: string) {
+  /**
+   * List a user's role rows within the caller's tenant.
+   *
+   * INV-TENANCY-002: `organization_id` is part of the answer — without it a
+   * tenant-wide grant is indistinguishable from a school-scoped one, and the
+   * returned ids are exactly the roleContextIds the PATCH/DELETE role-context
+   * routes accept. When the caller is known, the listing is further narrowed to
+   * the schools their own role rows cover.
+   */
+  async listRoles(userId: string, tenantId?: string, actorUserId?: string) {
     const tenant = this.assertTenant(tenantId);
+    const scopeWhere = actorUserId
+      ? organizationRecordScopeWhere(
+          scopeFromRoleRows(
+            await resolveActorRoleRows(this.prisma, tenant, actorUserId),
+          ),
+        )
+      : {};
     return this.prisma.user_roles.findMany({
-      where: { user_id: userId, tenant_id: tenant },
-      select: { id: true, role: true, tenant_id: true },
+      where: { user_id: userId, tenant_id: tenant, ...scopeWhere },
+      select: {
+        id: true,
+        role: true,
+        tenant_id: true,
+        organization_id: true,
+      },
       take: 100,
     });
   }
@@ -86,31 +108,11 @@ export class UsersRolesAdminService {
   ) {
     const tenant = this.assertTenant(tenantId);
     const requestedRole = this.assertValidRole(role);
-    await assertRoleTargetInTenant(this.prisma, tenant, userId);
-    // R20-05: the actor may not grant a role more privileged than their own.
-    const normalized = await resolveRoleForMutation(
-      this.prisma,
-      tenant,
-      actorUserId ?? '',
+    return assignRoleInActorScope(this.prisma, {
+      tenantId: tenant,
+      targetUserId: userId,
       requestedRole,
-    );
-
-    const existing = await this.prisma.user_roles.findFirst({
-      where: {
-        user_id: userId,
-        tenant_id: tenant,
-        organization_id: null,
-        role: normalized,
-      },
-      select: { id: true, role: true, tenant_id: true },
-    });
-    if (existing) {
-      return existing;
-    }
-
-    return this.prisma.user_roles.create({
-      data: { user_id: userId, tenant_id: tenant, role: normalized },
-      select: { id: true, role: true, tenant_id: true },
+      actorUserId: actorUserId ?? '',
     });
   }
 

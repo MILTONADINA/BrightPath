@@ -72,11 +72,11 @@ export class ReconciliationMatchingService {
     candidates: InvoiceCandidate[],
     tenantId: string,
   ): Promise<ReconciliationResult | null> {
-    let remainingCents = Math.round(Number(payment.amount) * 100);
-    const toMatch: { invoiceId: string; amount: number }[] = [];
+    let remaining = new Prisma.Decimal(payment.amount);
+    const toMatch: { invoiceId: string; amount: string }[] = [];
 
     for (const invoice of candidates) {
-      if (remainingCents <= 0) break;
+      if (remaining.lessThanOrEqualTo(0)) break;
       if (
         (invoice.currency || DEFAULT_CURRENCY) !==
         (payment.currency || DEFAULT_CURRENCY)
@@ -84,14 +84,14 @@ export class ReconciliationMatchingService {
         continue;
       }
       // Allocate against remaining balance, not total, to avoid over-credit (R13-02).
-      const balanceCents = Math.round(invoiceRemainingBalance(invoice) * 100);
-      if (balanceCents <= 0) continue;
-      const amountCents = Math.min(remainingCents, balanceCents);
-      toMatch.push({ invoiceId: invoice.id, amount: amountCents / 100 });
-      remainingCents -= amountCents;
+      const balance = invoiceRemainingBalance(invoice);
+      if (balance.lessThanOrEqualTo(0)) continue;
+      const amount = Prisma.Decimal.min(remaining, balance);
+      toMatch.push({ invoiceId: invoice.id, amount: amount.toFixed(2) });
+      remaining = remaining.minus(amount);
     }
 
-    if (remainingCents !== 0) return null;
+    if (!remaining.equals(0)) return null;
 
     // Credit each matched invoice (R4-09); report only those actually credited.
     const matchedInvoices = await applyPaymentAcrossInvoices(
@@ -120,23 +120,22 @@ export class ReconciliationMatchingService {
     applyFn: (
       paymentId: string,
       invoiceId: string,
-      amount: number,
+      amount: Prisma.Decimal.Value,
       tenantId: string,
     ) => Promise<boolean>,
   ): Promise<ReconciliationResult | null> {
-    const paymentAmount = Number(payment.amount);
-    const paymentCents = Math.round(paymentAmount * 100);
+    const paymentAmount = new Prisma.Decimal(payment.amount);
     const matchingInvoice = candidates.find(
       (inv) =>
         (inv.currency || DEFAULT_CURRENCY) ===
           (payment.currency || DEFAULT_CURRENCY) &&
-        Math.round(invoiceRemainingBalance(inv) * 100) >= paymentCents,
+        invoiceRemainingBalance(inv).greaterThanOrEqualTo(paymentAmount),
     );
     if (matchingInvoice) {
       const applied = await applyFn(
         payment.id,
         matchingInvoice.id,
-        paymentAmount,
+        paymentAmount.toFixed(2),
         tenantId,
       );
       if (!applied) {
@@ -162,11 +161,11 @@ export class ReconciliationMatchingService {
   async applyPaymentToInvoice(
     paymentId: string,
     invoiceId: string,
-    amount: number,
+    amount: Prisma.Decimal.Value,
     tenantId: string,
     externalTx?: Prisma.TransactionClient,
     expectedPayment?: {
-      amount: Prisma.Decimal | number;
+      amount: Prisma.Decimal.Value;
       currency: string | null;
     },
   ): Promise<boolean> {

@@ -19,8 +19,9 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 Object.defineProperty(globalThis, 'dormLoading', { value: false, configurable: true, writable: true });
 Object.defineProperty(globalThis, 'exeatLoading', { value: false, configurable: true, writable: true });
 
-const mockUseDormitories = vi.fn(() => ({ data: [], isLoading: false }));
-const mockUseExeatRequests = vi.fn(() => ({ data: [], isLoading: false, error: null }));
+let dormError: Error | null = null;
+const mockUseDormitories = vi.fn(() => ({ data: [], isLoading: false, error: dormError, refetch: vi.fn() }));
+const mockUseExeatRequests = vi.fn(() => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }));
 
 vi.mock('@/hooks/useBoarding', () => ({
   useDormitories: () => mockUseDormitories(),
@@ -91,6 +92,7 @@ function Wrapper({ children }: { children: React.ReactNode }) {
 }
 
 describe('BoardingDashboard', () => {
+  it('INV-TRUTH-001: distinguishes a dormitory outage from zero facilities', () => { dormError = new Error('offline'); render(<BoardingDashboard />, { wrapper: Wrapper }); expect(screen.getByTestId('error-state')).toBeTruthy(); expect(screen.queryByText('Total Dormitories')).toBeNull(); dormError = null; });
   beforeEach(() => vi.clearAllMocks());
 
   it('renders page header', () => {

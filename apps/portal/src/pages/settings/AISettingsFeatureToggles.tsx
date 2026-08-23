@@ -73,7 +73,7 @@ export function AISettingsFeatureToggles({ settings, onToggle, isSaving }: AISet
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <SecurityIcon sx={{ height: 20, width: 20 }} />
-            Privacy & Safety
+            Privacy &amp; Safety
           </CardTitle>
           <CardDescription>
             Protect student data and ensure safe AI usage

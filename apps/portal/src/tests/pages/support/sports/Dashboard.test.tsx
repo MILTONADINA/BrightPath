@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -12,10 +12,15 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Sports data unavailable</button>,
+}));
 
 vi.mock('@/hooks/useSports', () => ({
-  useSportsStats: () => ({ data: { teams: 3, athletes: 45, upcomingEvents: 2, recentWins: 5 }, isLoading: false }),
-  useSportsTeams: () => ({ data: [], isLoading: false }),
+  useSportsStats: () => ({ data: { teams: 3, athletes: 45, upcomingEvents: 2, recentWins: 5 }, isLoading: false, ...reads }),
+  useSportsTeams: () => ({ data: [], isLoading: false, ...reads }),
   useSportsEvents: () => ({ data: [] }),
   useCreateSportsEvent: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -71,7 +76,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+afterEach(() => {
+  reads.error = null;
+  reads.refetch.mockClear();
+});
+
 describe('SportsCoachDashboard', () => {
+  it('renders an outage instead of zero sports KPIs and an empty team list', () => {
+    reads.error = new Error('sports offline');
+    const { getByTestId, queryByText } = wrap(<SportsCoachDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    getByTestId('read-error').click();
+    expect(reads.refetch).toHaveBeenCalledTimes(2);
+    expect(queryByText('Active Teams')).toBeNull();
+    expect(queryByText('No teams configured')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<SportsCoachDashboard />);
     expect(container).toBeTruthy();

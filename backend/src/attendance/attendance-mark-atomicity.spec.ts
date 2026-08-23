@@ -88,18 +88,21 @@ describe('bulk attendance commit atomicity', () => {
       ),
     };
     const entryApi = {
-      findMany: jest.fn(async ({ where }: any) =>
-        entries
+      findMany: jest.fn(async ({ where }: any) => {
+        const recordIds =
+          typeof where.attendance_record_id === 'string'
+            ? [where.attendance_record_id]
+            : where.attendance_record_id.in;
+        return entries
           .filter(
             (row) =>
-              where.attendance_record_id.in.includes(
-                row.attendance_record_id,
-              ) &&
+              recordIds.includes(row.attendance_record_id) &&
               where.student_id.in.includes(row.student_id) &&
-              row.tenant_id === where.tenant_id,
+              row.tenant_id === where.tenant_id &&
+              (!where.status || row.status === where.status),
           )
-          .map((row) => ({ ...row })),
-      ),
+          .map((row) => ({ ...row }));
+      }),
       update: jest.fn(async ({ where, data }: any) => {
         const row = entries.find((candidate) => candidate.id === where.id)!;
         Object.assign(row, data);

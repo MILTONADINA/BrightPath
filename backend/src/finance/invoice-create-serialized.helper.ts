@@ -44,7 +44,7 @@ async function findRecentPayloadReplay(
     studentId: string;
     academicYearId: string;
     termId?: string;
-    totalAmount: number; // justified: INV-MONEY-002 — a Prisma WHERE equality lookup key, not arithmetic
+    totalAmount: string;
     dueDate: Date;
     expectedPayloadKey: string;
   },

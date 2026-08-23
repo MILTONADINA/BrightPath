@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,6 +14,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+
+const whitelist = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+vi.mock('@/hooks/useEmailWhitelist', () => ({
+  useEmailWhitelist: () => ({ data: [], isLoading: false, error: whitelist.error, refetch: whitelist.refetch }),
+  useAddEmailWhitelist: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteEmailWhitelist: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ retry }: any) => <button onClick={retry}>Retry whitelist</button> }));
 
 vi.mock('@/components/DashboardLayout', () => ({
   DashboardLayout: ({ children, ...props }: any) => <div data-testid="dashboardlayout" {...props}>{children}</div>
@@ -74,8 +82,19 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EmailWhitelistManagement', () => {
+  beforeEach(() => { vi.clearAllMocks(); whitelist.error = null; });
+
   it('renders without crashing', () => {
     const { container } = wrap(<EmailWhitelistManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('blocks the empty whitelist and add form on outage and retries the read', () => {
+    whitelist.error = new Error('whitelist unavailable');
+    wrap(<EmailWhitelistManagement />);
+    expect(screen.queryByText('No whitelisted emails yet. Add one to get started.')).toBeNull();
+    expect(screen.queryByText('Add Email')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry whitelist' }));
+    expect(whitelist.refetch).toHaveBeenCalledOnce();
   });
 });

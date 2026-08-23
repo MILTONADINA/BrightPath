@@ -242,10 +242,9 @@ describe('api/calendar', () => {
     expect(result!.country_code).toBe('KE');
   });
 
-  it('fetchCalendarSettings returns null on error', async () => {
+  it('INV-TRUTH-001: fetchCalendarSettings propagates an error instead of defaulting settings', async () => {
     mockGet.mockRejectedValue(new Error('Not found'));
-    const result = await fetchCalendarSettings('t1');
-    expect(result).toBeNull();
+    await expect(fetchCalendarSettings('t1')).rejects.toThrow('Not found');
   });
 
   it('saveCalendarSettings calls PATCH /calendar/settings', async () => {

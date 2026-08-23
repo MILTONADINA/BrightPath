@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchAllRows } from "@/lib/api/pagination";
+import {
+  fetchAllNumberedRows,
+  fetchAllRows,
+  RowMaterializationLimitError,
+} from "@/lib/api/pagination";
 
 describe("fetchAllRows", () => {
   it.each([
@@ -98,5 +102,61 @@ describe("fetchAllRows", () => {
     await expect(fetchAllRows(fetchPage)).rejects.toThrow(
       "Paginated response did not advance its cursor",
     );
+  });
+
+  it("fails closed instead of materializing rows beyond the caller ceiling", async () => {
+    const fetchPage = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: { data: [1, 2], meta: { hasMore: true, nextCursor: "two" } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: [3], meta: { hasMore: false } },
+      });
+
+    const result = fetchAllRows(fetchPage, {
+      maxRows: 2,
+      resource: "Payment export",
+    });
+
+    await expect(result).rejects.toEqual(
+      expect.objectContaining<RowMaterializationLimitError>({
+        name: "RowMaterializationLimitError",
+        resource: "Payment export",
+        limit: 2,
+      }),
+    );
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  it("enforces the shared default ceiling for callers that omit options", async () => {
+    const first = Array.from({ length: 10_000 }, (_, index) => index);
+    const fetchPage = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: { data: first, meta: { hasMore: true, nextCursor: "row-10000" } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: [10_000], meta: { hasMore: false } },
+      });
+
+    await expect(fetchAllRows(fetchPage)).rejects.toThrow(
+      "Paginated request has more than 10000 matching rows",
+    );
+  });
+
+  it("applies the same fail-closed ceiling to numbered exhaustive reads", async () => {
+    const fetchPage = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: { data: [1, 2], meta: { page: 1, limit: 2, hasMore: true } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: [3], meta: { page: 2, limit: 2, hasMore: false } },
+      });
+
+    await expect(
+      fetchAllNumberedRows(fetchPage, { maxRows: 2, resource: "Enrollment list" }),
+    ).rejects.toThrow("Enrollment list has more than 2 matching rows");
   });
 });

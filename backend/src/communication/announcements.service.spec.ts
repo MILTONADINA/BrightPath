@@ -370,6 +370,9 @@ describe('AnnouncementsService', () => {
       expect(mockPrismaService.announcements.update).toHaveBeenCalledWith({
         where: { id: 'ann-1' },
         data: { is_published: true },
+        // INV-CONTRACT-008: department_id is not an applied column, so the
+        // RETURNING list must not name it.
+        omit: { department_id: true },
       });
     });
 
@@ -392,6 +395,7 @@ describe('AnnouncementsService', () => {
       expect(mockPrismaService.announcements.update).toHaveBeenCalledWith({
         where: { id: 'ann-1' },
         data: { content: 'Body', target_audience: 'parents' },
+        omit: { department_id: true },
       });
     });
   });

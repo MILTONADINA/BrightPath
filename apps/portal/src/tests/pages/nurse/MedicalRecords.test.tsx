@@ -8,6 +8,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // disabled-query (undefined data, no error) without re-mocking the module.
 const state = vi.hoisted(() => ({
   records: { data: [] as unknown[] | undefined, isLoading: false, error: null as unknown, refetch: vi.fn() },
+  studentsError: null as Error | null,
+  refetchStudents: vi.fn(),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -29,7 +31,7 @@ vi.mock('@/hooks/useMedicalRecords', () => ({
 }));
 
 vi.mock('@/hooks/useStudents', () => ({
-  useStudents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudents: () => ({ data: [], isLoading: false, error: state.studentsError, refetch: state.refetchStudents })
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -92,6 +94,8 @@ const wrap = (ui: React.ReactElement) => render(
 
 beforeEach(() => {
   state.records = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+  state.studentsError = null;
+  state.refetchStudents.mockReset();
 });
 
 describe('MedicalRecords', () => {
@@ -117,6 +121,19 @@ describe('MedicalRecords', () => {
 
     fireEvent.click(screen.getByText('Retry'));
     expect(refetch).toHaveBeenCalledTimes(1);
+    expect(state.refetchStudents).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a retryable error instead of an empty student selector on directory failure', () => {
+    state.studentsError = new Error('student directory unavailable');
+
+    wrap(<MedicalRecords />);
+
+    expect(screen.getByTestId('errorstate')).toBeTruthy();
+    expect(screen.queryByTestId('MedicalRecordFormDialog')).toBeNull();
+    fireEvent.click(screen.getByText('Retry'));
+    expect(state.refetchStudents).toHaveBeenCalledTimes(1);
+    expect(state.records.refetch).toHaveBeenCalledTimes(1);
   });
 
   // Regression (#23): the query is `enabled: !!profile?.tenant_id`, so a

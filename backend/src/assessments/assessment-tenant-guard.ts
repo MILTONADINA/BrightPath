@@ -7,6 +7,33 @@ import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
 } from './assessment-ownership';
+import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
+
+export interface AssessmentNaturalKey {
+  tenantId: string;
+  name: string;
+  subject_id?: string | null;
+  class_section_id?: string | null;
+  term_id?: string | null;
+  excludeId?: string;
+}
+
+/** One lock namespace shared by assessment CREATE and natural-key UPDATE. */
+export async function lockAssessmentNaturalKey(
+  prisma: Pick<Prisma.TransactionClient, '$executeRaw'>,
+  key: AssessmentNaturalKey,
+): Promise<void> {
+  const lockKey = `assessment-natural-key:${[
+    key.tenantId,
+    key.name,
+    key.subject_id ?? '',
+    key.class_section_id ?? '',
+    key.term_id ?? '',
+  ].join('\u001f')}`;
+  await prisma.$executeRaw(
+    Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`,
+  );
+}
 
 /**
  * Server-authoritative tenant enforcement for assessment writes.
@@ -227,16 +254,11 @@ export async function authorizeAssessmentUpdate(
  */
 export function findDuplicateAssessment(
   prisma: Pick<PrismaService, 'assessments'>,
-  key: {
-    tenantId: string;
-    name: string;
-    subject_id?: string | null;
-    class_section_id?: string | null;
-    term_id?: string | null;
-  },
+  key: AssessmentNaturalKey,
 ): Promise<{ id: string } | null> {
   return prisma.assessments.findFirst({
     where: {
+      ...(key.excludeId ? { id: { not: key.excludeId } } : {}),
       tenant_id: key.tenantId,
       name: key.name,
       subject_id: key.subject_id ?? null,
@@ -276,17 +298,11 @@ export async function dedupeOrCreateAssessment(
     class_section_id: classSectionId,
     term_id: data.term_id,
   };
-  const lockKey = `assessment-create:${[
-    tenantId,
-    data.name,
-    data.subject_id ?? '',
-    classSectionId ?? '',
-    data.term_id ?? '',
-  ].join('\u001f')}`;
+  const dueDate = data.due_date
+    ? await resolveTenantCalendarDateInput(prisma, tenantId, data.due_date)
+    : null;
   return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw(
-      Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`,
-    );
+    await lockAssessmentNaturalKey(tx, naturalKey);
     const dup = await findDuplicateAssessment(tx, naturalKey);
     if (dup) {
       return tx.assessments.findFirst({
@@ -302,7 +318,7 @@ export async function dedupeOrCreateAssessment(
         type: data.type ?? 'exam',
         weight: data.weight,
         max_marks: data.max_marks ?? 100,
-        due_date: data.due_date ? new Date(data.due_date) : null,
+        due_date: dueDate,
         status: clampCreateAssessmentStatus(data.status),
         is_published: clampCreateAssessmentStatus(data.status) === 'published',
         subject_id: data.subject_id,

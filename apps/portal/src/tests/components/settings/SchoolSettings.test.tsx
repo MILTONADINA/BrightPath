@@ -136,6 +136,9 @@ describe('SchoolSettings', () => {
     expect(body.type).toBe('Primary');
     // preferences are always sent (nested); blank optional strings are not.
     expect(body).toHaveProperty('preferences');
+    expect(body.preferences).not.toHaveProperty('academic_year');
+    expect(body.preferences).not.toHaveProperty('terms_per_year');
+    expect((document.getElementById('academicYear') as HTMLInputElement).value).toBe('');
     expect(body).not.toHaveProperty('email');
     expect(body).not.toHaveProperty('website');
     expect(body).not.toHaveProperty('phone');

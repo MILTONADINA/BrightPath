@@ -15,12 +15,14 @@ import { verifyReceipt } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 
 interface Receipt {
   id: string;
   receipt_number: string;
   receipt_type: string;
   amount: number;
+  currency?: string | null;
   payer_name: string;
   payer_phone?: string;
   payer_account?: string;
@@ -111,7 +113,7 @@ export function ReceiptVerificationDialog({
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
             <div>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount</Box>
-              <Box component="p" sx={{ fontWeight: 600 }}>KES {receipt.amount.toLocaleString()}</Box>
+              <Box component="p" sx={{ fontWeight: 600 }}>{formatStoredFeeMoney(receipt.amount, receipt.currency)}</Box>
             </div>
             <div>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Transaction Date</Box>

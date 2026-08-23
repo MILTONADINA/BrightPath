@@ -20,7 +20,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateRouteDto, UpdateRouteDto } from './dto/transport.dto';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
+import { resolveActorOrganizationId } from '../common/organization-tenant-guard';
 import {
   assignedTransportIds,
   assertAssignedTransportId,
@@ -55,12 +55,15 @@ export class TransportRoutesController {
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     const organizationId =
       data.organization_id ??
-      (await resolveTenantOrganizationId(this.prisma, tenantId));
-    return this.transportService.createRoute({
-      ...data,
-      organization_id: organizationId,
-      tenant_id: tenantId,
-    });
+      (await resolveActorOrganizationId(
+        this.prisma,
+        tenantId,
+        req.user?.sub ?? '',
+      ));
+    return this.transportService.createRoute(
+      { ...data, organization_id: organizationId, tenant_id: tenantId },
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('routes')

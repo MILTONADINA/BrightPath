@@ -8,6 +8,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -49,14 +50,14 @@ const PracticalAssessments: React.FC = () => {
   }, [configLoading, locale.timezone]);
 
   // Fetch assessments using service layer
-  const { data: assessments, isLoading } = useQuery({
+  const { data: assessments, isLoading, error: assessmentsError, refetch: refetchAssessments } = useQuery({
     queryKey: ['jss-practical-assessments', tenantId],
     queryFn: () => fetchJSSPracticalAssessments(tenantId!),
     enabled: !!tenantId
   });
 
   // Fetch scores for selected assessment
-  const { data: scores } = useQuery({
+  const { data: scores, error: scoresError, refetch: refetchScores } = useQuery({
     queryKey: ['jss-practical-scores', tenantId, selectedAssessment?.id],
     queryFn: () => fetchJSSPracticalScores(tenantId!, selectedAssessment!.id),
     enabled: !!tenantId && !!selectedAssessment?.id
@@ -105,6 +106,10 @@ const PracticalAssessments: React.FC = () => {
     };
     return colors[subject] || 'outline';
   };
+
+  const readError = assessmentsError || scoresError;
+  // INV-TRUTH-001: failed assessment/score reads cannot become zero assessments or scores.
+  if (readError) return <ErrorState error={readError} retry={() => { void refetchAssessments(); if (selectedAssessment) void refetchScores(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

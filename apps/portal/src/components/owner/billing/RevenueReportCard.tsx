@@ -7,6 +7,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatFeeAggregate } from "@/lib/fee-currency";
+import { resolveSubscriptionAggregateCurrency } from "@/lib/subscription-currency";
 
 // The /finance/subscription-invoices endpoint returns SubscriptionInvoice rows
 // ({ id, tenant_id, amount, status, due_date, paid_date }) — it does NOT return the
@@ -17,6 +19,7 @@ import { Box } from "@mui/material";
 type RevenueInvoice = Partial<BillingInvoice> & {
   status: string;
   amount?: number;
+  currency?: string | null;
   paid_date?: string | null;
 };
 
@@ -27,6 +30,9 @@ const paidTimestamp = (inv: RevenueInvoice): string | null | undefined =>
   inv.paid_date || inv.paid_at || inv.due_date || inv.billing_period_start;
 
 export function RevenueReportCard({ invoices }: { invoices: RevenueInvoice[] }) {
+  const aggregateCurrency = resolveSubscriptionAggregateCurrency(invoices);
+  const formatSubscriptionMoney = (amount: number) =>
+    formatFeeAggregate(amount, aggregateCurrency);
   // Monthly Revenue Trend (last 12 months) — collected revenue = amount of paid invoices
   const monthlyRevenue = invoices
     .filter((inv) => inv.status === "paid")
@@ -102,7 +108,7 @@ export function RevenueReportCard({ invoices }: { invoices: RevenueInvoice[] }) 
               <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {currentMonthRevenue.toLocaleString()}</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatSubscriptionMoney(currentMonthRevenue)}</Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: mrrGrowth >= 0 ? 'success.main' : 'error.main' }}>
                 <TrendingUpIcon sx={{ display: 'inline', height: 12, width: 12 }} />{" "}
                 {mrrGrowth >= 0 ? "+" : ""}
@@ -117,7 +123,7 @@ export function RevenueReportCard({ invoices }: { invoices: RevenueInvoice[] }) 
               <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {totalCollected.toLocaleString()}</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatSubscriptionMoney(totalCollected)}</Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>All time collected</Box>
             </CardContent>
           </Card>
@@ -130,7 +136,7 @@ export function RevenueReportCard({ invoices }: { invoices: RevenueInvoice[] }) 
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{collectionRate.toFixed(1)}%</Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                KES {totalCollected.toLocaleString()} / KES {totalInvoiced.toLocaleString()}
+                {formatSubscriptionMoney(totalCollected)} / {formatSubscriptionMoney(totalInvoiced)}
               </Box>
             </CardContent>
           </Card>
@@ -160,7 +166,7 @@ export function RevenueReportCard({ invoices }: { invoices: RevenueInvoice[] }) 
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="month" />
                 <YAxis />
-                <Tooltip formatter={(value) => `KES ${Number(value).toLocaleString()}`} />
+                <Tooltip formatter={(value) => formatSubscriptionMoney(Number(value))} />
                 <Legend />
                 <Line
                   type="monotone"

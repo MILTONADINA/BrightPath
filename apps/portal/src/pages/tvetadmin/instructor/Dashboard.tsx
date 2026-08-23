@@ -17,6 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import Box from "@mui/material/Box";
 
@@ -31,10 +32,16 @@ export default function InstructorDashboard() {
   const [activeTab, setActiveTab] = useState("units");
 
   // Use hooks instead of inline queries
-  const { data: myUnits, isLoading: unitsLoading } = useTVETInstructorUnits(tenantId, user?.id);
-  const { data: pendingAssessments, } = useTVETPendingAssessments(tenantId, user?.id);
-  const { data: pendingLogbooks, } = useInstructorPendingLogbooks(tenantId);
-  const { data: traineeCount, } = useInstructorTraineeCount(tenantId, user?.id);
+  const { data: myUnits, isLoading: unitsLoading, error: unitsError, refetch: refetchUnits } = useTVETInstructorUnits(tenantId, user?.id);
+  const { data: pendingAssessments, error: assessmentsError, refetch: refetchAssessments } = useTVETPendingAssessments(tenantId, user?.id);
+  const { data: pendingLogbooks, error: logbooksError, refetch: refetchLogbooks } = useInstructorPendingLogbooks(tenantId);
+  const { data: traineeCount, error: traineesError, refetch: refetchTrainees } = useInstructorTraineeCount(tenantId, user?.id);
+
+  const readError = unitsError || assessmentsError || logbooksError || traineesError;
+  // INV-TRUTH-001: failed instructor reads are not zero units, trainees,
+  // pending assessments/logbooks, or a genuinely empty assignment list.
+  if (readError) return <ErrorState error={readError} title="Failed to load instructor dashboard"
+    retry={() => void Promise.all([refetchUnits(), refetchAssessments(), refetchLogbooks(), refetchTrainees()])} />;
 
   const statCards = [
     { label: "My Units", value: myUnits?.length || 0, icon: MenuBookIcon, color: "info.main" },

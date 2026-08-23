@@ -22,14 +22,14 @@ import {
 } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
 import {
-  fetchAcademicYearsBySchool,
+  fetchAcademicYears,
   fetchFinancialReportByTerm,
 } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
 import { Alert, Box } from "@mui/material";
-import { formatCurrency } from "@/lib/utils";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
 import { ReportDatasetState } from "./ReportDatasetState";
 
 export function FinancialReportCard() {
@@ -39,9 +39,9 @@ export function FinancialReportCard() {
 
   // Fetch academic years
   const termsQuery = useQuery({
-    queryKey: ["academic-years", profile?.school_id],
-    queryFn: () => fetchAcademicYearsBySchool(profile!.school_id!),
-    enabled: !!profile?.school_id,
+    queryKey: ["academic-years", profile?.tenant_id],
+    queryFn: fetchAcademicYears,
+    enabled: !!profile?.tenant_id,
   });
 
   // Fetch financial data
@@ -53,13 +53,17 @@ export function FinancialReportCard() {
   const terms = termsQuery.data ?? [];
   const financialData = financialQuery.data;
 
-  // Use the ledger currency supplied by the backend; never assume USD.
-  const fmtMoney = (amount: number) =>
-    formatCurrency(amount, financialData?.currency ?? "KES");
-
+  const reportCurrency = financialData?.mixedCurrency
+    ? { kind: "mixed" as const }
+    : resolveNamedFeeCurrency(financialData?.currency);
+  const fmtMoney = (amount: number) => formatFeeAggregate(amount, reportCurrency);
   const handleExport = async () => {
     if (!financialData || !financialData.invoices) {
       toast.error("No data to export");
+      return;
+    }
+    if (financialData.mixedCurrency) {
+      toast.error("Filter this report to one currency before exporting totals");
       return;
     }
 
@@ -211,9 +215,8 @@ export function FinancialReportCard() {
 
       {financialData?.mixedCurrency && !financialQuery.error && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          This term has invoices in more than one currency. The totals below are
-          a plain sum and are shown in {financialData.currency}, so they do not
-          represent a real amount. Filter by currency before relying on them.
+          This term has invoices in more than one currency. Monetary totals are
+          unavailable until the report is filtered to one currency.
         </Alert>
       )}
 

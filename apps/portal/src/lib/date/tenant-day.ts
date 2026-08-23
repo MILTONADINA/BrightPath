@@ -39,6 +39,27 @@ export function tenantToday(timezone?: string, instant: Date = new Date()): stri
   }
 }
 
+/** `HH:mm:ss` for the same instant in the tenant's own zone. */
+export function tenantWallClockTime(
+  timezone?: string,
+  instant: Date = new Date(),
+): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone || undefined,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(instant);
+    const value = (type: Intl.DateTimeFormatPartTypes) =>
+      parts.find((part) => part.type === type)?.value ?? '00';
+    return `${value('hour')}:${value('minute')}:${value('second')}`;
+  } catch {
+    return instant.toISOString().slice(11, 19);
+  }
+}
+
 /**
  * True only once the due DAY is strictly in the past for `today`
  * (`tenantToday(...)`). A row due today is NOT overdue — that is the whole

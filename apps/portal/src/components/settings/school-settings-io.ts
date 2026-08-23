@@ -42,8 +42,8 @@ export const INITIAL_SCHOOL_SETTINGS: SchoolSettingsState = {
   phone: "",
   email: "",
   website: "",
-  academicYear: "2024/2025",
-  termsPerYear: 3,
+  academicYear: "",
+  termsPerYear: 0,
   schoolDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
   allowOnlinePayments: true,
   allowParentPortal: true,
@@ -97,24 +97,26 @@ export function hydrateSchoolSettings(
 export function buildSchoolSettingsBody(
   settings: SchoolSettingsState,
 ): Record<string, unknown> {
+  const preferences: Record<string, unknown> = {
+    allow_online_payments: settings.allowOnlinePayments,
+    allow_parent_portal: settings.allowParentPortal,
+    allow_student_self_registration: settings.allowStudentSelfRegistration,
+    require_email_verification: settings.requireEmailVerification,
+    enable_sms: settings.enableSMS,
+    enable_email: settings.enableEmail,
+    enable_whatsapp: settings.enableWhatsApp,
+    default_language: settings.defaultLanguage,
+  };
+  if (settings.academicYear.trim()) {
+    preferences.academic_year = settings.academicYear.trim();
+  }
+  if (Number.isInteger(settings.termsPerYear) && settings.termsPerYear > 0) {
+    preferences.terms_per_year = settings.termsPerYear;
+  }
   const body: Record<string, unknown> = {
     name: settings.schoolName,
     type: settings.schoolType,
-    preferences: {
-      // Guard NaN (cleared number input) against the backend @IsInt() validator.
-      academic_year: settings.academicYear,
-      terms_per_year: Number.isFinite(settings.termsPerYear)
-        ? settings.termsPerYear
-        : INITIAL_SCHOOL_SETTINGS.termsPerYear,
-      allow_online_payments: settings.allowOnlinePayments,
-      allow_parent_portal: settings.allowParentPortal,
-      allow_student_self_registration: settings.allowStudentSelfRegistration,
-      require_email_verification: settings.requireEmailVerification,
-      enable_sms: settings.enableSMS,
-      enable_email: settings.enableEmail,
-      enable_whatsapp: settings.enableWhatsApp,
-      default_language: settings.defaultLanguage,
-    },
+    preferences,
   };
   if (settings.address.trim()) body.address = settings.address.trim();
   if (settings.phone.trim()) body.phone = settings.phone.trim();

@@ -25,6 +25,7 @@ describe('ConsentsService', () => {
   const prisma = {
     $queryRaw: jest.fn(),
     $executeRaw: jest.fn(),
+    user_roles: { findMany: jest.fn() },
     $transaction: jest.fn((callback: (client: typeof tx) => unknown) =>
       callback(tx),
     ),
@@ -35,6 +36,9 @@ describe('ConsentsService', () => {
     prisma.$transaction.mockImplementation(
       (callback: (client: typeof tx) => unknown) => callback(tx),
     );
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ConsentsService,
@@ -215,6 +219,7 @@ describe('ConsentsService', () => {
         ['user-1-tag', 'user-2-tag', 'user-3-tag'],
         'analytics-tag',
         'tenant-A-tag',
+        'admin-A-tag',
       );
 
       expect(result).toHaveLength(3);
@@ -224,6 +229,9 @@ describe('ConsentsService', () => {
         { user_id: 'user-3-tag', opted_in: true },
       ]);
       expect(sqlText(prisma.$queryRaw.mock.calls[0])).toContain('tenant_id =');
+      expect(sqlText(prisma.$queryRaw.mock.calls[0])).not.toContain(
+        'target_membership',
+      );
       expect(sqlValues(prisma.$queryRaw.mock.calls[0])).toEqual([
         ['user-1-tag', 'user-2-tag', 'user-3-tag'],
         'analytics-tag',
@@ -231,10 +239,65 @@ describe('ConsentsService', () => {
       ]);
     });
 
+    it('uses only accepted ADMIN/PRINCIPAL role-row organizations', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'teacher', organization_id: 'school-B-tag' },
+        { role: 'principal', organization_id: 'school-A-tag' },
+      ]);
+      prisma.$queryRaw.mockResolvedValueOnce([{ user_id: 'user-A-tag' }]);
+
+      await expect(
+        service.batchCheckConsents(
+          ['user-A-tag', 'user-B-tag'],
+          'analytics',
+          'tenant-A-tag',
+          'principal-A-tag',
+        ),
+      ).resolves.toEqual([
+        { user_id: 'user-A-tag', opted_in: true },
+        { user_id: 'user-B-tag', opted_in: false },
+      ]);
+
+      expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
+        where: { user_id: 'principal-A-tag', tenant_id: 'tenant-A-tag' },
+        select: { role: true, organization_id: true },
+        distinct: ['role', 'organization_id'],
+      });
+      const consentCall = prisma.$queryRaw.mock.calls[0];
+      expect(sqlText(consentCall)).toContain(
+        'target_membership.organization_id = ANY',
+      );
+      expect(sqlValues(consentCall)).toEqual([
+        ['user-A-tag', 'user-B-tag'],
+        'analytics',
+        'tenant-A-tag',
+        'tenant-A-tag',
+        ['school-A-tag'],
+      ]);
+      expect(JSON.stringify(sqlValues(consentCall))).not.toContain(
+        'school-B-tag',
+      );
+    });
+
+    it('fails closed when no accepted role row carries authority', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'teacher', organization_id: 'school-A-tag' },
+      ]);
+      await expect(
+        service.batchCheckConsents(
+          ['user-A-tag'],
+          'analytics',
+          'tenant-A-tag',
+          'teacher-A-tag',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    });
+
     it('preserves successful empty input/result', async () => {
       prisma.$queryRaw.mockResolvedValueOnce([]);
       await expect(
-        service.batchCheckConsents([], 'analytics', 'tenant-A'),
+        service.batchCheckConsents([], 'analytics', 'tenant-A', 'admin-A'),
       ).resolves.toEqual([]);
     });
 
@@ -243,15 +306,52 @@ describe('ConsentsService', () => {
       async (failure) => {
         prisma.$queryRaw.mockRejectedValueOnce(failure);
         await expect(
-          service.batchCheckConsents(['user-A'], 'analytics', 'tenant-A'),
+          service.batchCheckConsents(
+            ['user-A'],
+            'analytics',
+            'tenant-A',
+            'admin-A',
+          ),
         ).rejects.toThrow(ServiceUnavailableException);
       },
     );
 
     it('rejects missing tenant context', async () => {
       await expect(
-        service.batchCheckConsents(['user-A'], 'analytics', ''),
+        service.batchCheckConsents(['user-A'], 'analytics', '', 'admin-A'),
       ).rejects.toThrow(ForbiddenException);
     });
+  });
+
+  it('never copies raw consent failures into any logger sink', async () => {
+    const secret = 'postgres://secret-host/tenant-secret P2022';
+    const error = jest
+      .spyOn((service as any).logger, 'error')
+      .mockImplementation(() => undefined);
+
+    prisma.$queryRaw.mockRejectedValueOnce(new Error(secret));
+    await expect(
+      service.checkConsent('user-A', 'tenant-A', 'sms'),
+    ).rejects.toThrow(ServiceUnavailableException);
+    prisma.$transaction.mockRejectedValueOnce(new Error(secret));
+    await expect(
+      service.grantConsent('user-A', 'tenant-A', 'sms'),
+    ).rejects.toThrow(InternalServerErrorException);
+    prisma.$transaction.mockRejectedValueOnce(new Error(secret));
+    await expect(
+      service.revokeConsent('user-A', 'tenant-A', 'sms'),
+    ).rejects.toThrow(InternalServerErrorException);
+    prisma.$queryRaw.mockRejectedValueOnce(new Error(secret));
+    await expect(
+      service.batchCheckConsents(['user-A'], 'sms', 'tenant-A', 'admin-A'),
+    ).rejects.toThrow(ServiceUnavailableException);
+
+    expect(error.mock.calls.map(([message]) => message)).toEqual([
+      'checkConsent failed',
+      'grantConsent failed',
+      'revokeConsent failed',
+      'batchCheckConsents failed',
+    ]);
+    expect(JSON.stringify(error.mock.calls)).not.toContain(secret);
   });
 });

@@ -399,7 +399,7 @@ describe('IntegrationsService', () => {
         );
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Invalid credentials');
+        expect(result.error).toBe('Connection test failed');
       });
 
       it('should use production URL when isSandbox is falsy', async () => {
@@ -462,7 +462,7 @@ describe('IntegrationsService', () => {
         });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Invalid API key');
+        expect(result.error).toBe('Connection test failed');
       });
     });
 
@@ -538,7 +538,9 @@ describe('IntegrationsService', () => {
         );
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Timeout');
+        expect(result.error).toBe(
+          'Connection failed: unable to reach SMS provider',
+        );
       });
 
       it('should skip test for unknown SMS provider', async () => {
@@ -658,7 +660,9 @@ describe('IntegrationsService', () => {
         });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Forbidden');
+        expect(result.error).toBe(
+          'Connection failed: unable to reach WhatsApp provider',
+        );
       });
     });
 
@@ -843,7 +847,7 @@ describe('IntegrationsService', () => {
         secret_key: 'sk_test_x',
       });
       expect(result.success).toBe(false);
-      expect(result.error).toContain('plain network failure');
+      expect(result.error).toBe('Connection test failed');
     });
 
     it('falls back to "Unknown error" when error has neither response nor message', async () => {
@@ -856,7 +860,7 @@ describe('IntegrationsService', () => {
         secret_key: 'sk_test_x',
       });
       expect(result.success).toBe(false);
-      expect(result.error).toContain('Unknown error');
+      expect(result.error).toBe('Connection test failed');
     });
 
     it('returns generic failure when response is empty (line 78 fallthrough)', async () => {

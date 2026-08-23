@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecipientItemDto } from './dto/communications.dto';
 
@@ -12,16 +16,53 @@ import { RecipientItemDto } from './dto/communications.dto';
 export class CommunicationsRecipientsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async candidates(tenantId: string, type: string) {
-    if (type === 'students') return this.students(tenantId);
-    if (type === 'parents') return this.parents(tenantId);
-    if (type === 'staff') return this.staff(tenantId);
+  async candidates(tenantId: string, type: string, organizationId?: string) {
+    const school = await this.resolveSchoolScope(tenantId, organizationId);
+    if (type === 'students') return this.students(tenantId, school);
+    if (type === 'parents') return this.parents(tenantId, school);
+    if (type === 'staff') return this.staff(tenantId, school);
     return [];
   }
 
-  private async students(tenantId: string) {
+  /**
+   * INV-TENANCY-003: the audience under a "School-wide Broadcast" header must
+   * be a SCHOOL-wide audience. `students.organization_id` and
+   * `staff.organization_id` are NOT NULL, so a tenant that holds two schools
+   * has two disjoint audiences and `tenant_id` alone is not school scope —
+   * selecting all would send the announcement (and paid SMS) to the other
+   * school's families.
+   *
+   * Returns the school to filter by, or `null` when `tenant_id` IS the school
+   * scope (a tenant with at most one organization). Fails closed when the
+   * tenant holds several schools and the request names none: there is no
+   * defensible default, and picking one would be inventing the answer.
+   */
+  private async resolveSchoolScope(
+    tenantId: string,
+    organizationId?: string,
+  ): Promise<string | null> {
+    if (organizationId) return organizationId;
+    const organizations = await this.prisma.organizations.findMany({
+      where: { tenant_id: tenantId },
+      select: { id: true },
+      take: 2,
+    });
+    if (organizations.length > 1) {
+      throw new BadRequestException(
+        'This tenant has more than one school; specify the school whose ' +
+          'recipients you want',
+      );
+    }
+    return null;
+  }
+
+  private async students(tenantId: string, organizationId: string | null) {
     const rows = await this.prisma.students.findMany({
-      where: { tenant_id: tenantId, deleted_at: null },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...(organizationId ? { organization_id: organizationId } : {}),
+      },
       select: {
         id: true,
         profile_id: true,
@@ -42,14 +83,30 @@ export class CommunicationsRecipientsService {
     }));
   }
 
-  private async parents(tenantId: string) {
+  private async parents(tenantId: string, organizationId: string | null) {
     // PII minimization: the audience selector + attach() only need an id to
     // address a recipient. Do NOT serialize guardian email/phone here — the
     // candidates list is reachable by every COMM_SENDER_ROLE (teacher, HOD,
     // exam officer, finance), and returning contact details would let any of
     // them harvest the whole tenant's guardian directory (no per-class scope).
     const rows = await this.prisma.guardians.findMany({
-      where: { tenant_id: tenantId },
+      where: {
+        tenant_id: tenantId,
+        // A guardian belongs to a school through the students they are linked
+        // to; there is no organization_id on guardians.
+        ...(organizationId
+          ? {
+              student_guardians: {
+                some: {
+                  students: {
+                    organization_id: organizationId,
+                    deleted_at: null,
+                  },
+                },
+              },
+            }
+          : {}),
+      },
       select: {
         id: true,
         user_id: true,
@@ -68,9 +125,13 @@ export class CommunicationsRecipientsService {
     }));
   }
 
-  private async staff(tenantId: string) {
+  private async staff(tenantId: string, organizationId: string | null) {
     const rows = await this.prisma.staff.findMany({
-      where: { tenant_id: tenantId, deleted_at: null },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...(organizationId ? { organization_id: organizationId } : {}),
+      },
       select: { id: true, user_id: true, profile_id: true, staff_number: true },
       take: 1000,
     });
@@ -79,7 +140,10 @@ export class CommunicationsRecipientsService {
       .filter((v): v is string => !!v);
     const profiles = profileIds.length
       ? await this.prisma.profiles.findMany({
-          where: { id: { in: profileIds } },
+          // Prisma runs as service_role and BYPASSES RLS: without tenant_id a
+          // staff row whose profile has since moved tenants would be labelled
+          // with that other tenant's name (INV-TENANCY-001).
+          where: { id: { in: profileIds }, tenant_id: tenantId },
           select: { id: true, full_name: true },
           take: profileIds.length,
         })

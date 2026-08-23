@@ -71,18 +71,21 @@ serve(async (req: Request) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
+    const authClient = createClient(supabaseUrl, supabaseServiceKey, {
       global: { headers: { Authorization: authHeader } },
+    });
+    const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
     });
 
     const {
       data: { user },
       error: authError,
-    } = await supabase.auth.getUser();
+    } = await authClient.auth.getUser();
     if (authError || !user) {
       return json(req, { error: "Unauthorized" }, 401);
     }
-    const { data: profile, error: profileError } = await supabase
+    const { data: profile, error: profileError } = await serviceClient
       .from("profiles")
       .select("status")
       .eq("id", user.id)
@@ -108,7 +111,7 @@ serve(async (req: Request) => {
     }
 
     // Verify challenge.
-    const { data: challenge, error: challengeError } = await supabase
+    const { data: challenge, error: challengeError } = await serviceClient
       .from("webauthn_challenges")
       .select("*")
       .eq("user_id", user.id)
@@ -189,7 +192,7 @@ serve(async (req: Request) => {
     try {
       credentialInsert = await consumeChallengeBeforeCommit(
         async () =>
-          await supabase
+          await serviceClient
             .from("webauthn_challenges")
             .delete()
             .eq("user_id", user.id)
@@ -197,7 +200,7 @@ serve(async (req: Request) => {
             .eq("challenge", challenge.challenge)
             .select("user_id"),
         async () =>
-          await supabase
+          await serviceClient
             .from("webauthn_credentials")
             .insert({
               user_id: user.id,

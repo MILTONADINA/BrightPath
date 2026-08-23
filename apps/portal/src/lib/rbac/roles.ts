@@ -15,6 +15,7 @@
  */
 
 import { PERMISSIONS, type Permission } from './permissions';
+import { ROLE_HIERARCHY } from '@brightpath/shared/roles';
 
 export const ROLES = {
     // Platform/System Roles (Level 0-5)
@@ -166,7 +167,7 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         name: ROLES.PLATFORM_ADMIN,
         displayName: 'Platform Administrator',
         description: 'Full platform access across all tenants',
-        level: 0,
+        level: ROLE_HIERARCHY.platform_admin,
         type: 'system',
         color: 'red',
         permissions: [PERMISSIONS.SYSTEM_MANAGE],
@@ -1093,7 +1094,7 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         name: ROLES.TUTORIAL_ASSISTANT,
         displayName: 'Tutorial Assistant',
         description: 'Graduate Fellow / Teaching Assistant',
-        level: 48,
+        level: ROLE_HIERARCHY.tutorial_assistant,
         type: 'school',
         color: 'gray',
         assignableBy: [ROLES.DEPARTMENT_CHAIR, ROLES.PROFESSOR, ROLES.SENIOR_LECTURER],
@@ -1112,7 +1113,7 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         name: ROLES.ACADEMIC_ADVISOR,
         displayName: 'Academic Advisor',
         description: 'Student academic counseling',
-        level: 50,
+        level: ROLE_HIERARCHY.academic_advisor,
         type: 'support',
         color: 'violet',
         assignableBy: [ROLES.DEAN, ROLES.REGISTRAR, ROLES.DEPARTMENT_CHAIR],
@@ -1130,7 +1131,7 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         name: ROLES.RESEARCH_ASSISTANT,
         displayName: 'Research Assistant',
         description: 'Research support staff',
-        level: 52,
+        level: ROLE_HIERARCHY.research_assistant,
         type: 'support',
         color: 'cyan',
         assignableBy: [ROLES.PROFESSOR, ROLES.ASSOCIATE_PROFESSOR, ROLES.DEPARTMENT_CHAIR],
@@ -1219,7 +1220,7 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         name: ROLES.HOD_TVET,
         displayName: 'Head of Trade/Department',
         description: 'Head of vocational trade department',
-        level: 28,
+        level: ROLE_HIERARCHY.hod_tvet,
         type: 'school',
         color: 'teal',
         assignableBy: [ROLES.TVET_PRINCIPAL, ROLES.TVET_DEPUTY],
@@ -1241,7 +1242,7 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         name: ROLES.INDUSTRIAL_LIAISON,
         displayName: 'Industrial Liaison Officer',
         description: 'Industry relations and partnerships',
-        level: 32,
+        level: ROLE_HIERARCHY.industrial_liaison,
         type: 'school',
         color: 'orange',
         assignableBy: [ROLES.TVET_PRINCIPAL, ROLES.TVET_DEPUTY],
@@ -1258,7 +1259,7 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         name: ROLES.ATTACHMENT_COORDINATOR,
         displayName: 'Attachment Coordinator',
         description: 'Industrial attachment coordination',
-        level: 35,
+        level: ROLE_HIERARCHY.attachment_coordinator,
         type: 'school',
         color: 'violet',
         assignableBy: [ROLES.TVET_PRINCIPAL, ROLES.TVET_DEPUTY, ROLES.INDUSTRIAL_LIAISON],
@@ -1276,7 +1277,7 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         name: ROLES.CHIEF_INSTRUCTOR,
         displayName: 'Chief Instructor',
         description: 'Senior vocational instructor',
-        level: 38,
+        level: ROLE_HIERARCHY.chief_instructor,
         type: 'school',
         color: 'blue',
         assignableBy: [ROLES.TVET_PRINCIPAL, ROLES.TVET_DEPUTY, ROLES.HOD_TVET],
@@ -1323,7 +1324,7 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         name: ROLES.WORKSHOP_SUPERVISOR,
         displayName: 'Workshop Supervisor',
         description: 'Workshop/practical supervision',
-        level: 45,
+        level: ROLE_HIERARCHY.workshop_supervisor,
         type: 'school',
         color: 'amber',
         assignableBy: [ROLES.TVET_PRINCIPAL, ROLES.TVET_DEPUTY, ROLES.HOD_TVET],
@@ -1339,7 +1340,7 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         name: ROLES.TECHNICIAN,
         displayName: 'Technician',
         description: 'Technical support for workshops/labs',
-        level: 48,
+        level: ROLE_HIERARCHY.technician,
         type: 'support',
         color: 'gray',
         assignableBy: [ROLES.TVET_PRINCIPAL, ROLES.TVET_DEPUTY, ROLES.HOD_TVET, ROLES.WORKSHOP_SUPERVISOR],
@@ -1364,35 +1365,17 @@ export function getRolePermissions(role: Role): Permission[] {
     return ROLE_DEFINITIONS[role]?.permissions || [];
 }
 
-/**
- * Check if role A can manage role B (based on hierarchy)
- */
-export function canManageRole(managerRole: Role, targetRole: Role): boolean {
-    const manager = ROLE_DEFINITIONS[managerRole];
-    const target = ROLE_DEFINITIONS[targetRole];
-
-    if (!manager || !target) return false;
-
-    // Lower level number = higher authority
-    return manager.level < target.level;
-}
 
 /**
  * Check if a user with managerRole can ASSIGN targetRole
- * Uses explicit assignableBy list if defined, otherwise falls back to level check
+ * Uses only the explicit capability list. Rank is never authorization.
  */
 export function canAssignRole(managerRole: Role, targetRole: Role): boolean {
     const target = ROLE_DEFINITIONS[targetRole];
     
     if (!target) return false;
     
-    // If assignableBy is defined, use explicit list
-    if (target.assignableBy && target.assignableBy.length > 0) {
-        return target.assignableBy.includes(managerRole);
-    }
-    
-    // Fallback to level-based check
-    return canManageRole(managerRole, targetRole);
+    return target.assignableBy?.includes(managerRole) ?? false;
 }
 
 /**
@@ -1401,18 +1384,6 @@ export function canAssignRole(managerRole: Role, targetRole: Role): boolean {
 export function getAssignableRoles(role: Role): Role[] {
     return Object.values(ROLES).filter(targetRole =>
         canAssignRole(role, targetRole)
-    );
-}
-
-/**
- * Get all roles that can be managed by a given role
- */
-export function getManageableRoles(role: Role): Role[] {
-    const roleDefinition = ROLE_DEFINITIONS[role];
-    if (!roleDefinition) return [];
-
-    return Object.values(ROLES).filter(targetRole =>
-        canManageRole(role, targetRole)
     );
 }
 

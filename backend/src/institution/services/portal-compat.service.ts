@@ -6,6 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
+import { createReadingAssessmentOnce } from './portal-reading-assessment-create.helper';
 import {
   PortalDailyReportDto,
   PortalMilestoneProgressDto,
@@ -173,28 +174,13 @@ export class PortalCompatService {
     // double-submit would otherwise duplicate the day's reading assessment.
     // Dedup on the natural key (tenant, student, assessment_date, level) and
     // return the existing row on a hit (mirrors the R78 immunization dedup).
-    const existing = await this.prisma.reading_levels.findFirst({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        assessment_date: assessmentDate,
-        reading_level: dto.reading_level,
-      },
-    });
-    if (existing) return existing;
-    return this.prisma.reading_levels.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        assessment_date: assessmentDate,
-        reading_level: dto.reading_level,
-        fluency_wpm: dto.fluency_wpm ?? null,
-        accuracy_percent:
-          dto.accuracy_percent !== undefined
-            ? new Prisma.Decimal(dto.accuracy_percent)
-            : null,
-        assessed_by: staffId,
-      },
-    });
+    return createReadingAssessmentOnce(
+      this.prisma,
+      tenantId,
+      staffId,
+      studentId,
+      assessmentDate,
+      dto,
+    );
   }
 }

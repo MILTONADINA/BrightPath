@@ -37,6 +37,7 @@ vi.mock('@/components/ui/button', () => ({
     <button data-testid="button" onClick={onClick} disabled={disabled} {...props}>{children}</button>
   )
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ error }: any) => <div data-testid="errorstate">{error.message}</div> }));
 
 import OrganizationSettings from '@/pages/owner/OrganizationSettings';
 
@@ -88,5 +89,12 @@ describe('OrganizationSettings', () => {
       ),
     );
     await waitFor(() => expect(mockToast.success).toHaveBeenCalled());
+  });
+
+  it('surfaces an organization outage instead of a blank saveable form', async () => {
+    fetchOwnerOrganization.mockRejectedValueOnce(new Error('organization offline'));
+    wrap(<OrganizationSettings />);
+    expect(await screen.findByTestId('errorstate')).toHaveTextContent('organization offline');
+    expect(screen.queryByText('Organization Profile')).not.toBeInTheDocument();
   });
 });

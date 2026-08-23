@@ -21,6 +21,7 @@ vi.mock('@/lib/api/institution', () => ({
   fetchToiletTrainingLogs: vi.fn(),
   recordToiletTrainingLog: vi.fn()
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -69,6 +70,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ToiletTraining', () => {
+  it('INV-TRUTH-001: distinguishes a log outage from zero attempts and accidents', async () => {
+    (fetchToiletTrainingLogs as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('offline'));
+    const { findByTestId, getByTestId, queryByText } = wrap(<ToiletTraining />);
+    fireEvent.change(getByTestId('select'), { target: { value: 'c1' } });
+    expect(await findByTestId('read-error')).toBeTruthy();
+    expect(queryByText('No toilet training logs for this date')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ToiletTraining />);
     expect(container).toBeTruthy();

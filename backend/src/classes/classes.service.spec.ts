@@ -37,6 +37,11 @@ describe('ClassesService', () => {
     academic_years: { findFirst: jest.fn() },
     grade_levels: { findFirst: jest.fn() },
     organizations: { findFirst: jest.fn() },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
   };
 
   beforeEach(async () => {
@@ -751,9 +756,12 @@ describe('ClassesService', () => {
       const updated = { id: 'gl1', name: 'Grade 1 Updated' };
       (mockPrismaService as any).grade_levels.update.mockResolvedValue(updated);
 
-      const result = await service.updateGradeLevel('gl1', 'tenant-1', {
-        name: 'Grade 1 Updated',
-      });
+      const result = await service.updateGradeLevel(
+        'gl1',
+        'tenant-1',
+        { name: 'Grade 1 Updated' },
+        'actor-1',
+      );
 
       expect(result.name).toBe('Grade 1 Updated');
     });
@@ -762,7 +770,7 @@ describe('ClassesService', () => {
       (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateGradeLevel('bad', 'tenant-1', { name: 'X' }),
+        service.updateGradeLevel('bad', 'tenant-1', { name: 'X' }, 'actor-1'),
       ).rejects.toThrow('Grade level not found');
     });
   });

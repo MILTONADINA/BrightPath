@@ -7,9 +7,8 @@ import {
   resolveChargeContext,
   isValidMpesaCharge,
   assertCallerLinkedToInvoiceStudent,
+  resolveMpesaPaymentStatus,
 } from './finance-gateway-invoice.helper';
-import { resolveAccessibleStudentIds } from './payments-scope.util';
-import { resolvePaymentAuthorizedRoles } from './payments-roles.util';
 import {
   mpesaDuplicatePendingResponse,
   releaseInvoicePaymentAttempt,
@@ -55,38 +54,13 @@ export class FinanceGatewayPaymentsService {
     const t = await this.tenant(userId);
     if (!t)
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No tenant');
-    const notFound = () =>
-      new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Payment not found', {
-        checkoutRequestId,
-      });
-    const roles = await resolvePaymentAuthorizedRoles(
+    return resolveMpesaPaymentStatus(
       this.prisma,
       userId,
       t,
+      checkoutRequestId,
       authorizedRoles,
     );
-    if (roles.length === 0) throw notFound();
-    const studentIds = await resolveAccessibleStudentIds(
-      this.prisma,
-      userId,
-      t,
-      roles,
-    );
-    if (studentIds !== null && studentIds.length === 0) throw notFound();
-    const pay = await this.prisma.payments.findFirst({
-      where: {
-        tenant_id: t,
-        OR: [
-          { payment_reference: checkoutRequestId },
-          { receipt_number: checkoutRequestId },
-        ],
-        ...(studentIds !== null ? { student_id: { in: studentIds } } : {}),
-      },
-      select: { id: true, status: true, receipt_number: true, metadata: true },
-      orderBy: { payment_date: 'desc' },
-    });
-    if (!pay) throw notFound();
-    return pay;
   }
 
   private async pendingPayment(

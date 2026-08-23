@@ -11,7 +11,6 @@
 // No sockets are opened: a fake SecureSocket supplies the peer certificate.
 library;
 
-import 'dart:async';
 import 'dart:io';
 
 import 'package:brightpath/core/api/pinned_connection.dart';
@@ -23,7 +22,7 @@ import '../security/pin_fixtures.dart';
 const String _apiHost = 'brightpath-backend-delta.vercel.app';
 final Uri _apiUri = Uri.parse('https://$_apiHost/api/v1/students');
 
-PinConfig get _enabledConfig => PinConfig(
+PinConfig get _enabledConfig => const PinConfig(
       enabled: true,
       host: _apiHost,
       pins: <String>{certASpkiPin},
@@ -89,12 +88,12 @@ void main() {
           (e) => e.message,
           'message',
           contains('pinning failure'),
-        )),
+        ),),
       );
 
       expect(connector.calls, 1, reason: 'the handshake did happen');
       expect(socket.destroyed, isTrue,
-          reason: 'the rejected socket must not be left open');
+          reason: 'the rejected socket must not be left open',);
     });
 
     test('REGRESSION: rejects when the handshake exposed no certificate',
@@ -103,7 +102,7 @@ void main() {
 
       await expectLater(
         openPinnedConnection(_apiUri, null, null,
-            connect: _RecordingConnector(socket).call),
+            connect: _RecordingConnector(socket).call,),
         throwsA(isA<HandshakeException>()),
       );
       expect(socket.destroyed, isTrue);
@@ -115,7 +114,7 @@ void main() {
       final connector = _RecordingConnector(socket);
 
       final task = await openPinnedConnection(_apiUri, null, null,
-          connect: connector.call);
+          connect: connector.call,);
 
       expect(identical(await task.socket, socket), isTrue);
       expect(socket.destroyed, isFalse);
@@ -128,7 +127,7 @@ void main() {
       final socket = _FakeSecureSocket(FakeX509Certificate(certBPem));
 
       final task = await openPinnedConnection(_apiUri, null, null,
-          connect: _RecordingConnector(socket).call);
+          connect: _RecordingConnector(socket).call,);
 
       expect(identical(await task.socket, socket), isTrue);
       expect(socket.destroyed, isFalse);
@@ -157,7 +156,7 @@ void main() {
 
       await expectLater(
         openPinnedConnection(_apiUri, 'proxy.internal', 8080,
-            connect: connector.call),
+            connect: connector.call,),
         throwsA(isA<HandshakeException>()),
       );
 
@@ -170,7 +169,7 @@ void main() {
       final socket = _FakeSecureSocket(FakeX509Certificate(certAPem));
 
       final task = await openPinnedConnection(_apiUri, null, null,
-          connect: _RecordingConnector(socket).call);
+          connect: _RecordingConnector(socket).call,);
       task.cancel();
 
       expect(socket.destroyed, isTrue);
@@ -182,7 +181,7 @@ void main() {
       final socket = _FakeSecureSocket(FakeX509Certificate(certCPem));
 
       final task = await openPinnedConnection(_apiUri, null, null,
-          connect: _RecordingConnector(socket).call);
+          connect: _RecordingConnector(socket).call,);
 
       expect(CertificatePinner.isPinningEnabled, isFalse);
       expect(identical(await task.socket, socket), isTrue);
@@ -195,14 +194,14 @@ void main() {
         () {
       // Local dev servers and Charles/mitmproxy must keep working.
       expect(allowUnauthenticatedCertificate(_apiHost, releaseMode: false),
-          isTrue);
+          isTrue,);
     });
 
     test('release builds never accept one', () {
       // Pinning is an addition to chain validation, not a replacement: a
       // certificate the system trust store refused stays refused.
       expect(allowUnauthenticatedCertificate(_apiHost, releaseMode: true),
-          isFalse);
+          isFalse,);
     });
 
     test('the connector receives that same gate', () async {
@@ -210,11 +209,11 @@ void main() {
       final connector = _RecordingConnector(socket);
 
       await openPinnedConnection(_apiUri, null, null,
-          connect: connector.call, releaseMode: true);
+          connect: connector.call, releaseMode: true,);
 
       expect(connector.onBadCertificate, isNotNull);
       expect(connector.onBadCertificate!(FakeX509Certificate(certAPem)), isFalse,
-          reason: 'release must reject a cert the trust store rejected');
+          reason: 'release must reject a cert the trust store rejected',);
     });
   });
 }

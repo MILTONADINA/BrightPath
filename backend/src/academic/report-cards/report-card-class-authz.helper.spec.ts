@@ -31,6 +31,7 @@ describe('assertReportCardClassAccess', () => {
     timetable_entries: { findFirst: jest.Mock };
     class_subjects: { findFirst: jest.Mock };
     student_enrollments: { findFirst: jest.Mock };
+    terms: { findFirst: jest.Mock };
     students: { findFirst: jest.Mock };
     guardians: { findFirst: jest.Mock };
   };
@@ -53,7 +54,20 @@ describe('assertReportCardClassAccess', () => {
       timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
       student_enrollments: {
-        findFirst: jest.fn().mockResolvedValue({ class_section_id: SECTION }),
+        // Behaves like the real table: rows exist, and term_id is NULL on every
+        // one of them because no enrollment writer sets it. A query that
+        // filters on term_id therefore matches nothing — which is exactly the
+        // production defect this mock now reproduces instead of hiding.
+        findFirst: jest.fn((args: { where?: Record<string, unknown> }) =>
+          Promise.resolve(
+            args?.where && 'term_id' in args.where
+              ? null
+              : { class_section_id: SECTION },
+          ),
+        ),
+      },
+      terms: {
+        findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'ay-1' }),
       },
       students: { findFirst: jest.fn().mockResolvedValue(null) },
       guardians: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -263,12 +277,64 @@ describe('assertReportCardClassAccess', () => {
         where: {
           tenant_id: TENANT,
           student_id: 'student-1',
-          term_id: 'term-1',
+          // Joined through the TERM'S ACADEMIC YEAR. Asserting term_id here is
+          // what pinned the unconditional-deny bug in place.
+          academic_year_id: 'ay-1',
           deleted_at: null,
         },
         orderBy: { created_at: 'desc' },
         select: { class_section_id: true },
       });
+    });
+
+    it('REGRESSION: admits the class teacher even though every enrollment row has term_id NULL', async () => {
+      // student_enrollments.term_id is `String?` and no writer populates it —
+      // not enrollments-mutations, not transfer/promotion/bulk, not
+      // students-create-helpers, and CreateEnrollmentDto has no such field.
+      // Filtering the authorizing lookup on it denied EVERY teacher access to
+      // EVERY student's report card in EVERY tenant, and the previous mock hid
+      // that by returning a row unconditionally.
+      const prisma = makePrisma({
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'subject-link' }),
+        },
+      });
+      await expect(
+        studentCall(prisma, [APP_ROLES.TEACHER as AppRole]),
+      ).resolves.toBeUndefined();
+
+      const where = (prisma as unknown as Mock).student_enrollments.findFirst
+        .mock.calls[0][0].where;
+      expect(where).not.toHaveProperty('term_id');
+      expect(where.academic_year_id).toBe('ay-1');
+    });
+
+    it('scopes the term lookup to the caller tenant', async () => {
+      const prisma = makePrisma({
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'subject-link' }),
+        },
+      });
+      await studentCall(prisma, [APP_ROLES.TEACHER as AppRole]);
+      expect((prisma as unknown as Mock).terms.findFirst).toHaveBeenCalledWith({
+        where: { id: 'term-1', tenant_id: TENANT },
+        select: { academic_year_id: true },
+      });
+    });
+
+    it('denies when the term is unknown or belongs to another tenant', async () => {
+      const prisma = makePrisma({
+        terms: { findFirst: jest.fn().mockResolvedValue(null) },
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'subject-link' }),
+        },
+      });
+      await expect(
+        studentCall(prisma, [APP_ROLES.TEACHER as AppRole]),
+      ).rejects.toThrow(ForbiddenException);
+      expect(
+        (prisma as unknown as Mock).student_enrollments.findFirst,
+      ).not.toHaveBeenCalled();
     });
 
     it('allows a teacher assigned to the requested term class', async () => {

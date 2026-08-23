@@ -862,11 +862,10 @@ describe('grades API', () => {
       ]);
     });
 
-    it('should return [] on error', async () => {
-      mockGet.mockRejectedValue(new Error('Not found'));
-
-      const result = await fetchGradeScaleSnapshot();
-      expect(result).toEqual([]);
+    it('propagates a failed read instead of reporting no configured scale (INV-TRUTH-001)', async () => {
+      const failure = new Error('database unavailable');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchGradeScaleSnapshot()).rejects.toBe(failure);
     });
   });
 
@@ -1060,50 +1059,44 @@ describe('grades API', () => {
   // ============================
 
   describe('gradeToPoints', () => {
-    it('should return correct points for A+', () => {
-      expect(gradeToPoints('A+')).toBe(4.0);
+    const tenantScale = [
+      {
+        grade: 'DISTINCTION',
+        min_score: 80,
+        max_score: 100,
+        points: 12,
+        description: '',
+      },
+      {
+        grade: 'MERIT',
+        min_score: 60,
+        max_score: 79,
+        points: 8,
+        description: '',
+      },
+      {
+        grade: 'RETIRED',
+        min_score: 0,
+        max_score: 59,
+        points: 2,
+        description: '',
+        is_active: false,
+      },
+    ];
+
+    it('uses the tenant scale instead of assuming a US 4-point ladder', () => {
+      expect(gradeToPoints('distinction', tenantScale)).toBe(12);
+      expect(gradeToPoints('MERIT', tenantScale)).toBe(8);
     });
 
-    it('should return correct points for A', () => {
-      expect(gradeToPoints('A')).toBe(4.0);
+    it('returns null for an unknown or inactive grade', () => {
+      expect(gradeToPoints('A', tenantScale)).toBeNull();
+      expect(gradeToPoints('RETIRED', tenantScale)).toBeNull();
     });
+  });
 
-    it('should return correct points for A-', () => {
-      expect(gradeToPoints('A-')).toBe(3.7);
-    });
-
-    it('should return correct points for B+', () => {
-      expect(gradeToPoints('B+')).toBe(3.3);
-    });
-
-    it('should return correct points for B', () => {
-      expect(gradeToPoints('B')).toBe(3.0);
-    });
-
-    it('should return correct points for C', () => {
-      expect(gradeToPoints('C')).toBe(2.0);
-    });
-
-    it('should return correct points for D', () => {
-      expect(gradeToPoints('D')).toBe(1.0);
-    });
-
-    it('should return 0 for F', () => {
-      expect(gradeToPoints('F')).toBe(0.0);
-    });
-
-    it('should return 0 for E', () => {
-      expect(gradeToPoints('E')).toBe(0.0);
-    });
-
-    it('should be case-insensitive', () => {
-      expect(gradeToPoints('a+')).toBe(4.0);
-      expect(gradeToPoints('b-')).toBe(2.7);
-    });
-
-    it('should return null for unknown grades', () => {
-      expect(gradeToPoints('X')).toBeNull();
-      expect(gradeToPoints('Z+')).toBeNull();
-    });
+  it('does not export a private hard-coded grade range ladder', async () => {
+    const constants = await import('@/lib/constants/grades');
+    expect('GRADE_RANGES' in constants).toBe(false);
   });
 });

@@ -60,7 +60,6 @@ import {
   getRolePermissions,
   canAssignRole,
   getAssignableRoles,
-  getManageableRoles,
   type Role,
 } from '@/lib/rbac/roles';
 import { PERMISSIONS, hasAnyPermission, type Permission } from '@/lib/rbac/permissions';
@@ -126,8 +125,8 @@ describe('Production Readiness: RBAC policy (real role table)', () => {
         if (!canAssignRole(manager, target)) continue;
         allowedPairs += 1;
 
-        const managerLevel = getRoleDefinition(manager)?.level;
-        const targetLevel = getRoleDefinition(target)?.level;
+        const managerLevel = ROLE_HIERARCHY[manager];
+        const targetLevel = ROLE_HIERARCHY[target];
         if (managerLevel === undefined || targetLevel === undefined) {
           escalations.push(`${manager} -> ${target} (missing role definition)`);
           continue;
@@ -150,7 +149,7 @@ describe('Production Readiness: RBAC policy (real role table)', () => {
 
   it('keeps money, staff, user-admin and system permissions out of every non-administrative role', () => {
     const nonAdministrative = ALL_ROLES.filter(
-      (role) => (getRoleDefinition(role)?.level ?? -1) >= NON_ADMINISTRATIVE_LEVEL,
+      (role) => (ROLE_HIERARCHY[role] ?? -1) >= NON_ADMINISTRATIVE_LEVEL,
     );
 
     // Vacuity guards. The last one proves the check discriminates: these
@@ -184,14 +183,12 @@ describe('Production Readiness: RBAC policy (real role table)', () => {
   it('grants nothing to a role string it does not recognise', () => {
     // A role that arrives from the database but is absent from the table must
     // fail closed in every direction: it holds no permission, can assign
-    // nothing, can manage nothing, and cannot be assigned by a real role via
-    // the level fallback.
+    // nothing and cannot be assigned by a real role.
     const unknown = 'chief_wizard' as Role;
 
     expect(getRoleDefinition(unknown)).toBeUndefined();
     expect(getRolePermissions(unknown)).toEqual([]);
     expect(getAssignableRoles(unknown)).toEqual([]);
-    expect(getManageableRoles(unknown)).toEqual([]);
     expect(canAssignRole(unknown, ROLES.STUDENT as Role)).toBe(false);
     expect(canAssignRole(ROLES.PRINCIPAL as Role, unknown)).toBe(false);
     expect(

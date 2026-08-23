@@ -12,9 +12,12 @@ import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatSubscriptionMoney } from "@/lib/subscription-currency";
+
+type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
 
 interface MpesaSubscriptionPaymentDialogProps {
-  invoice: BillingInvoice;
+  invoice: CurrencyBillingInvoice;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -68,6 +71,7 @@ export function MpesaSubscriptionPaymentDialog({
   if (!invoice) return null;
 
   const balance = invoice.total_amount - (invoice.paid_amount || 0);
+  const formattedBalance = formatSubscriptionMoney(balance, invoice.currency);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -99,10 +103,7 @@ export function MpesaSubscriptionPaymentDialog({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Amount to Pay</Label>
             <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {new Intl.NumberFormat("en-KE", {
-                style: "currency",
-                currency: "KES",
-              }).format(balance)}
+              {formattedBalance}
             </Box>
           </Box>
 

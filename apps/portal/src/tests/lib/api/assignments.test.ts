@@ -377,10 +377,16 @@ describe('assignments API', () => {
       expect(result?.id).toBe('sub1');
     });
 
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('Not found'));
+    it('returns null only for the legitimate not-submitted 404', async () => {
+      mockGet.mockRejectedValue({ response: { status: 404 } });
       const result = await fetchStudentSubmission('a1', 's1');
       expect(result).toBeNull();
+    });
+
+    it('propagates other read failures instead of rendering an authored draft as absent (INV-TRUTH-001)', async () => {
+      const failure = new Error('database unavailable');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchStudentSubmission('a1', 's1')).rejects.toBe(failure);
     });
   });
 

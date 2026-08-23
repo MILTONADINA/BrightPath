@@ -6,6 +6,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -62,6 +63,9 @@ export class CreateOfflinePackDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  // INV-CONTRACT-007 / INV-VERIFY-013: raw SQL casts this JS number to bigint;
+  // the JS-safe ceiling prevents a silently rounded persisted byte count.
+  @Max(9_007_199_254_740_991)
   size_bytes?: number | null;
 
   @IsOptional()

@@ -41,7 +41,7 @@ const TeacherAnalytics = () => {
   const { user, profile } = useAuth();
   const [selectedClass, setSelectedClass] = useState<string>("all");
 
-  const { data: teacherClasses, isLoading: classesLoading } = useQuery({
+  const { data: teacherClasses, isLoading: classesLoading, error: classesError, refetch: refetchClasses } = useQuery({
     queryKey: ["teacher-analytics-classes", user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
@@ -124,7 +124,7 @@ const TeacherAnalytics = () => {
     enabled: !!user?.id && !!profile?.tenant_id && !!teacherClasses && teacherClasses.length > 0,
   });
 
-  const { data: assignmentStats, isLoading: assignmentsLoading } = useQuery({
+  const { data: assignmentStats, isLoading: assignmentsLoading, error: assignmentsError, refetch: refetchAssignments } = useQuery({
     queryKey: ["teacher-assignment-stats", user?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!user?.id || !profile?.tenant_id) return null;
@@ -172,11 +172,13 @@ const TeacherAnalytics = () => {
     );
   }
 
-  if (performanceError) {
+  const readError = classesError || performanceError || assignmentsError;
+  // INV-TRUTH-001: failed class/assignment analytics cannot become zero workload KPIs.
+  if (readError) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="My Analytics" description="Lightweight insights for your classes" />
-        <ErrorState error={performanceError} retry={() => refetchPerformance()} />
+        <ErrorState error={readError} retry={() => { void Promise.all([refetchClasses(), refetchPerformance(), refetchAssignments()]); }} />
       </Box>
     );
   }

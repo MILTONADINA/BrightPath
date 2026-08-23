@@ -187,10 +187,14 @@ describe('api/principal-portal (principalPortalService)', () => {
     expect(result?.id).toBe('term1');
   });
 
-  it('getCurrentTerm returns null on error', async () => {
+  it('INV-TRUTH-001: getCurrentTerm propagates an error instead of reporting no current term', async () => {
     mockGet.mockRejectedValue(new Error('boom'));
-    const result = await principalPortalService.getCurrentTerm('tenant1', '2026-08-21');
-    expect(result).toBeNull();
+    await expect(principalPortalService.getCurrentTerm('tenant1', '2026-08-21')).rejects.toThrow('boom');
+  });
+
+  it('INV-TRUTH-001: getGradeStats propagates an error instead of returning no entered grades', async () => {
+    mockGet.mockRejectedValue(new Error('grade stats unavailable'));
+    await expect(principalPortalService.getGradeStats('tenant1', 'term1')).rejects.toThrow('grade stats unavailable');
   });
 
   // ---- getTotalActiveStudents ----
@@ -208,6 +212,21 @@ describe('api/principal-portal (principalPortalService)', () => {
     mockGet.mockResolvedValue({ data: {} });
     const result = await principalPortalService.getTotalActiveStudents('tenant1');
     expect(result).toBe(0);
+  });
+
+  it('getTotalActiveStudents propagates request errors', async () => {
+    mockGet.mockRejectedValue(new Error('student count unavailable'));
+    await expect(principalPortalService.getTotalActiveStudents('tenant1')).rejects.toThrow('student count unavailable');
+  });
+
+  it('INV-TRUTH-001: getRecipientCounts propagates an error instead of returning three zeros', async () => {
+    mockGet.mockRejectedValue(new Error('recipient counts unavailable'));
+    await expect(principalPortalService.getRecipientCounts('tenant1')).rejects.toThrow('recipient counts unavailable');
+  });
+
+  it('getRecipientCounts preserves a genuine successful zero count', async () => {
+    mockGet.mockResolvedValue({ data: { staff: 0, students: 0, parents: 0 } });
+    await expect(principalPortalService.getRecipientCounts('tenant1')).resolves.toEqual({ staff: 0, students: 0, parents: 0 });
   });
 
   // ---- publishAssessments ----
@@ -283,11 +302,23 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   it('denyLeaveRequest posts /staff/leave/requests/:id/reject with a reason', async () => {
     // The backend models a denial as a rejection; the reject DTO requires a
-    // non-empty reason, so the service falls back to a default.
-    await principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1');
+    // non-empty reason collected from the approver rather than fabricated.
+    await principalPortalService.denyLeaveRequest(
+      'tenant1',
+      'lr1',
+      'approver1',
+      '  Staffing coverage is unavailable  ',
+    );
     expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/reject', {
-      reason: 'Denied by approver',
+      reason: 'Staffing coverage is unavailable',
     });
+  });
+
+  it('denyLeaveRequest refuses to fabricate a missing reason', async () => {
+    await expect(
+      principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1', '   '),
+    ).rejects.toThrow('A denial reason is required');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   // ---- getRecentAnnouncements ----

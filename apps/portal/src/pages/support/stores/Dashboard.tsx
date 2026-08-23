@@ -19,6 +19,7 @@ import {
 import Box from "@mui/material/Box";
 import { StoresTabContent } from "./StoresTabContent";
 import { StockAdjustmentDialog } from "./StockAdjustmentDialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function StoresDashboard() {
   const [activeTab, setActiveTab] = useState("inventory");
@@ -32,13 +33,18 @@ export default function StoresDashboard() {
     reference: "",
   });
 
-  const { data: stats, isLoading: statsLoading } = useStoresStats();
-  const { data: inventory, isLoading: inventoryLoading } = useStoreItems(searchTerm || undefined, 50);
-  const { data: transactions } = useStoreTransactions(20);
-  const { data: requisitions } = useStoreRequisitions('pending');
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useStoresStats();
+  const { data: inventory, isLoading: inventoryLoading, error: inventoryError, refetch: refetchInventory } = useStoreItems(searchTerm || undefined, 50);
+  const { data: transactions, error: transactionsError, refetch: refetchTransactions } = useStoreTransactions(20);
+  const { data: requisitions, error: requisitionsError, refetch: refetchRequisitions } = useStoreRequisitions('pending');
 
   const adjustStockMutation = useAdjustStock();
   const processRequisitionMutation = useProcessRequisition();
+  // INV-TRUTH-001: rejected stores reads are not zero stock/requests and do not
+  // prove that inventory, transaction, or requisition lists are empty.
+  const readError = statsError || inventoryError || transactionsError || requisitionsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchInventory(), refetchTransactions(), refetchRequisitions()])} />;
+
 
   const handleStockAdjustment = () => {
     const item = inventory?.find((i) => i.id === stockEntry.itemId);

@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { upsertClinicVisit } from './sync-clinic.runner';
@@ -40,6 +41,7 @@ describe('upsertClinicVisit — UPDATE must not destroy omitted clinical fields'
       id: VISIT,
       student_id: STUDENT,
       complaint: 'headache',
+      visit_date: '2026-06-09',
       ...raw,
     });
 
@@ -171,10 +173,10 @@ describe('upsertClinicVisit — UPDATE must not destroy omitted clinical fields'
     expect(updateData()).not.toHaveProperty('status');
   });
 
-  it('omits visit_date/visit_time when absent, writes them when supplied', async () => {
+  it('always writes the required visit_date and writes visit_time when supplied', async () => {
     prisma.clinic_visits.findFirst.mockResolvedValue(storedVisit());
     await run({});
-    expect(updateData()).not.toHaveProperty('visit_date');
+    expect(updateData().visit_date).toEqual(new Date('2026-06-09T00:00:00Z'));
     expect(updateData()).not.toHaveProperty('visit_time');
 
     prisma.clinic_visits.updateManyAndReturn.mockClear();
@@ -201,6 +203,24 @@ describe('upsertClinicVisit — UPDATE must not destroy omitted clinical fields'
 
   // ---- the CREATE branch keeps its null defaults (nothing to lose) ----
 
+  it('rejects an omitted visit date even if a caller bypasses DTO validation', async () => {
+    const invalid = {
+      id: VISIT,
+      student_id: STUDENT,
+      complaint: 'headache',
+    } as SyncPushClinicVisitDto;
+    await expect(
+      upsertClinicVisit(
+        prisma as unknown as PrismaService,
+        audit as unknown as AuditService,
+        invalid,
+        USER,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
+  });
+
   it('CREATE still coalesces absent optionals to the column defaults', async () => {
     prisma.clinic_visits.findFirst.mockResolvedValue(null);
     const res = await run({ _base_updated_at: undefined });
@@ -213,6 +233,7 @@ describe('upsertClinicVisit — UPDATE must not destroy omitted clinical fields'
       id: VISIT,
       tenant_id: TENANT,
       attended_by: USER,
+      visit_date: new Date('2026-06-09T00:00:00Z'),
       diagnosis: null,
       treatment: null,
       prescription: null,

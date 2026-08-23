@@ -668,6 +668,32 @@ describe('AdvancedAnalyticsService', () => {
       expect(sql.values).toContain('cs1');
     });
 
+    it('INV-TENANCY-003 limits class comparison to the authenticated organization', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        organization_id: 'school-a',
+        school_id: 'legacy-school',
+      });
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue([]);
+
+      await service.getClassPerformanceComparison('user-1');
+
+      expect(
+        (mockPrismaService as any).class_sections.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            academic_year_id: undefined,
+            OR: [
+              { classes: { organization_id: 'school-a' } },
+              { programs: { organization_id: 'school-a' } },
+            ],
+          }),
+        }),
+      );
+    });
+
     it('aggregates the FULL grade set DB-side (GROUP BY + COUNT DISTINCT, no row cap)', async () => {
       (mockPrismaService as any).class_sections.findMany.mockResolvedValue([
         { id: 'cs1', name: 'Class A' },
@@ -835,6 +861,57 @@ describe('AdvancedAnalyticsService', () => {
       const result = await service.getAdvancedAnalytics('user-1');
 
       expect(result).toBeNull();
+    });
+
+    it('INV-TENANCY-003 scopes every school-labelled overview aggregate to the authenticated organization', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        organization_id: 'school-a',
+        school_id: 'legacy-school',
+      });
+      mockPrismaService.students.count.mockResolvedValue(0);
+      (mockPrismaService as any).attendance_entries.count.mockResolvedValue(0);
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
+        { valid_grades: 0n, avg_gpa: null, passing_grades: 0n },
+      ]);
+      (mockPrismaService as any).invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: null, amount_paid: null },
+      });
+
+      const result = await service.getAdvancedAnalytics('user-1');
+
+      expect(result?.scope).toEqual({
+        level: 'organization',
+        organizationId: 'school-a',
+      });
+      for (const call of mockPrismaService.students.count.mock.calls) {
+        expect(call[0].where).toMatchObject({
+          tenant_id: 'tenant-1',
+          organization_id: 'school-a',
+        });
+      }
+      for (const call of (mockPrismaService as any).attendance_entries.count
+        .mock.calls) {
+        expect(call[0].where).toMatchObject({
+          tenant_id: 'tenant-1',
+          attendance_records: {
+            classes: { organization_id: 'school-a' },
+          },
+        });
+      }
+      expect(
+        (mockPrismaService as any).invoices.aggregate.mock.calls[0][0].where,
+      ).toMatchObject({
+        tenant_id: 'tenant-1',
+        organization_id: 'school-a',
+      });
+      const gradeSql = (mockPrismaService as any).$queryRaw.mock
+        .calls[0][0] as {
+        values: unknown[];
+        strings: string[];
+      };
+      expect(gradeSql.values).toContain('school-a');
+      expect(gradeSql.strings.join(' ')).toContain('s.organization_id');
     });
 
     it('should calculate overview metrics from full-set aggregates (no row caps)', async () => {

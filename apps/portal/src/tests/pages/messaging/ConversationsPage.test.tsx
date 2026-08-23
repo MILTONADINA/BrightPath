@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,18 +10,34 @@ vi.mock('react-router-dom', async () => {
 });
 
 const mutateSpy = vi.fn();
+const readState = vi.hoisted(() => ({
+  conversations: {
+    data: [] as unknown[],
+    isLoading: false,
+    error: null as Error | null,
+    refetch: vi.fn(),
+  },
+  unread: {
+    data: 0,
+    error: null as Error | null,
+    refetch: vi.fn(),
+  },
+  recipients: {
+    data: [{ id: 'recipient-1', first_name: 'Jane', last_name: 'Doe', email: 'jane@x.io' }],
+    error: null as Error | null,
+    refetch: vi.fn(),
+  },
+}));
 
 vi.mock('@/hooks/useConversations', () => ({
-  useConversations: () => ({ data: [], isLoading: false }),
-  useUnreadMessageCount: () => ({ data: 0 }),
-  useAvailableTeachers: () => ({
-    data: [{ id: 'recipient-1', first_name: 'Jane', last_name: 'Doe', email: 'jane@x.io' }],
-  }),
+  useConversations: () => readState.conversations,
+  useUnreadMessageCount: () => readState.unread,
+  useAvailableTeachers: () => readState.recipients,
   useCreateConversation: () => ({ mutate: mutateSpy, isPending: false }),
 }));
 
 // Non-parent caller (admin) — the role that previously dropped the recipient.
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', role: 'admin', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: (role: string) => role === 'admin', isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -80,6 +96,16 @@ vi.mock('@/pages/messaging/MessageThread', () => ({
   MessageThread: (props: any) => <div data-testid="MessageThread">{props.children || 'MessageThread'}</div>
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, message, retry }: any) => (
+    <div data-testid="read-error">
+      <p>{title}</p>
+      <p>{message}</p>
+      <button type="button" onClick={retry}>Retry</button>
+    </div>
+  ),
+}));
+
 import ConversationsPage from '@/pages/messaging/ConversationsPage';
 
 const wrap = (ui: React.ReactElement) => {
@@ -90,9 +116,42 @@ const wrap = (ui: React.ReactElement) => {
 };
 
 describe('ConversationsPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    readState.conversations.data = [];
+    readState.conversations.isLoading = false;
+    readState.conversations.error = null;
+    readState.unread.data = 0;
+    readState.unread.error = null;
+    readState.recipients.data = [
+      { id: 'recipient-1', first_name: 'Jane', last_name: 'Doe', email: 'jane@x.io' },
+    ];
+    readState.recipients.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ConversationsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('reads the role collection instead of the role-less profile payload', () => {
+    const { getByText } = wrap(<ConversationsPage />);
+    expect(getByText('Communicate with parents')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['conversation inventory', 'conversations'],
+    ['unread count', 'unread'],
+    ['recipient inventory', 'recipients'],
+  ] as const)('renders a retryable error before empty messaging data when the %s read fails', (_label, key) => {
+    readState[key].error = new Error(`${key} unavailable`);
+
+    wrap(<ConversationsPage />);
+
+    expect(screen.getByText('Messages unavailable')).toBeInTheDocument();
+    expect(screen.queryByTestId('ConversationList')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(readState[key].refetch).toHaveBeenCalledTimes(1);
   });
 
   it('sends the selected recipient as teacher_id for a non-parent caller (not self)', () => {

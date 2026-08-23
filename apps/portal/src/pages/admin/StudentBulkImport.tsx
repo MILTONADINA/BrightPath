@@ -10,6 +10,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useBulkImportStudents, useStudentStats } from "@/hooks/queries/useStudentServices";
@@ -25,7 +26,7 @@ export default function StudentBulkImport() {
   const [result, setResult] = useState<{ success: number; failed: number; errors?: string[] } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: stats } = useStudentStats();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useStudentStats();
   const bulkImport = useBulkImportStudents();
   const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
 
@@ -68,6 +69,10 @@ export default function StudentBulkImport() {
       },
     });
   };
+
+  if (statsLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', minHeight: 200 }}><CircularProgress /></Box>;
+  // INV-TRUTH-001: a rejected stats read is unknown, not two zero student totals beside an enabled import form.
+  if (statsError) return <ErrorState error={statsError} title="Student totals unavailable" retry={() => void refetchStats()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

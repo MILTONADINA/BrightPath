@@ -121,7 +121,10 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalTenantQueryDto,
   ) {
-    return this.principal.systemAlerts(await this.tenant(req));
+    return this.principal.systemAlerts(
+      await this.tenant(req),
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('orphaned-hods')

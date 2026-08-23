@@ -63,14 +63,15 @@ export class AttendanceMarkService {
       user.tenant_id,
     );
 
-    const { record, results } = await commitBulkAttendance(this.prisma, {
-      tenantId: user.tenant_id,
-      userId,
-      classId,
-      date,
-      studentIds,
-      status,
-    });
+    const { record, results, newlyAbsentStudentIds } =
+      await commitBulkAttendance(this.prisma, {
+        tenantId: user.tenant_id,
+        userId,
+        classId,
+        date,
+        studentIds,
+        status,
+      });
 
     this.auditService.log({
       tenantId: user.tenant_id,
@@ -93,9 +94,9 @@ export class AttendanceMarkService {
       status,
     });
 
-    if (status === 'absent') {
+    if (newlyAbsentStudentIds.length > 0) {
       void this.notifyGuardiansOfAbsence(
-        studentIds,
+        newlyAbsentStudentIds,
         user.tenant_id,
         date,
       ).catch((e) =>

@@ -11,6 +11,8 @@ describe('FinanceStudentsService', () => {
   let service: FinanceStudentsService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
+    organizations: { findFirst: jest.Mock; findMany: jest.Mock };
+    user_roles: { findMany: jest.Mock };
     students: { findMany: jest.Mock; count: jest.Mock };
     invoices: {
       findFirst: jest.Mock;
@@ -24,7 +26,22 @@ describe('FinanceStudentsService', () => {
 
   beforeEach(async () => {
     prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: T,
+          organization_id: 'sc-1',
+          school_id: 'sc-1',
+        }),
+      },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'sc-1' }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'sc-1' }]),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'bursar', organization_id: 'sc-1' }]),
+      },
       students: {
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
@@ -137,7 +154,11 @@ describe('FinanceStudentsService', () => {
     expect(prisma.students.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         take: 38,
-        where: { tenant_id: T, deleted_at: null },
+        where: {
+          tenant_id: T,
+          deleted_at: null,
+          organization_id: 'sc-1',
+        },
         cursor: { id: 's-37' },
         skip: 1,
       }),

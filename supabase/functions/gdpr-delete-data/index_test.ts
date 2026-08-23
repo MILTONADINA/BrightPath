@@ -39,6 +39,8 @@ const ENV: Record<string, string> = {
   SUPABASE_URL: "https://gdpr.test.supabase.co",
   SUPABASE_SERVICE_ROLE_KEY: "service-role-key-fixture",
 };
+const TRUTHFUL_SUCCESS_MESSAGE =
+  "Erasure request recorded. Your account has been deactivated. No automatic data erasure is currently scheduled; contact support to arrange completion.";
 
 type Call =
   | { kind: "select"; table: string; columns: string; id: unknown }
@@ -425,6 +427,22 @@ Deno.test("R9-21: the durable insert is never silently swallowed in source", asy
   assert(!src.includes("is_active"), "no such profiles column");
 });
 
+Deno.test("R121-13 / INV-TRUTH-003: success claims only effects this handler performs", async () => {
+  const { calls, deps } = fakeDeps();
+  const response = await handleGdprDeleteData(
+    request({ confirmDelete: true }),
+    deps,
+  );
+
+  assertEquals(response.status, 200);
+  const payload = await response.json();
+  assertEquals(payload.message, TRUTHFUL_SUCCESS_MESSAGE);
+  assert(!payload.message.includes("30 days"));
+  assert(!payload.message.includes("will be deleted"));
+  assertEquals(calls.filter((c) => c.kind === "insert").length, 1);
+  assertEquals(calls.filter((c) => c.kind === "update").length, 1);
+});
+
 // ---------------------------------------------------------------------------
 // PRESERVATION — the legitimate self-service path still works end to end
 // ---------------------------------------------------------------------------
@@ -439,7 +457,7 @@ Deno.test("preservation: the live /settings/privacy caller still succeeds", asyn
   assertEquals(response.status, 200);
   const payload = await response.json();
   assertEquals(payload.success, true);
-  assertStringIncludes(payload.message, "within 30 days");
+  assertEquals(payload.message, TRUTHFUL_SUCCESS_MESSAGE);
   assertEquals(
     response.headers.get("Content-Type"),
     "application/json",

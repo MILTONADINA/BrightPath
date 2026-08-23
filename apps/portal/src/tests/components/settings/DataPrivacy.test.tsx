@@ -131,18 +131,10 @@ describe('DataPrivacy', () => {
     );
   });
 
-  it('persists privacy toggle preferences via system settings', async () => {
-    upsertSystemSetting.mockResolvedValue(undefined);
+  it('does not offer disconnected privacy toggles or persist fabricated consent', () => {
     wrap(<DataPrivacy />);
-    fireEvent.click(screen.getByText('Save Privacy Settings'));
-    await waitFor(() => expect(upsertSystemSetting).toHaveBeenCalledTimes(1));
-    expect(upsertSystemSetting).toHaveBeenCalledWith(
-      't1',
-      'data_privacy_preferences',
-      expect.objectContaining({ dataRetention: true }),
-    );
-    expect(toastMock).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Privacy settings updated' }),
-    );
+    expect(screen.queryByText('Save Privacy Settings')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('switch')).not.toBeInTheDocument();
+    expect(upsertSystemSetting).not.toHaveBeenCalled();
   });
 });

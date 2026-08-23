@@ -5,16 +5,18 @@ import { assertOwnConversationMessage } from './conversation-message-guard';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesSendService } from './messages-send.service';
 import { filterParticipantsToTenant } from './participant-tenant-filter';
-import { existingDirectConv } from './conversation-dedup.helper';
 import { CreateMessageDto, ContentType } from './dto/create-message.dto';
 import { MessageResponseDto } from './dto/message-response.dto';
 import {
   CreateConversationDto,
-  ConversationType,
   SendConversationMessageDto,
   EditConversationMessageDto,
 } from './dto/conversation-crud.dto';
 import { beforeMessageCursor } from './message-cursor.helper';
+import {
+  advanceConversationReadWatermark,
+  createConversationWithArbitration,
+} from './conversation-write-concurrency.helper';
 
 /** Direct-messaging CRUD for `/conversations/*`. Tenant = caller JWT. */
 @Injectable()
@@ -39,33 +41,15 @@ export class ConversationsCrudService {
       tenantId,
     );
     const memberIds = [...new Set([userId, ...others])];
-    if (dto.type === ConversationType.DIRECT) {
-      const dup = await existingDirectConv(this.prisma, memberIds, tenantId);
-      if (dup) return dup;
-    }
-    const conv = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.conversations.create({
-        data: {
-          tenant_id: tenantId,
-          type: dto.type,
-          title: dto.name ?? null,
-          created_by: userId,
-          last_message_at: new Date(),
-        },
-      });
-      await tx.conversation_participants.createMany({
-        data: memberIds.map((id) => ({
-          tenant_id: tenantId,
-          conversation_id: created.id,
-          user_id: id,
-          role: id === userId ? 'admin' : 'member',
-        })),
-        skipDuplicates: true,
-      });
-      return created;
-    });
+    const conv = await createConversationWithArbitration(
+      this.prisma,
+      dto,
+      userId,
+      tenantId,
+      memberIds,
+    );
     this.logger.log(`Conversation ${conv.id} created by ${userId}`);
-    return { id: conv.id, type: conv.type ?? 'direct', title: conv.title };
+    return conv;
   }
 
   listMessages(
@@ -127,7 +111,7 @@ export class ConversationsCrudService {
         ? (dto.message_type as unknown as ContentType)
         : ContentType.TEXT,
       attachmentUrl: dto.attachment_url,
-      clientMessageId: `${senderId}:${Date.now()}`,
+      clientMessageId: dto.clientMessageId,
     };
     return this.sendService.sendMessage(payload, senderId, tenantId);
   }
@@ -143,14 +127,13 @@ export class ConversationsCrudService {
       tenantId,
     );
     const readAt = new Date();
-    await this.prisma.conversation_participants.updateMany({
-      where: {
-        conversation_id: conversationId,
-        user_id: userId,
-        tenant_id: tenantId,
-      },
-      data: { last_read_at: readAt },
-    });
+    await advanceConversationReadWatermark(
+      this.prisma,
+      conversationId,
+      userId,
+      tenantId,
+      readAt,
+    );
     return { success: true, readAt: readAt.toISOString() };
   }
 

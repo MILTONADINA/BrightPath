@@ -1,4 +1,5 @@
 const securityLogPageSize = 100;
+const securityLogMaterializationLimit = 5000;
 
 typedef SecurityLogPageFetch = Future<Object?> Function(int page, int limit);
 
@@ -64,6 +65,11 @@ Future<List<Map<String, dynamic>>> loadAllSecurityLogRows({
       requestedLimit: securityLogPageSize,
     );
     expectedTotal ??= page.total;
+    if (page.total > securityLogMaterializationLimit) {
+      throw FormatException(
+        '$responseName exceeds the $securityLogMaterializationLimit-row snapshot ceiling',
+      );
+    }
     if (page.total != expectedTotal) {
       // Offset pagination cannot safely continue across a changing data set:
       // a delete/insert before page two can otherwise skip or duplicate a row.

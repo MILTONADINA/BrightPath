@@ -8,6 +8,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
 import helmet from 'helmet';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { createBrightPathOpenApiDocument } from './openapi-response-envelope';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -184,7 +185,7 @@ function maybeSetupSwagger(app: INestApplication, logger: Logger): void {
     .addServer(SWAGGER_PROD_SERVER, 'Production')
     .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
+  const document = createBrightPathOpenApiDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document, {
     swaggerOptions: {
       persistAuthorization: true,

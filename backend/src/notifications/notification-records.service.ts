@@ -82,6 +82,19 @@ export class NotificationRecordsService {
     this.logger.log(`All notifications marked as read for user ${userId}`);
   }
 
+  async deleteAllRead(userId: string, tenantId: string): Promise<void> {
+    await this.prisma.notifications.updateMany({
+      where: {
+        recipient_id: userId,
+        tenant_id: tenantId,
+        status: 'read',
+        deleted_at: null,
+      },
+      data: { deleted_at: new Date() },
+    });
+    this.logger.log(`All read notifications soft-deleted by ${userId}`);
+  }
+
   // R68-05: mark a batch of notifications read in ONE scoped updateMany. The
   // recipient_id filter means a caller can only mark their OWN notifications
   // (no IDOR), and the `id IN (ids)` bound replaces the old per-id loop that

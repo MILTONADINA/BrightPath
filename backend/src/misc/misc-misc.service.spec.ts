@@ -82,6 +82,10 @@ describe('MiscTvetEquipmentService', () => {
       findFirst: jest.fn(),
     },
     tvet_equipment_maintenance: { create: jest.fn() },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      callback(prisma),
+    ),
   };
 
   beforeEach(async () => {

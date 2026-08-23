@@ -2,16 +2,11 @@ import type { Prisma } from '@prisma/client';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 
 export const STUDENT_MATERIAL_VISIBILITY = ['students_only', 'public'] as const;
 
-const MATERIAL_STAFF_ROLES = new Set<AppRole>([
-  APP_ROLES.ADMIN,
-  APP_ROLES.SCHOOL_ADMIN,
-  APP_ROLES.PRINCIPAL,
-  APP_ROLES.HOD,
-  APP_ROLES.TEACHER,
-]);
+const MATERIAL_STAFF_ROLES = new Set<AppRole>(LMS_MATERIAL_AUTHOR_ROLES);
 
 export function hasTenantMaterialAccess(roles: AppRole[]): boolean {
   return roles.some((role) => MATERIAL_STAFF_ROLES.has(role));

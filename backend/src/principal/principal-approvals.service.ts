@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   PrincipalApprovalScope,
-  resolvePrincipalApprovalScope,
-  schoolScopeMissing,
+  requirePrincipalApprovalScope,
 } from './principal-approval-scope.helper';
 
 /** Aggregated pending-approval counts surfaced on the principal dashboard. */
@@ -16,8 +16,8 @@ export interface PendingApprovalsCounts {
 /**
  * Read-side service for the principal "pending approvals" widgets. Tenant id is
  * always resolved from the JWT (passed in by the controller) — never from
- * request params/body. Where a backing table does not exist (expenses), a
- * well-formed zero is returned rather than inventing a table.
+ * request params/body. Applied-schema-only tables are queried with bounded,
+ * parameterized SQL when the desired Prisma schema has no generated model.
  */
 @Injectable()
 export class PrincipalApprovalsService {
@@ -54,12 +54,20 @@ export class PrincipalApprovalsService {
   }
 
   /**
-   * Count pending expense claims. There is no expense/expense_claims table in
-   * the schema, so this returns a well-formed zero by contract.
+   * Count the real applied expense_approvals table. Prisma's desired schema
+   * omits this model, so use a parameterized tenant-scoped aggregate.
    */
-  expensesCount(tenantId: string): { count: number } {
+  async expensesCount(tenantId: string): Promise<{ count: number }> {
     if (!tenantId) return { count: 0 };
-    return { count: 0 };
+    const [row] = await this.prisma.$queryRaw<Array<{ count: number }>>(
+      Prisma.sql`
+        SELECT COUNT(*)::int AS count
+        FROM public.expense_approvals
+        WHERE tenant_id = ${tenantId}::uuid
+          AND status = 'pending'
+      `,
+    );
+    return { count: row?.count ?? 0 };
   }
 
   /** Count pending staff leave requests for the tenant. */
@@ -86,51 +94,43 @@ export class PrincipalApprovalsService {
     organizationId?: string | null,
   ): Promise<PendingApprovalsCounts> {
     if (!tenantId) return { assessments: 0, expenses: 0, leaveRequests: 0 };
-    const [assessments, leaveRequests] = await Promise.all([
+    const [assessments, expenses, leaveRequests] = await Promise.all([
       this.assessmentsCount(tenantId, organizationId),
+      this.expensesCount(tenantId),
       this.leaveRequestsCount(tenantId, organizationId),
     ]);
     return {
       assessments: assessments.count,
-      expenses: this.expensesCount(tenantId).count,
+      expenses: expenses.count,
       leaveRequests: leaveRequests.count,
     };
   }
 
-  private async callerScope(
-    userId: string,
-  ): Promise<PrincipalApprovalScope | null> {
-    const scope = await resolvePrincipalApprovalScope(this.prisma, userId);
-    return !scope || schoolScopeMissing(scope) ? null : scope;
+  private async callerScope(userId: string): Promise<PrincipalApprovalScope> {
+    return requirePrincipalApprovalScope(this.prisma, userId);
   }
 
   async countsForUser(userId: string): Promise<PendingApprovalsCounts> {
     const scope = await this.callerScope(userId);
-    return scope
-      ? this.counts(
-          scope.tenantId,
-          scope.tenantWide ? null : scope.organizationId,
-        )
-      : { assessments: 0, expenses: 0, leaveRequests: 0 };
+    return this.counts(
+      scope.tenantId,
+      scope.tenantWide ? null : scope.organizationId,
+    );
   }
 
   async assessmentsCountForUser(userId: string): Promise<{ count: number }> {
     const scope = await this.callerScope(userId);
-    return scope
-      ? this.assessmentsCount(
-          scope.tenantId,
-          scope.tenantWide ? null : scope.organizationId,
-        )
-      : { count: 0 };
+    return this.assessmentsCount(
+      scope.tenantId,
+      scope.tenantWide ? null : scope.organizationId,
+    );
   }
 
   async leaveRequestsCountForUser(userId: string): Promise<{ count: number }> {
     const scope = await this.callerScope(userId);
-    return scope
-      ? this.leaveRequestsCount(
-          scope.tenantId,
-          scope.tenantWide ? null : scope.organizationId,
-        )
-      : { count: 0 };
+    return this.leaveRequestsCount(
+      scope.tenantId,
+      scope.tenantWide ? null : scope.organizationId,
+    );
   }
 }

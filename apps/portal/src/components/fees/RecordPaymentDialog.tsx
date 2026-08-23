@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
 import { Box } from "@mui/material";
 import { RecordPaymentForm } from "./RecordPaymentForm";
+import type { DuplicateVerificationState } from "./DuplicatePaymentDetector";
 import { ReceiptOptions } from "./ReceiptOptions";
 import { formatLocalDate } from "@/lib/local-date";
 
@@ -70,6 +71,14 @@ export function RecordPaymentDialog({
   const [generateReceipt, setGenerateReceipt] = useState(true);
   const [sendEmailReceipt, setSendEmailReceipt] = useState(false);
   const [sendSMSReceipt, setSendSMSReceipt] = useState(false);
+  const [duplicateVerification, setDuplicateVerification] =
+    useState<DuplicateVerificationState>("idle");
+
+  const needsDuplicateVerification =
+    formData.payment_reference.length > 0 &&
+    (formData.method === "mpesa" ||
+      formData.method === "mtn_momo" ||
+      formData.method === "airtel_money");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,6 +94,15 @@ export function RecordPaymentDialog({
           balance,
           invoiceCurrency
         )}`
+      );
+      return;
+    }
+
+    if (needsDuplicateVerification && duplicateVerification !== "clear") {
+      toast.error(
+        duplicateVerification === "duplicate"
+          ? "This transaction reference has already been recorded"
+          : "Transaction reference verification must succeed before recording this payment",
       );
       return;
     }
@@ -197,6 +215,7 @@ export function RecordPaymentDialog({
               currency={invoiceCurrency}
               formData={formData}
               onFormDataChange={setFormData}
+              onDuplicateVerificationChange={setDuplicateVerification}
             />
 
             <Separator />
@@ -215,7 +234,13 @@ export function RecordPaymentDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={recordPaymentMutation.isPending}>
+            <Button
+              type="submit"
+              disabled={
+                recordPaymentMutation.isPending ||
+                (needsDuplicateVerification && duplicateVerification !== "clear")
+              }
+            >
               {recordPaymentMutation.isPending ? "Recording..." : "Record Payment"}
             </Button>
           </DialogFooter>

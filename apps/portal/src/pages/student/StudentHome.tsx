@@ -75,6 +75,7 @@ export default function StudentHome() {
   const { data: recentGrades, isError: gradesError, refetch: refetchGrades } = useStudentRecentGrades(studentData?.id);
   const {
     data: attendanceStats,
+    isLoading: attendanceLoading,
     isError: attendanceError,
     refetch: refetchAttendance,
   } = useStudentAttendanceStats(studentData?.id || "");
@@ -85,7 +86,7 @@ export default function StudentHome() {
   // returned nothing; a failure renders an ErrorState instead (see below).
   const attendanceSummary = attendanceStats
     ? { present: attendanceStats.present, absent: attendanceStats.absent, late: attendanceStats.late, rate: attendanceStats.attendanceRate }
-    : { present: 0, absent: 0, late: 0, rate: 0 };
+    : null;
 
   const { data: assignmentsData, isError: assignmentsError, refetch: refetchAssignments } = useStudentAssignments(studentData?.id || "");
   const { data: announcements, isError: announcementsError } = useStudentAnnouncements(studentData?.id || "");
@@ -151,7 +152,9 @@ export default function StudentHome() {
           ) : (
             <GradesCard recentGrades={recentGrades} />
           )}
-          {attendanceError ? (
+          {attendanceLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><LoadingSpinner /></Box>
+          ) : attendanceError || !attendanceSummary ? (
             <ErrorState
               title="Attendance unavailable"
               message="We couldn't load your attendance record. This is not a 0% attendance rate."

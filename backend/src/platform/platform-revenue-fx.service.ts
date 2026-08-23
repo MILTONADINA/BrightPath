@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
+import { utcCalendarDay } from '../common/utc-calendar-day';
 import {
   ConvertedRevenue,
   CurrencyRevenueRow,
@@ -99,7 +100,7 @@ export class PlatformRevenueFxService {
     if (from === to) return 1;
     // effective_date is `@db.Date` (a calendar day): bound the lookup to today
     // so a future-dated rate row cannot be applied before it takes effect.
-    const date = new Date().toISOString().slice(0, 10);
+    const date = utcCalendarDay();
     const direct = await this.rates.getRate({ from, to, date });
     if (direct.rate !== null && direct.rate > 0) return direct.rate;
     const inverse = await this.rates.getRate({ from: to, to: from, date });

@@ -59,7 +59,7 @@ export default function CommunicationTemplates() {
     is_active: true,
   });
 
-  const { templates, pendingApprovals, isLoading, createTemplate, isCreating, error } =
+  const { templates, pendingApprovals, isLoading, createTemplate, isCreating, error, refetch } =
     useCommunicationTemplates();
 
   const handleCreate = () => {
@@ -111,13 +111,14 @@ export default function CommunicationTemplates() {
     );
   }
 
-  // Error state
+  // INV-TRUTH-001: failed template/approval reads remain retryable before zero KPIs or creation.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void refetch(); }}
       />
     );
   }

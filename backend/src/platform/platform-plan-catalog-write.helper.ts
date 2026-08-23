@@ -1,11 +1,12 @@
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpsertSubscriptionPlanDto } from './dto/update-tenant.dto';
 
 type PlanIdentity = { id: string; name: string; monthly_price_cents: number }; // justified: integer MINOR UNITS by definition
 type DefinitionIdentity = { id: string; tier: string };
 
-const toCents = (amount: number) => Math.round(amount * 100); // justified: converts INTO minor units
+const toCents = (amount: Prisma.Decimal.Value) =>
+  new Prisma.Decimal(amount).times(100).toNumber();
 
 async function resolvePlanForUpdate(
   tx: Prisma.TransactionClient,
@@ -65,15 +66,15 @@ export async function upsertPlatformPlanAggregate(
         data: {
           name: plan.tier,
           display_name: plan.name,
-          monthly_price_cents: toCents(plan.monthly_price ?? 0),
+          monthly_price_cents: toCents(plan.monthly_price ?? '0'),
         },
         select: { id: true },
       });
       await tx.plan_definitions.create({
         data: {
           ...definitionUpdateData(plan),
-          monthly_price: plan.monthly_price ?? 0,
-          yearly_price: plan.yearly_price ?? 0,
+          monthly_price: plan.monthly_price ?? '0',
+          yearly_price: plan.yearly_price ?? '0',
         },
       });
       return catalog.id;
@@ -101,12 +102,17 @@ export async function upsertPlatformPlanAggregate(
       });
     } else {
       const monthlyPrice =
-        plan.monthly_price ?? catalog.monthly_price_cents / 100;
+        plan.monthly_price ??
+        new Prisma.Decimal(catalog.monthly_price_cents)
+          .dividedBy(100)
+          .toFixed(2);
       await tx.plan_definitions.create({
         data: {
           ...definitionUpdateData(plan),
           monthly_price: monthlyPrice,
-          yearly_price: plan.yearly_price ?? monthlyPrice * 12,
+          yearly_price:
+            plan.yearly_price ??
+            new Prisma.Decimal(monthlyPrice).times(12).toFixed(2),
         },
       });
     }

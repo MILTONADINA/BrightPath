@@ -12,20 +12,21 @@ import {
 @Injectable()
 export class TransportRoutesService {
   constructor(private prisma: PrismaService) {}
-
   // pickup/dropoff are @db.Time(6): a bare "HH:mm" 500s — convert to a datetime.
   private static toTime(t?: string | null): Date | undefined {
     if (!t) return undefined;
     const full = /^\d{2}:\d{2}$/.test(t) ? `${t}:00` : t;
     return new Date(`1970-01-01T${full}Z`);
   }
-
-  // ========== ROUTES ==========
-  async createRoute(data: Prisma.transport_routesUncheckedCreateInput) {
+  async createRoute(
+    data: Prisma.transport_routesUncheckedCreateInput,
+    actorUserId: string,
+  ) {
     await assertOrganizationInTenant(
       this.prisma,
       data.tenant_id,
       data.organization_id,
+      actorUserId,
     );
     return this.prisma.transport_routes.create({ data });
   }

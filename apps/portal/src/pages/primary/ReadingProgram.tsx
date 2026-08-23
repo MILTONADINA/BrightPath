@@ -11,6 +11,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useAuth } from '@/contexts/AuthContext';
 import { useClasses } from '@/hooks/useClasses';
 import { useReadingLevelsWithStudents } from '@/hooks/usePrimary';
+import { averageFluencyWpm, getLevelColor } from './reading-fluency';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -104,21 +105,9 @@ const ReadingProgram: React.FC = () => {
     count: filteredStudents?.filter(s => s.reading_level === level.level).length || 0
   }));
 
-  const averageFluency = filteredStudents?.length
-    ? Math.round(filteredStudents.reduce((sum, s) => sum + (s.fluency_wpm || 0), 0) / filteredStudents.length)
-    : 0;
-
-  const getLevelColor = (level: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
-    const levelVariants: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
-      'Pre-emergent': 'outline',
-      'Emergent': 'destructive',
-      'Early': 'warning',
-      'Transitional': 'warning',
-      'Fluent': 'success',
-      'Advanced': 'secondary',
-    };
-    return levelVariants[level] || 'outline';
-  };
+  // INV-TRUTH-002: the mean of MEASURED fluencies, not of every student with
+  // the unassessed ones counted as 0 WPM. See ./reading-fluency.
+  const fluency = averageFluencyWpm(filteredStudents);
 
   return (
     <>
@@ -155,7 +144,14 @@ const ReadingProgram: React.FC = () => {
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg. Fluency</CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{averageFluency} WPM</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+                {fluency.average === null ? '\u2014' : `${fluency.average} WPM`}
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                {fluency.assessed === 0
+                  ? 'No reading assessments recorded'
+                  : `From ${fluency.assessed} of ${fluency.total} assessed`}
+              </Box>
             </CardContent>
           </Card>
           <Card>

@@ -75,11 +75,12 @@ export async function createAssetCategory(
 }
 
 export async function fetchAssets(filters?: {
-  categoryId?: string;
+  category_id?: string;
   status?: Asset['status'];
+  assigned_to?: string;
   search?: string;
+  page?: number;
   limit?: number;
-  offset?: number;
 }): Promise<{ data: Asset[]; total: number }> {
   // F-043: backend now returns a single envelope { success, data: Asset[], meta }.
   // The backendApi response interceptor unwraps it to the bare `data` array, so

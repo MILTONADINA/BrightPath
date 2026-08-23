@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
-import { studentLifecycleStats } from './student-lifecycle-stats.helper';
+import { getScopedAdvancedAnalyticsOverview } from './advanced-analytics-overview.helper';
 
 @Injectable()
 export class AdvancedPerformanceService {
@@ -106,90 +106,6 @@ export class AdvancedPerformanceService {
   }
 
   async getAdvancedAnalytics(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return null;
-
-    const [totalStudents, lifecycle] = await Promise.all([
-      this.prisma.students.count({
-        where: {
-          tenant_id: user.tenant_id,
-          deleted_at: null,
-          current_status: 'active',
-        },
-      }),
-      // Intake/attrition for the Students tab, which used to render four
-      // literals typed into the JSX instead of the tenant's own figures.
-      studentLifecycleStats(this.prisma, user.tenant_id),
-    ]);
-
-    // Attendance, grades and collection rates are headline KPIs: aggregate the
-    // FULL matching set DB-side. Never sample a capped/unordered page — a 100-row
-    // slice of a 50k-entry school yields a random, often 100%, percentage.
-    const [presentCount, totalAttendance] = await Promise.all([
-      this.prisma.attendance_entries.count({
-        where: { tenant_id: user.tenant_id, status: 'present' },
-      }),
-      this.prisma.attendance_entries.count({
-        where: { tenant_id: user.tenant_id },
-      }),
-    ]);
-    const attendanceRate =
-      totalAttendance > 0 ? (presentCount / totalAttendance) * 100 : 0;
-
-    // GPA/pass-rate depend on the per-row marks_obtained/max_marks ratio, so
-    // compute the AVG and counts over every grade in one pass instead of pulling
-    // rows into JS. grades.max_marks is the authoritative non-null snapshot.
-    const gradeAgg = await this.prisma.$queryRaw<
-      { valid_grades: bigint; avg_gpa: number | null; passing_grades: bigint }[]
-    >`
-      SELECT
-        COUNT(*) FILTER (WHERE marks_obtained >= 0 AND max_marks > 0)
-          AS valid_grades,
-        AVG(LEAST(4.0, GREATEST(0, (marks_obtained / NULLIF(max_marks, 0)) * 4)))
-          FILTER (WHERE marks_obtained >= 0 AND max_marks > 0) AS avg_gpa,
-        COUNT(*) FILTER (
-          WHERE marks_obtained >= 0 AND max_marks > 0
-            AND (marks_obtained / NULLIF(max_marks, 0)) * 100 >= 50
-        ) AS passing_grades
-      FROM grades
-      WHERE tenant_id = ${user.tenant_id}::uuid AND deleted_at IS NULL
-    `;
-    const validGrades = Number(gradeAgg[0]?.valid_grades ?? 0);
-    const averageGPA = Number(gradeAgg[0]?.avg_gpa ?? 0);
-    const passingCount = Number(gradeAgg[0]?.passing_grades ?? 0);
-    const passRate = validGrades > 0 ? (passingCount / validGrades) * 100 : 0;
-
-    // Ledger-based collection rate: SUM(amount_paid) / SUM(total_amount) over
-    // the SAME invoice population. Summing only total_amount of status='paid'
-    // rows dropped every PARTIAL payment (a 'partial' invoice with
-    // amount_paid=900/1000 contributed 0), reporting ~0% when money was in fact
-    // collected. Mirrors stats-dashboard + owner-analytics (both use amount_paid).
-    const invoiceTotals = await this.prisma.invoices.aggregate({
-      _sum: { total_amount: true, amount_paid: true },
-      where: { tenant_id: user.tenant_id, deleted_at: null },
-    });
-    const totalAmount = Number(invoiceTotals._sum.total_amount ?? 0);
-    const paidAmount = Number(invoiceTotals._sum.amount_paid ?? 0);
-    const collectionRate =
-      totalAmount > 0 ? (paidAmount / totalAmount) * 100 : 0;
-
-    return {
-      overview: {
-        totalStudents,
-        newEnrollments: lifecycle.newEnrollments,
-        withdrawals: lifecycle.withdrawals,
-        graduationRate: lifecycle.graduationRate,
-        completedCohort: lifecycle.completedCohort,
-        attendanceRate: Math.round(attendanceRate * 10) / 10,
-        averageGPA: Math.round(averageGPA * 100) / 100,
-        collectionRate: Math.round(collectionRate * 10) / 10,
-        topPerformers: 0,
-        passRate: Math.round(passRate * 10) / 10,
-      },
-      studentRankings: [],
-    };
+    return getScopedAdvancedAnalyticsOverview(this.prisma, userId);
   }
 }

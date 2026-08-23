@@ -169,7 +169,9 @@ describe('RolesGuard', () => {
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalled();
       const query = mockPrismaService.user_roles.findMany.mock.calls[0][0];
       expect(query.take).toBeUndefined();
-      expect(query.distinct).toEqual(['role']);
+      // INV-TENANCY-002: distinct on role ALONE collapses a school-A row and a
+      // school-B row into one and discards the school the capability came from.
+      expect(query.distinct).toEqual(['role', 'organization_id']);
     });
   });
 

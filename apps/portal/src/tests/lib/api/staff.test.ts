@@ -36,7 +36,6 @@ import {
   fetchLeaveRequests,
   getStaffLeaveBalance,
   fetchUserRoles,
-  fetchUserMaxRoleLevel,
   fetchDepartments,
   fetchDepartmentStats,
   getStaffStatistics,
@@ -324,15 +323,6 @@ describe('Staff API Service', () => {
     });
   });
 
-  describe('fetchUserMaxRoleLevel', () => {
-    it('calls GET /users/:id/max-role-level and returns maxLevel', async () => {
-      mockGet.mockResolvedValueOnce({ data: { maxLevel: 5 } });
-      const result = await fetchUserMaxRoleLevel('u1');
-      expect(mockGet).toHaveBeenCalledWith('/users/u1/max-role-level');
-      expect(result).toBe(5);
-    });
-  });
-
   // ============ Departments ============
 
   describe('fetchDepartments', () => {
@@ -429,7 +419,9 @@ describe('Staff API Service', () => {
       const stats = { total: 50, active: 45, onLeave: 5, teaching: 30, nonTeaching: 20, fullTime: 40, partTime: 8, contract: 2 };
       mockGet.mockResolvedValueOnce({ data: stats });
       const result = await getStaffStatistics('org1');
-      expect(mockGet).toHaveBeenCalledWith('/staff/stats');
+      expect(mockGet).toHaveBeenCalledWith('/staff/stats', {
+        params: { organizationId: 'org1' },
+      });
       expect(result).toEqual(stats);
     });
   });
@@ -476,10 +468,9 @@ describe('Staff API Service', () => {
       expect(mockGet).not.toHaveBeenCalled();
     });
 
-    it('returns null on error', async () => {
+    it('INV-TRUTH-001: propagates an error instead of reporting no institution level', async () => {
       mockGet.mockRejectedValueOnce(new Error('fail'));
-      const result = await getSchoolInstitutionLevel('school1');
-      expect(result).toBeNull();
+      await expect(getSchoolInstitutionLevel('school1')).rejects.toThrow('fail');
     });
   });
 
@@ -555,15 +546,11 @@ describe('Staff API Service', () => {
       });
     });
 
-    it('falls back to zero counts for a failing department id', async () => {
+    it('INV-TRUTH-001: rejects the bulk read when any department stats read fails', async () => {
       mockGet
         .mockResolvedValueOnce({ data: { staffCount: 5, coursesCount: 3 } })
         .mockRejectedValueOnce(new Error('404'));
-      const result = await fetchDepartmentStatsBulk(['d1', 'bad']);
-      expect(result).toEqual({
-        d1: { staffCount: 5, coursesCount: 3 },
-        bad: { staffCount: 0, coursesCount: 0 },
-      });
+      await expect(fetchDepartmentStatsBulk(['d1', 'bad'])).rejects.toThrow('404');
     });
   });
 
@@ -574,10 +561,9 @@ describe('Staff API Service', () => {
       expect(result).toBe(3);
     });
 
-    it('returns 0 on error', async () => {
+    it('INV-TRUTH-001: propagates an error instead of reporting zero orphaned HODs', async () => {
       mockGet.mockRejectedValueOnce(new Error('fail'));
-      const result = await fetchOrphanedHODsCount();
-      expect(result).toBe(0);
+      await expect(fetchOrphanedHODsCount()).rejects.toThrow('fail');
     });
   });
 

@@ -9,6 +9,7 @@ import {
 import { ensureInvitationPublicUser } from './onboarding-invitation-public-user.helper';
 import { recordInvitationAcceptanceAudit } from './onboarding-invitation-audit.helper';
 import { provisionInvitedPrincipal } from './onboarding-principal-invitation.helper';
+import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptance-failure.helper';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -184,17 +185,11 @@ export class OnboardingInvitationAcceptanceService {
 
       return { success: true };
     } catch (error) {
-      if (error instanceof acceptanceGuard.InvitationAcceptanceGuardError) {
-        return { success: false, error: error.message };
-      }
-      // R71-12: the role-grant onboarding transaction failing was swallowed with
-      // no operator observability — log it (Sentry picks up logger.error) before
-      // returning the {success:false,error} envelope the portal branches on.
-      this.logger.error(
-        `acceptInvitation failed (user=${user.sub})`,
-        error instanceof Error ? error.stack : String(error),
-      );
-      return { success: false, error: String(error) };
+      // INV-SEC-005: a guard message is ours and safe to surface; anything else
+      // is logged server-side and answered generically. String(error) here fed
+      // the raw Prisma invocation text (query + tenant_id) into a 200 body the
+      // global filter never gets to redact.
+      return toInvitationAcceptanceFailure(this.logger, user.sub, error);
     }
   }
 }

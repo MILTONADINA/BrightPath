@@ -1,17 +1,24 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Lab data unavailable</button>,
+}));
 
 vi.mock('@/hooks/useLabTech', () => ({
   useLabStats: () => ({
+    ...reads,
     data: { totalEquipment: 48, operational: 44, pendingMaintenance: 3, lowStock: 2 },
     isLoading: false,
   }),
   useLabEquipment: () => ({
+    ...reads,
     data: [
       {
         id: 'eq1',
@@ -25,6 +32,7 @@ vi.mock('@/hooks/useLabTech', () => ({
     isLoading: false,
   }),
   useLabMaintenance: () => ({
+    ...reads,
     data: [
       {
         id: 'mt1',
@@ -37,6 +45,7 @@ vi.mock('@/hooks/useLabTech', () => ({
     ],
   }),
   useLabChemicals: () => ({
+    ...reads,
     data: [
       {
         id: 'ch1',
@@ -114,7 +123,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+afterEach(() => {
+  reads.error = null;
+  reads.refetch.mockClear();
+});
+
 describe('LabTechnicianDashboard', () => {
+  it('renders an outage instead of zero lab KPIs and empty inventory claims', () => {
+    reads.error = new Error('lab offline');
+    const { getByTestId, queryByText } = wrap(<LabTechnicianDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    getByTestId('read-error').click();
+    expect(reads.refetch).toHaveBeenCalledTimes(4);
+    expect(queryByText('Total Equipment')).toBeNull();
+    expect(queryByText('No pending maintenance tasks')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<LabTechnicianDashboard />);
     expect(container).toBeTruthy();

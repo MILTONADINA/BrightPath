@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/shared/PageHeader';
 import {
     useActivities,
+    useActivitiesStats,
     useActivityParticipation,
     useDeleteActivity,
     useUnenrollFromActivity,
@@ -29,6 +30,7 @@ import { CreateActivityDialog } from '@/components/activities/CreateActivityDial
 import { EnrollStudentDialog } from '@/components/activities/EnrollStudentDialog';
 import Box from "@mui/material/Box";
 import { ActivitiesTable, ParticipantsPanel } from './ActivitiesTable';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 export default function ActivitiesManagementPage() {
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -40,30 +42,30 @@ export default function ActivitiesManagementPage() {
     const [activityToDelete, setActivityToDelete] = useState<Activity | null>(null);
     const [participantToRemove, setParticipantToRemove] = useState<{ id: string; name: string } | null>(null);
 
-    const { data: activities, isLoading: activitiesLoading } = useActivities();
-    const { data: participation, isLoading: participationLoading } = useActivityParticipation(selectedActivityId || undefined);
+    const { data: activities, isLoading: activitiesLoading, error: activitiesError, refetch: refetchActivities } = useActivities();
+    const { data: activitiesStats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useActivitiesStats();
+    const { data: participation, isLoading: participationLoading, error: participationError, refetch: refetchParticipation } = useActivityParticipation(selectedActivityId || undefined);
     const deleteActivityMutation = useDeleteActivity();
     const unenrollMutation = useUnenrollFromActivity();
 
     const stats = useMemo(() => {
-        if (!Array.isArray(activities)) return { total: 0, sports: 0, clubs: 0, totalParticipants: 0 };
-        // `a.participants?.[0]?.count` was a Supabase `select('participants(count)')`
-        // shape the NestJS endpoint has never emitted. No `participants` member
-        // exists on Activity, so the optional chain was undefined on every row
-        // and this tile read 0 for every school. The server DOES send the
-        // aggregate — activities-core.service.ts includes
-        // `_count.activity_participation` filtered to `status: 'active'`.
-        const totalParticipants = activities.reduce(
-            (sum, a) => sum + (a._count?.activity_participation ?? 0),
-            0,
-        );
+        if (!activitiesStats) return { total: 0, sports: 0, clubs: 0, totalParticipants: 0 };
+        const countFor = (type: string) =>
+            activitiesStats.activitiesByType.find((row) => row.activity_type === type)?._count ?? 0;
         return {
-            total: activities.length,
-            sports: activities.filter((a) => a.activity_type === 'sports').length,
-            clubs: activities.filter((a) => a.activity_type === 'club').length,
-            totalParticipants,
+            total: activitiesStats.totalActivities,
+            sports: countFor('sports'),
+            clubs: countFor('club'),
+            totalParticipants: activitiesStats.totalParticipation,
         };
-    }, [activities]);
+    }, [activitiesStats]);
+
+    // INV-TRUTH-001: a rejected activities read is neither zero activities nor
+    // zero participants. Render the outage before the KPI and empty-list paths.
+    const readError = activitiesError || statsError || participationError;
+    if (readError) {
+        return <ErrorState error={readError} retry={() => void Promise.all([refetchActivities(), refetchStats(), refetchParticipation()])} />;
+    }
 
     const handleEditActivity = (activity: Activity) => { setEditingActivity(activity); setCreateDialogOpen(true); };
     const handleDeleteActivity = (activity: Activity) => { setActivityToDelete(activity); setDeleteDialogOpen(true); };
@@ -97,7 +99,7 @@ export default function ActivitiesManagementPage() {
 
             <ActivitiesTable
                 activities={activities}
-                isLoading={activitiesLoading}
+                isLoading={activitiesLoading || statsLoading}
                 selectedActivityId={selectedActivityId}
                 onCreateClick={() => setCreateDialogOpen(true)}
                 onEditActivity={handleEditActivity}

@@ -206,5 +206,6 @@
   "hoursAgo": "wákàtí {count} sẹ́yìn",
   "daysAgo": "ọjọ́ {count} sẹ́yìn",
   "selectClassToMarkAttendance": "Yan kíláàsì láti kọ wíwà",
-  "attendanceAlreadyMarked": "A ti kọ wíwà sílẹ̀"
+  "attendanceAlreadyMarked": "A ti kọ wíwà sílẹ̀",
+  "partialResultsNotice": "Àwọn èsì {count} àkọ́kọ́ ni a ń fihàn. Ó lè jẹ́ pé àwọn míì wà."
 }

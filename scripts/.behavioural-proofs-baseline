@@ -4,4 +4,4 @@
 # counters may only decrease; never re-baseline a future increase.
 exported_injectable_text_only=0
 exported_hardwired_text_only=2
-unexported_text_only=52
+unexported_text_only=51

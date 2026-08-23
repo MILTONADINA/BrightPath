@@ -16,6 +16,7 @@ import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
 import type { MessageApproval } from "@/types/communication";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 type ApprovalWithEvidence = MessageApproval & {
   reason?: string | null;
@@ -29,7 +30,7 @@ type ApprovalWithEvidence = MessageApproval & {
 };
 
 export function ApprovalQueue() {
-  const { pendingApprovals, reviewApproval, isReviewing } = useCommunicationTemplates();
+  const { pendingApprovals, isLoading, error, refetch, reviewApproval, isReviewing } = useCommunicationTemplates();
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = React.useState("");
 
@@ -54,6 +55,9 @@ export function ApprovalQueue() {
     setRejectionReason("");
   };
 
+  if (isLoading) return <Box sx={{ textAlign: "center", py: 4 }}>Loading approvals...</Box>;
+  // INV-TRUTH-001: a failed approval read cannot become the reassuring "all reviewed" state.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
   if (pendingApprovals.length === 0) {
     return (
       <Card>

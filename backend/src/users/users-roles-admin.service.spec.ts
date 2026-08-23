@@ -113,9 +113,21 @@ describe('UsersRolesAdminService', () => {
         tenant_id: 'tenant-1',
       });
       await service.assignRole('user-1', 'TEACHER', 'tenant-1', 'admin-1');
+      // INV-TENANCY-002: organization_id is written EXPLICITLY. A tenant-wide
+      // actor mints the tenant-wide grant (null); a school-scoped actor may not.
       expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
-        data: { user_id: 'user-1', tenant_id: 'tenant-1', role: 'teacher' },
-        select: { id: true, role: true, tenant_id: true },
+        data: {
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+          organization_id: null,
+          role: 'teacher',
+        },
+        select: {
+          id: true,
+          role: true,
+          tenant_id: true,
+          organization_id: true,
+        },
       });
     });
 
@@ -137,7 +149,12 @@ describe('UsersRolesAdminService', () => {
           organization_id: null,
           role: 'admin',
         },
-        select: { id: true, role: true, tenant_id: true },
+        select: {
+          id: true,
+          role: true,
+          tenant_id: true,
+          organization_id: true,
+        },
       });
       expect(mockPrisma.user_roles.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -191,8 +208,18 @@ describe('UsersRolesAdminService', () => {
       });
       await service.assignRole('user-1', 'owner', 'tenant-1', 'owner-1');
       expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
-        data: { user_id: 'user-1', tenant_id: 'tenant-1', role: 'owner' },
-        select: { id: true, role: true, tenant_id: true },
+        data: {
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+          organization_id: null,
+          role: 'owner',
+        },
+        select: {
+          id: true,
+          role: true,
+          tenant_id: true,
+          organization_id: true,
+        },
       });
     });
 
@@ -225,9 +252,15 @@ describe('UsersRolesAdminService', () => {
         data: {
           user_id: 'user-1',
           tenant_id: 'tenant-1',
+          organization_id: null,
           role: 'platform_admin',
         },
-        select: { id: true, role: true, tenant_id: true },
+        select: {
+          id: true,
+          role: true,
+          tenant_id: true,
+          organization_id: true,
+        },
       });
     });
   });
@@ -257,7 +290,14 @@ describe('UsersRolesAdminService', () => {
       );
 
       expect(tx.user_roles.createMany).toHaveBeenCalledWith({
-        data: [{ user_id: 'user-1', tenant_id: 'tenant-1', role: 'finance' }],
+        data: [
+          {
+            user_id: 'user-1',
+            tenant_id: 'tenant-1',
+            organization_id: null,
+            role: 'finance',
+          },
+        ],
         skipDuplicates: true,
       });
     });
@@ -375,7 +415,14 @@ describe('UsersRolesAdminService', () => {
         },
       });
       expect(tx.user_roles.createMany).toHaveBeenCalledWith({
-        data: [{ user_id: 'user-1', tenant_id: 'tenant-1', role: 'principal' }],
+        data: [
+          {
+            user_id: 'user-1',
+            tenant_id: 'tenant-1',
+            organization_id: null,
+            role: 'principal',
+          },
+        ],
         skipDuplicates: true,
       });
     });
@@ -558,7 +605,14 @@ describe('UsersRolesAdminService', () => {
       // tenant_id here is the ONLY thing stopping a cross-tenant role read.
       expect(mockPrisma.user_roles.findMany).toHaveBeenCalledWith({
         where: { user_id: 'user-7', tenant_id: 'tenant-1' },
-        select: { id: true, role: true, tenant_id: true },
+        // INV-TENANCY-002: organization_id is part of the answer — a tenant-wide
+        // grant must be distinguishable from a school-scoped one.
+        select: {
+          id: true,
+          role: true,
+          tenant_id: true,
+          organization_id: true,
+        },
         take: 100,
       });
     });

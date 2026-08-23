@@ -92,7 +92,7 @@ describe('useActiveSessions', () => {
   it('enriches sessions with device_type, browser, os', async () => {
     const { result } = renderHook(() => useActiveSessions(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.data?.[0]).toHaveProperty('device_type');
+    expect(result.current.data?.[0]).toHaveProperty('device_type', 'unknown');
     expect(result.current.data?.[0]).toHaveProperty('browser');
     expect(result.current.data?.[0]).toHaveProperty('os');
   });

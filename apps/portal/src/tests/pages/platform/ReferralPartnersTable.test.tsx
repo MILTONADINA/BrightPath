@@ -44,6 +44,7 @@ const samplePartners = [
     email: 'jane@example.com',
     referral_code: 'JANE2026',
     commission_rate: 10,
+    currency: 'USD',
     total_referrals: 20,
     successful_conversions: 15,
     total_earned: 75000,
@@ -55,6 +56,7 @@ const samplePartners = [
     email: 'john@example.com',
     referral_code: 'JOHN2026',
     commission_rate: 8,
+    currency: null,
     total_referrals: 5,
     successful_conversions: 3,
     total_earned: 15000,
@@ -82,5 +84,15 @@ describe('ReferralPartnersTable', () => {
       <ReferralPartnersTable partners={samplePartners} onPayout={vi.fn()} />
     );
     expect(getAllByTestId('tablerow').length).toBeGreaterThanOrEqual(samplePartners.length);
+  });
+
+  it('shows explicit USD and disables payout when a legacy row has no currency', () => {
+    const { getByText, getAllByTestId } = wrap(
+      <ReferralPartnersTable partners={samplePartners} onPayout={vi.fn()} />
+    );
+    expect(getByText('USD 75,000')).toBeTruthy();
+    expect(getAllByTestId('tablecell').some((cell) => cell.textContent === 'Currency not recorded')).toBe(true);
+    const buttons = getAllByTestId('button') as HTMLButtonElement[];
+    expect(buttons[1]).toBeDisabled();
   });
 });

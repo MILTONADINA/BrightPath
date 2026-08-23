@@ -10,6 +10,7 @@ import {
   grantTenantConsent,
   revokeTenantConsent,
 } from './consent-transition.helper';
+import { findScopedActiveConsentUserIds } from './consent-batch-scope.helper';
 
 /**
  * Consents Service
@@ -47,11 +48,8 @@ export class ConsentsService {
         LIMIT 1
       `;
       return { opted_in: (result?.length || 0) > 0 };
-    } catch (error) {
-      this.logger.error(
-        'checkConsent failed',
-        (error as Error)?.message || error,
-      );
+    } catch {
+      this.logger.error('checkConsent failed');
       throw new ServiceUnavailableException(
         'Consent status is temporarily unavailable',
       );
@@ -70,11 +68,8 @@ export class ConsentsService {
     try {
       await grantTenantConsent(this.prisma, tenantId, userId, type);
       return { success: true };
-    } catch (error) {
-      this.logger.error(
-        'grantConsent failed',
-        (error as Error)?.message || error,
-      );
+    } catch {
+      this.logger.error('grantConsent failed');
       // SG-29/BDB-12: a failed consent write is a genuine error — surface as
       // 500 via the global filter instead of 200 + success:false.
       throw new InternalServerErrorException('Failed to grant consent');
@@ -93,11 +88,8 @@ export class ConsentsService {
     try {
       await revokeTenantConsent(this.prisma, tenantId, userId, type);
       return { success: true };
-    } catch (error) {
-      this.logger.error(
-        'revokeConsent failed',
-        (error as Error)?.message || error,
-      );
+    } catch {
+      this.logger.error('revokeConsent failed');
       // SG-29/BDB-12: a failed consent revocation is a genuine error —
       // surface as 500 via the global filter instead of 200 + success:false.
       throw new InternalServerErrorException('Failed to revoke consent');
@@ -111,16 +103,17 @@ export class ConsentsService {
     userIds: string[],
     type: string,
     tenantId: string,
+    actorUserId: string,
   ): Promise<Array<{ user_id: string; opted_in: boolean }>> {
     this.requireTenant(tenantId);
     try {
-      const consents = await this.prisma.$queryRaw<Array<{ user_id: string }>>`
-        SELECT user_id FROM data_processing_consents
-        WHERE user_id = ANY(${userIds})
-        AND consent_type = ${type}
-        AND tenant_id = ${tenantId}
-        AND revoked_at IS NULL
-      `;
+      const consents = await findScopedActiveConsentUserIds(
+        this.prisma,
+        actorUserId,
+        tenantId,
+        userIds,
+        type,
+      );
 
       const consentedUserIds = new Set(consents.map((c) => c.user_id));
 
@@ -129,10 +122,8 @@ export class ConsentsService {
         opted_in: consentedUserIds.has(userId),
       }));
     } catch (error) {
-      this.logger.error(
-        'batchCheckConsents failed',
-        (error as Error)?.message || error,
-      );
+      if (error instanceof ForbiddenException) throw error;
+      this.logger.error('batchCheckConsents failed');
       throw new ServiceUnavailableException(
         'Consent status is temporarily unavailable',
       );

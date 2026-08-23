@@ -700,4 +700,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String daysAgo(int count) {
     return '${count}d ago';
   }
+
+  @override
+  String partialResultsNotice(int count) {
+    return 'Showing the first $count results. More may exist.';
+  }
 }

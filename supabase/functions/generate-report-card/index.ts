@@ -9,6 +9,7 @@ import {
   letterForPercentage,
   parseGradeRanges,
 } from "../_shared/report-grade-scale.ts";
+import { formatGeneratedOn } from "./generated-on.ts";
 import { requireGrades, summarizeGrades } from "./report-data.ts";
 import { isGuardianLinkedToStudent } from "../_shared/guardian-link.ts";
 import {
@@ -67,6 +68,12 @@ interface ReportCardData {
     start_date: string;
     end_date: string;
   };
+  /**
+   * The day this document was produced, already resolved in the TENANT's IANA
+   * timezone (INV-TIME-001). Carried as data rather than computed in the
+   * renderer so the renderer has no way to reach for the host clock.
+   */
+  generated_on: string;
 }
 
 serve(async (req: Request) => {
@@ -375,6 +382,26 @@ serve(async (req: Request) => {
       name?: string;
     }
 
+    // INV-TIME-001: the day printed on an official academic record is a school
+    // day, so it must come from the tenant's configured IANA timezone — never
+    // from the Deno edge runtime's zone (UTC). A card produced at 01:00 EAT on
+    // 22 Aug for a Nairobi school used to read "Generated on August 21, 2026",
+    // a dated record carrying a day the school was never on. `tenants.timezone`
+    // is NOT NULL with a default (baseline migration:6731), so an unresolvable
+    // value is an outage: fail closed rather than substitute a plausible zone.
+    const { data: tenantRow, error: tenantTimezoneError } = await supabase
+      .from("tenants")
+      .select("timezone")
+      .eq("id", tenantId)
+      .maybeSingle();
+    if (tenantTimezoneError || !tenantRow?.timezone) {
+      return reportCardReadUnavailable(req);
+    }
+    const generatedOn = formatGeneratedOn(new Date(), tenantRow.timezone);
+    if (!generatedOn) {
+      return reportCardReadUnavailable(req);
+    }
+
     // Prepare report card data
     // All DB-sourced strings are HTML-escaped here so they are safe to
     // interpolate directly into the report card HTML below (XSS prevention).
@@ -416,6 +443,7 @@ serve(async (req: Request) => {
         start_date: term.start_date,
         end_date: term.end_date,
       },
+      generated_on: escapeHtml(generatedOn),
     };
 
     // Generate HTML report card
@@ -603,13 +631,7 @@ function generateReportCardHTML(data: ReportCardData): string {
     <!-- Footer -->
     <div style="text-align: center; margin-top: 30px; padding-top: 15px; border-top: 1px solid #e5e7eb">
       <p style="margin: 0; font-size: 12px; color: #9ca3af">
-        Generated on ${
-    new Date().toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    })
-  }
+        Generated on ${data.generated_on}
       </p>
     </div>
   </div>

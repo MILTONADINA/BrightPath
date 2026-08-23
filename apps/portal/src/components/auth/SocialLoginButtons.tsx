@@ -42,18 +42,18 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
   if (providers.length === 0) return null;
 
   const handleSocialSignup = async (provider: OAuthProvider) => {
-    if (user) {
-      toast({
-        title: "Already Logged In",
-        description: "You'll be signed out before continuing with OAuth login.",
-        variant: "default",
-      });
-      await supabase.auth.signOut();
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-
     setSocialLoginLoading(provider);
     try {
+      if (user) {
+        toast({
+          title: "Already Logged In",
+          description: "You'll be signed out before continuing with OAuth login.",
+          variant: "default",
+        });
+        const { error: signOutError } = await supabase.auth.signOut();
+        if (signOutError) throw signOutError;
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {

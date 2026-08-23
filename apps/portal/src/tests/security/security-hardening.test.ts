@@ -180,10 +180,10 @@ describe('parseUserAgent — device attribution for the Active Sessions list', (
     expect(parseUserAgent(ua).browser).toBe('Safari');
   });
 
-  it('falls back to Unknown for a browser it cannot identify, rather than a wrong name', () => {
+  it('leaves an unrecognized device and browser unknown', () => {
     const ua = 'curl/8.4.0';
     expect(parseUserAgent(ua)).toEqual({
-      device: 'desktop',
+      device: 'unknown',
       browser: 'Unknown',
       os: 'Unknown',
     });

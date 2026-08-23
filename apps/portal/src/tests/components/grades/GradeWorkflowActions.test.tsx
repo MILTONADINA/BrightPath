@@ -23,10 +23,15 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
 
+// INV-AUTHZ-001: the component no longer asks `canVerifyGrades()` /
+// `canReleaseGrades()` (rank comparisons); it reads the caller's ROLE ROWS and
+// matches them against each route's own @Roles(...). The mock therefore has to
+// grant real roles rather than blanket-true predicates.
 vi.mock('@/hooks/useRoleHierarchy', () => ({
   useRoleHierarchy: () => ({
     isHODOfDepartment: () => true,
     hasRole: () => true,
+    userRoles: [{ role: 'admin' }, { role: 'exam_officer' }, { role: 'teacher' }],
     canVerifyGrades: () => true,
     canReleaseGrades: () => true,
   }),

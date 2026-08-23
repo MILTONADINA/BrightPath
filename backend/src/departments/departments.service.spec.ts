@@ -140,10 +140,12 @@ describe('DepartmentsService', () => {
         expect.objectContaining({
           tenant_id: 'tenant-1',
           name: 'Science',
-          school_id: 's-1',
           organization_id: 's-1',
         }),
       );
+      // INV-CONTRACT-008: departments.school_id was DROPPED by applied
+      // 20260528000001; naming it in the INSERT column list is a 42703.
+      expect(arg.data[0]).not.toHaveProperty('school_id');
       // body tenant_id must not leak through
       expect(arg.data[0].tenant_id).toBe('tenant-1');
       expect(result).toEqual({ success: true, created: 2 });
@@ -198,9 +200,11 @@ describe('DepartmentsService', () => {
 
       await service.findAll('tenant-1', { schoolId: 'school-1' });
 
+      // The wire parameter is still schoolId; the APPLIED column it filters is
+      // organization_id (school_id no longer exists on this database).
       expect(mockPrismaService.departments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', school_id: 'school-1' },
+          where: { tenant_id: 'tenant-1', organization_id: 'school-1' },
         }),
       );
     });
@@ -210,14 +214,14 @@ describe('DepartmentsService', () => {
         id: 'dept-target',
         name: 'Zoology',
         tenant_id: 'tenant-1',
-        school_id: 'school-1',
+        organization_id: 'school-1',
       };
       const departments = [
         ...Array.from({ length: 100 }, (_, index) => ({
           id: `dept-${index}`,
           name: `Department ${String(index).padStart(3, '0')}`,
           tenant_id: 'tenant-1',
-          school_id: 'school-1',
+          organization_id: 'school-1',
         })),
         target,
       ];
@@ -229,8 +233,8 @@ describe('DepartmentsService', () => {
             .filter(
               (department) =>
                 department.tenant_id === where.tenant_id &&
-                (!where.school_id ||
-                  department.school_id === where.school_id) &&
+                (!where.organization_id ||
+                  department.organization_id === where.organization_id) &&
                 (!name || department.name.toLowerCase() === name.toLowerCase()),
             )
             .sort((left, right) => left.name.localeCompare(right.name));
@@ -252,9 +256,10 @@ describe('DepartmentsService', () => {
       expect(mockPrismaService.departments.findMany.mock.calls[1][0]).toEqual({
         where: {
           tenant_id: 'tenant-1',
-          school_id: 'school-1',
+          organization_id: 'school-1',
           name: { equals: 'zoology', mode: 'insensitive' },
         },
+        omit: { school_id: true },
         orderBy: { name: 'asc' },
         take: 100,
       });

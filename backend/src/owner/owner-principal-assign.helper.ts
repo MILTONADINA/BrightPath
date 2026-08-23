@@ -130,6 +130,10 @@ export function assignSchoolPrincipal(
         tenant_id: tenantId,
         user_id: staff.user_id,
         role: { in: PRINCIPAL_ROLES },
+        OR: [
+          { organization_id: school.organization_id },
+          { organization_id: null },
+        ],
       },
       select: { id: true },
     });

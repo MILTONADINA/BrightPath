@@ -34,8 +34,14 @@ import {
 } from "@/components/ui/popover";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import {
+  localDateToCalendarDay,
+  tenantTodayAsLocalDate,
+} from "@/lib/date/calendar-day-value";
 import {
   fetchClassSectionsForAttendance,
   fetchCoursesForAttendance,
@@ -64,6 +70,7 @@ export function CreateSessionDialog({
 }: CreateSessionDialogProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { locale } = useTenantConfig();
 
   const { data: classes } = useQuery({
     queryKey: ["class-sections-list"],
@@ -82,17 +89,32 @@ export function CreateSessionDialog({
     defaultValues: {
       class_section_id: "",
       course_id: "",
-      date: new Date(),
+      // INV-TIME-001: the SCHOOL's today, not the submitting device's. See
+      // lib/date/calendar-day-value.ts — `new Date()` here dated a Nairobi
+      // school's session to yesterday whenever it was still yesterday in the
+      // administrator's own zone, and the backend guard only rejects the
+      // future, so that day was accepted and teachers found no session for
+      // today while a closed register re-opened for edit.
+      date: tenantTodayAsLocalDate(locale.timezone),
       session_type: "morning",
     },
   });
+
+  // The tenant day the dialog opened on. Re-seeded each time it is opened (and
+  // when tenant config resolves the real zone) so a tab left open across
+  // midnight cannot submit yesterday's date as "today".
+  useEffect(() => {
+    if (open) form.setValue("date", tenantTodayAsLocalDate(locale.timezone));
+  }, [open, locale.timezone, form]);
 
   const createSessionMutation = useMutation({
     mutationFn: async (data: SessionFormData) => {
       return createAttendanceSession({
         class_section_id: data.class_section_id,
         course_id: data.course_id || null,
-        date: format(data.date, "yyyy-MM-dd"),
+        // The day the human pointed at, read in their own zone — a picker's
+        // Date is local midnight of that day.
+        date: localDateToCalendarDay(data.date),
         session_type: data.session_type || "morning",
       });
     },
@@ -101,9 +123,8 @@ export function CreateSessionDialog({
       toast.success("Session created successfully");
       form.reset();
       onOpenChange(false);
-      // POST /attendance/sessions is not yet a backend resource (see followups),
-      // so `session` may be undefined / id-less. Guard the navigate so a missing
-      // id cannot crash the dialog by routing to /attendance/mark/undefined.
+      // Treat an id-less response as a malformed success; never route to
+      // /attendance/mark/undefined.
       if (session?.id) {
         navigate(`/attendance/mark/${session.id}`);
       }

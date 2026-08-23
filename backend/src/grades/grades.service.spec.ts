@@ -17,6 +17,152 @@ import { AuditService } from '../audit/audit.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
 
+// ─── transcript aggregate: a Postgres-faithful INTERPRETER, not a re-write ───
+//
+// INV-VERIFY-023. Every function below reads the statement the subject actually
+// sent. Nothing here encodes what the transcript aggregate "should" be, so the
+// double cannot silently disagree with the implementation it stands in for.
+
+/** Flatten a Prisma.sql template (or a plain string) to inspectable text. */
+function sqlText(sql: unknown): string {
+  const template = sql as { strings?: readonly string[] } | null;
+  return Array.isArray(template?.strings)
+    ? template.strings.join(' ? ')
+    : String(sql ?? '');
+}
+
+/** Split on commas that are not inside parentheses. */
+function splitTopLevel(text: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const char of text) {
+    if (char === '(') depth += 1;
+    if (char === ')') depth -= 1;
+    if (char === ',' && depth === 0) {
+      parts.push(current);
+      current = '';
+      continue;
+    }
+    current += char;
+  }
+  if (current.trim()) parts.push(current);
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+/** Remove balanced aggregate calls so only bare column references remain. */
+function stripAggregates(text: string): string {
+  const aggregate = /\b(SUM|COUNT|MIN|MAX|AVG)\s*\(/i;
+  let out = text;
+  for (;;) {
+    const match = aggregate.exec(out);
+    if (!match) return out;
+    let depth = 0;
+    let end = match.index + match[0].length - 1;
+    for (; end < out.length; end += 1) {
+      if (out[end] === '(') depth += 1;
+      else if (out[end] === ')') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    out = `${out.slice(0, match.index)} ${out.slice(end + 1)}`;
+  }
+}
+
+/** `expr AS alias` → the alias; a bare `t.col` → `col`. */
+function aliasOf(entry: string): string {
+  const withAlias = /\bAS\s+([a-z_][a-z0-9_]*)\s*$/i.exec(entry);
+  if (withAlias) return withAlias[1];
+  const parts = entry.trim().split('.');
+  return parts[parts.length - 1];
+}
+
+function expressionOf(entry: string): string {
+  return entry.replace(/\bAS\s+[a-z_][a-z0-9_]*\s*$/i, '').trim();
+}
+
+/** The staged-grade field each SELECT-able column of the statement reads. */
+const TRANSCRIPT_COLUMNS: Record<string, (grade: any) => unknown> = {
+  'g.term_id': (grade) => grade?.term_id ?? null,
+  'g.subject_id': (grade) => grade?.subject_id ?? null,
+  's.name': (grade) => grade?.subjects?.name ?? null,
+  's.code': (grade) => grade?.subjects?.code ?? null,
+};
+
+/**
+ * Execute the transcript aggregate the way PostgreSQL would, against the rows
+ * the test staged. Rejects a statement PostgreSQL would reject.
+ */
+function runTranscriptAggregate(text: string, gradeRows: any[]): any[] {
+  const selectStart = text.search(/\bSELECT\b/i);
+  const fromStart = text.search(/\bFROM\b/i);
+  if (selectStart < 0 || fromStart < 0) return [];
+  const selectEntries = splitTopLevel(
+    text.slice(selectStart + 'SELECT'.length, fromStart),
+  );
+  const groupByMatch = /GROUP BY([\s\S]*?)(?:ORDER BY|HAVING|$)/i.exec(text);
+  const groupColumns = groupByMatch ? splitTopLevel(groupByMatch[1]) : [];
+
+  // PostgreSQL: every non-aggregated column in the select list must be grouped.
+  for (const column of splitTopLevel(
+    stripAggregates(text.slice(selectStart + 'SELECT'.length, fromStart)),
+  ).flatMap((entry) => expressionOf(entry).match(/\b[a-z]\.[a-z_]+/gi) ?? [])) {
+    if (!groupColumns.includes(column)) {
+      throw new Error(
+        `column "${column}" must appear in the GROUP BY clause or be used in an aggregate function`,
+      );
+    }
+  }
+  for (const column of groupColumns) {
+    if (!TRANSCRIPT_COLUMNS[column]) {
+      throw new Error(`column "${column}" does not exist`);
+    }
+  }
+
+  const weighted = /COALESCE\(\s*a\.weight/i.test(text);
+  const requiresTerm = /g\.term_id IS NOT NULL/i.test(text);
+  const requiresSubject = /g\.subject_id IS NOT NULL/i.test(text);
+
+  const groups = new Map<string, Record<string, unknown>>();
+  for (const grade of gradeRows) {
+    if (requiresTerm && !grade?.term_id) continue;
+    if (requiresSubject && !grade?.subject_id) continue;
+    const key = groupColumns
+      .map((column) => String(TRANSCRIPT_COLUMNS[column](grade)))
+      .join('::');
+    let group = groups.get(key);
+    if (!group) {
+      group = {};
+      for (const entry of selectEntries) {
+        const expression = expressionOf(entry);
+        group[aliasOf(entry)] = TRANSCRIPT_COLUMNS[expression]
+          ? TRANSCRIPT_COLUMNS[expression](grade)
+          : 0;
+      }
+      groups.set(key, group);
+    }
+    const maxMarks = Number(grade?.max_marks) || 0;
+    const marks = Number(grade?.marks_obtained) || 0;
+    const weight = weighted ? Number(grade?.assessments?.weight) || 1 : 1;
+    for (const entry of selectEntries) {
+      const expression = expressionOf(entry);
+      if (TRANSCRIPT_COLUMNS[expression]) continue;
+      const alias = aliasOf(entry);
+      if (maxMarks <= 0) continue;
+      const contribution = /marks_obtained/i.test(expression)
+        ? weighted
+          ? (marks / maxMarks) * weight
+          : marks
+        : weighted
+          ? weight
+          : maxMarks;
+      group[alias] = (Number(group[alias]) || 0) + contribution;
+    }
+  }
+  return [...groups.values()];
+}
+
 describe('GradesService', () => {
   let service: GradesService;
   let audit: AuditService;
@@ -140,6 +286,7 @@ describe('GradesService', () => {
     // Assignment form (not .mockResolvedValue) re-establishes findFirst even
     // for transcript tests that replace mockPrismaService.grades wholesale.
     mockPrismaService.grades.findFirst = jest.fn().mockResolvedValue(null);
+    mockPrismaService.grades.count = jest.fn().mockResolvedValue(0);
     // update()/remove() now compare-and-set via updateMany (verified_at:null) —
     // default to a successful 1-row write; locked-race tests override to count 0.
     mockPrismaService.grades.updateMany = jest
@@ -278,37 +425,32 @@ describe('GradesService', () => {
         }
         return undefined;
       });
-    // generateTranscript now aggregates the FULL grade set DB-side via
-    // $queryRaw (no take:1000 cap) — the sole $queryRaw caller in this module.
-    // The default mock faithfully simulates Postgres: GROUP BY (term, subject)
-    // with SUM(marks_obtained)/SUM(max_marks), skipping null term/subject rows,
-    // ordered by first-seen (mirrors ORDER BY MIN(created_at) ASC). It reads the
-    // rows the test staged via grades.findMany.mockResolvedValue, so every
-    // existing transcript assertion holds without editing each test.
-    mockPrismaService.$queryRaw = jest.fn().mockImplementation(async () => {
-      const gradeRows: any[] =
-        (await mockPrismaService.grades.findMany()) ?? [];
-      const groups = new Map<string, any>();
-      for (const g of gradeRows) {
-        if (!g?.term_id || !g?.subject_id) continue;
-        const key = `${g.term_id}::${g.subject_id}`;
-        let grp = groups.get(key);
-        if (!grp) {
-          grp = {
-            term_id: g.term_id,
-            subject_id: g.subject_id,
-            subject_name: g.subjects?.name ?? null,
-            subject_code: g.subjects?.code ?? null,
-            total_points: 0,
-            total_max: 0,
-          };
-          groups.set(key, grp);
-        }
-        grp.total_points += Number(g.marks_obtained) || 0;
-        grp.total_max += Number(g.max_marks) || 0;
-      }
-      return Array.from(groups.values());
-    });
+    // generateTranscript aggregates the FULL grade set DB-side via $queryRaw
+    // (no take:1000 cap) — the sole $queryRaw caller in this module.
+    //
+    // INV-VERIFY-023: this double must NOT be a second implementation of that
+    // aggregate. It used to take NO parameters — the SQL was never inspected —
+    // and re-implemented the UNWEIGHTED SUM(marks)/SUM(max) that
+    // grades-transcript.service.ts documents as the bug it FIXED. Dropping
+    // `g.subject_id` from the statement's GROUP BY (a statement PostgreSQL
+    // rejects outright, so every official transcript 500s) left all nine
+    // transcript tests green.
+    //
+    // It now INTERPRETS the subject's own SQL: the grouping key is whatever the
+    // statement's GROUP BY names, the returned column names are the statement's
+    // own aliases, the per-grade weighting follows its COALESCE(a.weight, 1),
+    // the null skips follow its `IS NOT NULL` predicates, and a selected
+    // non-aggregated column missing from GROUP BY raises the same error
+    // PostgreSQL raises. It still reads the rows staged via
+    // grades.findMany.mockResolvedValue, so existing assertions hold.
+    mockPrismaService.$queryRaw = jest
+      .fn()
+      .mockImplementation(async (sql: unknown) =>
+        runTranscriptAggregate(
+          sqlText(sql),
+          (await mockPrismaService.grades.findMany()) ?? [],
+        ),
+      );
   });
 
   afterEach(() => {
@@ -3951,6 +4093,55 @@ describe('GradesService', () => {
       expect(sql.values).toContain('tenant-1');
       expect(sql.values).toContain('s1');
     });
+
+    // INV-VERIFY-023 / INV-TRUTH: the GROUP BY column list was pinned by
+    // NOTHING — `toContain('GROUP BY')` above still passes after a column is
+    // dropped. PostgreSQL rejects such a statement outright ("column
+    // g.subject_id must appear in the GROUP BY clause"), so every official
+    // transcript request 500s in production while the suite stays green.
+    it('pins the transcript GROUP BY list, and rejects one PostgreSQL would', async () => {
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 's1',
+          first_name: 'John',
+          last_name: 'Doe',
+          student_enrollments: [],
+        }),
+      };
+      const staged = [
+        {
+          term_id: 'term1',
+          subject_id: 'sub1',
+          marks_obtained: 80,
+          max_marks: 100,
+          subjects: { name: 'Math', code: 'MAT' },
+          assessments: { name: 'Final' },
+        },
+      ];
+      mockPrismaService.grades.findMany.mockResolvedValue(staged);
+      (mockPrismaService as any).terms = {
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      await service.generateTranscript('s1', 'tenant-1');
+
+      const text = sqlText(mockPrismaService.$queryRaw.mock.calls[0][0]);
+      const groupBy = 'GROUP BY g.term_id, g.subject_id, s.name, s.code';
+      expect(text).toContain(groupBy);
+
+      // The exact mutation the suite used to swallow.
+      const mutated = text.replace(
+        groupBy,
+        'GROUP BY g.term_id, s.name, s.code',
+      );
+      expect(() => runTranscriptAggregate(mutated, staged)).toThrow(
+        /column "g\.subject_id" must appear in the GROUP BY clause/,
+      );
+    });
   });
 
   // ===== ADDITIONAL COVERAGE: generateReportCard, generateTranscript, calculateLetterGrade =====
@@ -4207,7 +4398,11 @@ describe('GradesService', () => {
 
       expect(result.error_count).toBe(1);
       expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain('DB error');
+      // INV-SEC-005: the per-row message is the response body of a 201, which
+      // the global filter never redacts. It used to be the raw driver text
+      // (`toContain('DB error')`); it must now be our own sanitised line.
+      expect(result.errors[0].message).toBe('Row 1 could not be imported');
+      expect(result.errors[0].message).not.toContain('DB error');
     });
   });
 

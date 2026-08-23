@@ -48,6 +48,14 @@ describe('api/inventory', () => {
       expect(result).toHaveLength(1);
       expect(result[0].item_name).toBe('Printer');
     });
+
+    // INV-TRUTH-001: the now-wired inventory endpoint must fail loud so its
+    // routed consumer cannot mistake an outage for an empty stock list.
+    it('propagates a backend rejection', async () => {
+      const outage = new Error('inventory unavailable');
+      mockGet.mockRejectedValue(outage);
+      await expect(fetchInventoryItems()).rejects.toBe(outage);
+    });
   });
 
   describe('createInventoryItem', () => {

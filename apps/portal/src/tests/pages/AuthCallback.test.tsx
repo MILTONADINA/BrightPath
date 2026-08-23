@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -100,5 +100,30 @@ describe('AuthCallback', () => {
       expect.any(Error),
     );
     expect(fx.navigate).not.toHaveBeenCalledWith('/auth', { replace: true });
+  });
+
+  it('INV-TRUTH-001: renders authentication failure instead of routing a profile-read outage to signup', async () => {
+    vi.useFakeTimers();
+    try {
+      fx.fetchUserProfile.mockRejectedValueOnce(new Error('profile service unavailable'));
+      wrap(<AuthCallback />);
+
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(screen.getByText('Authentication Failed')).toBeInTheDocument();
+      expect(fx.toast).toHaveBeenCalledWith(expect.objectContaining({
+        title: 'Authentication Error',
+        variant: 'destructive',
+      }));
+      expect(fx.navigate).not.toHaveBeenCalledWith('/school-admin/signup', { replace: true });
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
   });
 });

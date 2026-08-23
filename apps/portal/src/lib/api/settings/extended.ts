@@ -30,12 +30,10 @@ export interface WhatsappDialogSettings {
 }
 
 export async function fetchWhatsappDialogSettings(): Promise<WhatsappDialogSettings | null> {
-  try {
-    const { data } = await backendApi.get<WhatsappDialogSettings | null>('/settings/integrations/whatsapp');
-    return data;
-  } catch {
-    return null;
-  }
+  // Null means the tenant has not configured WhatsApp; a rejected read must
+  // not prefill the dialog as if that were persisted state (INV-TRUTH-001).
+  const { data } = await backendApi.get<WhatsappDialogSettings | null>('/settings/integrations/whatsapp');
+  return data;
 }
 
 export async function upsertWhatsappDialogSettings(

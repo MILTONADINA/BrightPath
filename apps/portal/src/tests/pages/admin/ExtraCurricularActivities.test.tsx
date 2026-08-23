@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,18 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const activityReads = vi.hoisted(() => ({
+  activities: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  stats: { data: null as any, isLoading: false, error: null as Error | null, refetch: vi.fn() },
+}));
+vi.mock('@/hooks/useExtraCurricular', () => ({
+  useActivities: () => activityReads.activities,
+  useActivitiesStats: () => activityReads.stats,
+  useCreateActivity: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, retry }: any) => <div data-testid="errorstate">{title}<button onClick={retry}>Retry</button></div>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -61,8 +71,23 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ExtraCurricularActivities', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    activityReads.activities = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+    activityReads.stats = { data: null, isLoading: false, error: null, refetch: vi.fn() };
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ExtraCurricularActivities />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders and retries a stats rejection before zero activity KPIs', () => {
+    activityReads.stats.error = new Error('stats outage');
+    wrap(<ExtraCurricularActivities />);
+    expect(screen.getByTestId('errorstate')).toHaveTextContent('Activity data unavailable');
+    expect(screen.queryByText('Total Activities')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(activityReads.stats.refetch).toHaveBeenCalledTimes(1);
   });
 });

@@ -33,11 +33,7 @@ interface MessageComposerProps {
   onSent?: () => void;
 }
 
-export function MessageComposer({
-  recipientId,
-  recipientName,
-  onSent,
-}: MessageComposerProps) {
+export function MessageComposer({ recipientId, recipientName, onSent }: MessageComposerProps) {
   const [isChecking, setIsChecking] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [consentStatus, setConsentStatus] = useState<{
@@ -110,6 +106,7 @@ export function MessageComposer({
         await backendApi.post(`/conversations/${convResponse.data.id}/messages`, {
           content: messageText,
           message_type: "text",
+          clientMessageId: crypto.randomUUID(),
         });
 
         toast({

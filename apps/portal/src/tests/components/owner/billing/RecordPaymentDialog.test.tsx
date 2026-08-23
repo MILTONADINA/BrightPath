@@ -108,6 +108,7 @@ const mockInvoice: any = {
   id: 'inv1',
   invoice_number: 'INV-001',
   total_amount: 15000,
+  currency: 'GHS',
   paid_amount: 0,
   due_date: '2024-02-15T00:00:00Z',
   status: 'pending',
@@ -140,6 +141,11 @@ describe('RecordPaymentDialog', () => {
   it('shows Balance Due label', () => {
     render(wrap(<RecordPaymentDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />));
     expect(screen.getByText('Balance Due')).toBeTruthy();
+  });
+
+  it('renders the balance in the invoice row currency', () => {
+    render(wrap(<RecordPaymentDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />));
+    expect(screen.getByText('GH₵ 15,000')).toBeTruthy();
   });
 
   it('shows amount input with initial value', () => {

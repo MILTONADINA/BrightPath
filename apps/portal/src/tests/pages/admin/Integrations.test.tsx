@@ -14,22 +14,44 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 
+const apiKeysQuery = vi.hoisted(() => ({
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
 vi.mock('@/hooks/useAPIKeys', () => ({
-  useAPIKeys: () => ({ apiKeys: [], isLoading: false, createAPIKey: vi.fn(), revokeAPIKey: vi.fn() }),
+  useAPIKeys: () => ({
+    apiKeys: [],
+    isLoading: false,
+    error: apiKeysQuery.error,
+    refetch: apiKeysQuery.refetch,
+    createAPIKey: vi.fn(),
+    revokeAPIKey: vi.fn(),
+  }),
 }));
 // Mutable so each test can drive the exact server view the page must react to.
 const mpesa = vi.hoisted(() => ({
   data: null as Record<string, unknown> | null,
+  error: null as Error | null,
+  refetch: vi.fn(),
   save: vi.fn(),
   test: vi.fn(),
 }));
+const whatsapp = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock('@/hooks/useIntegrations', () => ({
-  useMpesaSettings: () => ({ data: mpesa.data, isLoading: false }),
+  useMpesaSettings: () => ({ data: mpesa.data, isLoading: false, error: mpesa.error, refetch: mpesa.refetch }),
   useSaveMpesaSettings: () => ({ mutate: mpesa.save, isPending: false }),
   useTestMpesaConnection: () => ({ mutate: mpesa.test, isPending: false }),
 }));
+vi.mock('@/lib/api/settings/integrations', () => ({
+  EMAIL_INTEGRATION_AVAILABLE: false,
+  SSO_INTEGRATION_AVAILABLE: false,
+  fetchWhatsappSettings: (...args: unknown[]) => whatsapp.fetch(...args),
+}));
 
 vi.mock('@/components/shared/PageHeader', () => ({ PageHeader: ({ children, ...p }: any) => <div data-testid="pageheader" {...p}>{children}</div> }));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <button data-testid="error-state" onClick={retry}>{title}</button>,
+}));
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...p }: any) => <div data-testid="card" {...p}>{children}</div>,
   CardContent: ({ children, ...p }: any) => <div data-testid="cardcontent" {...p}>{children}</div>,
@@ -88,8 +110,12 @@ const CONFIGURED_AND_LIVE = {
 };
 
 beforeEach(() => {
-  mpesa.data = null;
   vi.clearAllMocks();
+  qc.clear();
+  mpesa.data = null;
+  mpesa.error = null;
+  apiKeysQuery.error = null;
+  whatsapp.fetch.mockResolvedValue(null);
 });
 
 describe('Integrations', () => {
@@ -107,6 +133,47 @@ describe('Integrations', () => {
     const { getByTestId } = wrap(<Integrations />);
     expect(getByTestId('mpesacard')).toBeTruthy();
     expect(getByTestId('apikeyscard')).toBeTruthy();
+  });
+
+  it('REGRESSION INV-TRUTH-001: renders a retryable error instead of an empty API-key card on a non-404 outage', () => {
+    apiKeysQuery.error = new Error('API key database unavailable');
+
+    const { getByTestId, queryByTestId } = wrap(<Integrations />);
+    expect(queryByTestId('apikeyscard')).toBeNull();
+    expect(getByTestId('error-state')).toHaveTextContent('API keys unavailable');
+
+    fireEvent.click(getByTestId('error-state'));
+    expect(apiKeysQuery.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('REGRESSION INV-TRUTH-001: renders and retries an M-Pesa settings outage before status/configuration facts', () => {
+    mpesa.error = new Error('M-Pesa settings unavailable');
+
+    const { getByTestId, queryByTestId } = wrap(<Integrations />);
+    expect(getByTestId('error-state')).toHaveTextContent('M-Pesa settings unavailable');
+    expect(queryByTestId('mpesacard')).toBeNull();
+    fireEvent.click(getByTestId('error-state'));
+    expect(mpesa.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('derives the WhatsApp status from the canonical tenant settings row', async () => {
+    whatsapp.fetch.mockResolvedValue({ is_configured: true, is_active: true });
+
+    const { findByText } = wrap(<Integrations />);
+
+    expect(await findByText('Active')).toBeTruthy();
+    expect(whatsapp.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed when the WhatsApp settings read rejects', async () => {
+    whatsapp.fetch.mockRejectedValue(new Error('WhatsApp database unavailable'));
+
+    const { findByTestId, queryByText } = wrap(<Integrations />);
+    const errorState = await findByTestId('error-state');
+    expect(errorState).toHaveTextContent('WhatsApp settings unavailable');
+    expect(queryByText('Inactive')).toBeNull();
+    fireEvent.click(errorState);
+    expect(whatsapp.fetch).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -74,10 +74,12 @@ describe('useTenants', () => {
     authState.profile = { id: 'u1', tenant_id: 't1' };
   });
 
-  it('returns tenants, isLoading and mutation objects', () => {
+  it('returns tenants, observable read state, and mutation objects', () => {
     const { result } = renderHook(() => useTenants(), { wrapper });
     expect(result.current).toHaveProperty('tenants');
     expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('refetch');
     expect(result.current).toHaveProperty('createTenant');
     expect(result.current).toHaveProperty('updateTenant');
     expect(result.current).toHaveProperty('deleteTenant');

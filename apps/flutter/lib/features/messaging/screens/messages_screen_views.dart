@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../l10n/l10n_context.dart';
 import '../providers/messages_providers.dart';
 import '../../../core/auth/auth_service.dart';
+import '../repositories/capped_list_result.dart';
 import '../widgets/conversation_list.dart';
 import 'conversation_detail_screen.dart';
 
@@ -17,6 +18,7 @@ class MobileMessagesView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final conversationsAsync = ref.watch(conversationsProvider);
+    final mayBeTruncated = ref.watch(conversationsMayBeTruncatedProvider);
     final authState = ref.watch(authProvider);
     final currentUserId = authState.user?.id ?? '';
 
@@ -29,12 +31,20 @@ class MobileMessagesView extends ConsumerWidget {
         onPressed: () => context.push('/messages/new'),
         child: const Icon(Icons.edit),
       ),
-      body: ConversationList(
-        conversationsAsync: conversationsAsync,
-        currentUserId: currentUserId,
-        selectedId: null,
-        onTap: onConversationTap,
-        onRefresh: () => ref.read(conversationsProvider.notifier).refresh(),
+      body: Column(
+        children: [
+          if (mayBeTruncated) const ConversationCompletenessNotice(),
+          Expanded(
+            child: ConversationList(
+              conversationsAsync: conversationsAsync,
+              currentUserId: currentUserId,
+              selectedId: null,
+              onTap: onConversationTap,
+              onRefresh: () =>
+                  ref.read(conversationsProvider.notifier).refresh(),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -57,6 +67,7 @@ class MasterDetailMessagesView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final conversationsAsync = ref.watch(conversationsProvider);
+    final mayBeTruncated = ref.watch(conversationsMayBeTruncatedProvider);
     final authState = ref.watch(authProvider);
     final currentUserId = authState.user?.id ?? '';
     final theme = Theme.of(context);
@@ -70,6 +81,7 @@ class MasterDetailMessagesView extends ConsumerWidget {
               children: [
                 MasterHeader(theme: theme),
                 const Divider(height: 1),
+                if (mayBeTruncated) const ConversationCompletenessNotice(),
                 Expanded(
                   child: ConversationList(
                     conversationsAsync: conversationsAsync,
@@ -96,6 +108,21 @@ class MasterDetailMessagesView extends ConsumerWidget {
       ),
     );
   }
+}
+
+class ConversationCompletenessNotice extends StatelessWidget {
+  const ConversationCompletenessNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        color: Theme.of(context).colorScheme.tertiaryContainer,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Text(
+          context.l10n.partialResultsNotice(conversationListServerCap),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      );
 }
 
 // ── Master panel header ─────────────────────────────────────────────────

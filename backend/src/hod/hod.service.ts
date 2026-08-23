@@ -15,6 +15,11 @@ import {
 } from './hod-capabilities.helper';
 import { DEPARTMENT_STAFF_SELECT } from './department-staff-select';
 import { departmentStaffWhere } from './hod-department-match.helper';
+import {
+  findAppliedDelegation,
+  findAppliedDelegations,
+  findAppliedDepartmentSubjects,
+} from './hod-applied-schema.helper';
 export type { HodCaller } from './hod-headship';
 @Injectable()
 export class HodService {
@@ -60,11 +65,7 @@ export class HodService {
     caller?: HodCaller,
   ) {
     await findHeadedDepartment(this.prisma, departmentId, tenantId, caller);
-    return this.prisma.department_delegations.findMany({
-      where: { department_id: departmentId, tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+    return findAppliedDelegations(this.prisma, departmentId, tenantId);
   }
 
   async findActiveDelegations(
@@ -73,15 +74,12 @@ export class HodService {
     caller?: HodCaller,
   ) {
     await findHeadedDepartment(this.prisma, departmentId, tenantId, caller);
-    const rows = await this.prisma.department_delegations.findMany({
-      where: {
-        department_id: departmentId,
-        tenant_id: tenantId,
-        is_active: true,
-      },
-      orderBy: { start_date: 'desc' },
-      take: 100,
-    });
+    const rows = await findAppliedDelegations(
+      this.prisma,
+      departmentId,
+      tenantId,
+      true,
+    );
     const ids = [...new Set(rows.map((r) => r.delegate_id))];
     if (ids.length === 0) return rows;
     const people = await this.prisma.profiles.findMany({
@@ -127,9 +125,11 @@ export class HodService {
     tenantId: string,
     caller: HodCaller,
   ) {
-    const delegation = await this.prisma.department_delegations.findFirst({
-      where: { id: delegationId, tenant_id: tenantId },
-    });
+    const delegation = await findAppliedDelegation(
+      this.prisma,
+      delegationId,
+      tenantId,
+    );
     if (!delegation) throw new NotFoundException('Delegation not found');
     // Object-level auth: a plain HOD may revoke only own delegations or one on a headed department; ADMIN/PRINCIPAL school-wide.
     await assertCanRevokeDelegation(
@@ -151,11 +151,7 @@ export class HodService {
     caller?: HodCaller,
   ) {
     await this.findDepartmentById(id, tenantId, caller);
-    return this.prisma.subjects.findMany({
-      where: { tenant_id: tenantId, department_id: id },
-      orderBy: { name: 'asc' },
-      take: 100,
-    });
+    return findAppliedDepartmentSubjects(this.prisma, id, tenantId);
   }
 
   findPendingGrades(

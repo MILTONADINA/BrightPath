@@ -23,10 +23,11 @@ vi.mock('@/lib/entitlements/planService', () => ({
 }));
 
 vi.mock('@/components/onboarding/PlanSelectionStep', () => ({
-  PlanSelectionStep: ({ onNext }: { onNext: (id: string, custom?: boolean) => Promise<void> }) => (
+  PlanSelectionStep: ({ onNext, onBack }: { onNext: (id: string, custom?: boolean) => Promise<void>; onBack?: () => void }) => (
     <>
       <button onClick={() => void onNext('paid-plan', false)}>choose paid</button>
       <button onClick={() => void onNext('custom', true)}>choose custom</button>
+      {onBack && <button onClick={onBack}>go back</button>}
     </>
   ),
 }));
@@ -111,6 +112,17 @@ describe('PlanStepAdapter', () => {
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/contact'));
     expect(subscribeCurrentTenantToPlan).not.toHaveBeenCalled();
     expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('passes a real back action through and hides it when none exists', () => {
+    const onBack = vi.fn();
+    const first = render(<PlanStepAdapter {...props()} onBack={onBack} />);
+    fireEvent.click(screen.getByText('go back'));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    render(<PlanStepAdapter {...props()} />);
+    expect(screen.queryByText('go back')).toBeNull();
   });
 });
 

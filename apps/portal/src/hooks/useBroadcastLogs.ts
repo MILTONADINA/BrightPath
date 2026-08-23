@@ -14,7 +14,7 @@ export function useBroadcastLogs() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: logs, isLoading, error } = useQuery({
+  const { data: logs, isLoading, error, refetch } = useQuery({
     queryKey: ["broadcast-logs", profile?.tenant_id],
     queryFn: async () => { if (!profile?.tenant_id) return []; return communicationApi.fetchBroadcastLogs(profile.tenant_id); },
     enabled: !!profile?.tenant_id,
@@ -42,5 +42,7 @@ export function useBroadcastLogs() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["broadcast-logs"] }); },
   });
 
-  return { logs: logs || [], isLoading, error, createBroadcast: createBroadcastMutation.mutate, updateBroadcast: updateBroadcastMutation.mutate, isCreating: createBroadcastMutation.isPending, isUpdating: updateBroadcastMutation.isPending };
+  // INV-TRUTH-001: the zero-log fallback is safe only when consumers can
+  // distinguish and retry a failed read.
+  return { logs: logs || [], isLoading, error, refetch, createBroadcast: createBroadcastMutation.mutate, updateBroadcast: updateBroadcastMutation.mutate, isCreating: createBroadcastMutation.isPending, isUpdating: updateBroadcastMutation.isPending };
 }

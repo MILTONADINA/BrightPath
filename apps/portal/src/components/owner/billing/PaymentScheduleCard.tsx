@@ -6,12 +6,18 @@ import { Badge } from "@/components/ui/badge";
 import { format, addMonths } from "date-fns";
 import { PlanInstance } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
+
+type CurrencyPlanInstance = PlanInstance & { currency?: string | null };
 
 interface PaymentScheduleCardProps {
-  subscription?: PlanInstance;
+  subscription?: CurrencyPlanInstance;
 }
 
 export function PaymentScheduleCard({ subscription }: PaymentScheduleCardProps) {
+  const planCurrency = resolveNamedFeeCurrency(subscription?.currency);
+  const formatPlanMoney = (amount: number) =>
+    formatFeeAggregate(amount, planCurrency);
   // Generate next 6 billing dates
   const upcomingBillings = Array.from({ length: 6 }, (_, i) => {
     const date = addMonths(new Date(), i + 1);
@@ -81,10 +87,7 @@ export function PaymentScheduleCard({ subscription }: PaymentScheduleCardProps) 
               </Box>
               <Box sx={{ textAlign: 'right' }}>
                 <Box component="p" sx={{ fontWeight: 600 }}>
-                  {new Intl.NumberFormat("en-KE", {
-                    style: "currency",
-                    currency: "KES",
-                  }).format(billing.amount)}
+                  {formatPlanMoney(billing.amount)}
                 </Box>
                 {billing.status === "upcoming" && (
                   <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
@@ -104,10 +107,7 @@ export function PaymentScheduleCard({ subscription }: PaymentScheduleCardProps) 
               Annual commitment (12 months)
             </Box>
             <Box component="span" sx={{ fontWeight: 700, fontSize: '1.125rem' }}>
-              {new Intl.NumberFormat("en-KE", {
-                style: "currency",
-                currency: "KES",
-              }).format((subscription?.monthly_price || 10000) * 12)}
+              {formatPlanMoney((subscription?.monthly_price || 10000) * 12)}
             </Box>
           </Box>
         </Box>

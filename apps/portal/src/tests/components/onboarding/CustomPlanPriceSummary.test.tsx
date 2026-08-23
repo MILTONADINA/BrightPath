@@ -50,6 +50,7 @@ describe('CustomPlanPriceSummary', () => {
         featurePricing={featurePricing}
         parameterPricing={parameterPricing}
         estimatedPrice={6500}
+        currency="KES"
       />
     );
     expect(container).toBeTruthy();
@@ -63,6 +64,7 @@ describe('CustomPlanPriceSummary', () => {
         featurePricing={featurePricing}
         parameterPricing={parameterPricing}
         estimatedPrice={2000}
+        currency="KES"
       />
     );
     expect(screen.getByText('Total Monthly Cost')).toBeTruthy();
@@ -76,6 +78,7 @@ describe('CustomPlanPriceSummary', () => {
         featurePricing={featurePricing}
         parameterPricing={parameterPricing}
         estimatedPrice={5000}
+        currency="KES"
       />
     );
     expect(screen.getByText(/5,000 KES/)).toBeTruthy();
@@ -89,6 +92,7 @@ describe('CustomPlanPriceSummary', () => {
         featurePricing={featurePricing}
         parameterPricing={parameterPricing}
         estimatedPrice={2000}
+        currency="KES"
       />
     );
     expect(screen.getByText('Base Platform Fee')).toBeTruthy();
@@ -104,6 +108,7 @@ describe('CustomPlanPriceSummary', () => {
         featurePricing={featurePricing}
         parameterPricing={parameterPricing}
         estimatedPrice={2000}
+        currency="KES"
       />
     );
     expect(screen.getByText('per month')).toBeTruthy();
@@ -117,6 +122,7 @@ describe('CustomPlanPriceSummary', () => {
         featurePricing={featurePricing}
         parameterPricing={parameterPricing}
         estimatedPrice={3000}
+        currency="KES"
       />
     );
     expect(screen.getByText('Selected Features')).toBeTruthy();
@@ -131,6 +137,7 @@ describe('CustomPlanPriceSummary', () => {
         featurePricing={featurePricing}
         parameterPricing={parameterPricing}
         estimatedPrice={2000}
+        currency="KES"
       />
     );
     expect(screen.queryByText('Selected Features')).toBeNull();
@@ -144,6 +151,7 @@ describe('CustomPlanPriceSummary', () => {
         featurePricing={featurePricing}
         parameterPricing={parameterPricing}
         estimatedPrice={8500}
+        currency="KES"
       />
     );
     expect(screen.getByText('Capacity Charges')).toBeTruthy();
@@ -158,6 +166,7 @@ describe('CustomPlanPriceSummary', () => {
         featurePricing={featurePricing}
         parameterPricing={parameterPricing}
         estimatedPrice={2000}
+        currency="KES"
       />
     );
     expect(screen.getByText(/Subject to approval/)).toBeTruthy();
@@ -171,6 +180,7 @@ describe('CustomPlanPriceSummary', () => {
         featurePricing={featurePricing}
         parameterPricing={parameterPricing}
         estimatedPrice={3000}
+        currency="KES"
       />
     );
     expect(screen.getByText('+1,000 KES')).toBeTruthy();
@@ -184,6 +194,7 @@ describe('CustomPlanPriceSummary', () => {
         featurePricing={featurePricing}
         parameterPricing={parameterPricing}
         estimatedPrice={2000}
+        currency="KES"
       />
     );
     expect(screen.getByTestId('card')).toBeTruthy();

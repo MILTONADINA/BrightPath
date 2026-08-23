@@ -21,11 +21,6 @@ export async function fetchUserRoles(userId: string): Promise<UserRole[]> {
   return data;
 }
 
-export async function fetchUserMaxRoleLevel(userId: string): Promise<number> {
-  const { data } = await backendApi.get<{ maxLevel: number }>(`/users/${userId}/max-role-level`);
-  return data.maxLevel;
-}
-
 // ============================================
 // Departments
 // ============================================
@@ -103,8 +98,15 @@ export interface StaffStatistics {
   contract: number;
 }
 
-export async function getStaffStatistics(_organizationId?: string): Promise<StaffStatistics> {
-  const { data } = await backendApi.get<StaffStatistics>('/staff/stats');
+export async function getStaffStatistics(
+  organizationId?: string
+): Promise<StaffStatistics> {
+  // INV-TENANCY-003: the server validates this school against the caller's role
+  // scope, then applies organization_id to all seven staff counts. Omitting it
+  // remains the honest tenant-wide reading for a tenant-level dashboard.
+  const { data } = await backendApi.get<StaffStatistics>('/staff/stats', {
+    params: organizationId ? { organizationId } : undefined,
+  });
   return data;
 }
 
@@ -148,11 +150,10 @@ export interface DepartmentPreset {
 
 export async function getSchoolInstitutionLevel(schoolId?: string): Promise<string | null> {
   if (!schoolId) return null;
-  try {
-    // Institution level is the organization's `type` field.
-    const { data } = await backendApi.get<{ type: string | null }>(`/organization/schools/${schoolId}/basic`);
-    return data.type ?? null;
-  } catch { return null; }
+  // INV-TRUTH-001: absent school context is the honest null above; a rejected
+  // school read must not masquerade as "no institution level" / no presets.
+  const { data } = await backendApi.get<{ type: string | null }>(`/organization/schools/${schoolId}/basic`);
+  return data.type ?? null;
 }
 
 export async function fetchDepartmentPresets(level?: string): Promise<DepartmentPreset[]> {
@@ -214,22 +215,21 @@ export async function fetchDepartmentStatsBulk(
 ): Promise<Record<string, { staffCount: number; coursesCount: number }>> {
   if (!departmentIds.length) return {};
   // No bulk backend route exists; aggregate per-department GET /departments/:id/stats.
-  // Per-id try/catch so one failing department can't blank the whole tab.
+  // INV-TRUTH-001: Promise.all must reject if any read fails; per-id zero
+  // substitution rendered a partial outage as real staff/course counts.
   const entries = await Promise.all(
     departmentIds.map(async (id): Promise<[string, { staffCount: number; coursesCount: number }]> => {
-      try {
-        const { data } = await backendApi.get<DepartmentStats>(`/departments/${id}/stats`);
-        return [id, { staffCount: data.staffCount ?? 0, coursesCount: data.coursesCount ?? 0 }];
-      } catch {
-        return [id, { staffCount: 0, coursesCount: 0 }];
-      }
+      const { data } = await backendApi.get<DepartmentStats>(`/departments/${id}/stats`);
+      return [id, { staffCount: data.staffCount ?? 0, coursesCount: data.coursesCount ?? 0 }];
     }),
   );
   return Object.fromEntries(entries);
 }
 
 export async function fetchOrphanedHODsCount(): Promise<number> {
-  try { const { data } = await backendApi.get<{ count: number }>('/staff/hod-assignments/orphaned-count'); return data.count; } catch { return 0; }
+  // INV-TRUTH-001: a failed audit read cannot prove there are zero orphaned HODs.
+  const { data } = await backendApi.get<{ count: number }>('/staff/hod-assignments/orphaned-count');
+  return data.count;
 }
 
 export async function deleteDepartment(id: string): Promise<void> {

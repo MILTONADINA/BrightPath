@@ -112,6 +112,6 @@ describe('AutomationWorkflowsPage', () => {
     ];
     const { getByLabelText } = wrap(<AutomationWorkflowsPage />);
     fireEvent.click(getByLabelText('Pause workflow'));
-    expect(toggleWorkflow).toHaveBeenCalledWith({ id: 'w1', is_active: false });
+    expect(toggleWorkflow).toHaveBeenCalledWith({ id: 'w1', enabled: false });
   });
 });

@@ -8,6 +8,7 @@ describe('PrincipalApprovalsService', () => {
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
     user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
+    $queryRaw: jest.fn(),
     assessments: { count: jest.fn() },
     staff_leave_requests: { count: jest.fn() },
   };
@@ -68,12 +69,20 @@ describe('PrincipalApprovalsService', () => {
   });
 
   describe('expensesCount', () => {
-    it('returns 0 when tenant is empty', () => {
-      expect(service.expensesCount('')).toEqual({ count: 0 });
+    it('returns 0 when tenant is empty', async () => {
+      await expect(service.expensesCount('')).resolves.toEqual({ count: 0 });
     });
 
-    it('returns 0 (no expense table) for a real tenant', () => {
-      expect(service.expensesCount('t-1')).toEqual({ count: 0 });
+    it('counts the real tenant-scoped applied expense table', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ count: 4 }]);
+      await expect(service.expensesCount('t-1')).resolves.toEqual({ count: 4 });
+      const sql = mockPrisma.$queryRaw.mock.calls[0][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      expect(sql.strings.join(' ')).toContain('public.expense_approvals');
+      expect(sql.strings.join(' ')).toContain("status = 'pending'");
+      expect(sql.values).toEqual(['t-1']);
     });
   });
 
@@ -104,9 +113,10 @@ describe('PrincipalApprovalsService', () => {
     it('aggregates assessment, expense and leave counts', async () => {
       mockPrisma.assessments.count.mockResolvedValue(3);
       mockPrisma.staff_leave_requests.count.mockResolvedValue(5);
+      mockPrisma.$queryRaw.mockResolvedValue([{ count: 2 }]);
       expect(await service.counts('t-1')).toEqual({
         assessments: 3,
-        expenses: 0,
+        expenses: 2,
         leaveRequests: 5,
       });
     });
@@ -124,10 +134,11 @@ describe('PrincipalApprovalsService', () => {
         .mockResolvedValueOnce({ organization_id: 'school-a-tag' });
       mockPrisma.assessments.count.mockResolvedValue(2);
       mockPrisma.staff_leave_requests.count.mockResolvedValue(3);
+      mockPrisma.$queryRaw.mockResolvedValue([{ count: 1 }]);
 
       await expect(service.countsForUser('principal-a-tag')).resolves.toEqual({
         assessments: 2,
-        expenses: 0,
+        expenses: 1,
         leaveRequests: 3,
       });
       expect(mockPrisma.assessments.count).toHaveBeenCalledWith({
@@ -158,6 +169,7 @@ describe('PrincipalApprovalsService', () => {
         .mockResolvedValueOnce(null);
       mockPrisma.assessments.count.mockResolvedValue(7);
       mockPrisma.staff_leave_requests.count.mockResolvedValue(8);
+      mockPrisma.$queryRaw.mockResolvedValue([{ count: 6 }]);
 
       const result = await service.countsForUser('owner-tag');
 
@@ -168,6 +180,19 @@ describe('PrincipalApprovalsService', () => {
       expect(
         mockPrisma.staff_leave_requests.count.mock.calls[0][0].where,
       ).not.toHaveProperty('staff');
+    });
+
+    it('fails distinctly when no accepted approval scope exists', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-two-school-tag',
+        organization_id: 'school-a-tag',
+      });
+      mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+
+      await expect(service.countsForUser('unscoped-tag')).rejects.toThrow(
+        'approval scope is unavailable',
+      );
+      expect(mockPrisma.assessments.count).not.toHaveBeenCalled();
     });
   });
 });

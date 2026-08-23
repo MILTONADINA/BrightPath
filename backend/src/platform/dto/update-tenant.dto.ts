@@ -5,11 +5,9 @@ import {
   IsBoolean,
   MaxLength,
   IsIn,
-  IsNumber,
   IsUUID,
-  Min,
-  Max,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 const TENANT_STATUSES = ['trial', 'active', 'suspended', 'cancelled'];
 const TENANT_TIERS = ['trial', 'basic', 'standard', 'premium', 'enterprise'];
@@ -64,23 +62,23 @@ export class UpsertSubscriptionPlanDto {
 
   @ApiPropertyOptional({
     description: 'Monthly price in USD',
+    type: String,
+    example: '100.00',
     maximum: 10_000_000,
   })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  monthly_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  monthly_price?: string;
 
   @ApiPropertyOptional({
     description: 'Yearly price in USD',
+    type: String,
+    example: '1000.00',
     maximum: 10_000_000,
   })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  yearly_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  yearly_price?: string;
 }
 
 export class UpdateSupportTicketDto {

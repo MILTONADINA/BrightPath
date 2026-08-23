@@ -72,6 +72,9 @@ export class CreateApiKeyDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  // INV-CONTRACT-007 / INV-VERIFY-013: api_keys.rate_limit_per_hour is int4;
+  // reject an overflow before creating the credential row.
+  @Max(1_000_000)
   rate_limit?: number;
 
   @ApiPropertyOptional({ description: 'ISO expiry timestamp' })

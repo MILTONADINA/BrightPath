@@ -121,7 +121,12 @@ export class PlatformController {
 
   @Get('metrics')
   @ApiOperation({ summary: 'Get platform metrics' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  // INV-AUTHZ-002: VENDOR is "platform vendor (metrics access, no school data)"
+  // (app-roles.ts) and a PLATFORM_ADMIN can grant it via POST
+  // /auth/roles-contexts, but its dashboard's only call was PLATFORM_ADMIN-only,
+  // so /vendor/dashboard rendered "Failed to load metrics" for every holder.
+  // These are cross-tenant platform aggregates with no per-school rows in them.
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
   async getPlatformMetrics() {
     return this.platformService.getPlatformMetrics();
   }

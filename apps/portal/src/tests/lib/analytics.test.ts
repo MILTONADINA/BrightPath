@@ -73,6 +73,7 @@ vi.mock('@/lib/production-logger', () => ({
 
 // Must import after mocks
 import { Analytics, PerformanceMonitor } from '@/lib/analytics';
+import { prodConsole } from '@/lib/production-logger';
 
 describe('AnalyticsService', () => {
   beforeEach(() => {
@@ -159,6 +160,22 @@ describe('AnalyticsService', () => {
       await expect(
         Analytics.trackEvent('page.viewed', { page: '/test' })
       ).resolves.toBeUndefined();
+    });
+
+    it('observes a resolved edge-function error and emits the development diagnostic', async () => {
+      vi.stubEnv('VITE_ANALYTICS_EDGE_ENABLED', 'true');
+      vi.stubEnv('DEV', true);
+      mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } }, error: null });
+      mockInvoke.mockResolvedValueOnce({
+        data: null,
+        error: new Error('Function not deployed'),
+      });
+
+      await Analytics.trackEvent('page.viewed', { page: '/test' });
+
+      expect(prodConsole.warn).toHaveBeenCalledWith(
+        '[Analytics] Edge function tracking skipped (not deployed/reachable)',
+      );
     });
 
     it('does not throw when getUser fails', async () => {

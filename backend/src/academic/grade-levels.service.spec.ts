@@ -37,6 +37,11 @@ describe('GradeLevelsService', () => {
       findUnique: jest.fn(),
     },
     organizations: { findFirst: jest.fn() },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     $queryRaw: jest.fn((query: any) => {
       const text: string = (query?.strings ?? []).join(' ');
       if (text.includes('FOR UPDATE')) {
@@ -59,6 +64,9 @@ describe('GradeLevelsService', () => {
 
   beforeEach(async () => {
     cascadeCounts = {};
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GradeLevelsService,
@@ -93,6 +101,34 @@ describe('GradeLevelsService', () => {
         select: { tenant_id: true },
       });
       expect(result).toHaveLength(1);
+    });
+
+    it('restricts school-scoped actors to their own grade levels', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+      ]);
+      mockPrismaService.grade_levels.findMany.mockResolvedValue([]);
+
+      await service.findAll('admin-a');
+
+      expect(mockPrismaService.grade_levels.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            AND: [
+              {
+                OR: [
+                  { organization_id: { in: ['school-a'] } },
+                  { organization_id: null },
+                ],
+              },
+            ],
+          },
+        }),
+      );
     });
 
     it('should throw if user has no tenant', async () => {
@@ -176,16 +212,19 @@ describe('GradeLevelsService', () => {
         id: 'gl1',
         name: 'Updated',
       });
-      const result = await service.update('gl1', 'tenant-1', {
-        name: 'Updated',
-      } as any);
+      const result = await service.update(
+        'gl1',
+        'tenant-1',
+        { name: 'Updated' } as any,
+        'actor-1',
+      );
       expect(result.name).toBe('Updated');
     });
 
     it('should throw when not found', async () => {
       mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
       await expect(
-        service.update('bad', 'tenant-1', {} as any),
+        service.update('bad', 'tenant-1', {} as any, 'actor-1'),
       ).rejects.toThrow('Grade level not found');
     });
   });

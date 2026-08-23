@@ -27,9 +27,11 @@ import {
   recordUsage,
   getUsageStats,
 } from '@/lib/rate-limiting/rateLimitService';
+import { prodConsole } from '@/lib/production-logger';
 
 const AUTHED_USER = { data: { user: { id: 'user-1' } } };
 const NO_USER = { data: { user: null } };
+const AUTH_ERROR = { data: { user: null }, error: new Error('Auth unavailable') };
 
 describe('rateLimitService', () => {
   beforeEach(() => {
@@ -79,6 +81,13 @@ describe('rateLimitService', () => {
       expect(result.allowed).toBe(true);
     });
 
+    it('marks a resolved auth error as a degraded check, not logged-out proof', async () => {
+      mockGetUser.mockResolvedValue(AUTH_ERROR);
+      const result = await checkRateLimit('export');
+      expect(result).toEqual({ allowed: true, degraded: true });
+      expect(prodConsole.error).toHaveBeenCalled();
+    });
+
     it('posts to the correct endpoint with operation and count', async () => {
       mockGetUser.mockResolvedValue(AUTHED_USER);
       mockPost.mockResolvedValue({ data: { allowed: true } });
@@ -113,6 +122,16 @@ describe('rateLimitService', () => {
       mockGetUser.mockResolvedValue(AUTHED_USER);
       mockPost.mockRejectedValue(new Error('fail'));
       await expect(recordUsage('invite_send')).resolves.toBeUndefined();
+    });
+
+    it('observes and logs a resolved auth error instead of silently undercounting', async () => {
+      mockGetUser.mockResolvedValue(AUTH_ERROR);
+      await expect(recordUsage('export')).resolves.toBeUndefined();
+      expect(mockPost).not.toHaveBeenCalled();
+      expect(prodConsole.error).toHaveBeenCalledWith(
+        'Failed to record usage:',
+        AUTH_ERROR.error,
+      );
     });
   });
 
@@ -149,6 +168,13 @@ describe('rateLimitService', () => {
       mockGet.mockRejectedValue(new Error('fail'));
       const stats = await getUsageStats('export');
       expect(stats).toEqual({ current: 0, limit: null, percentUsed: 0, unlimited: false });
+    });
+
+    it('observes a resolved auth error when usage cannot be verified', async () => {
+      mockGetUser.mockResolvedValue(AUTH_ERROR);
+      const stats = await getUsageStats('export');
+      expect(stats).toEqual({ current: 0, limit: null, percentUsed: 0, unlimited: false });
+      expect(prodConsole.error).toHaveBeenCalled();
     });
 
     it('passes the operation as a query param', async () => {

@@ -3,6 +3,7 @@ import { validate } from 'class-validator';
 import {
   StaffImportAssignClassTeacherDto,
   StaffImportProfileDto,
+  StaffImportStaffRecordDto,
 } from './misc-staff-import.dto';
 
 describe('StaffImportProfileDto role', () => {
@@ -55,6 +56,27 @@ describe('StaffImportAssignClassTeacherDto', () => {
     expect(errors).not.toHaveLength(0);
     expect(errors.some((error) => error.property === 'classSectionId')).toBe(
       true,
+    );
+  });
+});
+
+describe('StaffImportStaffRecordDto.department column contract', () => {
+  async function departmentErrors(length: number) {
+    return (
+      await validate(
+        plainToInstance(StaffImportStaffRecordDto, {
+          department: 'x'.repeat(length),
+        }),
+      )
+    ).filter((error) => error.property === 'department');
+  }
+
+  // INV-CONTRACT-007: both import create/update branches write staff.department
+  // VARCHAR(50); validate the boundary before either Prisma write is attempted.
+  it('accepts 50 department characters and rejects 51', async () => {
+    expect(await departmentErrors(50)).toHaveLength(0);
+    expect((await departmentErrors(51))[0]?.constraints).toHaveProperty(
+      'maxLength',
     );
   });
 });

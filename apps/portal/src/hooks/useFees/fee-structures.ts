@@ -19,12 +19,9 @@ export function useAcademicYearsDirect() {
         queryKey: ['academic-years-direct', profile?.tenant_id],
         queryFn: async () => {
             if (!profile?.tenant_id) return [];
-            try {
-                return await financialApi.fetchAcademicYears(profile.tenant_id);
-            } catch (error) {
-                prodConsole.error("Error fetching academic years:", error);
-                return [];
-            }
+            // Academic-year outages must not unlock fee forms with an invented
+            // empty selector state (INV-TRUTH-001).
+            return financialApi.fetchAcademicYears(profile.tenant_id);
         },
         enabled: !!profile?.tenant_id,
     });

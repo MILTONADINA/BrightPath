@@ -6,6 +6,8 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
   let service: ActivitiesHousePointsService;
 
   const mockPrisma = {
+    $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+    $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(mockPrisma)),
     houses: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     house_points: {
@@ -52,6 +54,7 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
     expect(first).toEqual(created);
     expect(second).toEqual(created);
     expect(mockPrisma.house_points.create).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(2);
   });
 
   it('does NOT collapse an award with a different reason', async () => {

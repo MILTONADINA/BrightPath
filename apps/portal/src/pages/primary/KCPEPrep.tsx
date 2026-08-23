@@ -17,12 +17,13 @@ import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useKCPEPrep } from "@/hooks/primary/useKCPEPrep";
 import { PracticeTestList } from '@/components/exams/PracticeTestList';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
 const KCPEPrep: React.FC = () => {
   // The real tenant-wide figure, not the length of a capped picker page.
-  const { data: activeStudentCount } = useQuery({
+  const { data: activeStudentCount, error: countError, refetch: refetchCount } = useQuery({
     queryKey: ['active-student-count'],
     queryFn: fetchActiveStudentCount,
   });
@@ -49,6 +50,8 @@ const KCPEPrep: React.FC = () => {
     studentProgress, 
     stats, 
     isLoading: hookLoading, 
+    error: prepError,
+    refetch: refetchPrep,
     updateProgressMutation 
   } = useKCPEPrep(tenantId, selectedSubject, selectedStudent);
   
@@ -70,6 +73,10 @@ const KCPEPrep: React.FC = () => {
     const progress = studentProgress?.find(p => p.module_id === moduleId);
     return progress?.status || 'not_started';
   };
+
+  const readError = countError || prepError;
+  // INV-TRUTH-001: failed prep/count reads are unavailable, not zero modules or students.
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchCount(), refetchPrep()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

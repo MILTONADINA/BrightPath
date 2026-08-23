@@ -11,6 +11,7 @@ const ROLE_ALIASES: Record<string, UserRole["role"]> = {
   school_admin: "admin",
   school_owner: "owner",
   super_admin: "platform_admin",
+  university_bursar: "finance",
 };
 
 /**

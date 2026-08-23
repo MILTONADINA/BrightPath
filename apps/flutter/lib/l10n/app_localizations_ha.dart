@@ -703,4 +703,9 @@ class AppLocalizationsHa extends AppLocalizations {
   String daysAgo(int count) {
     return 'kwana $count da suka wuce';
   }
+
+  @override
+  String partialResultsNotice(int count) {
+    return 'Ana nuna sakamako $count na farko. Wataƙila akwai ƙari.';
+  }
 }

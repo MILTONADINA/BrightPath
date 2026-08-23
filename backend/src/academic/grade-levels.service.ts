@@ -7,6 +7,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { deleteGradeLevelSafely } from './academic-delete-guard';
+import {
+  organizationRecordScopeWhere,
+  resolveActorOrganizationScope,
+} from '../common/organization-scope.helper';
 
 @Injectable()
 export class GradeLevelsService {
@@ -24,13 +28,13 @@ export class GradeLevelsService {
       );
     }
 
-    // R53-01: organization_id is a client-supplied FK to the cross-tenant
-    // organizations table; the Prisma DB role bypasses RLS, so validate it
-    // belongs to the caller's tenant before the write (no-op when absent).
+    // Validate the client-supplied organization against tenant and actor scope
+    // before the BYPASSRLS write (no-op when absent).
     await assertOrganizationInTenant(
       this.prisma,
       user.tenant_id,
       data.organization_id,
+      userId,
     );
 
     return this.prisma.grade_levels.create({
@@ -53,9 +57,15 @@ export class GradeLevelsService {
       );
     }
 
+    const scope = await resolveActorOrganizationScope(
+      this.prisma,
+      user.tenant_id,
+      userId,
+    );
     return this.prisma.grade_levels.findMany({
       where: {
         tenant_id: user.tenant_id,
+        ...organizationRecordScopeWhere(scope),
       },
       orderBy: {
         level: 'asc',
@@ -78,15 +88,17 @@ export class GradeLevelsService {
     id: string,
     tenantId: string,
     data: Prisma.grade_levelsUncheckedUpdateInput,
+    actorUserId: string,
   ) {
-    await this.findOne(id, tenantId);
-    // R53-01: validate a re-pointed organization_id stays in the caller's tenant.
+    const existing = await this.findOne(id, tenantId);
+    // A re-pointed organization must remain inside the actor's school scope.
     await assertOrganizationInTenant(
       this.prisma,
       tenantId,
       typeof data.organization_id === 'string'
         ? data.organization_id
-        : undefined,
+        : existing.organization_id,
+      actorUserId,
     );
     return this.prisma.grade_levels.update({ where: { id }, data });
   }

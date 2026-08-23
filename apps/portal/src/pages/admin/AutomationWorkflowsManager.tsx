@@ -24,19 +24,20 @@ interface Workflow { id: string; name: string; description?: string; trigger_typ
 
 export default function AutomationWorkflowsManager() {
 
-  const { workflows, isLoading, toggleWorkflow, deleteWorkflow, error } = useAutomationWorkflows();
+  const { workflows, isLoading, toggleWorkflow, deleteWorkflow, error, refetch } = useAutomationWorkflows();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-  // Error state
+  // INV-TRUTH-001: failed workflow reads remain distinct from and retryable before empty KPIs.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void refetch(); }}
       />
     );
   }
@@ -98,7 +99,7 @@ export default function AutomationWorkflowsManager() {
                     <TableCell sx={{ textAlign: 'center' }}>{w.execution_count || 0}</TableCell>
                     <TableCell>{w.last_executed_at ? format(new Date(w.last_executed_at), "MMM d, yyyy") : "Never"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Switch checked={w.is_enabled} onCheckedChange={(checked) => toggleWorkflow({ id: w.id, is_active: checked })} aria-label={`Toggle workflow ${w.name}`} />
+                      <Switch checked={w.is_enabled} onCheckedChange={(enabled) => toggleWorkflow({ id: w.id, enabled })} aria-label={`Toggle workflow ${w.name}`} />
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Button size="sm" variant="destructive" onClick={() => deleteWorkflow(w.id)} aria-label={`Delete workflow ${w.name}`}>Delete</Button>

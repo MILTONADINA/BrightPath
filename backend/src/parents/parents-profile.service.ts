@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { findBoundedClassTeacherSubjects } from './parents-class-timetable.helper';
 
 @Injectable()
 export class ParentsProfileService {
@@ -40,23 +41,11 @@ export class ParentsProfileService {
       }
     }
 
-    const timetableEntries = await this.prisma.timetable_entries.findMany({
-      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires the complete
-      // class timetable before Prisma's in-memory distinct; a raw-row take
-      // lets repeated periods hide later teacher/subject pairs.
-      where: {
-        class_section_id: enrollment.class_section_id,
-        tenant_id: tenantId,
-        // Active in-tenant teachers qualify before the complete read.
-        staff: { tenant_id: tenantId, deleted_at: null },
-      },
-      select: {
-        teacher_id: true,
-        subject_id: true,
-        subjects: { select: { name: true } },
-      },
-      distinct: ['teacher_id', 'subject_id'],
-    });
+    const timetableEntries = await findBoundedClassTeacherSubjects(
+      this.prisma,
+      tenantId,
+      enrollment.class_section_id,
+    );
 
     const uniqueTeacherIds = [
       ...new Set(
@@ -121,7 +110,6 @@ export class ParentsProfileService {
         phone: true,
         avatar_url: true,
         tenant_id: true,
-        school_id: true,
         organization_id: true,
       },
     });

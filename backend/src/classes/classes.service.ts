@@ -15,6 +15,7 @@ import {
   ClassSectionsPageQuery,
   listClassSectionsPage,
 } from './classes-sections-pagination.helper';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 @Injectable()
 export class ClassesService {
@@ -98,7 +99,7 @@ export class ClassesService {
     return this.prisma.timetable_entries.findMany({
       where: { class_section_id: classId, tenant_id: tenantId },
       take: 100,
-      include: { subjects: true },
+      include: { subjects: { select: SUBJECT_APPLIED_SELECT } },
       orderBy: [{ day_of_week: 'asc' }, { start_time: 'asc' }],
     });
   }
@@ -168,7 +169,6 @@ export class ClassesService {
     }
   }
 
-  // ── Delegated to ClassesGradeLevelsService ──
   findAllGradeLevels(userId: string) {
     return this.gradeLevelsService.findAllGradeLevels(userId);
   }
@@ -184,8 +184,14 @@ export class ClassesService {
     id: string,
     tenantId: string,
     data: Prisma.grade_levelsUncheckedUpdateInput,
+    actorUserId: string,
   ) {
-    return this.gradeLevelsService.updateGradeLevel(id, tenantId, data);
+    return this.gradeLevelsService.updateGradeLevel(
+      id,
+      tenantId,
+      data,
+      actorUserId,
+    );
   }
 
   removeGradeLevel(id: string, tenantId: string) {

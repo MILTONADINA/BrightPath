@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/features/dashboard/providers/dashboard_stats_decoder.dart';
 import 'package:brightpath/features/dashboard/screens/home_screen.dart';
+import 'package:brightpath/features/dashboard/screens/home_stat_cards.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
 
@@ -60,6 +61,17 @@ void main() {
 
     expect(decoded['totalStudents'], 120);
     expect(decoded['collectionRate'], 76);
+  });
+
+  test('null attendance is an unmeasured value and produces no zero tile', () {
+    final decoded = decodeDashboardStats({
+      'success': true,
+      'data': {..._stats(), 'attendanceRate': null},
+    });
+
+    final tiles = buildHomeStats(decoded);
+    expect(tiles.where((tile) => tile.title == 'Attendance'), isEmpty);
+    expect(tiles.where((tile) => tile.value == '0%'), isEmpty);
   });
 
   testWidgets('malformed API stats reach retry UI instead of zero cards',

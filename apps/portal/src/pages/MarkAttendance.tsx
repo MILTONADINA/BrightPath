@@ -19,16 +19,18 @@ import { useOfflineSync } from "@/hooks/useOfflineSync";
 import Box from "@mui/material/Box";
 import { AttendanceTable, AttendanceStatsCards } from "./MarkAttendanceTable";
 import { formatDbDate } from "@/lib/db-calendar-date";
-import { tenantToday } from "@/lib/date/tenant-day";
+import { useStableTenantDay } from "@/hooks/useStableTenantDay";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 const MarkAttendance = () => {
   const { classId } = useParams<{ classId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { locale } = useTenantConfig();
+  const { locale, isLoading: tenantConfigLoading } = useTenantConfig();
+  const explicitDate = searchParams.get("date");
 
-  const date = searchParams.get("date") || tenantToday(locale.timezone);
+  const configReady = !tenantConfigLoading;
+  const date = useStableTenantDay(locale.timezone, explicitDate, configReady) ?? "";
 
   const {
     data: enrollments,
@@ -42,7 +44,10 @@ const MarkAttendance = () => {
     bulkUpsertAttendance,
     isMarking: isCreating,
     isUpserting: _isUpserting
-  } = useAttendance({ classId: classId || undefined, date });
+  } = useAttendance(
+    { classId: classId || undefined, date: date || undefined },
+    { enabled: Boolean(classId && date) },
+  );
 
   const [attendance, setAttendance] = useState<
     Record<string, { status: string; remarks: string }>
@@ -139,7 +144,7 @@ const MarkAttendance = () => {
     setAttendance(newAttendance);
   };
 
-  if (enrollmentsLoading) {
+  if ((tenantConfigLoading && !explicitDate) || enrollmentsLoading) {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { CreateRequisitionDto } from './dto/requisition.dto';
 
 const TERMINAL_REQ_STATUSES = ['completed', 'rejected'];
@@ -63,7 +63,7 @@ export function assertRequisitionTransition(from: string, to: string): void {
  * This is a time-windowed server-side guard only — no hard DB constraint.
  */
 export function findRecentDuplicateRequisition(
-  prisma: PrismaService,
+  prisma: Pick<Prisma.TransactionClient, 'purchase_requisitions'>,
   tenantId: string,
   userId: string,
   dto: CreateRequisitionDto,

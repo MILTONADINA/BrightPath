@@ -644,6 +644,11 @@ describe('AlumniService', () => {
       );
       const createArg =
         mockPrismaService.alumni_event_registrations.create.mock.calls[0][0];
+      expect(createArg.data).toMatchObject({
+        alumni_id: 'alumni-1',
+        event_id: 'ev-1',
+        tenant_id: 'tenant-1',
+      });
       expect(createArg.select.created_at).toBeUndefined();
       expect(
         mockPrismaService.alumni_event_registrations.findFirst,

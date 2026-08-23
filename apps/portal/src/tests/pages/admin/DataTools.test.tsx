@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,11 +13,22 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const importQuery = vi.hoisted(() => ({
+  current: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+}));
+const healthQuery = vi.hoisted(() => ({
+  current: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+}));
+
 vi.mock('@/hooks/useDataTools', () => ({
-  useImportHistory: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDataHealthChecks: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useImportHistory: () => importQuery.current,
+  useDataHealthChecks: () => healthQuery.current,
   useStaffImport: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useStudentsImport: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry?: () => void }) => <div data-testid="imports-error">{title}{retry && <button onClick={retry}>Retry</button>}</div>,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -72,8 +83,29 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DataTools', () => {
+  beforeEach(() => {
+    importQuery.current = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+    healthQuery.current = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<DataTools />);
     expect(container).toBeTruthy();
+  });
+
+  // INV-TRUTH-001: the rejection branch must precede the genuine empty state.
+  it('renders an import-history error instead of saying no imports ran', () => {
+    importQuery.current = { data: undefined as never, isLoading: false, error: new Error('outage'), refetch: vi.fn() };
+    wrap(<DataTools />);
+    expect(screen.getByTestId('imports-error')).toHaveTextContent('Failed to load import history');
+    expect(screen.queryByText(/No imports yet/)).toBeNull();
+  });
+
+  it('renders and retries a health-check rejection instead of a blank report', () => {
+    healthQuery.current = { data: [], isLoading: false, error: new Error('health outage'), refetch: vi.fn() };
+    wrap(<DataTools />);
+    expect(screen.getByTestId('imports-error')).toHaveTextContent('Failed to load data health');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(healthQuery.current.refetch).toHaveBeenCalledTimes(1);
   });
 });

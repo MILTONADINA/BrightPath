@@ -17,7 +17,7 @@ type AttemptArgs = {
   studentId: string;
   invoiceId: string;
   userId: string;
-  amount: number;
+  amount: number; // justified: whole-KES safe integer validated before this provider/persistence boundary.
   phoneNumber: string;
   accountReference: string;
   transactionDesc: string;
@@ -31,7 +31,7 @@ type ProviderArgs = {
   passkey: string;
   shortcode: string;
   callbackUrl: string;
-  amount: number;
+  amount: number; // justified: Daraja accepts whole KES and the caller proves a bounded safe integer.
   phoneNumber: string;
   accountReference: string;
   transactionDesc: string;

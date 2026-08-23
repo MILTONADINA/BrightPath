@@ -1,0 +1,85 @@
+import { PrismaService } from '../prisma/prisma.service';
+import { assertRoleTargetInTenant } from './role-mutation-policy';
+import {
+  organizationRecordScopeWhere,
+  resolveActorRoleRows,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
+import {
+  assertActorCanMutateRoleInOrganization,
+  resolveGrantOrganizationId,
+} from './role-grant-scope.helper';
+
+/**
+ * INV-TENANCY-002 for /auth/roles/contexts.
+ *
+ * Every handler on that controller used to compare `tenant_id` alone:
+ *   • GET listed EVERY school's staff-to-role map to any tenant `admin`
+ *     (which is also where the ids the PATCH/DELETE routes accept come from);
+ *   • POST created the row with no `organization_id` at all — i.e. the
+ *     tenant-wide grant, the widest one there is — on authority resolved
+ *     without any school;
+ *   • PATCH/DELETE took an id and never asked which school its row belonged to.
+ *
+ * The school a caller's authority comes from now bounds all four. A tenant-wide
+ * caller (`organization_id IS NULL`, which legacy role rows and single-school
+ * tenants have) is unaffected.
+ *
+ * Kept out of the controller so it stays under the 150-line controller limit.
+ */
+
+export interface RoleContextCreateInput {
+  user_id: string;
+  role: string;
+  department?: string | null;
+  title?: string | null;
+}
+
+/** Role rows of this tenant that the caller's own schools cover. */
+export async function listRoleContextsInActorScope(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+) {
+  const scope = scopeFromRoleRows(
+    await resolveActorRoleRows(prisma, tenantId, actorUserId),
+  );
+  return prisma.user_roles.findMany({
+    where: { tenant_id: tenantId, ...organizationRecordScopeWhere(scope) },
+    orderBy: { created_at: 'desc' },
+    take: 200,
+  });
+}
+
+/**
+ * Create a role context filed under the school the caller's authority comes
+ * from, with the ceiling judged on the roles effective in that school.
+ */
+export async function createRoleContextInActorScope(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+  data: RoleContextCreateInput,
+) {
+  // tenant_id comes ONLY from the JWT; ignore any body-supplied tenant_id.
+  await assertRoleTargetInTenant(prisma, tenantId, data.user_id);
+  const actorRows = await resolveActorRoleRows(prisma, tenantId, actorUserId);
+  const organizationId = resolveGrantOrganizationId(
+    scopeFromRoleRows(actorRows),
+  );
+  const role = assertActorCanMutateRoleInOrganization(
+    actorRows,
+    organizationId,
+    data.role,
+  );
+  return prisma.user_roles.create({
+    data: {
+      user_id: data.user_id,
+      role,
+      department: data.department ?? null,
+      title: data.title ?? null,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
+  });
+}

@@ -3,6 +3,11 @@
  */
 
 export interface AdvancedAnalyticsData {
+  /** Trusted server-derived scope represented by every overview figure. */
+  scope: {
+    level: "organization" | "tenant";
+    organizationId: string | null;
+  };
   overview: {
     totalStudents: number;
     /** Students enrolled this tenant-local month. */
@@ -139,4 +144,3 @@ export interface StudentEngagement {
     description: string;
   };
 }
-

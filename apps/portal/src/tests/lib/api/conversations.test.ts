@@ -162,7 +162,7 @@ describe('api/conversations', () => {
         createdAt: '2026-04-11T09:00:00Z',
       }],
     });
-    const result = await fetchParentTeacherConversations('t1', 'p1', true, 'open');
+    const result = await fetchParentTeacherConversations('t1', 'p1', 'open');
     expect(mockGet).toHaveBeenCalledWith('/messages/conversations');
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({
@@ -292,6 +292,7 @@ describe('api/conversations', () => {
     expect(mockPost).toHaveBeenCalledWith('/conversations/pt1/messages', {
       conversation_id: 'pt1',
       content: 'Thank you',
+      clientMessageId: expect.any(String),
     });
     expect(mockPost).not.toHaveBeenCalledWith(
       '/conversations/parent-teacher/pt1/messages',
@@ -308,6 +309,7 @@ describe('api/conversations', () => {
     expect(mockPost).toHaveBeenCalledWith('/conversations/pt1/messages', {
       conversation_id: 'pt1',
       content: 'See file',
+      clientMessageId: expect.any(String),
       attachment_url: 'https://files/a.pdf',
     });
   });
@@ -331,13 +333,10 @@ describe('api/conversations', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('fetchPTUnreadMessageCount calls GET with isParent param', async () => {
+  it('fetchPTUnreadMessageCount calls the JWT-scoped endpoint without a phantom role param', async () => {
     mockGet.mockResolvedValue({ data: { count: 3 } });
-    const result = await fetchPTUnreadMessageCount('t1', 'p1', true);
-    expect(mockGet).toHaveBeenCalledWith(
-      '/conversations/parent-teacher/unread-count',
-      { params: { isParent: true } }
-    );
+    const result = await fetchPTUnreadMessageCount('t1', 'p1');
+    expect(mockGet).toHaveBeenCalledWith('/conversations/parent-teacher/unread-count');
     expect(result).toBe(3);
   });
 });

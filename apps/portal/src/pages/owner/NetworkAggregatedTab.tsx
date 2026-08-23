@@ -142,10 +142,12 @@ function TrendCard({
 }
 
 function ReportBody({ report, dateRange, onExport }: { report: AggregatedReport; dateRange: { start: string; end: string }; onExport: () => void }) {
+  const displayRevenue = (amount: number) =>
+    report.currency ? formatCurrency(amount, report.currency) : "Currency unavailable";
   const stats = [
     { label: "Total Schools", value: String(report.total_schools), icon: <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /> },
     { label: "Total Students", value: String(report.total_students), icon: <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /> },
-    { label: "Total Revenue", value: formatCurrency(report.total_revenue, report.currency ?? "KES"), icon: <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /> },
+    { label: "Total Revenue", value: displayRevenue(report.total_revenue), icon: <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /> },
     { label: "Avg Collection Rate", value: `${report.avg_collection_rate}%`, icon: <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /> },
   ];
 
@@ -182,7 +184,7 @@ function ReportBody({ report, dateRange, onExport }: { report: AggregatedReport;
           rows={report.revenue_trend.map((item) => ({
             month: item.month,
             ratio: item.amount / (report.total_revenue || 1),
-            display: formatCurrency(item.amount, report.currency ?? "KES"),
+            display: displayRevenue(item.amount),
             width: 80,
           }))}
         />

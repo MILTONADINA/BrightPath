@@ -1,12 +1,11 @@
-# R120 detector expansion (INV-MONEY-001, INV-VERIFY-011):
-# bare-call coverage previously existed; literal second arguments and JSX
-# currency literals were newly made visible. Five InvoiceDetail literals were
-# removed before this baseline; the remaining residue is detector debt to drive
-# down, never a reason to re-baseline a future increase. The legacy bare-call
-# baseline was 58; AST parsing no longer counts four examples inside comments.
-# Final adversarial review also covered alternate money helpers, i18n options,
-# JSX string expressions/entities/nesting, and amount-before-code rendering;
-# those newly visible sites are detector debt, not product regressions.
-bare_calls=57
-literal_currency_args=29
-jsx_currency_literals=49
+# R121-29 detector expansion (INV-MONEY-001, INV-VERIFY-013):
+# R120 established AST coverage for money helpers and JSX currency literals.
+# R121 additionally makes literal Intl.NumberFormat currency options and every
+# Unicode Sc currency sigil adjacent to JSX money visible; the old helper-only
+# scan and hand-curated sigil list missed those general shapes. Assigned R121
+# sites were removed before this baseline; the remaining newly visible residue
+# is reviewed detector debt to drive down, never a product regression or a
+# reason to re-baseline a future increase.
+bare_calls=51
+literal_currency_args=15
+jsx_currency_literals=20

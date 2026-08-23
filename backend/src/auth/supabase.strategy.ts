@@ -129,10 +129,19 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
             'Account is locked due to too many failed login attempts. Please try again later or contact your administrator.',
           );
         }
-        // Auto-unlock: enough time has passed
+        // Auto-unlock: enough time has passed.
+        // INV-CONTRACT-008: an UNPROJECTED row-returning Prisma call emits
+        // `RETURNING <every model scalar>`, and `profiles.school_id` — declared
+        // at schema.prisma:3785 — was DROPPED from the applied schema
+        // (see the drop in applied-ddl.sql; it is restored only by the
+        // unapplied 20260728084000 migration). Postgres answers 42703, the
+        // catch below rethrows it as a fail-closed 401, and the status is never
+        // flipped, so an account whose auto-unlock window has elapsed can NEVER
+        // unlock. The explicit projection keeps school_id out of RETURNING.
         await this.prisma.profiles.update({
           where: { id: userId },
           data: { status: 'active' },
+          select: { id: true },
         });
       }
 

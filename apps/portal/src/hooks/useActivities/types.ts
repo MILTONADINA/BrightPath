@@ -42,6 +42,19 @@ export interface Activity {
     };
 }
 
+export interface ActivitiesStats {
+    totalActivities: number;
+    activeActivities: number;
+    totalParticipation: number;
+    totalSessions: number;
+    upcomingSessions: number;
+    totalHouses: number;
+    activitiesByType: Array<{
+        activity_type: string;
+        _count: number;
+    }>;
+}
+
 export interface _ActivityInsert {
     activity_name: string;
     activity_type: string;

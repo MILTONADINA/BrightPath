@@ -72,6 +72,7 @@ describe('LibraryCirculationController', () => {
       expect(controller.returnBook('br1', req)).resolves.toEqual({
         returned: true,
       });
+      expect(mockService.returnBook).toHaveBeenCalledWith('br1', 't1', 'u1');
     });
   });
 
@@ -85,7 +86,7 @@ describe('LibraryCirculationController', () => {
         undefined,
         'borrowed',
       );
-      expect(mockService.findBorrowings).toHaveBeenCalledWith('t1', {
+      expect(mockService.findBorrowings).toHaveBeenCalledWith('t1', 'u1', {
         borrowerId: 'borrower1',
         bookId: undefined,
         borrowerType: undefined,
@@ -130,6 +131,7 @@ describe('LibraryCirculationController', () => {
         's1',
       );
       expect(result).toEqual([]);
+      expect(mockService.findReservations).toHaveBeenCalledWith('t1', '', 's1');
     });
   });
 
@@ -153,7 +155,7 @@ describe('LibraryCirculationController', () => {
     it('should fall back to empty string', async () => {
       getSvc().returnBook = jest.fn().mockResolvedValue({});
       await controller.returnBook('bor1', noTenantReq());
-      expect(getSvc().returnBook).toHaveBeenCalledWith('bor1', '');
+      expect(getSvc().returnBook).toHaveBeenCalledWith('bor1', '', 'u1');
     });
   });
 
@@ -163,6 +165,7 @@ describe('LibraryCirculationController', () => {
       await controller.findBorrowings(noTenantReq());
       expect(getSvc().findBorrowings).toHaveBeenCalledWith(
         '',
+        'u1',
         expect.any(Object),
       );
     });
@@ -193,7 +196,11 @@ describe('LibraryCirculationController', () => {
     it('should fall back to empty string', async () => {
       getSvc().findReservations = jest.fn().mockResolvedValue([]);
       await controller.findReservations(noTenantReq());
-      expect(getSvc().findReservations).toHaveBeenCalledWith('', undefined);
+      expect(getSvc().findReservations).toHaveBeenCalledWith(
+        '',
+        'u1',
+        undefined,
+      );
     });
   });
 
@@ -209,13 +216,14 @@ describe('LibraryCirculationController', () => {
   it('returnBook with undefined req.user', () => {
     getSvc().returnBook = jest.fn().mockResolvedValue({});
     controller.returnBook('bor1', reqNoUser());
-    expect(getSvc().returnBook).toHaveBeenCalledWith('bor1', '');
+    expect(getSvc().returnBook).toHaveBeenCalledWith('bor1', '', '');
   });
 
   it('findBorrowings with undefined req.user', () => {
     getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
     controller.findBorrowings(reqNoUser());
     expect(getSvc().findBorrowings).toHaveBeenCalledWith(
+      '',
       '',
       expect.any(Object),
     );
@@ -241,7 +249,7 @@ describe('LibraryCirculationController', () => {
   it('findReservations with undefined req.user', () => {
     getSvc().findReservations = jest.fn().mockResolvedValue([]);
     controller.findReservations(reqNoUser());
-    expect(getSvc().findReservations).toHaveBeenCalledWith('', undefined);
+    expect(getSvc().findReservations).toHaveBeenCalledWith('', '', undefined);
   });
 
   // branch coverage — borrowBook with valid user
@@ -257,7 +265,7 @@ describe('LibraryCirculationController', () => {
   it('should pass all filters for findBorrowings', () => {
     getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
     controller.findBorrowings(req, 'borrower1', 'book1', 'staff', 'borrowed');
-    expect(getSvc().findBorrowings).toHaveBeenCalledWith('t1', {
+    expect(getSvc().findBorrowings).toHaveBeenCalledWith('t1', 'u1', {
       borrowerId: 'borrower1',
       bookId: 'book1',
       borrowerType: 'staff',
@@ -269,7 +277,7 @@ describe('LibraryCirculationController', () => {
   it('should pass studentId when provided', () => {
     getSvc().findReservations = jest.fn().mockResolvedValue([]);
     controller.findReservations(req, 'stu1');
-    expect(getSvc().findReservations).toHaveBeenCalledWith('t1', 'stu1');
+    expect(getSvc().findReservations).toHaveBeenCalledWith('t1', 'u1', 'stu1');
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

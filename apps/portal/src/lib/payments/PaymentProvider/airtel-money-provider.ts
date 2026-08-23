@@ -76,7 +76,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
 
       return {
         provider: this.name, transactionId: data.transaction.id, status,
-        amount: parseFloat(data.transaction.amount || "0"), currency: data.transaction.currency || "UGX",
+        amount: Number(data.transaction.amount || "0"), currency: data.transaction.currency || "UGX",
         reference: data.transaction.airtel_money_id || data.transaction.id, timestamp: new Date().toISOString(), raw: payload,
       };
     } catch (error) {

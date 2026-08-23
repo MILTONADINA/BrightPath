@@ -2,6 +2,25 @@ import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertHeadsDepartment, HodCaller } from './hod-headship';
+import {
+  PENDING_MIGRATION,
+  requireAppliedSchema,
+} from '../common/pending-schema.helper';
+
+/**
+ * INV-CONTRACT-008: department-scoped announcements need THREE objects that the
+ * applied schema does not have — `announcements.department_id`,
+ * `subjects.department_id` (joined by the audience query) and the whole
+ * `announcement_department_recipients` table. All three ship in the unapplied
+ * 20260817021000_w008_hod_authority_and_scoping.sql.
+ *
+ * There is no honest degraded mode: publishing without the department scope
+ * would broadcast a departmental notice to the entire tenant, and materialising
+ * no recipients would silently deliver it to nobody while reporting success.
+ * Both write and read therefore fail CLOSED with a 503 naming the migration,
+ * instead of the opaque 500 that P2021/P2022 produced.
+ */
+const DEPARTMENT_ANNOUNCEMENTS = 'Department announcements';
 
 interface HodAnnouncementInput {
   tenantId: string;
@@ -86,32 +105,37 @@ export async function createDepartmentAnnouncement(
   });
   if (!department) throw new NotFoundException('Department not found');
 
-  return prisma.$transaction(async (tx) => {
-    const recipients = await recipientIds(tx, input, department.name);
-    const announcement = await tx.announcements.create({
-      data: {
-        tenant_id: input.tenantId,
-        department_id: department.id,
-        author_id: input.authorId,
-        title: input.title,
-        content: input.content,
-        target_audience: input.targetAudience,
-        is_published: true,
-        publish_at: new Date(),
-      },
-    });
-    if (recipients.length) {
-      await tx.announcement_department_recipients.createMany({
-        data: recipients.map(({ user_id }) => ({
-          tenant_id: input.tenantId,
-          announcement_id: announcement.id,
-          user_id,
-        })),
-        skipDuplicates: true,
-      });
-    }
-    return announcement;
-  });
+  return requireAppliedSchema(
+    DEPARTMENT_ANNOUNCEMENTS,
+    PENDING_MIGRATION.HOD_AUTHORITY_AND_SCOPING,
+    () =>
+      prisma.$transaction(async (tx) => {
+        const recipients = await recipientIds(tx, input, department.name);
+        const announcement = await tx.announcements.create({
+          data: {
+            tenant_id: input.tenantId,
+            department_id: department.id,
+            author_id: input.authorId,
+            title: input.title,
+            content: input.content,
+            target_audience: input.targetAudience,
+            is_published: true,
+            publish_at: new Date(),
+          },
+        });
+        if (recipients.length) {
+          await tx.announcement_department_recipients.createMany({
+            data: recipients.map(({ user_id }) => ({
+              tenant_id: input.tenantId,
+              announcement_id: announcement.id,
+              user_id,
+            })),
+            skipDuplicates: true,
+          });
+        }
+        return announcement;
+      }),
+  );
 }
 
 export async function listDepartmentAnnouncements(
@@ -128,13 +152,18 @@ export async function listDepartmentAnnouncements(
     caller.userId,
     caller.roles,
   );
-  return prisma.announcements.findMany({
-    where: {
-      tenant_id: tenantId,
-      department_id: departmentId,
-      author_id: authorId,
-    },
-    orderBy: { created_at: 'desc' },
-    take: 20,
-  });
+  return requireAppliedSchema(
+    DEPARTMENT_ANNOUNCEMENTS,
+    PENDING_MIGRATION.HOD_AUTHORITY_AND_SCOPING,
+    () =>
+      prisma.announcements.findMany({
+        where: {
+          tenant_id: tenantId,
+          department_id: departmentId,
+          author_id: authorId,
+        },
+        orderBy: { created_at: 'desc' },
+        take: 20,
+      }),
+  );
 }

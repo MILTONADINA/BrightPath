@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { deleteCourseSafely } from './academic-delete-guard';
+import { updateCourseWithProgramLink } from './course-program-link.helper';
 
 @Injectable()
 export class CoursesService {
@@ -154,29 +155,14 @@ export class CoursesService {
         throw new NotFoundException('Program not found');
       }
 
-      // Replace the course→program link atomically so a failed create
-      // can't leave the course with its prior link deleted and no replacement.
-      return this.prisma.$transaction(async (tx) => {
-        // Delete existing program links for this course (assuming 1-to-1 enforcement for legacy UI)
-        await tx.program_courses.deleteMany({
-          where: { course_id: id },
-        });
-
-        // Create new link
-        await tx.program_courses.create({
-          data: {
-            course_id: id,
-            program_id: program_id,
-            year_level: 1,
-            semester: 1,
-            tenant_id: tenantId,
-          },
-        });
-
-        return tx.courses.update({
-          where: { id },
-          data: courseData,
-        });
+      // INV-CONC-004: ensure ONLY the link this request names; never delete the
+      // course's links to programmes the payload never mentioned, and never
+      // overwrite a surviving link's authored year/semester/core placement.
+      return updateCourseWithProgramLink(this.prisma, {
+        courseId: id,
+        programId: program_id,
+        tenantId,
+        courseData,
       });
     }
 

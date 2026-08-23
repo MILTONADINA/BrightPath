@@ -57,8 +57,10 @@ export class LibraryStudentController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
   ) {
-    return this.libraryService.findBorrowings(req.user?.tenant_id ?? '', {
-      borrowerId: studentId,
-    });
+    return this.libraryService.findBorrowings(
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+      { borrowerId: studentId },
+    );
   }
 }

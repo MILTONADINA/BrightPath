@@ -344,7 +344,7 @@ void main() {
       outbox: FileUploadOutbox(directory: () {
         if (!directoryRequested.isCompleted) directoryRequested.complete();
         return releaseDirectory.future;
-      }),
+      },),
     );
 
     final upload = service.upload(source);

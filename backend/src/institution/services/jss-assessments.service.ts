@@ -4,7 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { isUndefinedTableError } from '../../common/pg-error.util';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { resolveJssScoreTenant, assertJssScoreWithinBounds } from './jss-tenant-guard'; // prettier-ignore
-import { duplicateAssessmentWhere } from './jss-assessment-dedup.helper';
+import { createAssessmentSerialized } from './jss-assessment-create.helper';
 import { fetchCareerInterests } from './jss-career-interests.helper';
 import {
   JSS_PRACTICAL_SCORE_DETAIL_SELECT,
@@ -46,32 +46,14 @@ export class JssAssessmentsService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const existing = await this.prisma.jss_practical_assessments.findFirst({
-      where: await duplicateAssessmentWhere(
-        this.prisma,
-        profile.tenant_id,
-        data,
-      ),
-    });
-    if (existing) return existing;
-
-    // assessment_date is @db.Date and part of the dedup key — default to the
-    // TENANT-LOCAL calendar day, not server-UTC (off-by-one near midnight).
-    const assessmentDate = data.due_date
-      ? new Date(data.due_date)
-      : new Date(await resolveTenantLocalDate(this.prisma, profile.tenant_id));
-    return this.prisma.jss_practical_assessments.create({
-      data: {
-        tenant_id: profile.tenant_id,
-        assessment_name: data.name,
-        subject: data.subject,
-        description: data.description,
-        max_score: data.max_score ?? 100,
-        skills_assessed: data.skills_assessed ?? [],
-        assessment_date: assessmentDate,
-        created_by: userId,
-      },
-    });
+    // INV-CONC-001 + INV-TIME-003: the dedup read, the day resolution and the
+    // write live in one database-serialized unit (see the helper's contract).
+    return createAssessmentSerialized(
+      this.prisma,
+      profile.tenant_id,
+      userId,
+      data,
+    );
   }
 
   async getScores(userId: string, assessmentId?: string, studentId?: string) {
@@ -125,6 +107,16 @@ export class JssAssessmentsService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // INV-TIME-001/002: career_exploration_activities.date is @db.Date on the
+    // CORRECT model (schema.prisma `model career_exploration_activities`;
+    // baseline DDL `"date" DATE NOT NULL`). A server-UTC `new Date()` is
+    // truncated to the UTC calendar day, so an activity created at 01:30 in a
+    // UTC+3 tenant filed under the PREVIOUS day. Default to the tenant-local
+    // calendar day, exactly as the sibling assessment write does.
+    const activityDay =
+      data.activity_date ??
+      (await resolveTenantLocalDate(this.prisma, profile.tenant_id));
+
     return this.prisma.career_exploration_activities.create({
       data: {
         tenant_id: profile.tenant_id,
@@ -134,7 +126,7 @@ export class JssAssessmentsService {
         career_cluster: data.category,
         facilitator: data.facilitator,
         max_participants: data.max_participants,
-        date: data.activity_date ? new Date(data.activity_date) : new Date(),
+        date: new Date(activityDay),
         description: data.description,
         created_by: userId,
       },

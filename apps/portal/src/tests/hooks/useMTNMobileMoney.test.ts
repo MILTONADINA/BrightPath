@@ -62,6 +62,7 @@ describe('useInitiateMTNPayment', () => {
         invoiceId: 'inv-1',
         phoneNumber: '256700000000',
         amount: 7500,
+        currency: 'USD',
       });
     });
     await waitFor(() => expect(financialApi.initiateMTNPayment).toHaveBeenCalled());
@@ -71,6 +72,17 @@ describe('useInitiateMTNPayment', () => {
     expect(call[2]).toBe(7500); // amount = invoice balance
     expect(typeof call[3]).toBe('string'); // reference (idempotency key)
     expect(call[3]).toContain('mtn-inv-1-');
+  });
+
+  it('rejects an initiation whose invoice currency is absent', async () => {
+    vi.mocked(financialApi.initiateMTNPayment).mockClear();
+    const { result } = renderHook(() => useInitiateMTNPayment(), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync({
+        invoiceId: 'inv-1', phoneNumber: '256700000000', amount: 7500,
+      } as never)).rejects.toThrow('Payment currency is required');
+    });
+    expect(financialApi.initiateMTNPayment).not.toHaveBeenCalled();
   });
 });
 
@@ -108,7 +120,7 @@ describe('mtn initiation failure is never silent', () => {
     });
     const { result } = renderHook(() => useInitiateMTNPayment(), { wrapper });
     await act(async () => {
-      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: 100 });
+      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: 100, currency: 'USD' });
     });
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith('Payment already pending for invoice'),
@@ -123,7 +135,7 @@ describe('mtn initiation failure is never silent', () => {
     });
     const { result } = renderHook(() => useInitiateMTNPayment(), { wrapper });
     await act(async () => {
-      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: 100 });
+      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: 100, currency: 'USD' });
     });
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(

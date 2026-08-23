@@ -6,6 +6,7 @@ import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffCoreService } from './staff-core.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class StaffService {
@@ -21,8 +22,20 @@ export class StaffService {
     return this.core.create(createStaffDto, creatorId, tenantId);
   }
 
-  getStats(tenantId: string) {
-    return this.core.getStats(tenantId);
+  async getStats(
+    tenantId: string,
+    organizationId?: string,
+    actorUserId?: string,
+  ) {
+    if (organizationId) {
+      await assertOrganizationInTenant(
+        this.prisma,
+        tenantId,
+        organizationId,
+        actorUserId ?? '',
+      );
+    }
+    return this.core.getStats(tenantId, organizationId);
   }
 
   findAll(params: {

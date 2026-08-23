@@ -39,13 +39,14 @@ export class AttendanceSessionsService {
 
   /** Map markers' profile full_name once for a batch of records. */
   private async loadMarkerNames(
+    tenantId: string,
     markerIds: string[],
   ): Promise<Map<string, string | null>> {
     if (markerIds.length === 0) return new Map();
     const profiles = await this.prisma.profiles.findMany({
       // prisma-scan-allow-unbounded: bounded by the in:markerIds set (derived
       // from a single page of ≤100 sessions upstream)
-      where: { id: { in: markerIds } },
+      where: { id: { in: markerIds }, tenant_id: tenantId },
       select: { id: true, full_name: true },
     });
     return new Map(profiles.map((p) => [p.id, p.full_name]));
@@ -68,6 +69,7 @@ export class AttendanceSessionsService {
     });
 
     const markerNames = await this.loadMarkerNames(
+      tenantId,
       Array.from(new Set(records.map((r) => r.marked_by))),
     );
 
@@ -127,7 +129,7 @@ export class AttendanceSessionsService {
         include: { attendance_entries: { select: { status: true } } },
       });
       if (!rec) return null;
-      const names = await this.loadMarkerNames([rec.marked_by]);
+      const names = await this.loadMarkerNames(tenantId, [rec.marked_by]);
       return mapAttendanceSessionView(
         rec,
         sectionView,
@@ -148,7 +150,7 @@ export class AttendanceSessionsService {
           marked_at: new Date(),
         },
       });
-      const markerNames = await this.loadMarkerNames([userId]);
+      const markerNames = await this.loadMarkerNames(tenantId, [userId]);
       return mapAttendanceSessionView(
         { ...record, attendance_entries: [] },
         sectionView,

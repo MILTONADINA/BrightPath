@@ -34,7 +34,7 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { prodConsole } from "@/lib/production-logger";
 import { toast } from "sonner";
-import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { deriveStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
 // Keep this boundary aligned with the row mapper so a renamed money field
@@ -42,8 +42,8 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 interface InvoiceWithDetails {
   id: string;
   invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
+  total_amount: string;
+  paid_amount: string;
   status: string;
   due_date: string;
   currency?: string | null;
@@ -182,7 +182,7 @@ export function InvoicesTab() {
               </TableHeader>
               <TableBody>
                 {typedInvoices.map((invoice) => {
-                  const balance = invoice.total_amount - invoice.paid_amount;
+                  const balance = deriveStoredFeeBalance(invoice.total_amount, invoice.paid_amount);
                   const studentName = invoice.students 
                     ? `${invoice.students.first_name} ${invoice.students.last_name}`.trim() 
                     : "Unknown Student";
@@ -206,7 +206,7 @@ export function InvoicesTab() {
                         {formatStoredFeeMoney(invoice.paid_amount, invoice.currency)}
                       </TableCell>
                       <TableCell
-                        sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}
+                        sx={{ color: balance !== null && balance > 0 ? 'error.main' : 'success.main', fontWeight: balance !== null && balance > 0 ? 500 : undefined }}
                       >
                         {formatStoredFeeMoney(balance, invoice.currency)}
                       </TableCell>
@@ -222,7 +222,7 @@ export function InvoicesTab() {
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
-                          {balance > 0 && (
+                          {balance !== null && balance > 0 && (
                             <Button
                               variant="outline"
                               size="icon"
@@ -280,7 +280,7 @@ export function InvoicesTab() {
           invoiceNumber={manualPaymentInvoice.invoice_number}
           studentId={manualPaymentInvoice.students?.id}
           currency={manualPaymentInvoice.currency}
-          outstandingAmount={manualPaymentInvoice.total_amount - manualPaymentInvoice.paid_amount}
+          outstandingAmount={deriveStoredFeeBalance(manualPaymentInvoice.total_amount, manualPaymentInvoice.paid_amount) ?? 0}
         />
       )}
 

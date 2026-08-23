@@ -69,6 +69,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import * as ts from 'typescript';
 import { queryClient } from '@/lib/queryClient';
 import { fetchAllNumberedRows, type PageMeta, type PageResponse } from '@/lib/api/pagination';
 import {
@@ -147,6 +148,34 @@ function stripComments(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+}
+
+function hasVacuousSessionReturn(source: string): boolean {
+  const file = ts.createSourceFile(
+    'candidate.ts',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  let found = false;
+  const visit = (node: ts.Node) => {
+    if (ts.isIfStatement(node)) {
+      const condition = node.expression.getText(file).replace(/\s+/g, '');
+      const guardedSession =
+        condition === '!session.session' || condition === '!session?.session';
+      const branch = node.thenStatement;
+      const returnsImmediately =
+        ts.isReturnStatement(branch) ||
+        (ts.isBlock(branch) &&
+          branch.statements.length === 1 &&
+          ts.isReturnStatement(branch.statements[0]));
+      if (guardedSession && returnsImmediately) found = true;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
 }
 
 /**
@@ -367,13 +396,16 @@ describe('Production Readiness: Performance & Security', () => {
      * fail-closed) and by the migrations that declare the policies.
      */
     it('has no vacuous session-gated assertions left in this file', () => {
-      const source = readFileSync(
-        new URL(import.meta.url).pathname,
-        'utf8',
-      ).replace(/\/\*[\s\S]*?\*\//g, '');
+      const source = readFileSync(new URL(import.meta.url).pathname, 'utf8');
+      expect(hasVacuousSessionReturn(source)).toBe(false);
+    });
 
-      // The exact shape that made the old tests pass without asserting.
-      expect(source).not.toMatch(/getSession\(\)[\s\S]{0,200}?if \(!session\.session\) return;/);
+    it.each([
+      'if (!session.session) return;',
+      'if (!session?.session) return;',
+      'if ( ! session?.session ) { return; }',
+    ])('the canary detects the vacuous guard variant: %s', (source) => {
+      expect(hasVacuousSessionReturn(source)).toBe(true);
     });
   });
 

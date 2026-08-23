@@ -58,7 +58,7 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const mockInvoice: BillingInvoice = {
+const mockInvoice: BillingInvoice & { currency: string } = {
   id: 'inv1',
   tenant_id: 't1',
   organization_id: 'o1',
@@ -78,6 +78,7 @@ const mockInvoice: BillingInvoice = {
   addon_charges: 0,
   discount_amount: 0,
   tax_amount: 0,
+  currency: 'UGX',
   notes: 'Test invoice notes',
 };
 
@@ -158,6 +159,14 @@ describe('InvoiceDetailDialog', () => {
       <InvoiceDetailDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />
     );
     expect(getByText('Base Subscription')).toBeTruthy();
+  });
+
+  it('renders every amount in the invoice row currency', () => {
+    const { getAllByText, queryByText } = wrap(
+      <InvoiceDetailDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />
+    );
+    expect(getAllByText('USh 15,000').length).toBeGreaterThan(0);
+    expect(queryByText(/KSh/)).toBeNull();
   });
 
   it('prefills the email recipient with the owner profile email', () => {

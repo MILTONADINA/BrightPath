@@ -1,5 +1,160 @@
+import { Prisma } from '@prisma/client';
 import { PostgresThrottlerStorage } from './postgres-throttler.storage';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  cteConflictAssignments,
+  cteSelectValues,
+  cteWhereTokens,
+  evalPredicate,
+  mutateSql,
+  SqlEnv,
+} from '../../test/support/sql-fake';
+
+/**
+ * INV-VERIFY-023 — the block threshold is `WHERE hit.count > ${limit}` inside
+ * the `new_block` CTE (postgres-throttler.queries.ts), and NOTHING in the
+ * TypeScript layer re-checks it: PostgresThrottlerStorage derives `isBlocked`
+ * purely from the `blocked_until` the statement returns, and ThrottlerGuard
+ * 429s on that. The only test that exercised the threshold used a fake that
+ * substituted a literal (`if (count > 3) …`) for the bound `${limit}`, so
+ * `> ${limit} + 10` — ten extra login/OTP attempts before any block row is
+ * written — kept the suite green.
+ *
+ * The table below stores rows and nothing else: the active-block predicate,
+ * the hit guard, the ON CONFLICT merge, the block threshold and the block
+ * expiry are all EVALUATED from the statement the subject built.
+ */
+interface RateLimitRow {
+  identifier: string;
+  window_start: number;
+  count: number;
+  expires_at: Date;
+}
+
+function fakeRateLimitTable(
+  mutate: (sql: Prisma.Sql) => Prisma.Sql = (sql) => sql,
+) {
+  const rows: RateLimitRow[] = [];
+  const find = (identifier: unknown, windowStart: unknown) =>
+    rows.find(
+      (r) => r.identifier === identifier && r.window_start === windowStart,
+    );
+
+  const run = (raw: Prisma.Sql) => {
+    const sql = mutate(raw);
+    const now = new Date();
+    const env = (columns: Record<string, unknown> = {}): SqlEnv => ({
+      columns,
+      now,
+    });
+    const rowEnv = (r: RateLimitRow) =>
+      env({
+        'rl.identifier': r.identifier,
+        'rl.window_start': r.window_start,
+        'rl.count': r.count,
+        'rl.expires_at': r.expires_at,
+      });
+
+    // active_block: an absolute block survives the fixed-window rollover.
+    const activeBlock = cteWhereTokens(sql, 'active_block');
+    const blockedRow = rows.find((r) => evalPredicate(activeBlock, rowEnv(r)));
+    const blockedUntil = blockedRow
+      ? (cteSelectValues(sql, 'active_block', rowEnv(blockedRow))[0] as Date)
+      : null;
+
+    // hit: only counted while no block stands.
+    const counts = evalPredicate(cteWhereTokens(sql, 'hit'), {
+      ...env(),
+      exists: { active_block: blockedUntil !== null },
+    });
+    let hitCount: number | null = null;
+    if (counts) {
+      const [identifier, windowStart, count, expiresAt] = cteSelectValues(
+        sql,
+        'hit',
+        env(),
+      );
+      const existing = find(identifier, windowStart);
+      if (existing) {
+        Object.assign(
+          existing,
+          cteConflictAssignments(
+            sql,
+            'hit',
+            env({
+              'public.rate_limit.count': existing.count,
+              'public.rate_limit.expires_at': existing.expires_at,
+              'EXCLUDED.count': count,
+              'EXCLUDED.expires_at': expiresAt,
+            }),
+          ),
+        );
+        hitCount = existing.count;
+      } else {
+        rows.push({
+          identifier: identifier as string,
+          window_start: windowStart as number,
+          count: count as number,
+          expires_at: expiresAt as Date,
+        });
+        hitCount = count as number;
+      }
+    }
+
+    // new_block: THE threshold. Its WHERE and its expiry both come from SQL.
+    let newBlockUntil: Date | null = null;
+    if (
+      hitCount !== null &&
+      evalPredicate(
+        cteWhereTokens(sql, 'new_block'),
+        env({ 'hit.count': hitCount }),
+      )
+    ) {
+      const [identifier, windowStart, count, expiresAt] = cteSelectValues(
+        sql,
+        'new_block',
+        env(),
+      );
+      const existing = find(identifier, windowStart);
+      if (existing) {
+        Object.assign(
+          existing,
+          cteConflictAssignments(
+            sql,
+            'new_block',
+            env({
+              'public.rate_limit.count': existing.count,
+              'public.rate_limit.expires_at': existing.expires_at,
+              'EXCLUDED.count': count,
+              'EXCLUDED.expires_at': expiresAt,
+            }),
+          ),
+        );
+        newBlockUntil = existing.expires_at;
+      } else {
+        rows.push({
+          identifier: identifier as string,
+          window_start: windowStart as number,
+          count: count as number,
+          expires_at: expiresAt as Date,
+        });
+        newBlockUntil = expiresAt as Date;
+      }
+    }
+
+    // Final SELECT (plumbing only): COALESCE(hit.count, ${limit + 1}) and the
+    // first non-null of active_block / new_block.
+    const values = sql.values as unknown[];
+    return [
+      {
+        count: hitCount ?? (values[values.length - 1] as number),
+        blocked_until: blockedUntil ?? newBlockUntil ?? null,
+      },
+    ];
+  };
+
+  return { rows, run };
+}
 
 describe('PostgresThrottlerStorage', () => {
   let storage: PostgresThrottlerStorage;
@@ -45,25 +200,31 @@ describe('PostgresThrottlerStorage', () => {
     expect(rec.timeToBlockExpire).toBeGreaterThanOrEqual(30);
   });
 
-  it('fails OPEN (not blocked) for a non-sensitive bucket when the DB throws', async () => {
+  it('surfaces a distinct storage error for a non-sensitive bucket', async () => {
     queryRaw.mockRejectedValue(new Error('db down'));
-    const rec = await storage.increment('k', 60000, 120, 0, 'long');
-    expect(rec.isBlocked).toBe(false);
-    expect(rec.totalHits).toBe(0);
+    await expect(
+      storage.increment('k', 60000, 120, 0, 'long'),
+    ).rejects.toMatchObject({
+      response: { code: 'THROTTLE_STORAGE_UNAVAILABLE' },
+    });
   });
 
-  it('fails OPEN for an ordinary route using the global one-second short tier', async () => {
+  it('does not fabricate zero hits for the global one-second short tier', async () => {
     queryRaw.mockRejectedValue(new Error('db down'));
-    const rec = await storage.increment('k', 1000, 5, 0, 'short');
-    expect(rec.isBlocked).toBe(false);
-    expect(rec.totalHits).toBe(0);
+    await expect(
+      storage.increment('k', 1000, 5, 0, 'short'),
+    ).rejects.toMatchObject({
+      response: { code: 'THROTTLE_STORAGE_UNAVAILABLE' },
+    });
   });
 
-  it('fails CLOSED for an explicit auth/OTP short route when the DB throws', async () => {
+  it('does not disguise an auth/OTP storage outage as genuine quota exhaustion', async () => {
     queryRaw.mockRejectedValue(new Error('db down'));
-    const rec = await storage.increment('k', 60000, 3, 0, 'short');
-    expect(rec.isBlocked).toBe(true);
-    expect(rec.totalHits).toBeGreaterThan(3);
+    await expect(
+      storage.increment('k', 60000, 3, 0, 'short'),
+    ).rejects.toMatchObject({
+      response: { code: 'THROTTLE_STORAGE_UNAVAILABLE' },
+    });
   });
 
   it('isolates counters per throttler tier (name in the identifier)', async () => {
@@ -79,32 +240,12 @@ describe('PostgresThrottlerStorage', () => {
 
   it('enforces an absolute block after the fixed window rolls over', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-08-17T10:59:59.900Z'));
-    const counts = new Map<number, number>();
-    let blockedUntil = 0;
-    queryRaw.mockImplementation(async (sql) => {
-      const statement = sql.strings.join('');
-      const now = Date.now();
-      // The fake models the database behavior encoded by active_block. Removing
-      // that lookup makes the first request in the new bucket pass again.
-      if (
-        statement.includes('active_block') &&
-        !statement.includes('AND FALSE') &&
-        blockedUntil > now
-      ) {
-        return [{ count: 4, blocked_until: new Date(blockedUntil) }];
-      }
-      const bucket = Math.floor(now / 3_600_000);
-      const count = (counts.get(bucket) ?? 0) + 1;
-      counts.set(bucket, count);
-      if (count > 3) blockedUntil = now + 3_600_000;
-      return [
-        {
-          count,
-          blocked_until: count > 3 ? new Date(blockedUntil) : null,
-        },
-      ];
-    });
+    const table = fakeRateLimitTable();
+    queryRaw.mockImplementation((sql: Prisma.Sql) =>
+      Promise.resolve(table.run(sql)),
+    );
 
+    // limit 3: the first three requests of the hour are under it.
     for (let i = 0; i < 3; i += 1) {
       await expect(
         storage.increment('contact-ip', 3_600_000, 3, 3_600_000, 'long'),
@@ -118,6 +259,12 @@ describe('PostgresThrottlerStorage', () => {
       'long',
     );
     expect(blocked.isBlocked).toBe(true);
+    expect(blocked.totalHits).toBe(4);
+    // The block is a SEPARATE row (window_start 0), so a window rollover
+    // cannot erase it.
+    expect(
+      table.rows.find((r) => r.identifier.endsWith(':blocked')),
+    ).toMatchObject({ window_start: 0 });
 
     jest.setSystemTime(new Date('2026-08-17T11:00:00.100Z'));
     const afterBoundary = await storage.increment(
@@ -132,6 +279,44 @@ describe('PostgresThrottlerStorage', () => {
     expect(queryRaw.mock.calls.at(-1)[0].strings.join('')).toContain(
       'active_block',
     );
+    jest.useRealTimers();
+  });
+
+  it('MUTATION SENTINEL: the threshold is the statement’s bound ${limit}', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-08-17T10:00:00.000Z'));
+    // `WHERE hit.count > ${limit}` → `WHERE hit.count - 10 > ${limit}`, i.e.
+    // exactly the `> ${limit} + 10` widening the old fake could not see: ten
+    // extra brute-force attempts before any block row is written.
+    const widened = fakeRateLimitTable((sql) =>
+      mutateSql(sql, /WHERE hit\.count > $/, 'WHERE hit.count - 10 > '),
+    );
+    queryRaw.mockImplementation((sql: Prisma.Sql) =>
+      Promise.resolve(widened.run(sql)),
+    );
+
+    const verdicts: boolean[] = [];
+    for (let i = 0; i < 13; i += 1) {
+      const rec = await storage.increment('otp-ip', 3_600_000, 3, 0, 'auth');
+      verdicts.push(rec.isBlocked);
+    }
+    // Under the real statement the 4th attempt is blocked; under the mutant
+    // nothing is blocked until the 14th. A suite whose fake owned this
+    // decision would report the identical result either way.
+    expect(verdicts.slice(0, 13)).toEqual(Array(13).fill(false));
+    expect(widened.rows.some((r) => r.identifier.endsWith(':blocked'))).toBe(
+      false,
+    );
+
+    const honest = fakeRateLimitTable();
+    queryRaw.mockImplementation((sql: Prisma.Sql) =>
+      Promise.resolve(honest.run(sql)),
+    );
+    const real: boolean[] = [];
+    for (let i = 0; i < 5; i += 1) {
+      const rec = await storage.increment('otp-ip2', 3_600_000, 3, 0, 'auth');
+      real.push(rec.isBlocked);
+    }
+    expect(real).toEqual([false, false, false, true, true]);
     jest.useRealTimers();
   });
 
@@ -150,6 +335,10 @@ describe('PostgresThrottlerStorage', () => {
     expect(String(executeRaw.mock.calls[1][0].strings.join(''))).toContain(
       'DELETE FROM public.idempotency_keys',
     );
+    const idempotencySql = String(executeRaw.mock.calls[1][0].strings.join(''));
+    expect(idempotencySql).toContain('status_code = 200');
+    expect(idempotencySql).toContain('__idempotencyPending');
+    expect(idempotencySql).toContain('__idempotencyIndeterminate');
   });
 
   it('drains a backlog larger than one reap interval creation volume', async () => {
@@ -199,7 +388,9 @@ describe('PostgresThrottlerStorage', () => {
         'warn',
       )
       .mockImplementation(() => undefined);
-    executeRaw.mockRejectedValue(new Error('reap boom'));
+    executeRaw.mockRejectedValue(
+      new Error('reap boom at 10.0.0.9 for tenant secret-tenant'),
+    );
     queryRaw.mockResolvedValue([{ count: 2, blocked_until: null }]);
 
     const rec = await storage.increment('k', 60000, 120, 0, 'long');
@@ -208,9 +399,9 @@ describe('PostgresThrottlerStorage', () => {
 
     expect(rec.totalHits).toBe(2);
     expect(rec.isBlocked).toBe(false);
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('Expired-row reap failed'),
-    );
+    expect(warn).toHaveBeenCalledWith('Expired throttle-row reap failed');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('10.0.0.9');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('secret-tenant');
     warn.mockRestore();
   });
 });

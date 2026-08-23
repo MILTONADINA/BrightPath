@@ -611,6 +611,36 @@ describe('EnrollmentsService', () => {
       );
     });
 
+    it('stores an offset withdrawal input under the tenant calendar day', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({
+          id: 'enroll-1',
+          tenant_id: 'tenant-1',
+          status: 'enrolled',
+        })
+        .mockResolvedValueOnce({ id: 'enroll-1', status: 'withdrawn' });
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.update('tenant-1', 'enroll-1', {
+        status: 'withdrawn',
+        withdrawal_date: '2026-02-03T00:00:00+03:00',
+      });
+
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            transfer_details: expect.objectContaining({
+              withdrawn_at: '2026-02-03T00:00:00.000Z',
+            }),
+          }),
+        }),
+      );
+    });
+
     it('stamps completion_date when generic PATCH completes an enrollment', async () => {
       mockPrismaService.student_enrollments.findFirst
         .mockResolvedValueOnce({

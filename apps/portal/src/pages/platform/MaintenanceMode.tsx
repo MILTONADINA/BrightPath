@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 import {
   fetchPlatformMaintenanceMode,
   updatePlatformMaintenanceMode,
@@ -34,7 +35,7 @@ export default function MaintenanceMode() {
     allowed_ips: "",
   });
 
-  const { data: config, isLoading } = useQuery({
+  const { data: config, isLoading, error, refetch } = useQuery({
     queryKey: ["maintenance-mode"],
     queryFn: () => fetchPlatformMaintenanceMode(),
   });
@@ -89,6 +90,10 @@ export default function MaintenanceMode() {
       </Box>
     );
   }
+
+  // INV-TRUTH-001: a config outage is not maintenance-disabled with a sample
+  // message; hide the saveable defaults and expose a retryable error instead.
+  if (error) return <ErrorState error={error} retry={() => refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

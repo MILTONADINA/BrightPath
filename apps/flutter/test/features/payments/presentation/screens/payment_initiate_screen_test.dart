@@ -142,7 +142,7 @@ void main() {
 
       expect(find.text('Amount to Pay').hitTestable(), findsOneWidget);
       expect(
-          find.textContaining('You will receive').hitTestable(), findsNothing);
+          find.textContaining('You will receive').hitTestable(), findsNothing,);
       expect(tester.takeException(), isNull);
     });
   });
@@ -159,7 +159,7 @@ void main() {
       final buttons =
           tester.widgetList<FilledButton>(find.byType(FilledButton));
       final payButton = buttons.firstWhere((b) => b.onPressed != null,
-          orElse: () => buttons.first);
+          orElse: () => buttons.first,);
       expect(payButton.onPressed, isNotNull);
     });
 
@@ -175,7 +175,7 @@ void main() {
       final buttons =
           tester.widgetList<FilledButton>(find.byType(FilledButton));
       final disabledButton = buttons.firstWhere((b) => b.onPressed == null,
-          orElse: () => buttons.first);
+          orElse: () => buttons.first,);
       expect(disabledButton.onPressed, isNull);
     });
 
@@ -305,14 +305,14 @@ void main() {
       );
       await tester.pumpWidget(
         _buildScreen(
-            invoice: _makeInvoice(balance: 100.50), notifier: notifier),
+            invoice: _makeInvoice(balance: 100.50), notifier: notifier,),
       );
 
       await tester.enterText(_fieldWithLabel('Whole KES amount'), '100.5');
       await tester.tap(find.byType(FilledButton).first);
       await tester.pump();
       expect(
-          find.text('M-Pesa accepts whole KES amounts only.'), findsOneWidget);
+          find.text('M-Pesa accepts whole KES amounts only.'), findsOneWidget,);
       expect(notifier.initiatedAmount, isNull);
 
       await tester.enterText(_fieldWithLabel('Whole KES amount'), '101');

@@ -22,6 +22,7 @@ import { format } from "date-fns";
 import { useMatronStats, useMatronDormitories, useWelfareRecords, useBoardingStudents, useUpdateWelfareStatus, useCreateWelfareRecord, WelfareRecord, BoardingStudent, CreateWelfareInput } from "@/hooks/useMatron";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function MatronDashboard() {
 
@@ -36,14 +37,19 @@ export default function MatronDashboard() {
   const [selectedStudentName, setSelectedStudentName] = useState("");
   const [newIncident, setNewIncident] = useState<CreateWelfareInput>({ studentId: "", type: "", description: "" });
 
-  const { data: stats, isLoading, } = useMatronStats();
-  const { data: dormitories, isLoading: dormitoriesLoading, } = useMatronDormitories();
-  const { data: welfareRecords, } = useWelfareRecords();
-  const { data: students, } = useBoardingStudents(searchTerm);
-  const { data: incidentStudents, } = useBoardingStudents(incidentSearch);
+  const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useMatronStats();
+  const { data: dormitories, isLoading: dormitoriesLoading, error: dormitoriesError, refetch: refetchDormitories } = useMatronDormitories();
+  const { data: welfareRecords, error: welfareError, refetch: refetchWelfare } = useWelfareRecords();
+  const { data: students, error: studentsError, refetch: refetchStudents } = useBoardingStudents(searchTerm);
+  const { data: incidentStudents, error: incidentStudentsError, refetch: refetchIncidentStudents } = useBoardingStudents(incidentSearch);
 
   const updateStatusMutation = useUpdateWelfareStatus();
   const createWelfareMutation = useCreateWelfareRecord();
+  // INV-TRUTH-001: rejected boarding/welfare reads are not zero incidents or
+  // proof that dormitories, welfare records, or student searches are empty.
+  const readError = statsError || dormitoriesError || welfareError || studentsError || incidentStudentsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchDormitories(), refetchWelfare(), refetchStudents(), refetchIncidentStudents()])} />;
+
 
   const resetIncident = () => { setNewIncident({ studentId: "", type: "", description: "" }); setIncidentSearch(""); setSelectedStudentName(""); };
   const selectIncidentStudent = (student: BoardingStudent) => { setNewIncident((prev) => ({ ...prev, studentId: student.id })); setSelectedStudentName(`${student.first_name} ${student.last_name}`.trim()); };

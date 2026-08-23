@@ -27,19 +27,37 @@ import { AllowPasswordChange } from '../auth/allow-password-change.decorator';
 import {
   SessionPageQueryDto,
   SessionPageResponseDto,
+  SessionWithDetailsDto,
   TerminateOtherSessionsDto,
 } from './dto/security.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
+import { SecuritySettingsService } from './security-settings.service';
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
-// SameTenantUserGuard: the :userId session routes (e.g. terminate-others) act
-// on the target user; the guard verifies the target profile and the services
-// also clamp user_sessions.tenant_id (blocks cross-tenant forced-logout).
+// SameTenantUserGuard verifies target profiles; services also clamp
+// user_sessions.tenant_id, blocking cross-tenant forced logout.
 @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
 export class SecurityController {
-  constructor(private readonly securityService: SecurityService) {}
+  constructor(
+    private readonly securityService: SecurityService,
+    private readonly settings: SecuritySettingsService,
+  ) {}
+
+  // Keep this literal before :userId so "me" never reaches ParseUUIDPipe.
+  @Get('sessions/me')
+  @SkipRoles()
+  @ApiOperation({ summary: 'Get your own detailed active sessions' })
+  @ApiResponse({ status: 200, type: SessionWithDetailsDto, isArray: true })
+  getMySessionDetails(@Req() req: Request) {
+    const userId = (req.user as { sub?: string })?.sub ?? '';
+    return this.settings.getSessionDetails(
+      userId,
+      req.user?.tenant_id ?? '',
+      (req.user as { sessionId?: string | null })?.sessionId ?? null,
+    );
+  }
 
   @Get('sessions/:userId')
   @ApiOperation({ summary: 'Get active sessions for a user' })
@@ -57,11 +75,8 @@ export class SecurityController {
     );
   }
 
-  // Self-service: executeTerminateSession clamps to WHERE user_id == callerSub,
-  // so this only ever revokes the caller's OWN session (never another user's,
-  // even for an admin). Gating it to ADMIN/PRINCIPAL/OWNER wrongly blocked every
-  // other role from revoking their own device — @SkipRoles matches the sibling
-  // self-service handlers below and stays IDOR-safe via the service clamp.
+  // Self-service remains IDOR-safe because the service clamps the session to
+  // the caller's JWT subject, even for an administrator.
   @Delete('sessions/:sessionId')
   @SkipRoles()
   @ApiOperation({
@@ -75,13 +90,8 @@ export class SecurityController {
     return this.securityService.executeTerminateSession(sessionId, userId);
   }
 
-  // ROUTE ORDER MATTERS: the literal `sessions/me/*` self-service routes MUST be
-  // declared BEFORE the parameterized `sessions/:userId/*` admin routes. Express
-  // matches in declaration order, so if `:userId` came first, POST
-  // `sessions/me/terminate-others` would resolve to the admin handler with
-  // userId='me' (403 for non-admins / 404 from SameTenantUserGuard) and the
-  // @SkipRoles self-service handlers below would be dead. Any NEW `:userId`
-  // route must always be added AFTER these literal `me/*` routes.
+  // POST literals are distinct from the GET parameter route above; keep each
+  // literal before any same-method parameter route introduced in the future.
 
   /**
    * Self-service: terminate all OTHER sessions for the current user.

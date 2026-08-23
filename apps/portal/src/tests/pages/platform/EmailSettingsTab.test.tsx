@@ -1,116 +1,94 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { EmailSettingsTab, type EmailSettings } from "@/pages/platform/EmailSettingsTab";
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <input data-testid="input" {...props} />
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <label data-testid="label" {...props}>{children}</label>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
-}));
-
-vi.mock('@/components/ui/switch', () => ({
-  Switch: ({ ...props }: any) => <input type="checkbox" data-testid="switch" {...props} />
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>,
-}));
-
-vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
-  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>,
-}));
-
-import { EmailSettingsTab } from '@/pages/platform/EmailSettingsTab';
-import type { EmailSettings } from '@/pages/platform/EmailSettingsTab';
-
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
-const defaultSettings: EmailSettings = {
-  provider: 'smtp',
-  from_email: 'noreply@example.com',
-  from_name: 'BrightPath',
-  enabled: true,
+const blankSettings: EmailSettings = {
+  smtp_host: "",
+  smtp_port: 587,
+  smtp_user: "",
+  smtp_password: "",
 };
 
-describe('EmailSettingsTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+describe("EmailSettingsTab", () => {
+  it("exposes a transient probe, not a false production configuration editor", () => {
+    render(
       <EmailSettingsTab
-        settings={defaultSettings}
+        settings={blankSettings}
         onSettingsChange={vi.fn()}
-        onSave={vi.fn()}
-        isSaving={false}
-        testEmail=""
-        onTestEmailChange={vi.fn()}
         onTestEmail={vi.fn()}
         testingEmail={false}
-      />
+      />,
     );
-    expect(container).toBeTruthy();
+
+    expect(screen.getByTestId("email-probe-not-configuration")).toHaveTextContent(
+      /not saved/i,
+    );
+    expect(screen.queryByRole("button", { name: /save/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/enabled/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/from email/i)).not.toBeInTheDocument();
   });
 
-  it('renders with sendgrid provider', () => {
-    const { container } = wrap(
+  it("enables the real connection probe only when its required inputs are present", () => {
+    const onTestEmail = vi.fn();
+    render(
       <EmailSettingsTab
-        settings={{ ...defaultSettings, provider: 'sendgrid', enabled: false }}
+        settings={{
+          ...blankSettings,
+          smtp_host: "smtp.example.com",
+          smtp_user: "probe-user",
+          smtp_password: "secret",
+        }}
         onSettingsChange={vi.fn()}
-        onSave={vi.fn()}
-        isSaving={false}
-        testEmail="test@test.com"
-        onTestEmailChange={vi.fn()}
+        onTestEmail={onTestEmail}
+        testingEmail={false}
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: "Test SMTP connection" });
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(onTestEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the probe disabled for incomplete or in-flight input", () => {
+    const { rerender } = render(
+      <EmailSettingsTab
+        settings={blankSettings}
+        onSettingsChange={vi.fn()}
         onTestEmail={vi.fn()}
         testingEmail={false}
-      />
+      />,
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Test SMTP connection" })).toBeDisabled();
+
+    rerender(
+      <EmailSettingsTab
+        settings={{ ...blankSettings, smtp_host: "smtp.example.com", smtp_user: "user" }}
+        onSettingsChange={vi.fn()}
+        onTestEmail={vi.fn()}
+        testingEmail
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Test SMTP connection" })).toBeDisabled();
   });
 
-  it('renders with isSaving true', () => {
-    const { container } = wrap(
+  it("threads edited probe values back to the owner component", () => {
+    const onSettingsChange = vi.fn();
+    render(
       <EmailSettingsTab
-        settings={defaultSettings}
-        onSettingsChange={vi.fn()}
-        onSave={vi.fn()}
-        isSaving={true}
-        testEmail=""
-        onTestEmailChange={vi.fn()}
+        settings={blankSettings}
+        onSettingsChange={onSettingsChange}
         onTestEmail={vi.fn()}
-        testingEmail={true}
-      />
+        testingEmail={false}
+      />,
     );
-    expect(container).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("SMTP host"), {
+      target: { value: "smtp.africa.example" },
+    });
+    expect(onSettingsChange).toHaveBeenCalledWith({
+      ...blankSettings,
+      smtp_host: "smtp.africa.example",
+    });
   });
 });

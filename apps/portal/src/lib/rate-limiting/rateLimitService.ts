@@ -16,6 +16,12 @@ export interface RateLimitCheck {
   degraded?: boolean;
 }
 
+async function getAuthenticatedUser() {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  return data.user;
+}
+
 /**
  * Check if operation is allowed under rate limits
  */
@@ -24,7 +30,7 @@ export async function checkRateLimit(
   count: number = 1
 ): Promise<RateLimitCheck> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getAuthenticatedUser();
     if (!user) {
       return { allowed: false, message: 'Not authenticated' };
     }
@@ -67,7 +73,7 @@ export async function recordUsage(
   count: number = 1
 ): Promise<void> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getAuthenticatedUser();
     if (!user) return;
 
     await backendApi.post('/billing/usage/record', {
@@ -93,7 +99,7 @@ export async function getUsageStats(
   unlimited: boolean;
 }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getAuthenticatedUser();
     if (!user) {
       return { current: 0, limit: null, percentUsed: 0, unlimited: false };
     }

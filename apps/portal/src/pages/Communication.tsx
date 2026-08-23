@@ -19,11 +19,12 @@ import { useSearchParams } from "react-router-dom";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useAuth } from "@/contexts/AuthContext";
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 const COMMUNICATION_WINDOW = 10;
 
 const Communication = () => {
-  const { data: communications } = useCommunications(COMMUNICATION_WINDOW);
+  const { data: communications, error, refetch } = useCommunications(COMMUNICATION_WINDOW);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -53,6 +54,9 @@ const Communication = () => {
   const totalSent = communications?.reduce((sum, comm) => sum + (comm._count?.sent || 0), 0) || 0;
   const totalFailed = communications?.reduce((sum, comm) => sum + (comm._count?.failed || 0), 0) || 0;
   const totalRecipients = communications?.reduce((sum, comm) => sum + (comm._count?.recipients || 0), 0) || 0;
+
+  // INV-TRUTH-001: a failed communications read cannot become zero sent/failed/recipients.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   return (
     <>

@@ -49,10 +49,11 @@ export class LibraryFinesController {
     @Query('studentId') studentId?: string,
     @Query('status') status?: 'pending' | 'paid' | 'waived',
   ) {
-    return this.libraryService.findFines(req.user?.tenant_id ?? '', {
-      studentId,
-      status,
-    });
+    return this.libraryService.findFines(
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+      { studentId, status },
+    );
   }
 
   @Post('fines/:id/pay')
@@ -60,7 +61,11 @@ export class LibraryFinesController {
   @ApiOperation({ summary: 'Mark a fine as paid' })
   @ApiParam({ name: 'id', format: 'uuid' })
   payFine(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.libraryService.payFine(id, req.user?.tenant_id ?? '');
+    return this.libraryService.payFine(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 
   @Post('fines/:id/waive')

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportOfficerStatsService } from './transport-officer-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotFoundException } from '@nestjs/common';
 
 describe('TransportOfficerStatsService', () => {
   let service: TransportOfficerStatsService;
@@ -30,15 +31,11 @@ describe('TransportOfficerStatsService', () => {
   it('should be defined', () => expect(service).toBeDefined());
 
   describe('officerStats', () => {
-    it('returns all-zero stats when the user has no tenant', async () => {
+    it('fails distinctly when the user has no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
-      const result = await service.officerStats('user-1');
-      expect(result).toEqual({
-        totalVehicles: 0,
-        activeRoutes: 0,
-        todayTrips: 0,
-        needsService: 0,
-      });
+      await expect(service.officerStats('user-1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
       expect(prisma.transport_vehicles.count).not.toHaveBeenCalled();
       expect(prisma.transport_routes.count).not.toHaveBeenCalled();
       expect(prisma.transport_trips.count).not.toHaveBeenCalled();

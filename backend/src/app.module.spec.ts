@@ -1,4 +1,7 @@
 import { ConfigModule } from '@nestjs/config';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { CommonModule } from './common/common.module';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
 // AppModule validates production configuration as soon as it is imported.
 // This suite inspects Nest decorator metadata only, so replace the ConfigModule
@@ -71,13 +74,25 @@ describe('AppModule', () => {
   });
 
   it('should include ResponseInterceptor as APP_INTERCEPTOR', () => {
-    const providers = Reflect.getMetadata('providers', AppModule);
-    const interceptors = providers.filter(
-      (p: any) =>
-        p.provide?.toString() === 'APP_INTERCEPTOR' ||
-        p.provide === 'APP_INTERCEPTOR',
+    const imports = Reflect.getMetadata('imports', AppModule) as unknown[];
+    expect(imports).toContain(CommonModule);
+
+    // ResponseInterceptor is intentionally registered by the @Global
+    // CommonModule. Counting AppModule interceptors was vacuous because the
+    // unrelated IdempotencyInterceptor kept that assertion green after the
+    // response envelope disappeared.
+    const commonProviders = Reflect.getMetadata(
+      'providers',
+      CommonModule,
+    ) as Array<{ provide?: unknown; useClass?: unknown }>;
+    expect(commonProviders).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          provide: APP_INTERCEPTOR,
+          useClass: ResponseInterceptor,
+        }),
+      ]),
     );
-    expect(interceptors.length).toBeGreaterThanOrEqual(1);
   });
 
   it('should include validated ConfigModule metadata without evaluating environment values', async () => {

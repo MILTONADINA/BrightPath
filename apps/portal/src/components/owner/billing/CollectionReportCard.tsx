@@ -7,12 +7,17 @@ import { subMonths, format, startOfMonth, endOfMonth } from "date-fns";
 import { getChartColor } from "@/lib/chart-colors";
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatFeeAggregate } from "@/lib/fee-currency";
+import { resolveSubscriptionAggregateCurrency } from "@/lib/subscription-currency";
 
 interface CollectionReportCardProps {
-  invoices?: BillingInvoice[];
+  invoices?: Array<BillingInvoice & { currency?: string | null }>;
 }
 
 export function CollectionReportCard({ invoices = [] }: CollectionReportCardProps) {
+  const aggregateCurrency = resolveSubscriptionAggregateCurrency(invoices);
+  const formatSubscriptionMoney = (amount: number) =>
+    formatFeeAggregate(amount, aggregateCurrency);
   // Generate 6 months of collection data
   const collectionData = Array.from({ length: 6 }, (_, i) => {
     const date = subMonths(new Date(), 5 - i);
@@ -71,21 +76,13 @@ export function CollectionReportCard({ invoices = [] }: CollectionReportCardProp
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Invoiced</Box>
             <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {new Intl.NumberFormat("en-KE", {
-                style: "currency",
-                currency: "KES",
-                maximumFractionDigits: 0,
-              }).format(totalInvoiced)}
+              {formatSubscriptionMoney(totalInvoiced)}
             </Box>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Collected</Box>
             <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {new Intl.NumberFormat("en-KE", {
-                style: "currency",
-                currency: "KES",
-                maximumFractionDigits: 0,
-              }).format(totalCollected)}
+              {formatSubscriptionMoney(totalCollected)}
             </Box>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -114,13 +111,7 @@ export function CollectionReportCard({ invoices = [] }: CollectionReportCardProp
             <XAxis dataKey="month" />
             <YAxis />
             <Tooltip
-              formatter={(value: number) =>
-                new Intl.NumberFormat("en-KE", {
-                  style: "currency",
-                  currency: "KES",
-                  maximumFractionDigits: 0,
-                }).format(value)
-              }
+              formatter={(value: number) => formatSubscriptionMoney(value)}
             />
             <Legend />
             <Bar dataKey="invoiced" fill={getChartColor('info')} name="Invoiced" />

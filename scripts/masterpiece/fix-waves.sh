@@ -5,6 +5,8 @@
 # marker, so completed waves are never spent twice after a runner interruption.
 set -uo pipefail
 
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+CONTRACT="$SCRIPT_DIR/fix_wave_contract.py"
 WAVES=${1:?usage: fix-waves.sh <waves.json> <out-dir> [max-concurrent]}
 OUT=${2:?usage: fix-waves.sh <waves.json> <out-dir> [max-concurrent]}
 MAX=${3:-6}
@@ -19,92 +21,8 @@ if [ -n "${DRY_RUN_LIMIT:-}" ] && ! [[ "$DRY_RUN_LIMIT" =~ ^[1-9][0-9]*$ ]]; the
   exit 2
 fi
 
-# Validate the complete plan before creating prompts or launching agents. The
-# declared file list must agree with the findings, otherwise a hidden collision
-# could evade a check of either representation alone.
-if ! wave_ids=$(python3 - "$WAVES" <<'PY'
-import json
-from pathlib import Path
-import re
-import sys
-
-path = Path(sys.argv[1])
-try:
-    document = json.loads(path.read_text(encoding="utf-8"))
-    waves = document["waves"]
-except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
-    print(f"REFUSING TO START: cannot load wave plan {path}: {exc}", file=sys.stderr)
-    raise SystemExit(2)
-
-if not isinstance(waves, list) or not waves:
-    print("REFUSING TO START: wave plan must contain a non-empty waves array", file=sys.stderr)
-    raise SystemExit(2)
-
-owners = {}
-wave_ids = set()
-errors = []
-for index, wave in enumerate(waves):
-    if not isinstance(wave, dict):
-        errors.append(f"wave at index {index} is not an object")
-        continue
-    raw_wave_id = wave.get("id")
-    if not isinstance(raw_wave_id, (str, int)) or isinstance(raw_wave_id, bool):
-        errors.append(f"wave at index {index} has a missing or invalid id")
-        continue
-    wave_id = str(raw_wave_id)
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", wave_id):
-        errors.append(f"wave at index {index} has unsafe or missing id {wave_id!r}")
-        continue
-    if wave_id in wave_ids:
-        errors.append(f"duplicate wave id {wave_id}")
-        continue
-    wave_ids.add(wave_id)
-
-    findings = wave.get("findings")
-    declared = wave.get("files")
-    if not isinstance(findings, list) or not findings:
-        errors.append(f"{wave_id} has no findings array")
-        continue
-    if not isinstance(declared, list) or any(not isinstance(item, str) for item in declared):
-        errors.append(f"{wave_id} has an invalid declared files list")
-        continue
-
-    actual = set()
-    for finding_index, finding in enumerate(findings):
-        if not isinstance(finding, dict) or not isinstance(finding.get("path"), str):
-            errors.append(f"{wave_id} finding {finding_index} has no string path")
-            continue
-        actual.add(finding["path"])
-    declared_set = set(declared)
-    if len(declared_set) != len(declared):
-        errors.append(f"{wave_id} declares a file more than once")
-    if declared_set != actual:
-        missing = sorted(actual - declared_set)
-        extra = sorted(declared_set - actual)
-        errors.append(
-            f"{wave_id} declared/findings file mismatch; missing={missing}, extra={extra}"
-        )
-        continue
-
-    for source_file in sorted(actual):
-        previous = owners.setdefault(source_file, wave_id)
-        if previous != wave_id:
-            errors.append(f"FILE COLLISION: {source_file} is in {previous} and {wave_id}")
-
-if errors:
-    print("REFUSING TO START: wave plan is not file-disjoint", file=sys.stderr)
-    for error in errors:
-        print(f"  - {error}", file=sys.stderr)
-    raise SystemExit(2)
-
-print(
-    f"wave plan OK: {len(waves)} waves, {len(owners)} files are disjoint",
-    file=sys.stderr,
-)
-for wave in waves:
-    print(wave["id"])
-PY
-); then
+# Validate the complete plan before creating prompts or launching agents.
+if ! wave_ids=$(python3 "$CONTRACT" plan-ids "$WAVES"); then
   exit 2
 fi
 
@@ -112,18 +30,51 @@ mkdir -p "$OUT"
 total=$(printf '%s\n' "$wave_ids" | sed '/^$/d' | wc -l | tr -d ' ')
 echo "fix waves: $total waves, max $MAX concurrent, out=$OUT"
 
+pids=()
+child_ids=()
+failures=0
+
+wait_batch() {
+  local index
+  for index in "${!pids[@]}"; do
+    if ! wait "${pids[$index]}"; then
+      echo "fix wave ${child_ids[$index]} failed or produced an invalid result" >&2
+      failures=$((failures + 1))
+    fi
+  done
+  pids=()
+  child_ids=()
+}
+
+run_wave() {
+  local id=$1
+  local prompt
+  local temporary="$OUT/.wave_${id}.attempt.json"
+  prompt=$(< "$OUT/prompt_$id.txt")
+  if ! codex exec --dangerously-bypass-approvals-and-sandbox \
+      -o "$temporary" "$prompt" \
+      < /dev/null > "$OUT/wave_$id.log" 2>&1; then
+    return 1
+  fi
+  if ! python3 "$CONTRACT" validate-result "$WAVES" "$id" "$temporary"; then
+    return 1
+  fi
+  mv "$temporary" "$OUT/wave_$id.json"
+}
+
 dry_run_count=0
 for id in $wave_ids; do
-  # Resume: never redo a wave that already produced a result.
-  [ -s "$OUT/wave_$id.json" ] && continue
+  # Resume only from a complete, plan-bound result. Prose or partial JSON is
+  # retained as evidence but never suppresses a retry.
+  if python3 "$CONTRACT" validate-result \
+      "$WAVES" "$id" "$OUT/wave_$id.json" >/dev/null 2>&1; then
+    continue
+  fi
 
   if [ "${DRY_RUN:-0}" = "1" ] && [ -n "${DRY_RUN_LIMIT:-}" ] \
     && [ "$dry_run_count" -ge "$DRY_RUN_LIMIT" ]; then
     break
   fi
-
-  # Block until one of this shell's own children frees a slot.
-  while [ "$(jobs -pr | wc -l | tr -d ' ')" -ge "$MAX" ]; do sleep 2; done
 
   python3 - "$WAVES" "$id" > "$OUT/prompt_$id.txt" <<'PY'
 import json
@@ -141,6 +92,7 @@ for finding in wave["findings"]:
         location = f"{location}:{finding['line']}"
     prompt_findings.append(
         {
+            "id": finding["id"],
             "title": finding.get("title", ""),
             "file": location,
             "trigger": finding.get("trigger", ""),
@@ -153,16 +105,19 @@ for finding in wave["findings"]:
 findings_json = json.dumps(prompt_findings, indent=2, ensure_ascii=False)
 final_shape = json.dumps(
     {
+        "schema_version": 1,
         "wave": wave_id,
+        "complete": True,
         "fixed": [
             {
+                "id": "",
                 "title": "",
                 "commit": "",
                 "mutation_under": "",
                 "mutation_over": "",
             }
         ],
-        "refuted": [{"title": "", "disproving_line": ""}],
+        "refuted": [{"id": "", "title": "", "disproving_line": ""}],
     },
     separators=(",", ":"),
 )
@@ -183,7 +138,7 @@ print(f"""You are the implementation agent for fix campaign wave {wave_id}.
 * Verify what you touched: portal `cd apps/portal && ./node_modules/.bin/vitest run <files>` (NEVER pnpm install there); backend `docker run --rm -v "$PWD/backend":/app -v bp_nm:/app/node_modules -v bp_npmcache:/root/.npm -w /app node:24 bash -c "npx jest <paths> --silent"`; flutter `FLUTTER_SUPPRESS_ANALYTICS=true flutter test <paths>`; edge `deno test --no-lock --no-check --allow-all <paths>`.
 * NEVER run `supabase start`, `supabase db push`, or `docker login` — they trigger an interactive keychain prompt on the owner's machine and will hang you.
 * Never git reset/checkout/stash/rm -rf. Stage explicit paths; never `git add` a directory. COMMIT EARLY AND OFTEN — agents here have died at token limits and lost uncommitted work.
-* FINAL MESSAGE = strict JSON {final_shape}
+* FINAL MESSAGE = strict JSON {final_shape}. Preserve every listed id/title exactly, classify every id exactly once, set complete=true only after all work/proofs finish, and emit no extra keys.
 """)
 PY
 
@@ -194,16 +149,27 @@ PY
     continue
   fi
 
-  PROMPT=$(< "$OUT/prompt_$id.txt")
-  codex exec --dangerously-bypass-approvals-and-sandbox \
-    -o "$OUT/wave_$id.json" "$PROMPT" \
-    < /dev/null > "$OUT/wave_$id.log" 2>&1 &
-  sleep 1
+  run_wave "$id" &
+  pids+=("$!")
+  child_ids+=("$id")
+  if [ "${#pids[@]}" -ge "$MAX" ]; then
+    wait_batch
+  fi
 done
 
-wait
 if [ "${DRY_RUN:-0}" = "1" ]; then
   echo "DRY RUN COMPLETE"
-else
-  echo "FIX WAVE DISPATCH COMPLETE"
+  exit 0
 fi
+if [ "${#pids[@]}" -gt 0 ]; then
+  wait_batch
+fi
+if [ "$failures" -ne 0 ]; then
+  echo "FIX WAVE DISPATCH FAILED: $failures child process(es) failed" >&2
+  exit 1
+fi
+if ! python3 "$CONTRACT" validate-all "$WAVES" "$OUT"; then
+  echo "FIX WAVE DISPATCH FAILED: result set is incomplete" >&2
+  exit 1
+fi
+echo "FIX WAVE DISPATCH COMPLETE: $total/$total valid waves"

@@ -82,7 +82,9 @@ export class AuthController {
         'checkPermission failed',
         (error as Error)?.message || error,
       );
-      return { allowed: false, roles: [] };
+      // INV-TRUTH-001: an authorization-store outage is not a legitimate
+      // denied decision with no roles; propagate it as an error response.
+      throw error;
     }
   }
   @Get('roles')
@@ -103,7 +105,8 @@ export class AuthController {
         'getCurrentUserRoles failed',
         (error as Error)?.message || error,
       );
-      return { roles: [] };
+      // INV-TRUTH-001: a failed role read is not a user with no assigned roles.
+      throw error;
     }
   }
 }

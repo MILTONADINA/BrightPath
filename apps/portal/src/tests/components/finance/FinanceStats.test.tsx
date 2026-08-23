@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,15 +25,25 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 import FinanceStats from '@/components/finance/FinanceStats';
+import { fetchFinanceSummaryStats } from '@/lib/api/financial';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('FinanceStats', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<FinanceStats />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders summary amounts in the backend-named currency', async () => {
+    vi.mocked(fetchFinanceSummaryStats).mockResolvedValue({
+      currency: 'GHS', totalRevenue: 9000, totalPending: 2500,
+      paidCount: 4, pendingCount: 2, overdueCount: 1, totalOutstanding: 2500,
+    });
+    wrap(<FinanceStats />);
+    expect(await screen.findByText('GH₵ 9,000')).toBeInTheDocument();
+    expect(screen.getByText('GH₵ 2,500')).toBeInTheDocument();
   });
 });

@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+const gradeState = { error: null as Error | null };
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -15,8 +16,9 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/queries/useGrades', () => ({
   useClassGrades: () => ({ data: [], isLoading: false, error: null }),
-  useGradeStatistics: () => ({ data: null, isLoading: false, error: null }),
+  useGradeStatistics: () => ({ data: null, isLoading: false, error: gradeState.error, refetch: vi.fn() }),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ title, description }: any) => <div data-testid="pageheader"><h1>{title}</h1><p>{description}</p></div>,
@@ -55,6 +57,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GradeEntry', () => {
+  it('INV-TRUTH-001: does not render zero grade KPIs on a stats outage', () => { gradeState.error = new Error('offline'); const { getByTestId, queryByText } = wrap(<GradeEntry />); expect(getByTestId('read-error')).toBeTruthy(); expect(queryByText('Average')).toBeNull(); gradeState.error = null; });
   it('renders without crashing', () => {
     const { container } = wrap(<GradeEntry />);
     expect(container).toBeTruthy();

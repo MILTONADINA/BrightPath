@@ -193,6 +193,17 @@ describe('MTNMobileMoneyPaymentDialog', () => {
     expect(screen.getByText('UGX 15000')).toBeInTheDocument();
   });
 
+  it('renders a non-UGX invoice in its own currency', () => {
+    wrap(
+      <MTNMobileMoneyPaymentDialog
+        {...defaultProps}
+        invoice={{ ...defaultInvoice, currency: 'GHS' }}
+      />
+    );
+    expect(screen.getByText('GHS 15000')).toBeInTheDocument();
+    expect(screen.queryByText('UGX 15000')).not.toBeInTheDocument();
+  });
+
   it('derives the dialing prefix from the invoice currency (Ghana, not Uganda)', () => {
     wrap(
       <MTNMobileMoneyPaymentDialog

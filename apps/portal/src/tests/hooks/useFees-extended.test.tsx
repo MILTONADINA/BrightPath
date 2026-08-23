@@ -12,6 +12,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as financialApi from '@/lib/api/financial';
 
 // ---------- mocks ----------
 
@@ -132,6 +133,15 @@ describe('useFees extended hooks', () => {
     const { result } = renderHook(() => useAcademicYearsDirect(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual([{ id: 'ay1', name: '2026', is_current: true }]);
+  });
+
+  it('useAcademicYearsDirect exposes a read failure instead of an empty selector (INV-TRUTH-001)', async () => {
+    const failure = new Error('database unavailable');
+    vi.mocked(financialApi.fetchAcademicYears).mockRejectedValueOnce(failure);
+    const { result } = renderHook(() => useAcademicYearsDirect(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBe(failure);
+    expect(result.current.data).toBeUndefined();
   });
 
   it('useFeeStructures fetches and maps description', async () => {

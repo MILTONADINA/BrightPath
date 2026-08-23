@@ -16,6 +16,10 @@ export interface CalendarEvent {
   type: string;
   allDay?: boolean;
   location?: string;
+  meetingPlatform?: string;
+  syncToCalendar?: boolean;
+  reminderEnabled?: boolean;
+  reminderHoursBefore?: number;
   attendees?: string[];
   recurrence?: {
     frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';

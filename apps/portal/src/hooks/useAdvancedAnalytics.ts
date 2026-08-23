@@ -224,7 +224,11 @@ export function useAdvancedAnalytics() {
   const { profile } = useAuth();
 
   return useQuery<AdvancedAnalyticsData | null>({
-    queryKey: ['advanced-analytics', profile?.tenant_id],
+    queryKey: [
+      'advanced-analytics',
+      profile?.tenant_id,
+      profile?.organization_id ?? profile?.school_id,
+    ],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
@@ -252,17 +256,26 @@ export function useCoursePerformance() {
   });
 }
 
-export function useClassPerformanceComparison(academicYearId: string) {
-  return useQuery<ClassPerformance[]>({
-    queryKey: ['class-performance-comparison', academicYearId],
-    queryFn: async () => {
-      if (!academicYearId) return [];
+export function useClassPerformanceComparison(academicYearId?: string) {
+  const { profile } = useAuth();
 
+  return useQuery<ClassPerformance[]>({
+    queryKey: [
+      'class-performance-comparison',
+      profile?.tenant_id,
+      profile?.organization_id ?? profile?.school_id,
+      academicYearId,
+    ],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+      const params = new URLSearchParams();
+      if (academicYearId) params.set('academicYearId', academicYearId);
+      const suffix = params.size > 0 ? `?${params.toString()}` : '';
       const response = await backendApi.get(
-        `/analytics/advanced/class-performance?academicYearId=${academicYearId}`,
+        `/analytics/advanced/class-performance${suffix}`,
       );
       return response.data;
     },
-    enabled: !!academicYearId,
+    enabled: !!profile?.tenant_id,
   });
 }

@@ -47,23 +47,25 @@ interface DonationStats {
 export default function AlumniDonations() {
   const [year, setYear] = useState<number | undefined>(new Date().getFullYear());
 
-  const { data: donations, isLoading, error, } = useAlumniDonations({});
-  const { data: donationStats, } = useAlumniDonationStats(year);
+  const { data: donations, isLoading, error: donationsError, refetch: refetchDonations } = useAlumniDonations({});
+  const { data: donationStats, error: donationStatsError, refetch: refetchDonationStats } = useAlumniDonationStats(year);
   // GET /alumni/stats/overview returns activeAlumni; /alumni/statistics does not.
-  const { data: alumniStats, } = useAlumniStats();
+  const { data: alumniStats, error: alumniStatsError, refetch: refetchAlumniStats } = useAlumniStats();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
-  // Error state
+  const error = donationsError || donationStatsError || alumniStatsError;
+  // INV-TRUTH-001: failed donation/alumni reads cannot become zero gifts or donors.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchDonations(), refetchDonationStats(), refetchAlumniStats()]); }}
       />
     );
   }

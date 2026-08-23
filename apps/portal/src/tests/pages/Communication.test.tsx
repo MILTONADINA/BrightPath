@@ -30,12 +30,14 @@ vi.mock('@/components/ui/button', () => ({
 
 let mockCommunications: Array<{ _count?: { sent?: number; failed?: number; recipients?: number } }> | undefined = undefined;
 let requestedCommunicationsLimit = 0;
+let communicationsError: Error | null = null;
 vi.mock('@/hooks/useCommunication', () => ({
   useCommunications: (limit: number) => {
     requestedCommunicationsLimit = limit;
-    return { data: mockCommunications };
+    return { data: mockCommunications, error: communicationsError, refetch: vi.fn() };
   },
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 let mockCanPerformAction = vi.fn((_action: string) => true);
 vi.mock('@/hooks/useCapabilities', () => ({
@@ -78,6 +80,7 @@ vi.mock('@/components/communication/CommunicationDialog', () => ({
 import Communication from '@/pages/Communication';
 
 describe('Communication page', () => {
+  it('INV-TRUTH-001: does not render zero communication KPIs on an outage', () => { communicationsError = new Error('offline'); render(<Communication />); expect(screen.getByTestId('read-error')).toBeTruthy(); expect(screen.queryByText(/Communications \(latest/)).toBeNull(); communicationsError = null; });
   beforeEach(() => {
     vi.clearAllMocks();
     mockCommunications = undefined;

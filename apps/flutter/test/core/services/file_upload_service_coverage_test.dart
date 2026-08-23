@@ -54,15 +54,15 @@ class _RecordingApiClient extends ApiClient {
 /// the per-user stamp itself is covered via `buildService(currentUserId:)`).
 class _FakeAuthNotifier extends AuthNotifier {
   @override
-  AuthState build() => AuthState(
+  AuthState build() => const AuthState(
         status: AuthStatus.authenticated,
         tenantId: 'tenant-test',
         // tenantClockProvider fails closed for a signed-in tenant with no zone
         tenantTimezone: 'Africa/Nairobi',
         user: User(
           id: 'user-test',
-          appMetadata: const {},
-          userMetadata: const {},
+          appMetadata: {},
+          userMetadata: {},
           aud: 'authenticated',
           createdAt: '2026-01-01T00:00:00Z',
         ),

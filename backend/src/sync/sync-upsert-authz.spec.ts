@@ -30,6 +30,12 @@ describe('assertSyncUpsertAuthorized', () => {
     ).not.toThrow();
   });
 
+  it('admits a tutorial assistant offline exactly as the online attendance route does', () => {
+    expect(() =>
+      assertSyncUpsertAuthorized('attendance_records', ['tutorial_assistant']),
+    ).not.toThrow();
+  });
+
   it('does NOT widen the gate to unrelated roles', () => {
     // The expansion is one entry (class_teacher -> teacher), not a bypass.
     for (const role of ['nurse', 'security', 'parent', 'bursar']) {

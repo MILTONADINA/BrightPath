@@ -5,12 +5,27 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const navigateMock = vi.fn();
+const tenantTodayAsLocalDateMock = vi.hoisted(() =>
+  vi.fn(() => new Date(2026, 7, 22)),
+);
+const localDateToCalendarDayMock = vi.hoisted(() =>
+  vi.fn(() => '2026-08-22'),
+);
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => navigateMock, useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' }, isLoading: false }),
+}));
+
+vi.mock('@/lib/date/calendar-day-value', () => ({
+  tenantTodayAsLocalDate: tenantTodayAsLocalDateMock,
+  localDateToCalendarDay: localDateToCalendarDayMock,
+}));
 
 vi.mock('@/lib/api/attendance', () => ({
   fetchClassSectionsForAttendance: vi.fn().mockResolvedValue([]),
@@ -151,11 +166,27 @@ describe('CreateSessionDialog', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/attendance/mark/session-1'));
   });
 
-  it('does NOT navigate when the response has no session id (missing backend resource — no crash)', async () => {
+  it('submits the tenant calendar day rather than formatting the browser instant', async () => {
+    vi.mocked(createAttendanceSession).mockClear();
+    tenantTodayAsLocalDateMock.mockClear();
+    localDateToCalendarDayMock.mockClear();
+    const { getAllByTestId } = wrap(
+      <CreateSessionDialog open={true} onOpenChange={vi.fn()} />
+    );
+    submit(getAllByTestId);
+
+    await waitFor(() => expect(createAttendanceSession).toHaveBeenCalled());
+    expect(tenantTodayAsLocalDateMock).toHaveBeenCalledWith('Africa/Nairobi');
+    expect(localDateToCalendarDayMock).toHaveBeenCalled();
+    expect(createAttendanceSession).toHaveBeenCalledWith(
+      expect.objectContaining({ date: '2026-08-22' }),
+    );
+  });
+
+  it('does NOT navigate when a malformed success response has no session id', async () => {
     navigateMock.mockClear();
     const onOpenChange = vi.fn();
-    // POST /attendance/sessions is not a real backend resource yet; simulate an
-    // id-less response. The onSuccess guard must skip the navigate, not crash.
+    // An id-less response must skip navigation rather than routing to undefined.
     vi.mocked(createAttendanceSession).mockResolvedValueOnce({} as never);
     const { getAllByTestId } = wrap(
       <CreateSessionDialog open={true} onOpenChange={onOpenChange} />

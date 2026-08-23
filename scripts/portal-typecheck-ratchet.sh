@@ -16,9 +16,37 @@
 #        bash scripts/portal-typecheck-ratchet.sh --update # tighten baseline
 set -uo pipefail
 
-cd "$(dirname "$0")/../apps/portal" || { echo "FAIL: apps/portal not found"; exit 1; }
+REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd) || { echo "FAIL: repo root not found"; exit 1; }
+cd "$REPO_ROOT/apps/portal" || { echo "FAIL: apps/portal not found"; exit 1; }
 BASELINE_FILE=".typecheck-baseline"
-baseline=$(cat "$BASELINE_FILE" 2>/dev/null || echo 999999)
+
+# INV-VERIFY-001: the baseline is the ONLY thing that can make this gate fail,
+# so an unreadable baseline must fail the gate, never soften it.
+#
+# `baseline=$(cat "$BASELINE_FILE" 2>/dev/null || echo 999999)` failed both
+# ways at once. A MISSING file degraded to a 999999 ceiling — an unlimited
+# allowance reported as PASS. And a file carrying a provenance comment (the
+# convention already used by .semgrep-baseline and .vacuous-test-baseline) made
+# `baseline` a multi-line string, so BOTH comparison branches below aborted with
+# "integer expression expected"; there is no `set -e` here, so control simply
+# fell through to `echo PASS` and exit 0 over any number of new type errors.
+#
+# scripts/semgrep-baseline.py is the repo's one scalar-baseline parser: it skips
+# `#` comments and requires EXACTLY ONE numeric record. Reusing it (rather than
+# re-implementing the rule here) is deliberate — a second copy is how the live
+# parser regresses while its self-test stays green.
+if ! baseline=$(python3 "$REPO_ROOT/scripts/semgrep-baseline.py" "$BASELINE_FILE"); then
+  echo "FAIL: $BASELINE_FILE is missing or is not exactly one numeric record."
+  echo "      A ratchet whose baseline cannot be read gates nothing — it must"
+  echo "      not degrade to an unlimited allowance."
+  exit 1
+fi
+case "$baseline" in
+  ''|*[!0-9]*)
+    echo "FAIL: $BASELINE_FILE did not yield a non-negative integer (got '$baseline')."
+    exit 1
+    ;;
+esac
 
 TSC_BIN=${TSC_BIN:-}
 run_tsc() {
@@ -82,7 +110,9 @@ if [ "$syntax" -gt 0 ]; then
 fi
 
 if [ "${1:-}" = "--update" ]; then
-  echo "$count" > "$BASELINE_FILE"
+  # Reviewed provenance survives a tighten; only the number is regenerated.
+  comments=$(grep -E '^[[:space:]]*#' "$BASELINE_FILE" 2>/dev/null || true)
+  { echo "$count"; [ -n "$comments" ] && printf '%s\n' "$comments"; } > "$BASELINE_FILE"
   echo "baseline updated -> $count"
   exit 0
 fi

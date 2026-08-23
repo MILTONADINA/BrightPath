@@ -27,6 +27,9 @@ describe('AttendanceService', () => {
     ]),
     // R75: attendance-trends weekday label resolves the tenant timezone.
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+    organizations: {
+      findMany: jest.fn().mockResolvedValue([{ id: 'organization-1' }]),
+    },
     attendance_records: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -50,7 +53,10 @@ describe('AttendanceService', () => {
       groupBy: jest.fn().mockResolvedValue([]),
     },
     profiles: {
-      findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      findUnique: jest.fn().mockResolvedValue({
+        tenant_id: 'tenant-1',
+        organization_id: 'organization-1',
+      }),
       findMany: jest.fn().mockResolvedValue([]),
     },
     // The single-entry upsert now runs the SAME enrolment check as the bulk
@@ -156,7 +162,11 @@ describe('AttendanceService', () => {
     (mockPrismaService as any).profiles = {
       findUnique: jest
         .fn()
-        .mockResolvedValue(tenantId ? { tenant_id: tenantId } : null),
+        .mockResolvedValue(
+          tenantId
+            ? { tenant_id: tenantId, organization_id: 'organization-1' }
+            : null,
+        ),
     };
   };
 
@@ -1493,7 +1503,11 @@ describe('AttendanceService', () => {
           .calls[0][0] as Prisma.Sql;
         // Bind calendar labels, not Date instants: PostgreSQL's `::date` cast
         // must not depend on the database session timezone (INV-TIME-001).
-        expect(query.values.slice(-2)).toEqual(['2026-08-09', '2026-08-11']);
+        expect(query.values.slice(-3)).toEqual([
+          '2026-08-09',
+          '2026-08-11',
+          'organization-1',
+        ]);
       } finally {
         jest.useRealTimers();
       }

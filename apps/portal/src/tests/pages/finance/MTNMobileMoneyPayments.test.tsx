@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,16 +13,18 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const initiateMutate = vi.hoisted(() => vi.fn());
+
 vi.mock('@/hooks/useMTNMobileMoney', () => ({
-  useInitiateMTNPayment: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useInitiateMTNPayment: () => ({ data: [], isLoading: false, error: null, mutate: initiateMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useMTNPaymentStatus: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/hooks/useFees', () => ({
   useInvoices: () => ({
     data: [
-      { id: 'inv-1', invoice_number: 'INV-001', total_amount: 1000, paid_amount: 200, status: 'partial' },
-      { id: 'inv-2', invoice_number: 'INV-002', total_amount: 500, paid_amount: 500, status: 'paid' },
+      { id: 'inv-1', invoice_number: 'INV-001', total_amount: 1000, paid_amount: 200, currency: 'USD', status: 'partial' },
+      { id: 'inv-2', invoice_number: 'INV-002', total_amount: 500, paid_amount: 500, currency: 'KES', status: 'paid' },
     ],
     isLoading: false,
     error: null,
@@ -31,7 +33,7 @@ vi.mock('@/hooks/useFees', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
+  Select: ({ children, onValueChange }: any) => <button data-testid="select" onClick={() => onValueChange('inv-1')}>{children}</button>,
   SelectContent: ({ children }: any) => <div data-testid="selectcontent">{children}</div>,
   SelectItem: ({ children, value }: any) => <div data-testid="selectitem" data-value={value}>{children}</div>,
   SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
@@ -51,11 +53,11 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -86,5 +88,24 @@ describe('MTNMobileMoneyPayments', () => {
     expect(items).toHaveLength(1);
     expect(items[0].getAttribute('data-value')).toBe('inv-1');
     expect(items[0].textContent).toContain('INV-001');
+  });
+
+  it('uses the selected invoice currency for display and initiation', () => {
+    initiateMutate.mockClear();
+    wrap(<MTNMobileMoneyPayments />);
+
+    fireEvent.click(screen.getByTestId('select'));
+    fireEvent.change(screen.getByPlaceholderText('e.g. 256771234567'), {
+      target: { value: '256700000000' },
+    });
+    expect(screen.getAllByText('USD').length).toBeGreaterThan(0);
+    expect(screen.getAllByDisplayValue('$ 800').length).toBeGreaterThan(0);
+    expect(screen.queryByText('UGX')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('button'));
+    expect(initiateMutate).toHaveBeenCalledWith(
+      { invoiceId: 'inv-1', phoneNumber: '256700000000', amount: 800, currency: 'USD' },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
   });
 });

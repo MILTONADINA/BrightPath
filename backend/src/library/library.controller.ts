@@ -27,7 +27,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateBookDto, UpdateBookDto } from './dto/library.dto';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
+import { resolveActorOrganizationId } from '../common/organization-tenant-guard';
 
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
@@ -47,17 +47,19 @@ export class LibraryController {
   async createBook(@Body() data: CreateBookDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    // organization_id is server-derived from the caller's tenant when the client
-    // does not supply one (mirrors the tenant_id pattern). The service validates
-    // an explicitly-supplied org against the tenant.
+    // Derive an unambiguous actor school when omitted; the service validates an
+    // explicit school against both the tenant and the actor's role scope.
     const organizationId =
       data.organization_id ??
-      (await resolveTenantOrganizationId(this.prisma, tenantId));
-    return this.libraryService.createBook({
-      ...data,
-      organization_id: organizationId,
-      tenant_id: tenantId,
-    });
+      (await resolveActorOrganizationId(
+        this.prisma,
+        tenantId,
+        req.user?.sub ?? '',
+      ));
+    return this.libraryService.createBook(
+      { ...data, organization_id: organizationId, tenant_id: tenantId },
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('books')
@@ -74,7 +76,7 @@ export class LibraryController {
     @Query('search') search?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.libraryService.findAllBooks(tenantId, {
+    return this.libraryService.findAllBooks(tenantId, req.user?.sub ?? '', {
       category,
       available:
         available === 'true' ? true : available === 'false' ? false : undefined,
@@ -87,7 +89,11 @@ export class LibraryController {
   @ApiOperation({ summary: 'Get book details by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findBook(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.libraryService.findBookById(id, req.user?.tenant_id ?? '');
+    return this.libraryService.findBookById(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 
   @Patch('books/:id')
@@ -99,7 +105,12 @@ export class LibraryController {
     @Body() data: UpdateBookDto,
     @Req() req: Request,
   ) {
-    return this.libraryService.updateBook(id, req.user?.tenant_id ?? '', data);
+    return this.libraryService.updateBook(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+      data,
+    );
   }
 
   @Delete('books/:id')
@@ -107,7 +118,11 @@ export class LibraryController {
   @ApiOperation({ summary: 'Delete a book from the library' })
   @ApiParam({ name: 'id', format: 'uuid' })
   deleteBook(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.libraryService.deleteBook(id, req.user?.tenant_id ?? '');
+    return this.libraryService.deleteBook(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 
   // ========== STATS ==========
@@ -115,6 +130,9 @@ export class LibraryController {
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get library statistics' })
   getStats(@Req() req: Request) {
-    return this.libraryService.getLibraryStats(req.user?.tenant_id ?? '');
+    return this.libraryService.getLibraryStats(
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 }

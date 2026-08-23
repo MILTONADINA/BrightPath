@@ -3,7 +3,6 @@ const _requiredNumericFields = <String>[
   'activeStudents',
   'totalStaff',
   'totalClasses',
-  'attendanceRate',
   'passRate',
   'pendingInvites',
 ];
@@ -12,6 +11,8 @@ const _optionalNumericFields = <String>[
   'collectionRate',
   'revenue',
 ];
+
+const _nullableNumericFields = <String>['attendanceRate'];
 
 /// Decodes the management dashboard response without inventing measurements.
 ///
@@ -40,6 +41,14 @@ Map<String, dynamic> decodeDashboardStats(dynamic body) {
   }
   for (final field in _optionalNumericFields) {
     _requireFiniteNumber(stats, field, required: false);
+  }
+  for (final field in _nullableNumericFields) {
+    if (!stats.containsKey(field)) {
+      throw FormatException('Dashboard stats missing $field');
+    }
+    if (stats[field] != null) {
+      _requireFiniteNumber(stats, field, required: true);
+    }
   }
   return stats;
 }

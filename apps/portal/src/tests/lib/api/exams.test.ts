@@ -103,10 +103,10 @@ describe('exams API', () => {
 
     it('fetchExamSessions gets sessions with params', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'es1' }] });
-      const result = await fetchExamSessions('org1', 'ay1');
+      const result = await fetchExamSessions('ay1');
       expect(result).toHaveLength(1);
       expect(mockGet).toHaveBeenCalledWith('/exams/sessions', {
-        params: { organization_id: 'org1', academic_year_id: 'ay1' },
+        params: { academic_year_id: 'ay1' },
       });
     });
   });

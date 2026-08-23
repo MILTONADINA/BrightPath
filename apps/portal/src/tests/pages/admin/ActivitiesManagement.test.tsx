@@ -34,16 +34,24 @@ vi.mock('@/components/activities/EnrollStudentDialog', () => ({
 }));
 
 /**
- * The stats tiles are computed from what `useActivities` returns, so the hook
- * is stubbed with the shape the NestJS endpoint actually sends —
- * `_count.activity_participation` (activities-core.service.ts), NOT the
- * Supabase `participants(count)` array the page used to read.
+ * The list endpoint is paginated; KPI tiles therefore use the separate,
+ * tenant-wide `/activities/stats/overview` aggregate.
  */
 const activities = vi.hoisted(() => ({ rows: null as unknown }));
+const reads = vi.hoisted(() => ({
+  error: null as Error | null,
+  refetch: vi.fn(),
+  stats: null as unknown,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Activities unavailable</button>,
+}));
 
 vi.mock('@/hooks/useActivities', () => ({
-  useActivities: () => ({ data: activities.rows, isLoading: false }),
-  useActivityParticipation: () => ({ data: [], isLoading: false }),
+  useActivities: () => ({ data: activities.rows, isLoading: false, error: reads.error, refetch: reads.refetch }),
+  useActivitiesStats: () => ({ data: reads.stats, isLoading: false, error: reads.error, refetch: reads.refetch }),
+  useActivityParticipation: () => ({ data: [], isLoading: false, error: reads.error, refetch: reads.refetch }),
   useDeleteActivity: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUnenrollFromActivity: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
@@ -65,42 +73,62 @@ const tile = (label: string) =>
 
 beforeEach(() => {
   activities.rows = null;
+  reads.error = null;
+  reads.stats = null;
+  reads.refetch.mockClear();
 });
 
 describe('ActivitiesManagementPage', () => {
+  it('renders a retryable outage instead of zero activities and participants', () => {
+    reads.error = new Error('activities offline');
+    wrap(<ActivitiesManagementPage />);
+    expect(screen.getByTestId('read-error')).toBeTruthy();
+    expect(screen.queryByText('Total Activities')).toBeNull();
+    expect(screen.queryByText('Total Participants')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ActivitiesManagementPage />);
     expect(container).toBeTruthy();
   });
 
-  /**
-   * `a.participants?.[0]?.count` is a Supabase `select('participants(count)')`
-   * shape. The backend has never sent it — `Activity` has no `participants`
-   * member at all — so the optional chain was undefined on every row and this
-   * tile read 0 for every school, however many students were enrolled.
-   */
-  it('REGRESSION: totals the participation count the SERVER sends', () => {
-    activities.rows = [
-      { id: 'a', activity_name: 'Chess', activity_type: 'club', status: 'active', _count: { activity_participation: 12, activity_sessions: 3 } },
-      { id: 'b', activity_name: 'Rugby', activity_type: 'sports', status: 'active', _count: { activity_participation: 30, activity_sessions: 5 } },
-    ];
+  it('REGRESSION: renders tenant-wide totals, not the first 25 list rows', () => {
+    activities.rows = Array.from({ length: 25 }, (_, index) => ({
+      id: `activity-${index}`,
+      activity_name: `Activity ${index}`,
+      activity_type: 'club',
+      status: 'active',
+    }));
+    reads.stats = {
+      totalActivities: 40,
+      activeActivities: 37,
+      totalParticipation: 142,
+      totalSessions: 80,
+      upcomingSessions: 4,
+      totalHouses: 3,
+      activitiesByType: [
+        { activity_type: 'club', _count: 31 },
+        { activity_type: 'sports', _count: 9 },
+      ],
+    };
     wrap(<ActivitiesManagementPage />);
-    expect(within(tile('Total Participants')).getByText('42')).toBeTruthy();
-    expect(within(tile('Total Activities')).getByText('2')).toBeTruthy();
-    expect(within(tile('Sports')).getByText('1')).toBeTruthy();
-    expect(within(tile('Clubs')).getByText('1')).toBeTruthy();
+    expect(within(tile('Total Participants')).getByText('142')).toBeTruthy();
+    expect(within(tile('Total Activities')).getByText('40')).toBeTruthy();
+    expect(within(tile('Sports')).getByText('9')).toBeTruthy();
+    expect(within(tile('Clubs')).getByText('31')).toBeTruthy();
   });
 
-  it('reads 0 only when the rows really carry no participation', () => {
-    activities.rows = [
-      { id: 'a', activity_name: 'Chess', activity_type: 'club', status: 'active', _count: { activity_participation: 0, activity_sessions: 0 } },
-    ];
-    wrap(<ActivitiesManagementPage />);
-    expect(within(tile('Total Participants')).getByText('0')).toBeTruthy();
-  });
-
-  it('survives a row with no _count at all', () => {
-    activities.rows = [{ id: 'a', activity_name: 'Chess', activity_type: 'club', status: 'active' }];
+  it('reads zero only when the authoritative aggregate is zero', () => {
+    activities.rows = [];
+    reads.stats = {
+      totalActivities: 0,
+      activeActivities: 0,
+      totalParticipation: 0,
+      totalSessions: 0,
+      upcomingSessions: 0,
+      totalHouses: 0,
+      activitiesByType: [],
+    };
     wrap(<ActivitiesManagementPage />);
     expect(within(tile('Total Participants')).getByText('0')).toBeTruthy();
   });

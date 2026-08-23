@@ -122,12 +122,13 @@ describe('PaymentInsights', () => {
       expect(container.textContent).toContain('₦ 12,500');
     });
 
-    it('falls back to the platform default rather than USD when unstated', () => {
+    it('fails closed instead of inventing a currency when the aggregate unit is absent', () => {
       mockState.current = payload(null);
       const { container } = wrap(
         <PaymentInsights startDate={undefined as any} endDate={undefined as any} />,
       );
-      expect(container.textContent).toContain('KSh 12,500');
+      expect(container.textContent).toContain('Currency unavailable');
+      expect(container.textContent).not.toContain('KSh 12,500');
     });
   });
 });

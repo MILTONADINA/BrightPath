@@ -5,6 +5,7 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 export interface StudentGradesPageQuery {
   page?: number;
@@ -13,7 +14,7 @@ export interface StudentGradesPageQuery {
 }
 
 const STUDENT_GRADE_INCLUDE = {
-  subjects: true,
+  subjects: { select: SUBJECT_APPLIED_SELECT },
   assessments: { include: { terms: true } },
 } satisfies Prisma.gradesInclude;
 

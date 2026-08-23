@@ -713,4 +713,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String daysAgo(int count) {
     return 'il y a $count j';
   }
+
+  @override
+  String partialResultsNotice(int count) {
+    return 'Affichage des $count premiers résultats. Il peut y en avoir d’autres.';
+  }
 }

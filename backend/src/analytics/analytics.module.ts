@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AnalyticsController } from './analytics.controller';
 import { AnalyticsOnboardingController } from './analytics-onboarding.controller';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
+import { AnalyticsPlatformMetricsController } from './analytics-platform-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { AnalyticsActivityController } from './analytics-activity.controller';
 import { AnalyticsGradeLevelsController } from './analytics-grade-levels.controller';
@@ -47,6 +48,7 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     AnalyticsController,
     AnalyticsOnboardingController,
     AnalyticsMetricsController,
+    AnalyticsPlatformMetricsController,
     AnalyticsEngagementController,
     AnalyticsActivityController,
     ReportTemplatesController,

@@ -91,6 +91,7 @@ const activeSub: any = {
   status: 'active',
   cadence: 'monthly',
   monthly_price: 15000,
+  currency: 'ZAR',
   effective_date: '2024-01-01T23:30:00Z',
   template_snapshot: { name: 'Professional Plan' },
 };
@@ -127,6 +128,11 @@ describe('SubscriptionManagementDialog', () => {
   it('shows cadence label', () => {
     render(wrap(<SubscriptionManagementDialog subscription={activeSub} open={true} onOpenChange={vi.fn()} />));
     expect(screen.getByText('monthly')).toBeTruthy();
+  });
+
+  it('shows the plan price in the tenant currency', () => {
+    const { container } = render(wrap(<SubscriptionManagementDialog subscription={activeSub} open={true} onOpenChange={vi.fn()} />));
+    expect(container.textContent).toMatch(/R 15\s000/);
   });
 
   it('shows start date label', () => {

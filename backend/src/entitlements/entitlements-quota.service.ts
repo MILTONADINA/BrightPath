@@ -13,6 +13,7 @@ import {
 } from './entitlements-quota-limit.helper';
 import { incrementEntitlementUsage } from './entitlements-quota-usage.helper';
 import { canonicalQuotaKey, isSeatQuotaKey } from './quota-counter-key';
+import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class EntitlementsQuotaService {
@@ -137,15 +138,9 @@ export class EntitlementsQuotaService {
   }
 
   async getCurrentUsage(tenantId: string, counterKey: string): Promise<number> {
-    const now = new Date();
-    const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const periodEnd = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      0,
-      23,
-      59,
-      59,
+    const { periodStart, periodEnd } = await tenantLocalMonthInstantBounds(
+      this.prisma,
+      tenantId,
     );
 
     const { data, error } = await this.supabase
@@ -168,7 +163,7 @@ export class EntitlementsQuotaService {
     return usageData?.count_value || 0;
   }
 
-  /** Checked insert (supabase-js never throws) — see helper for rationale. */
+  /** Best-effort write to the applied audit_logs contract. */
   logEntitlementDenial(
     tenantId: string,
     userId: string | null,
@@ -177,7 +172,7 @@ export class EntitlementsQuotaService {
     requestedAction?: string,
     metadata?: Record<string, unknown>,
   ): Promise<void> {
-    return insertEntitlementDenial(this.supabase.getClient(), this.logger, {
+    return insertEntitlementDenial(this.prisma, this.logger, {
       tenant_id: tenantId,
       user_id: userId,
       feature_key: featureKey,

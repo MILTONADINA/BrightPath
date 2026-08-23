@@ -6,6 +6,14 @@ import {
   expandRoleImplications,
   normalizeRole,
 } from '../auth/app-roles';
+import {
+  type ActorOrganizationScope,
+  type ActorRoleRow,
+  organizationRecordScopeWhere,
+  resolveActorRoleRows,
+  rolesEffectiveInOrganization,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
 
 /**
  * The ONE server-side read predicate for `shared_resources`.
@@ -67,24 +75,82 @@ export interface ResourceReadContext {
  * RolesGuard uses, so a legacy alias row (`school_admin`, `headmaster`, …)
  * resolves identically here and at the route boundary.
  */
-export async function isResourceLibraryManager(
-  prisma: PrismaService,
-  tenantId: string,
-  userId: string,
-): Promise<boolean> {
-  const rows = await prisma.user_roles.findMany({
-    // prisma-scan-allow-unbounded: authorization must consider the caller's
-    // complete role set; DISTINCT bounds it by the finite role catalogue.
-    where: { user_id: userId, tenant_id: tenantId },
-    select: { role: true },
-    distinct: ['role'],
-  });
-  const assigned = rows
-    .map((row) => normalizeRole(row.role))
+export function isLibraryManagerRoleSet(roles: readonly string[]): boolean {
+  const assigned = roles
+    .map((role) => normalizeRole(role))
     .filter((role): role is AppRole => role !== null);
   return expandRoleImplications(assigned).some((role) =>
     RESOURCE_LIBRARY_MANAGER_ROLES.includes(role),
   );
+}
+
+export async function isResourceLibraryManager(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  organizationId?: string | null,
+): Promise<boolean> {
+  const rows = await resolveActorRoleRows(prisma, tenantId, userId);
+  return isLibraryManagerRoleSet(
+    organizationId === undefined
+      ? rows.map((row) => row.role)
+      : rolesEffectiveInOrganization(rows, organizationId),
+  );
+}
+
+/**
+ * INV-TENANCY-002 — which SCHOOLS is this caller a library manager in?
+ *
+ * A manager role read tenant-wide used to be treated as authority over every
+ * school's `shared_resources`, unpublished drafts (and the unreleased
+ * assessment material in their `content` JSON) included. The manager
+ * capability and the school it applies to must come from the same role row, so
+ * the answer is a set of schools — plus the tenant-wide flag, which is the only
+ * grant that legitimately spans every school.
+ */
+export function libraryManagerScope(rows: readonly ActorRoleRow[]): {
+  tenantWide: boolean;
+  organizationIds: string[];
+} {
+  const scope = scopeFromRoleRows(rows);
+  return {
+    tenantWide:
+      scope.tenantWide &&
+      isLibraryManagerRoleSet(rolesEffectiveInOrganization(rows, null)),
+    organizationIds: scope.organizationIds.filter((organizationId) =>
+      isLibraryManagerRoleSet(
+        rolesEffectiveInOrganization(rows, organizationId),
+      ),
+    ),
+  };
+}
+
+/**
+ * A second lookup for the SAME id, restricted to the schools the caller manages.
+ * Runs only for a school-scoped manager (a tenant-wide manager short-circuits
+ * before it), so the tenant-wide read shape is untouched. A resource with no
+ * school is tenant-wide content, not another school's.
+ */
+async function resourceIsInManagedSchool(
+  prisma: PrismaService,
+  tenantId: string,
+  resourceId: string,
+  managerOrganizationIds: string[],
+): Promise<boolean> {
+  if (managerOrganizationIds.length === 0) return false;
+  const row = await prisma.shared_resources.findFirst({
+    where: {
+      id: resourceId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [
+        { organization_id: { in: managerOrganizationIds } },
+        { organization_id: null },
+      ],
+    },
+    select: { id: true },
+  });
+  return row !== null;
 }
 
 /**
@@ -150,18 +216,37 @@ export async function buildResourceListWhere(
     deleted_at: null,
     ...(params.resourceType ? { resource_type: params.resourceType } : {}),
   };
-  if (await isResourceLibraryManager(prisma, params.tenantId, params.userId)) {
-    return base;
-  }
+  const rows = await resolveActorRoleRows(
+    prisma,
+    params.tenantId,
+    params.userId,
+  );
+  const scope: ActorOrganizationScope = scopeFromRoleRows(rows);
+  const manager = libraryManagerScope(rows);
+
+  // A tenant-wide manager keeps the plain tenant filter — that grant IS
+  // tenant-wide. Everyone else is confined to their own schools first.
+  if (manager.tenantWide) return base;
+
+  const conditions: Record<string, unknown>[] = [];
+  const organizationScope = organizationRecordScopeWhere(scope) as {
+    AND?: Record<string, unknown>[];
+  };
+  if (organizationScope.AND) conditions.push(...organizationScope.AND);
+
   const granted = await grantedResourceIds(prisma, params);
-  return {
-    ...base,
+  conditions.push({
     OR: [
+      // Drafts are visible only inside a school this caller actually manages.
+      ...(manager.organizationIds.length > 0
+        ? [{ organization_id: { in: manager.organizationIds } }]
+        : []),
       { is_published: true },
       { created_by: params.userId },
       ...(granted.length > 0 ? [{ id: { in: granted } }] : []),
     ],
-  };
+  });
+  return { ...base, AND: conditions };
 }
 
 /**
@@ -173,11 +258,20 @@ export async function assertResourceReadable(
   prisma: PrismaService,
   params: ResourceReadContext & { resourceId: string },
 ): Promise<{ id: string }> {
+  // INV-TENANCY-002: a school-scoped caller cannot even ADDRESS a row filed
+  // under another school — it 404s exactly as an out-of-tenant id does, so the
+  // id space cannot be probed. A tenant-wide caller adds no predicate.
+  const rows = await resolveActorRoleRows(
+    prisma,
+    params.tenantId,
+    params.userId,
+  );
   const resource = await prisma.shared_resources.findFirst({
     where: {
       id: params.resourceId,
       tenant_id: params.tenantId,
       deleted_at: null,
+      ...organizationRecordScopeWhere(scopeFromRoleRows(rows)),
     },
     select: { id: true, is_published: true, created_by: true },
   });
@@ -189,7 +283,18 @@ export async function assertResourceReadable(
   if (resource.is_published || isAuthor) {
     return { id: resource.id };
   }
-  if (await isResourceLibraryManager(prisma, params.tenantId, params.userId)) {
+  const manager = libraryManagerScope(rows);
+  if (manager.tenantWide) {
+    return { id: resource.id };
+  }
+  if (
+    await resourceIsInManagedSchool(
+      prisma,
+      params.tenantId,
+      params.resourceId,
+      manager.organizationIds,
+    )
+  ) {
     return { id: resource.id };
   }
   if (await hasLiveResourceGrant(prisma, params)) {
@@ -217,11 +322,19 @@ export async function assertResourceManageable(
   prisma: PrismaService,
   params: { resourceId: string; tenantId: string; userId: string },
 ): Promise<void> {
+  const rows = await resolveActorRoleRows(
+    prisma,
+    params.tenantId,
+    params.userId,
+  );
   const resource = await prisma.shared_resources.findFirst({
     where: {
       id: params.resourceId,
       tenant_id: params.tenantId,
       deleted_at: null,
+      // INV-TENANCY-002: publishing or granting on another school's draft is
+      // the escalation this guard exists to stop.
+      ...organizationRecordScopeWhere(scopeFromRoleRows(rows)),
     },
     select: { id: true, created_by: true },
   });
@@ -229,7 +342,16 @@ export async function assertResourceManageable(
 
   if (resource.created_by && resource.created_by === params.userId) return;
 
-  if (await isResourceLibraryManager(prisma, params.tenantId, params.userId)) {
+  const manager = libraryManagerScope(rows);
+  if (manager.tenantWide) return;
+  if (
+    await resourceIsInManagedSchool(
+      prisma,
+      params.tenantId,
+      params.resourceId,
+      manager.organizationIds,
+    )
+  ) {
     return;
   }
 

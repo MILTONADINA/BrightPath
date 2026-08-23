@@ -17,7 +17,11 @@ import { Request } from 'express';
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import {
+  ATTENDANCE_STAFF_READ_ROLES,
+  ATTENDANCE_WRITE_ROLES,
+} from './attendance-access';
 import { AttendanceSessionsQueryDto, CreateAttendanceSessionDto } from './dto';
 
 /**
@@ -35,7 +39,7 @@ export class AttendanceSessionsController {
   constructor(private readonly attendanceService: AttendanceService) {}
 
   @Get('sessions')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({
     summary: 'List recent attendance sessions (records) for the directory',
   })
@@ -51,7 +55,7 @@ export class AttendanceSessionsController {
   }
 
   @Post('sessions')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({
     summary: 'Create an attendance session (record) for a class section/date',
   })
@@ -70,7 +74,7 @@ export class AttendanceSessionsController {
   }
 
   @Get('summary/weekly')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({
     summary: 'Weekly attendance summary cards (last 7 days, tenant-wide)',
   })

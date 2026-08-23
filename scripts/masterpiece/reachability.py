@@ -17,7 +17,9 @@ just because the resolver was imperfect.
 """
 import json, os, re, sys
 
-ROOT = "/Users/milto/Projects/BrightPath"
+# Resolve from this script, not the caller's cwd or one developer's checkout.
+# Every worktree therefore reads and writes its own audit denominator.
+ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 ENTRIES = [
     "apps/portal/src/main.tsx",

@@ -17,7 +17,7 @@ export interface UserSession {
   user_id: string;
   ip_address: string;
   user_agent: string;
-  device_type: 'desktop' | 'mobile' | 'tablet';
+  device_type: 'desktop' | 'mobile' | 'tablet' | 'unknown';
   location?: string;
   is_current: boolean;
   created_at: string;

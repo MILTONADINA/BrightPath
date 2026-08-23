@@ -27,13 +27,14 @@ import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency
 import { Box } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function BursarDashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
-  const { data: stats, isLoading, } = useBursarStats();
-  const { data: recentPayments, } = useRecentPayments();
-  const { data: outstandingAccounts, } = useOutstandingAccounts();
+  const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useBursarStats();
+  const { data: recentPayments, error: paymentsError, refetch: refetchPayments } = useRecentPayments();
+  const { data: outstandingAccounts, error: accountsError, refetch: refetchAccounts } = useOutstandingAccounts();
   const sendReminderMutation = useSendPaymentReminder();
 
   const { formatCurrency: formatTenantMoney, locale } = useTenantConfig();
@@ -89,6 +90,14 @@ export default function BursarDashboard() {
     { label: "Outstanding", value: formatStatsMoney(stats?.outstanding || 0), icon: ErrorIcon, color: "warning.main", trend: null },
     { label: "Today's Collections", value: formatStatsMoney(stats?.todayCollections || 0), icon: ReceiptIcon, color: "secondary.main", trend: null },
   ];
+
+  // INV-TRUTH-001: a rejected finance read is not zero revenue and must never
+  // become the success claim "All fees collected". Keep outages distinct from
+  // genuine zero/empty results and let the operator retry every failed read.
+  const readError = statsError || paymentsError || accountsError;
+  if (readError) {
+    return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchPayments(), refetchAccounts()])} />;
+  }
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>

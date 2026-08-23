@@ -18,6 +18,7 @@ import {
   useCreatePackForPage,
   useOfflinePacks,
 } from "@/hooks/useOfflinePacks";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function OfflinePacksManagement() {
   const [open, setOpen] = useState(false);
@@ -29,9 +30,12 @@ export default function OfflinePacksManagement() {
   });
 
   // Use hooks instead of direct Supabase calls
-  const { data: packs } = useOfflinePacksForPage();
-  const { data: courses } = useCoursesForPacks();
-  const { data: departments } = useDepartmentsForPacks();
+  const packsRead = useOfflinePacksForPage();
+  const coursesRead = useCoursesForPacks();
+  const departmentsRead = useDepartmentsForPacks();
+  const { data: packs } = packsRead;
+  const { data: courses } = coursesRead;
+  const { data: departments } = departmentsRead;
   const createPack = useCreatePackForPage(
     () => setOpen(false),
     () => setFormData({ name: "", description: "", courseId: "", departmentId: "" })
@@ -56,6 +60,12 @@ export default function OfflinePacksManagement() {
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return Math.round(bytes / Math.pow(k, i) * 100) / 100 + " " + sizes[i];
   };
+
+  const readError = packsRead.error || coursesRead.error || departmentsRead.error;
+  // INV-TRUTH-001: failed pack/reference reads are not an empty pack library or
+  // genuinely empty course/department selectors.
+  if (readError) return <ErrorState error={readError} title="Failed to load offline packs"
+    retry={() => void Promise.all([packsRead.refetch(), coursesRead.refetch(), departmentsRead.refetch()])} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 } }}>

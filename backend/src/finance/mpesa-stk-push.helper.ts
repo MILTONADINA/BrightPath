@@ -20,7 +20,11 @@ export async function raiseMpesaStkPush(
     business_shortcode?: unknown;
     passkey?: unknown;
   },
-  dto: { invoiceId: string; phoneNumber: string; amount: number },
+  dto: {
+    invoiceId: string;
+    phoneNumber: string;
+    amount: number; // justified: whole-KES safe integer validated by initiateMpesa.
+  },
   nowMs: number,
 ): Promise<string> {
   const base = cfg.is_sandbox
@@ -46,7 +50,7 @@ export async function raiseMpesaStkPush(
       Password: password,
       Timestamp: ts,
       TransactionType: 'CustomerPayBillOnline',
-      Amount: Math.round(dto.amount),
+      Amount: dto.amount,
       PartyA: dto.phoneNumber,
       PartyB: shortcode,
       PhoneNumber: dto.phoneNumber,

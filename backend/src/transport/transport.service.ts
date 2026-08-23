@@ -14,8 +14,11 @@ export class TransportService {
   ) {}
 
   // ========== VEHICLES ==========
-  createVehicle(data: Prisma.transport_vehiclesUncheckedCreateInput) {
-    return this.fleet.createVehicle(data);
+  createVehicle(
+    data: Prisma.transport_vehiclesUncheckedCreateInput,
+    actorUserId: string,
+  ) {
+    return this.fleet.createVehicle(data, actorUserId);
   }
   findAllVehicles(tenantId: string, filters?: VehicleListFilters) {
     return this.fleet.findAllVehicles(tenantId, filters);
@@ -35,8 +38,11 @@ export class TransportService {
   }
 
   // ========== DRIVERS ==========
-  createDriver(data: Prisma.transport_driversUncheckedCreateInput) {
-    return this.fleet.createDriver(data);
+  createDriver(
+    data: Prisma.transport_driversUncheckedCreateInput,
+    actorUserId: string,
+  ) {
+    return this.fleet.createDriver(data, actorUserId);
   }
   findAllDrivers(
     tenantId: string,
@@ -59,8 +65,11 @@ export class TransportService {
   }
 
   // ========== ROUTES ==========
-  createRoute(data: Prisma.transport_routesUncheckedCreateInput) {
-    return this.routes.createRoute(data);
+  createRoute(
+    data: Prisma.transport_routesUncheckedCreateInput,
+    actorUserId: string,
+  ) {
+    return this.routes.createRoute(data, actorUserId);
   }
   findAllRoutes(
     tenantId: string,

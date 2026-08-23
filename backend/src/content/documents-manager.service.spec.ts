@@ -40,7 +40,12 @@ describe('DocumentsManagerService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
-      documents: { findFirst: jest.fn(), updateMany: jest.fn() },
+      documents: {
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+        count: jest.fn(),
+        updateMany: jest.fn(),
+      },
       $executeRaw: jest.fn().mockResolvedValue(1),
       $queryRaw: jest.fn().mockResolvedValue([]),
       $transaction: jest.fn((operation: (tx: unknown) => unknown) =>
@@ -67,6 +72,88 @@ describe('DocumentsManagerService', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  describe('list', () => {
+    it('returns a bounded tenant page and excludes restricted rows in SQL', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findMany.mockResolvedValue([ROW]);
+      prisma.documents.count.mockResolvedValue(3);
+
+      const result = await service.list('u1', [APP_ROLES.TEACHER], {
+        page: 2,
+        limit: 1,
+        documentType: 'administrative',
+        search: 'policy',
+      });
+
+      expect(prisma.documents.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          deleted_at: null,
+          is_archived: false,
+          category: 'administrative',
+          AND: [
+            {
+              OR: [
+                { access_level: null },
+                {
+                  access_level: {
+                    in: ['', 'public', 'staff', 'staff_only'],
+                  },
+                },
+                { uploaded_by: 'u1' },
+              ],
+            },
+            {
+              OR: [
+                { title: { contains: 'policy', mode: 'insensitive' } },
+                { file_name: { contains: 'policy', mode: 'insensitive' } },
+                { description: { contains: 'policy', mode: 'insensitive' } },
+              ],
+            },
+          ],
+        },
+        select: expect.any(Object),
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        skip: 1,
+        take: 1,
+      });
+      expect(prisma.documents.count).toHaveBeenCalledWith({
+        where: prisma.documents.findMany.mock.calls[0][0].where,
+      });
+      expect(result.items[0]).toMatchObject({ id: 'd1', file_url: '' });
+      expect(result.pageInfo).toEqual({
+        page: 2,
+        limit: 1,
+        total: 3,
+        hasMore: true,
+      });
+    });
+
+    it('does not add a restricted-row predicate for an admin reader', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findMany.mockResolvedValue([]);
+      prisma.documents.count.mockResolvedValue(0);
+
+      await service.list('u1', [APP_ROLES.ADMIN], {});
+
+      expect(prisma.documents.findMany.mock.calls[0][0].where).toEqual({
+        tenant_id: 't1',
+        deleted_at: null,
+        is_archived: false,
+      });
+      expect(prisma.documents.findMany.mock.calls[0][0].take).toBe(25);
+    });
+
+    it('fails instead of presenting an empty library when tenant resolution fails', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      await expect(
+        service.list('u1', [APP_ROLES.TEACHER], {}),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.documents.findMany).not.toHaveBeenCalled();
+      expect(prisma.documents.count).not.toHaveBeenCalled();
+    });
+  });
 
   describe('getById', () => {
     it('maps a tenant-owned row to the portal Document shape', async () => {

@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 /**
  * R72-13: idempotency lookup for POST /finance/invoices (CreateInvoiceWithItemsDto).
@@ -30,9 +31,7 @@ export async function findExistingFinanceInvoice(
   args: {
     clientRequestId?: string;
     studentId: string;
-    // justified: the caller's already-validated DTO number, used only to build
-    // an idempotency fingerprint — never persisted as money from here.
-    totalAmount: number; // justified: DTO number used only for an idempotency fingerprint
+    totalAmount: string;
     dueDate: Date;
   },
 ): Promise<{ id: string } | null> {
@@ -43,7 +42,11 @@ export async function findExistingFinanceInvoice(
     });
   }
 
-  if (!Number.isFinite(args.totalAmount) || args.totalAmount <= 0) return null;
+  try {
+    if (new Prisma.Decimal(args.totalAmount).lessThanOrEqualTo(0)) return null;
+  } catch {
+    return null;
+  }
 
   return prisma.invoices.findFirst({
     where: {

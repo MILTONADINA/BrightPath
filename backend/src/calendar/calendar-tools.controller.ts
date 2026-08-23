@@ -28,6 +28,10 @@ import {
   CheckConflictsDto,
   ExportCalendarQueryDto,
 } from './dto/calendar.dto';
+import {
+  resolveAcademicCalendarDates,
+  resolveCalendarDateRange,
+} from './calendar-tools-date-input.helper';
 
 @ApiTags('Calendar')
 @ApiBearerAuth('supabase-jwt')
@@ -50,8 +54,6 @@ export class CalendarToolsController {
     return profile.tenant_id;
   }
 
-  // ============ EXPORT ============
-
   @Get('export/ical')
   @Roles(
     UserRole.ADMIN,
@@ -70,10 +72,17 @@ export class CalendarToolsController {
     @Res() res: Response,
   ) {
     const tenantId = await this.getTenantId(user.sub);
+    const [startDate, endDate] = await resolveCalendarDateRange(
+      this.prisma,
+      tenantId,
+      query.startDate,
+      query.endDate,
+    );
     const events = await this.calendarService.getEvents(
       tenantId,
-      new Date(query.startDate),
-      new Date(query.endDate),
+      startDate,
+      endDate,
+      { userId: user.sub },
     );
     const ical = await this.calendarService.exportToICal(events);
     res.setHeader('Content-Type', 'text/calendar');
@@ -83,8 +92,6 @@ export class CalendarToolsController {
     );
     res.send(ical);
   }
-
-  // ============ ACADEMIC YEAR ============
 
   @Post('academic-year')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
@@ -98,15 +105,14 @@ export class CalendarToolsController {
     @CurrentUser() user: { sub: string },
   ) {
     const tenantId = await this.getTenantId(user.sub);
+    const dates = await resolveAcademicCalendarDates(
+      this.prisma,
+      tenantId,
+      dto,
+    );
     return this.calendarService.createAcademicYearCalendar(tenantId, {
       name: dto.name,
-      startDate: new Date(dto.startDate),
-      endDate: new Date(dto.endDate),
-      terms: (dto.terms || []).map((t) => ({
-        name: t.name,
-        startDate: new Date(t.startDate),
-        endDate: new Date(t.endDate),
-      })),
+      ...dates,
       holidays: [],
     });
   }
@@ -127,10 +133,16 @@ export class CalendarToolsController {
     @CurrentUser() user: { sub: string },
   ) {
     const tenantId = await this.getTenantId(user.sub);
+    const [startDate, endDate] = await resolveCalendarDateRange(
+      this.prisma,
+      tenantId,
+      dto.startDate,
+      dto.endDate,
+    );
     return this.calendarService.checkConflicts(
       tenantId,
-      new Date(dto.startDate),
-      new Date(dto.endDate),
+      startDate,
+      endDate,
       dto.attendees,
     );
   }

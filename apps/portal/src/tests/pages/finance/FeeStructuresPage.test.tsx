@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,13 +13,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const reads = vi.hoisted(() => ({ structuresError: null as Error | null, statsError: null as Error | null }));
 vi.mock('@/hooks/queries/useFinancial', () => ({
-  useFeeStructures: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useFeeStats: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useFeeStructures: () => ({ data: [], isLoading: false, error: reads.structuresError, refetch: vi.fn() }),
+  useFeeStats: () => ({ data: { currency: 'KES', totalInvoiced: 0, totalCollected: 0, totalOutstanding: 0, collectionRate: 0, invoiceCount: 0, paidInvoices: 0, overdueInvoices: 0 }, isLoading: false, error: reads.statsError, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title }: any) => <div data-testid="errorstate">{title}</div>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -58,9 +59,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  reads.structuresError = null;
+  reads.statsError = null;
+});
+
 describe('FeeStructuresPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<FeeStructuresPage />);
     expect(container).toBeTruthy();
+  });
+
+  it.each(['structuresError', 'statsError'] as const)('renders an error instead of fee zeroes when %s is set', (read) => {
+    reads[read] = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<FeeStructuresPage />);
+    expect(getByTestId('errorstate')).toHaveTextContent('Failed to load');
+    expect(queryByText('Total Invoiced')).toBeNull();
+    expect(queryByText('No fee structures')).toBeNull();
   });
 });

@@ -8,8 +8,15 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Payment, PaymentWithInvoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatSubscriptionMoney } from "@/lib/subscription-currency";
 
-export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
+type CurrencyPayment = Payment & { currency?: string | null };
+
+const formatPaymentMoney = (payment: CurrencyPayment): string => {
+  return formatSubscriptionMoney(payment.amount, payment.currency);
+};
+
+export function PaymentHistoryCard({ payments }: { payments: CurrencyPayment[] }) {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "completed":
@@ -76,7 +83,7 @@ export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
                     </TableCell>
                     <TableCell sx={{ fontWeight: 500, fontSize: { xs: '1rem', sm: '0.875rem' } }}>{payment.payment_reference}</TableCell>
                     <TableCell sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>{getPaymentMethodLabel((payment as PaymentWithInvoice).payment_method || payment.method)}</TableCell>
-                    <TableCell sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>KES {payment.amount.toLocaleString()}</TableCell>
+                    <TableCell sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>{formatPaymentMoney(payment)}</TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 0.75 } }}>
                         {getStatusIcon(payment.status)}

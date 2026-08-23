@@ -19,9 +19,9 @@ export async function applyPaymentToInvoiceRun(
   args: {
     paymentId: string;
     invoiceId: string;
-    amount: number;
+    amount: Prisma.Decimal.Value;
     tenantId: string;
-    expectedPaymentAmount?: Prisma.Decimal | number;
+    expectedPaymentAmount?: Prisma.Decimal.Value;
     expectedPaymentCurrency?: string | null;
   },
 ): Promise<boolean> {

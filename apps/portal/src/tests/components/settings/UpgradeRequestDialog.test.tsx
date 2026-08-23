@@ -23,12 +23,16 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
 
+vi.mock('@/lib/utils', () => ({
+  formatCurrency: (amount: number, currency: string) => `${currency} ${amount.toLocaleString('en-US')}`,
+}));
+
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: vi.fn().mockResolvedValue({
       data: {
         items: [
-          { id: 'tpl-1', name: 'Professional', pricing: { base_monthly: 5000 } },
+          { id: 'tpl-1', name: 'Professional', pricing: { base_monthly: 5000, currency: 'USD' } },
           { id: 'tpl-2', name: 'Enterprise', pricing: { base_monthly: 15000 } },
         ],
         total: 2,
@@ -185,6 +189,13 @@ describe('UpgradeRequestDialog', () => {
   it('shows plan selector', () => {
     wrap(<UpgradeRequestDialog open={true} onOpenChange={vi.fn()} currentPlan={null} />);
     expect(screen.getByTestId('select')).toBeTruthy();
+  });
+
+  it('uses each pricing row currency and surfaces an omitted unit as unknown', async () => {
+    wrap(<UpgradeRequestDialog open={true} onOpenChange={vi.fn()} currentPlan={null} />);
+    expect(await screen.findByText('- USD 5,000/mo')).toBeTruthy();
+    expect(screen.getByText('- Currency unavailable')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('KES');
   });
 
   it('POSTs only DTO-whitelisted fields (no organization_id/requested_by/status)', async () => {

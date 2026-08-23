@@ -12,7 +12,7 @@ import type {
   PlatformRevenueTotal,
 } from './types';
 import { PlanTemplate } from "@/types/common";
-import { fetchAllRows } from '../pagination';
+import { fetchBoundedRows } from '../bounded-rows';
 import { fetchAllPlatformTenantRows } from './tenant-pages';
 
 // Dashboard
@@ -96,11 +96,26 @@ export async function fetchPlatformAuditLogs(limit = 100): Promise<AuditLogEntry
     return data;
 }
 
+/**
+ * Ceiling on security-event rows materialised into the browser (INV-TRUTH-006).
+ *
+ * `/platform/audit-logs/security` takes only `PlatformPaginationQueryDto`
+ * (limit + after) — there is no date predicate that could bound the walk, and
+ * the trail is platform-wide and tenant-independent. `pageSize` below is a PAGE
+ * size, not a row budget (callers such as `useSecurityAuditLogs(limit)` pass
+ * their "limit" straight into it), so without this ceiling one page mount walks
+ * the entire security history into one array.
+ */
+export const SECURITY_AUDIT_MAX_ROWS = 5000;
+
 export async function fetchSecurityAuditLogs(pageSize = 100): Promise<AuditLogEntry[]> {
-    return fetchAllRows<AuditLogEntry>((after) =>
-        backendApi.get<AuditLogEntry[]>('/platform/audit-logs/security', {
-            params: { limit: pageSize, ...(after ? { after } : {}) }
-        })
+    return fetchBoundedRows<AuditLogEntry>(
+        'The platform security audit trail',
+        SECURITY_AUDIT_MAX_ROWS,
+        (after) =>
+            backendApi.get<AuditLogEntry[]>('/platform/audit-logs/security', {
+                params: { limit: pageSize, ...(after ? { after } : {}) }
+            })
     );
 }
 
@@ -135,12 +150,22 @@ export async function fetchLiveActivityFeed(limit = 50) {
 }
 
 // Transfer Requests
+/**
+ * Ceiling on transfer-request rows materialised per status (INV-TRUTH-006).
+ * `reviewed` is an append-only history with no date predicate on the endpoint,
+ * so the exhaustive walk needs a bound it cannot exceed.
+ */
+export const TRANSFER_REQUEST_MAX_ROWS = 5000;
+
 export async function fetchTransferRequests(): Promise<TransferRequest[]> {
     const fetchStatus = (status: 'pending' | 'reviewed') =>
-        fetchAllRows<TransferRequest>((after) =>
-            backendApi.get<TransferRequest[]>('/platform/transfer-requests', {
-                params: { limit: 100, status, ...(after ? { after } : {}) }
-            })
+        fetchBoundedRows<TransferRequest>(
+            `The ${status} transfer-request list`,
+            TRANSFER_REQUEST_MAX_ROWS,
+            (after) =>
+                backendApi.get<TransferRequest[]>('/platform/transfer-requests', {
+                    params: { limit: 100, status, ...(after ? { after } : {}) }
+                })
         );
     const [pending, reviewed] = await Promise.all([
         fetchStatus('pending'),

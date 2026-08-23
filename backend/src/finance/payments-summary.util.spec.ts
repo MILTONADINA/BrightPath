@@ -17,6 +17,7 @@ describe('sumCompletedPaymentsForStudent (R45 — unbounded completed total)', (
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
       },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'NGN' }) },
       $queryRaw: jest.fn().mockResolvedValue([{ amount: 150000 }]),
     } as never;
     const total = await sumCompletedPaymentsForStudent(prisma, 'u1', 's1');
@@ -26,6 +27,8 @@ describe('sumCompletedPaymentsForStudent (R45 — unbounded completed total)', (
     expect(sql).toContain('p.tenant_id');
     expect(sql).toContain('p.student_id');
     expect(sql).toContain("p.status = 'completed'");
+    expect(sql).toContain('p.currency');
+    expect((prisma as any).$queryRaw.mock.calls[0][0].values).toContain('NGN');
   });
 
   it('coerces a null aggregate (no completed payments) to 0', async () => {
@@ -33,6 +36,7 @@ describe('sumCompletedPaymentsForStudent (R45 — unbounded completed total)', (
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
       },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
       $queryRaw: jest.fn().mockResolvedValue([{ amount: null }]),
     } as never;
     expect(await sumCompletedPaymentsForStudent(prisma, 'u1', 's1')).toBe(0);

@@ -11,6 +11,18 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const hoisted = vi.hoisted(() => ({
+  profileResult: {
+    data: { id: 'stu1', user_id: 'u1' },
+    isLoading: false,
+    error: null as unknown,
+    refetch: vi.fn(),
+  },
+  termsResult: {
+    data: [{ id: 't1', name: 'Term 1', is_current: true }],
+    isLoading: false,
+    error: null as unknown,
+    refetch: vi.fn(),
+  },
   gradesResult: {
     data: [
       {
@@ -29,9 +41,9 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock('@/hooks/useStudentPortal', () => ({
-  useStudentProfile: () => ({ data: { id: 'stu1', user_id: 'u1' }, isLoading: false }),
+  useStudentProfile: () => hoisted.profileResult,
   useStudentGrades: () => hoisted.gradesResult,
-  useStudentTerms: () => ({ data: [{ id: 't1', name: 'Term 1', is_current: true }], isLoading: false }),
+  useStudentTerms: () => hoisted.termsResult,
 }));
 
 vi.mock('@/lib/api/grades', () => ({
@@ -106,6 +118,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 const resetGrades = () => {
+  hoisted.profileResult.error = null;
+  hoisted.termsResult.error = null;
   hoisted.gradesResult.error = null;
   hoisted.gradesResult.isLoading = false;
 };
@@ -152,6 +166,20 @@ describe('StudentGrades', () => {
     const { getByTestId, queryByTestId } = wrap(<StudentGrades />);
     expect(getByTestId('error-state')).toBeTruthy();
     expect(queryByTestId('grades-summary-cards')).toBeNull();
+  });
+
+  it('shows an error state instead of treating a failed profile read as not found', () => {
+    hoisted.profileResult.error = new Error('profile unavailable');
+    const { getByTestId, queryByTestId } = wrap(<StudentGrades />);
+    expect(getByTestId('error-state')).toBeTruthy();
+    expect(queryByTestId('grades-summary-cards')).toBeNull();
+  });
+
+  it('shows an error state instead of an empty term selector when terms fail', () => {
+    hoisted.termsResult.error = new Error('terms unavailable');
+    const { getByTestId, queryByTestId } = wrap(<StudentGrades />);
+    expect(getByTestId('error-state')).toBeTruthy();
+    expect(queryByTestId('select')).toBeNull();
   });
 
   // Regression: with no stored letter the badge fell back to a private 12-band

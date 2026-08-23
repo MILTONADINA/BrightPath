@@ -1,7 +1,11 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  attendanceOrganizationSqlFilter,
+  resolveAttendanceScope,
+} from './attendance-organization-scope.helper';
 
 type AttendanceTrendAggregate = {
   date: Date;
@@ -20,19 +24,23 @@ export class AttendanceTrendsService {
   constructor(private prisma: PrismaService) {}
 
   async getTrends(userId: string, days = 7) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user || !user.tenant_id)
-      throw new ForbiddenException('Tenant not found');
+    // INV-TENANCY-003: the portal documents this as "school-wide attendance
+    // trends for a date range", but the aggregate grouped every register in the
+    // TENANT by date — a school-A day at 100% was blended with school-B
+    // absences. attendance_records has no organization_id of its own; the
+    // school is reached through its class (classes.organization_id, NOT NULL).
+    const { tenantId, organizationId } = await resolveAttendanceScope(
+      this.prisma,
+      userId,
+      'Tenant not found',
+    );
 
     // attendance_records.date is @db.Date (date-only), so both SQL bounds and
     // output buckets must share the tenant's calendar-day authority. Server UTC
     // otherwise returns yesterday near midnight in UTC+ African zones. A
     // `days`-wide inclusive range begins `days - 1` days back; subtracting
     // `days` silently scanned an extra day (INV-TIME-001 / INV-VERIFY-013).
-    const endDay = await resolveTenantLocalDate(this.prisma, user.tenant_id);
+    const endDay = await resolveTenantLocalDate(this.prisma, tenantId);
     const endDate = new Date(`${endDay}T00:00:00.000Z`);
     const startDate = new Date(endDate);
     startDate.setUTCDate(startDate.getUTCDate() - (days - 1));
@@ -52,10 +60,11 @@ export class AttendanceTrendsService {
         FROM public.attendance_records AS r
         INNER JOIN public.attendance_entries AS e
           ON e.attendance_record_id = r.id
-        WHERE r.tenant_id = ${user.tenant_id}::uuid
-          AND e.tenant_id = ${user.tenant_id}::uuid
+        WHERE r.tenant_id = ${tenantId}::uuid
+          AND e.tenant_id = ${tenantId}::uuid
           AND r.date >= ${startDay}::date
           AND r.date <= ${endDay}::date
+          ${attendanceOrganizationSqlFilter(organizationId)}
         GROUP BY r.date
       `,
     );

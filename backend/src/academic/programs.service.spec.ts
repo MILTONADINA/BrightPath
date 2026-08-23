@@ -51,6 +51,11 @@ describe('ProgramsService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-parent' }]),
     $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
     student_program_enrollments: {
@@ -261,9 +266,12 @@ describe('ProgramsService', () => {
         id: 'prog-1',
         program_name: 'Updated',
       });
-      const result = await service.update('prog-1', 'tenant-1', {
-        program_name: 'Updated',
-      } as any);
+      const result = await service.update(
+        'prog-1',
+        'tenant-1',
+        { program_name: 'Updated' } as any,
+        'actor-1',
+      );
       expect(result.program_name).toBe('Updated');
     });
 
@@ -274,9 +282,14 @@ describe('ProgramsService', () => {
         id: '11111111-1111-4111-8111-111111111111',
       });
       mockPrismaService.programs.update.mockResolvedValue({ id: 'prog-1' });
-      await service.update('prog-1', 'tenant-1', {
-        organization_id: '11111111-1111-4111-8111-111111111111',
-      } as any);
+      await service.update(
+        'prog-1',
+        'tenant-1',
+        {
+          organization_id: '11111111-1111-4111-8111-111111111111',
+        } as any,
+        'actor-1',
+      );
       expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ tenant_id: 'tenant-1' }),
@@ -289,9 +302,14 @@ describe('ProgramsService', () => {
       mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
       await expect(
-        service.update('prog-1', 'tenant-1', {
-          organization_id: '22222222-2222-4222-8222-222222222222',
-        } as any),
+        service.update(
+          'prog-1',
+          'tenant-1',
+          {
+            organization_id: '22222222-2222-4222-8222-222222222222',
+          } as any,
+          'actor-1',
+        ),
       ).rejects.toThrow();
       expect(mockPrismaService.programs.update).not.toHaveBeenCalled();
     });

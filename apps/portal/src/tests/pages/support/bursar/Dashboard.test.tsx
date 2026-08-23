@@ -13,6 +13,11 @@ const money = vi.hoisted(() => ({ currency: 'KES' as string | null }));
 // Same trick for the outstanding row's due date, so the overdue-label tests can
 // move the invoice around the tenant's calendar day without a second mock tree.
 const outstanding = vi.hoisted(() => ({ due_date: '2025-12-31' as string | null }));
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Finance data unavailable</button>,
+}));
 
 vi.mock('@/hooks/useBursar', () => ({
   useBursarStats: () => ({
@@ -27,6 +32,8 @@ vi.mock('@/hooks/useBursar', () => ({
       pendingInvoices: 12,
     },
     isLoading: false,
+    error: reads.error,
+    refetch: reads.refetch,
   }),
   useRecentPayments: () => ({
     data: [
@@ -40,6 +47,8 @@ vi.mock('@/hooks/useBursar', () => ({
         students: { first_name: 'Alice', last_name: 'Kamau', admission_number: 'ADM001' },
       },
     ],
+    error: reads.error,
+    refetch: reads.refetch,
   }),
   // R24-01: rows carry total_amount / paid_amount (mapped at the api boundary
   // from the backend total_amount / amount_paid columns). The dashboard balance
@@ -55,6 +64,8 @@ vi.mock('@/hooks/useBursar', () => ({
         students: { first_name: 'Bob', last_name: 'Osei', admission_number: 'ADM002' },
       },
     ],
+    error: reads.error,
+    refetch: reads.refetch,
   }),
   useSendPaymentReminder: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -94,6 +105,21 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BursarDashboard', () => {
+  afterEach(() => {
+    reads.error = null;
+    reads.refetch.mockClear();
+  });
+
+  // INV-TRUTH-001: a rejected outstanding-account read previously reached the
+  // green "All fees collected" branch, while rejected KPIs rendered as zero.
+  it('renders a retryable error instead of financial zero/success claims', () => {
+    reads.error = new Error('finance offline');
+    const { getByTestId, queryByText } = wrap(<BursarDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    expect(queryByText('All fees collected')).toBeNull();
+    expect(queryByText('Total Expected')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<BursarDashboard />);
     expect(container).toBeTruthy();

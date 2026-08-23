@@ -8,10 +8,20 @@
 // 404-vs-200 answer, bypassing verify-email-otp's ten-attempt guard, and could
 // replay a valid code forever to spam the recipient and burn Resend quota.
 //
-// These tests drive the REAL reservation code (reserveVerificationResendSlot ->
-// _shared/identifier-rate-limit.ts) and the REAL fail-closed helpers against an
-// in-memory PostgREST-shaped store, then assert index.ts actually wires them in
-// the security-relevant order.
+// HOW THESE TESTS RUN (INV-VERIFY-023 / INV-VERIFY-024): every behavioural test
+// below invokes the REAL handler out of index.ts. `loadEdgeHandler` loads that
+// file verbatim and rewrites only its import specifiers — std/http `serve` to a
+// capture stub, supabase-js to an in-memory PostgREST double — so the closure
+// under test is the closure that ships, down to each `return`.
+//
+// The previous version of this file could not see that. It re-implemented the
+// handler's pipeline in a local `submitVerificationResend()` and asserted
+// against THAT, then checked index.ts only by searching its source text for
+// `if (!slot.allowed)` and friends. Deleting one keyword — the `return` in front
+// of the 429 Response — disabled the per-recipient budget in production (an
+// unlimited code-guessing oracle plus unlimited billable mail) while all 13
+// behavioural tests and all three source greps stayed green, because the string
+// was still there and the copy still returned 429.
 //
 // Run:
 //   deno test --no-lock --no-check --allow-all \
@@ -22,11 +32,19 @@ import {
   assertThrows,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 
+import { loadEdgeHandler } from "../_shared/testing/load-edge-handler.ts";
+import {
+  createFakeSupabaseClient,
+  type PostgrestOp,
+  type PostgrestResult,
+  setCreateClientStub,
+} from "../_shared/testing/fake-supabase-client.ts";
 import {
   type IdentifierLockStore,
 } from "../_shared/identifier-rate-limit.ts";
 import {
   RESEND_ATTEMPT_REASON,
+  RESEND_LOCK_NAMESPACE,
   RESEND_MAX_PER_WINDOW,
   RESEND_WINDOW_MS,
   requireExactCount,
@@ -36,6 +54,7 @@ import {
   resendWindowStartIso,
   VerificationResendIntegrityError,
 } from "./resend-limit.ts";
+import { identifierLockKey } from "../_shared/identifier-rate-limit.ts";
 
 // Distinctly tagged fixtures so a wrong-source value cannot coincidentally pass.
 const VICTIM = "victim.f1231@brightpath.africa";
@@ -43,7 +62,10 @@ const OTHER_RECIPIENT = "unrelated.z9@brightpath.africa";
 const REAL_CODE = "314159";
 const WRONG_CODE = "271828";
 const OTP_ROW_ID = "otp-row-F1231-real";
-const NOW_MS = Date.parse("2026-08-15T12:00:00.000Z");
+
+Deno.env.set("SUPABASE_URL", "https://stub.supabase.test");
+Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key-for-tests");
+Deno.env.set("RESEND_API_KEY", "resend-key-for-tests");
 
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest(
@@ -92,6 +114,8 @@ class FakeDb {
   fault: DbFault = "none";
   reservations = 0;
   lookups = 0;
+  /** Attempt row reserved by the request currently in flight. */
+  lastReservedId: string | null = null;
   private nextAttempt = 1;
 
   store(): IdentifierLockStore {
@@ -163,6 +187,7 @@ class FakeDb {
     };
     this.attempts.push(row);
     this.reservations += 1;
+    this.lastReservedId = row.id;
     return { data: { id: row.id }, error: null };
   }
 
@@ -177,58 +202,182 @@ class FakeDb {
     );
     return { data: match ? { id: match.id } : null, error: null };
   }
+
+  markDelivered(attemptId: string) {
+    const row = this.attempts.find((attempt) => attempt.id === attemptId);
+    if (!row) return { data: null, error: null };
+    row.success = true;
+    return { data: { id: row.id }, error: null };
+  }
+
+  /**
+   * Move every recorded issuance/attempt further into the past. The handler
+   * reads the wall clock, so sliding the ROWS is how a later window is
+   * observed — equivalent to advancing time, without stubbing Date.
+   */
+  ageBy(ms: number) {
+    for (const row of this.otps) {
+      row.created_at -= ms;
+      row.expires_at -= ms;
+    }
+    for (const row of this.attempts) row.created_at -= ms;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The REAL handler, loaded from index.ts with only its imports redirected.
+// ---------------------------------------------------------------------------
+
+const ENTRYPOINT = new URL("./index.ts", import.meta.url);
+
+const loaded = await loadEdgeHandler(ENTRYPOINT, {
+  "https://deno.land/std@0.220.0/http/server.ts": new URL(
+    "../_shared/testing/serve-capture.ts",
+    import.meta.url,
+  ).href,
+  "https://esm.sh/@supabase/supabase-js@2.7.1": new URL(
+    "../_shared/testing/fake-supabase-client.ts",
+    import.meta.url,
+  ).href,
+});
+const handler = loaded.handler;
+
+function filterValue(op: PostgrestOp, column: string): unknown {
+  return op.filters.find((filter) => filter.column === column)?.value;
+}
+
+/** Translate the handler's real PostgREST calls onto the in-memory tables. */
+function responderFor(db: FakeDb) {
+  return async (op: PostgrestOp): Promise<PostgrestResult> => {
+    const store = db.store();
+    if (op.table === "idempotency_keys") {
+      if (op.verb === "insert") {
+        return await store.insert(
+          op.payload as {
+            key: string;
+            method: string;
+            path: string;
+            expires_at: string;
+          },
+        );
+      }
+      if (op.verb === "delete") {
+        const key = String(filterValue(op, "key"));
+        const expiredCutoff = op.filters.find((filter) =>
+          filter.column === "expires_at" && filter.op === "lt"
+        );
+        return await (expiredCutoff
+          ? store.deleteExpired(key, String(expiredCutoff.value))
+          : store.release(key, String(filterValue(op, "path"))));
+      }
+    }
+
+    const nowMs = Date.now();
+    if (op.table === "email_otps") {
+      if (op.selectOptions?.head === true) {
+        const windowStartMs = Date.parse(
+          String(filterValue(op, "created_at")),
+        );
+        return db.countIssuances(String(filterValue(op, "email")), windowStartMs);
+      }
+      return db.lookupOtp(
+        String(filterValue(op, "email")),
+        String(filterValue(op, "otp")),
+        nowMs,
+      );
+    }
+
+    if (op.table === "login_attempts") {
+      if (op.verb === "insert") {
+        const payload = op.payload as { email?: string };
+        return db.insertAttempt(String(payload?.email), nowMs);
+      }
+      if (op.verb === "update") {
+        return db.markDelivered(String(filterValue(op, "id")));
+      }
+      if (op.selectOptions?.head === true) {
+        const windowStartMs = Date.parse(
+          String(filterValue(op, "created_at")),
+        );
+        assertEquals(
+          filterValue(op, "failure_reason"),
+          RESEND_ATTEMPT_REASON,
+          "this endpoint's own slots must be counted under its own tag",
+        );
+        return db.countAttempts(String(filterValue(op, "email")), windowStartMs);
+      }
+    }
+
+    throw new Error(
+      `unexpected query: ${op.verb} ${op.table} ${JSON.stringify(op.filters)}`,
+    );
+  };
 }
 
 interface SubmitOutcome {
   status: number;
   emailSent: boolean;
   attemptId: string | null;
+  idempotencyKey: string | null;
+  body: Record<string, unknown>;
 }
 
 /**
- * The handler's decision pipeline (mirrors index.ts, whose wiring is asserted by
- * the source tests at the bottom): reserve a durable slot for the recipient,
- * THEN look the code up, then send.
+ * Drive the deployed handler exactly as the edge runtime would: an anon-key
+ * POST carrying the recipient and the code. No decision logic lives here — the
+ * status codes below are the handler's own.
  */
 async function submitVerificationResend(
   db: FakeDb,
   email: string,
   code: string,
-  nowMs: number = NOW_MS,
 ): Promise<SubmitOutcome> {
-  const windowStartMs = Date.parse(resendWindowStartIso(nowMs));
-  try {
-    const slot = await reserveVerificationResendSlot({
-      store: db.store(),
-      email,
-      nowMs,
-      countRecent: () =>
-        Promise.resolve(
-          requireExactCount(
-            db.countIssuances(email, windowStartMs),
-            "verification code issuance",
-          ) +
-            requireExactCount(
-              db.countAttempts(email, windowStartMs),
-              "verification email resend",
-            ),
-        ),
-      reserveAttempt: () =>
-        Promise.resolve(requireReservedAttempt(db.insertAttempt(email, nowMs))),
-    });
-    if (!slot.allowed) {
-      return { status: 429, emailSent: false, attemptId: null };
+  setCreateClientStub(() =>
+    createFakeSupabaseClient({ respond: responderFor(db) })
+  );
+  db.lastReservedId = null;
+
+  let emailSent = false;
+  let idempotencyKey: string | null = null;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : String(input);
+    if (!url.startsWith("https://api.resend.com/")) {
+      throw new Error(`unexpected outbound request to ${url}`);
     }
-    const otpRow = requireOtpLookup(
-      db.lookupOtp(email, await sha256Hex(code), nowMs),
+    emailSent = true;
+    idempotencyKey =
+      (init?.headers as Record<string, string>)?.["Idempotency-Key"] ?? null;
+    return Promise.resolve(
+      new Response(JSON.stringify({ id: "resend-message-1" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
     );
-    if (!otpRow) return { status: 404, emailSent: false, attemptId: slot.value };
-    return { status: 200, emailSent: true, attemptId: slot.value };
-  } catch (error) {
-    if (error instanceof VerificationResendIntegrityError) {
-      return { status: 503, emailSent: false, attemptId: null };
-    }
-    throw error;
+    // deno-lint-ignore no-explicit-any
+  }) as any;
+
+  try {
+    const response = await handler(
+      new Request("https://edge.test/send-verification-email", {
+        method: "POST",
+        headers: {
+          "apikey": "anon-key-shipped-in-every-client",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ to: email, code }),
+      }),
+    );
+    const body = await response.json();
+    return {
+      status: response.status,
+      emailSent,
+      attemptId: db.lastReservedId,
+      idempotencyKey,
+      body,
+    };
+  } finally {
+    globalThis.fetch = realFetch;
   }
 }
 
@@ -236,7 +385,7 @@ async function seedIssuedCode(
   db: FakeDb,
   email = VICTIM,
   code = REAL_CODE,
-  createdAtMs = NOW_MS - 60_000,
+  createdAtMs = Date.now() - 60_000,
 ): Promise<void> {
   db.otps.push({
     id: OTP_ROW_ID,
@@ -247,6 +396,25 @@ async function seedIssuedCode(
     created_at: createdAtMs,
   });
 }
+
+// ---------------------------------------------------------------------------
+// LOADER INTEGRITY — if this fails, nothing below is testing index.ts.
+// ---------------------------------------------------------------------------
+
+Deno.test("the subject under test is the deployed entrypoint, not a copy", () => {
+  assertEquals(
+    loaded.rewrites["https://deno.land/std@0.220.0/http/server.ts"],
+    new URL("../_shared/testing/serve-capture.ts", import.meta.url).href,
+    "serve must be captured, never bound to a port",
+  );
+  assert(
+    loaded.rewrites["./resend-limit.ts"]?.endsWith(
+      "send-verification-email/resend-limit.ts",
+    ),
+    "the REAL reservation module must be loaded, not a double",
+  );
+  assertEquals(typeof handler, "function");
+});
 
 // ---------------------------------------------------------------------------
 // REGRESSION — every one of these was unlimited / silently wrong pre-fix.
@@ -284,12 +452,12 @@ Deno.test("F1231 regression: a valid code cannot be replayed without limit", asy
   const db = new FakeDb();
   await seedIssuedCode(db);
 
-  const statuses: number[] = [];
+  const outcomes: SubmitOutcome[] = [];
   for (let attempt = 0; attempt < RESEND_MAX_PER_WINDOW + 1; attempt++) {
-    statuses.push((await submitVerificationResend(db, VICTIM, REAL_CODE)).status);
+    outcomes.push(await submitVerificationResend(db, VICTIM, REAL_CODE));
   }
 
-  assert(statuses.length > 0);
+  const statuses = outcomes.map((outcome) => outcome.status);
   assert(statuses.includes(200), "the genuine code must send at least once");
   assertEquals(
     statuses.filter((status) => status === 200).length,
@@ -297,6 +465,11 @@ Deno.test("F1231 regression: a valid code cannot be replayed without limit", asy
     "replays beyond the recipient's window budget must be refused",
   );
   assertEquals(statuses[statuses.length - 1], 429);
+  assertEquals(
+    outcomes.filter((outcome) => outcome.emailSent).length,
+    RESEND_MAX_PER_WINDOW - 1,
+    "a refused replay must not reach Resend at all",
+  );
 });
 
 Deno.test("F1231 regression: the reservation happens BEFORE the code is compared", async () => {
@@ -315,32 +488,20 @@ Deno.test("F1231 regression: a concurrent guess cannot share one stale count", a
   const db = new FakeDb();
   await seedIssuedCode(db);
 
-  // Hold the identifier lock as if a parallel request were mid-reservation.
-  let held = false;
-  const firstResult = reserveVerificationResendSlot({
-    store: db.store(),
-    email: VICTIM,
-    nowMs: NOW_MS,
-    countRecent: async () => {
-      held = true;
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      return 0;
-    },
-    reserveAttempt: () =>
-      Promise.resolve(requireReservedAttempt(db.insertAttempt(VICTIM, NOW_MS))),
+  // Hold the recipient's identifier lock as a parallel request would, with an
+  // unexpired lease owned by someone else.
+  const heldKey = await identifierLockKey(RESEND_LOCK_NAMESPACE, VICTIM);
+  db.locks.set(heldKey, {
+    path: "/edge-rate-limit/other-worker",
+    expiresAtMs: Date.now() + 30_000,
   });
-  // Bounded wait: a limiter that never counts must FAIL here, not hang.
-  for (let waited = 0; !held && waited < 200; waited++) {
-    await new Promise((resolve) => setTimeout(resolve, 5));
-  }
-  assert(held, "the reservation must read the count under the identifier lock");
 
   const concurrent = await submitVerificationResend(db, VICTIM, WRONG_CODE);
-  const first = await firstResult;
 
   assertEquals(concurrent.status, 429, "the racing request must be refused");
   assertEquals(concurrent.attemptId, null);
-  assertEquals(first.allowed, true, "the lock holder still completes");
+  assertEquals(db.reservations, 0);
+  assertEquals(db.lookups, 0, "no unmetered code comparison may happen");
 });
 
 Deno.test("F1231 regression: an unavailable count fails closed — no reservation, no send", async () => {
@@ -402,7 +563,17 @@ Deno.test("preservation: a genuine unexpired code is still emailed", async () =>
   assert(outcome.attemptId !== null);
   assertEquals(db.reservations, 1);
   assertEquals(
-    db.lookupOtp(VICTIM, await sha256Hex(REAL_CODE), NOW_MS).data?.id,
+    outcome.idempotencyKey,
+    `verification-email:${outcome.attemptId}`,
+    "the send must be keyed to the exact slot it consumed",
+  );
+  assertEquals(
+    db.attempts.find((row) => row.id === outcome.attemptId)?.success,
+    true,
+    "a delivered send reclassifies its own reserved slot",
+  );
+  assertEquals(
+    db.lookupOtp(VICTIM, await sha256Hex(REAL_CODE), Date.now()).data?.id,
     OTP_ROW_ID,
     "the lookup must resolve the tagged issued row",
   );
@@ -430,10 +601,11 @@ Deno.test("preservation: a genuinely absent code still renders as 404, not an er
 
   const wrongCode = await submitVerificationResend(db, VICTIM, WRONG_CODE);
   assertEquals(wrongCode.status, 404);
+  assertEquals(wrongCode.emailSent, false);
 
   // An expired issuance is also legitimately "no matching code".
   const expiredDb = new FakeDb();
-  await seedIssuedCode(expiredDb, VICTIM, REAL_CODE, NOW_MS - 30 * 60 * 1000);
+  await seedIssuedCode(expiredDb, VICTIM, REAL_CODE, Date.now() - 30 * 60 * 1000);
   assert(expiredDb.otps.length > 0, "fixture must contain the expired row");
   const expired = await submitVerificationResend(expiredDb, VICTIM, REAL_CODE);
   assertEquals(expired.status, 404);
@@ -474,121 +646,87 @@ Deno.test("preservation: slots outside the window stop counting", async () => {
     429,
   );
 
-  const laterMs = NOW_MS + RESEND_WINDOW_MS + 1_000;
-  await seedIssuedCode(db, VICTIM, REAL_CODE, laterMs - 60_000);
-  const later = await submitVerificationResend(db, VICTIM, REAL_CODE, laterMs);
+  // Every spent slot ages out of the sliding window; a fresh issuance follows.
+  db.ageBy(RESEND_WINDOW_MS + 1_000);
+  await seedIssuedCode(db, VICTIM, REAL_CODE);
+  const later = await submitVerificationResend(db, VICTIM, REAL_CODE);
 
   assertEquals(later.status, 200, "the window must slide, not lock out forever");
 });
 
-Deno.test("preservation: requireExactCount accepts a genuine zero", () => {
+Deno.test("preservation: the transport gate still refuses a caller with no api key", async () => {
+  const db = new FakeDb();
+  await seedIssuedCode(db);
+  setCreateClientStub(() =>
+    createFakeSupabaseClient({ respond: responderFor(db) })
+  );
+
+  const response = await handler(
+    new Request("https://edge.test/send-verification-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ to: VICTIM, code: REAL_CODE }),
+    }),
+  );
+  await response.body?.cancel();
+
+  assertEquals(response.status, 401);
+  assertEquals(db.reservations, 0);
+});
+
+// ---------------------------------------------------------------------------
+// UNIT — the fail-closed helpers the handler above depends on.
+// ---------------------------------------------------------------------------
+
+Deno.test("requireExactCount accepts a genuine zero and refuses an unavailable one", () => {
   assertEquals(requireExactCount({ count: 0, error: null }, "issuance"), 0);
   assertEquals(requireExactCount({ count: 4, error: null }, "issuance"), 4);
+  assertThrows(
+    () => requireExactCount({ count: null, error: null }, "issuance"),
+    VerificationResendIntegrityError,
+  );
+  assertThrows(
+    () => requireReservedAttempt({ data: null, error: null }),
+    VerificationResendIntegrityError,
+  );
   assertEquals(
-    resendWindowStartIso(NOW_MS),
-    new Date(NOW_MS - RESEND_WINDOW_MS).toISOString(),
+    resendWindowStartIso(1_000_000_000_000),
+    new Date(1_000_000_000_000 - RESEND_WINDOW_MS).toISOString(),
   );
 });
 
-// ---------------------------------------------------------------------------
-// WIRING — index.ts must use the reservation, in the order that makes it safe.
-// ---------------------------------------------------------------------------
+Deno.test("the shared reservation primitive serialises count and reserve", async () => {
+  const db = new FakeDb();
+  let held = false;
+  const firstResult = reserveVerificationResendSlot({
+    store: db.store(),
+    email: VICTIM,
+    countRecent: async () => {
+      held = true;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return 0;
+    },
+    reserveAttempt: () =>
+      Promise.resolve(
+        requireReservedAttempt(db.insertAttempt(VICTIM, Date.now())),
+      ),
+  });
+  for (let waited = 0; !held && waited < 200; waited++) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert(held, "the reservation must read the count under the identifier lock");
 
-const handlerSource = await Deno.readTextFile(
-  new URL("./index.ts", import.meta.url),
-);
+  const racing = await reserveVerificationResendSlot({
+    store: db.store(),
+    email: VICTIM,
+    countRecent: () => Promise.resolve(0),
+    reserveAttempt: () =>
+      Promise.resolve(
+        requireReservedAttempt(db.insertAttempt(VICTIM, Date.now())),
+      ),
+  });
+  const first = await firstResult;
 
-Deno.test("wiring: index.ts reserves a durable slot before the code lookup and the send", () => {
-  assert(
-    handlerSource.includes(
-      'from "./resend-limit.ts"',
-    ),
-    "index.ts must import the reservation module",
-  );
-
-  const reserveAt = handlerSource.indexOf(
-    "await reserveVerificationResendSlot({",
-  );
-  const refuseAt = handlerSource.indexOf("if (!slot.allowed)", reserveAt);
-  const lookupAt = handlerSource.indexOf("requireOtpLookup(", refuseAt);
-  const notFoundAt = handlerSource.indexOf("if (!otpRow)", lookupAt);
-  const sendAt = handlerSource.indexOf("https://api.resend.com/emails", notFoundAt);
-
-  assert(reserveAt >= 0, "the slot reservation must exist");
-  assert(refuseAt > reserveAt, "a spent budget must short-circuit with 429");
-  assert(lookupAt > refuseAt, "the code lookup happens after the reservation");
-  assert(notFoundAt > lookupAt);
-  assert(sendAt > notFoundAt, "Resend is called only after both gates");
-});
-
-Deno.test("wiring: the window budget counts this endpoint's own attempts", () => {
-  const countAt = handlerSource.indexOf("countRecent:");
-  const reserveAt = handlerSource.indexOf("reserveAttempt:", countAt);
-  assert(countAt >= 0, "the budget must be computed");
-  assert(reserveAt > countAt, "the reservation follows the count");
-
-  // Only the COUNT expression, so the reservation's own login_attempts insert
-  // cannot satisfy these assertions (it did in a first draft of this test).
-  const countExpression = handlerSource.slice(countAt, reserveAt);
-  assert(
-    countExpression.includes('.from("email_otps")'),
-    "issuances stay counted",
-  );
-  assert(
-    countExpression.includes('.from("login_attempts")'),
-    "this endpoint's own slots must be counted too",
-  );
-  assert(
-    countExpression.includes('.eq("failure_reason", RESEND_ATTEMPT_REASON)'),
-    "the attempt count must be scoped to this endpoint's tag",
-  );
-  assertEquals(
-    countExpression.split('{ count: "exact", head: true }').length - 1,
-    2,
-    "both ledgers must be head-counted",
-  );
-  assertEquals(
-    countExpression.split("requireExactCount(").length - 1,
-    2,
-    "both counts must fail closed when unavailable",
-  );
-  assert(
-    countExpression.includes('.gte("created_at", windowStart)'),
-    "both counts must be window-scoped",
-  );
-
-  const reserveExpression = handlerSource.slice(reserveAt);
-  const insertAt = reserveExpression.indexOf(".insert({");
-  assert(insertAt >= 0, "every invocation must persist a slot");
-  assert(
-    reserveExpression.slice(0, insertAt).includes("requireReservedAttempt("),
-    "the persisted slot must be verified, not an unchecked insert",
-  );
-  assert(
-    handlerSource.includes("failure_reason: RESEND_ATTEMPT_REASON"),
-    "the reserved row must carry this endpoint's tag",
-  );
-  // The pre-fix limiter read a count it never wrote and compared it inline.
-  assertEquals(
-    handlerSource.includes("count !== null && count >= RESEND_MAX_PER_WINDOW"),
-    false,
-    "the unmetered inline count must be gone",
-  );
-});
-
-Deno.test("wiring: accounting outages answer 503, and the delivery is bound to its slot", () => {
-  assert(
-    handlerSource.includes("error instanceof VerificationResendIntegrityError"),
-    "integrity failures must map to 503, not 400",
-  );
-  assert(
-    handlerSource.includes("error instanceof IdentifierRateLimitError"),
-    "lock failures must map to 503 as well",
-  );
-  assert(
-    handlerSource.includes(
-      '"Idempotency-Key": `verification-email:${attemptId}`',
-    ),
-    "the send must be keyed to the reserved slot",
-  );
+  assertEquals(racing.allowed, false, "the racing reservation must be refused");
+  assertEquals(first.allowed, true, "the lock holder still completes");
 });

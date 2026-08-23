@@ -2,13 +2,11 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
   IsOptional,
-  IsNumber,
   IsUUID,
   IsBoolean,
-  Min,
-  Max,
   MaxLength,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // Swagger previously collapsed this documented PATCH payload into the
 // financial controller's undecorated schema, publishing no editable fields.
@@ -33,14 +31,14 @@ export class FinanceUpdateFeeStructureDto {
   // an unbounded / non-finite money value cannot reach fee math.
   @ApiPropertyOptional({
     description: 'Total amount',
+    type: String,
+    example: '25000.00',
     minimum: 0,
     maximum: 10_000_000,
   })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  amount?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  amount?: string;
 
   @ApiPropertyOptional({ description: 'Billing frequency', maxLength: 50 })
   @IsOptional()

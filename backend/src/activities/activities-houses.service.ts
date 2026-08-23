@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -15,7 +19,21 @@ export class ActivitiesHousesService {
   constructor(private prisma: PrismaService) {}
 
   // ── Houses ────────────────────────────────────────────────────────────
-  async findHouses(tenantId: string) {
+  async findHouses(tenantId: string, requestedOrganizationId?: string) {
+    let organizationId = requestedOrganizationId;
+    if (!organizationId) {
+      const organizations = await this.prisma.organizations.findMany({
+        where: { tenant_id: tenantId },
+        select: { id: true },
+        take: 2,
+      });
+      if (organizations.length !== 1) {
+        throw new BadRequestException(
+          'organization_id is required when listing houses for a multi-school tenant',
+        );
+      }
+      organizationId = organizations[0].id;
+    }
     // R70: student_house_assignments is one row PER (student, academic_year), and
     // assignStudentToHouse never sets is_active=false — so an unfiltered _count
     // accumulates EVERY member the house ever had across all years (a student who
@@ -27,7 +45,7 @@ export class ActivitiesHousesService {
       select: { id: true },
     });
     return this.prisma.houses.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, organization_id: organizationId },
       include: {
         _count: {
           select: {

@@ -72,6 +72,7 @@ const paidInvoice = (id: string, amount: number, daysAgo = 0): any => ({
   status: 'paid',
   total_amount: amount,
   paid_amount: amount,
+  currency: 'GHS',
   paid_at: new Date(Date.now() - daysAgo * 86400000).toISOString(),
   billing_period_start: '2024-01-01T00:00:00Z',
   billing_period_end: '2024-01-31T00:00:00Z',
@@ -147,10 +148,9 @@ describe('RevenueReportCard', () => {
     expect(screen.getByText('Revenue Analytics')).toBeTruthy();
   });
 
-  it('shows KES in collection rate breakdown', () => {
-    render(wrap(<RevenueReportCard invoices={[]} />));
-    const kes = screen.getAllByText(/KES/i);
-    expect(kes.length).toBeGreaterThan(0);
+  it('shows the invoice rows currency in the collection breakdown', () => {
+    render(wrap(<RevenueReportCard invoices={[paidInvoice('i1', 10000)]} />));
+    expect(screen.getAllByText(/GH₵/).length).toBeGreaterThan(0);
   });
 
   it('shows days label for avg collection time', () => {
@@ -162,8 +162,8 @@ describe('RevenueReportCard', () => {
   // with NO total_amount/paid_amount. The card must read `amount` and never render NaN.
   it('renders finite numbers (never NaN) for real subscription-invoice shape', () => {
     const subscriptionInvoices: any[] = [
-      { id: 's1', tenant_id: 't1', amount: 10000, status: 'paid', due_date: '2024-02-01', paid_date: '2024-01-28' },
-      { id: 's2', tenant_id: 't1', amount: 5000, status: 'pending', due_date: '2024-03-01' },
+      { id: 's1', tenant_id: 't1', amount: 10000, currency: 'GHS', status: 'paid', due_date: '2024-02-01', paid_date: '2024-01-28' },
+      { id: 's2', tenant_id: 't1', amount: 5000, currency: 'GHS', status: 'pending', due_date: '2024-03-01' },
     ];
     const { container } = render(wrap(<RevenueReportCard invoices={subscriptionInvoices} />));
     expect(container.textContent).not.toMatch(/NaN/);

@@ -89,16 +89,6 @@ export class UsersAdminController {
     return this.usersRolesService.getUserRoles(id, user.sub, user.tenant_id);
   }
 
-  @Get(':id/max-role-level')
-  @SkipRoles()
-  @ApiOperation({ summary: "Get a user's max (inverted) role level" })
-  getMaxRoleLevel(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.usersRolesService.getMaxRoleLevel(id, user.sub, user.tenant_id);
-  }
-
   // NOTE: Dynamic :id routes must come AFTER static routes like 'profiles-with-roles'
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)

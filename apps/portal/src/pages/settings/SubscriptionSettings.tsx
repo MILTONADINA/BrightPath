@@ -82,7 +82,7 @@ export default function SubscriptionSettings() {
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscription & Billing</Box>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscription &amp; Billing</Box>
         <Box component="p" sx={{ color: 'text.secondary' }}>
           Manage your subscription plan and view usage
         </Box>

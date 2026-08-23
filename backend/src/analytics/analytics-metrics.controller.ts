@@ -88,39 +88,6 @@ export class AnalyticsMetricsController {
     return this.statsService.calculateRealTimeUsage(user.userId);
   }
 
-  @Get('system/health')
-  @ApiOperation({ summary: 'Fetch system health metrics' })
-  @ApiResponse({ status: 200, description: 'Success' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  // Platform-wide infra metrics (information_schema table count across all
-  // tenants' data model) — restricted to platform operators, not school admins
-  // (cross-tenant info-leak; matches sibling getNetworkAnalytics gating).
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async fetchSystemHealthMetrics() {
-    return this.statsService.fetchSystemHealthMetrics();
-  }
-
-  @Get('performance/metrics')
-  @ApiOperation({ summary: 'Fetch performance metrics' })
-  @ApiResponse({ status: 200, description: 'Success' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  // Platform-wide infra metric (pg_database_size of the shared multi-tenant
-  // DB) — restricted to platform operators, not school admins (cross-tenant
-  // info-leak; matches sibling getNetworkAnalytics gating).
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async fetchPerformanceMetrics() {
-    return this.statsService.fetchPerformanceMetrics();
-  }
-
-  @Get('network/analytics')
-  @ApiOperation({ summary: 'Get network analytics' })
-  @ApiResponse({ status: 200, description: 'Success' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async getNetworkAnalytics() {
-    return this.statsService.getNetworkAnalytics();
-  }
-
   @Get('student/enrollment-stats')
   @ApiOperation({ summary: 'Get student enrollment statistics' })
   @ApiResponse({ status: 200, description: 'Success' })

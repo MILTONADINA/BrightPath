@@ -35,7 +35,7 @@ const MIN_GATE_SOURCES = 50;
 const WALKS =
   /\bfind \S|os\.walk\(|readdirSync|glob\.glob|\bgrep -r|git ls-files|"ls-files"|git status --porcelain/;
 const FLOORED =
-  /require_files|scanned only|MIN_FILES|files_scanned|MIN_BLOCKS|MIN_TARGETS|MIN_COMPILED|scanned <|audited only|len\(candidates\) </;
+  /require_files|scanned only|MIN_FILES|files_scanned|MIN_BLOCKS|MIN_TARGETS|MIN_COMPILED|scanned <|audited only|len\(candidates\) <|ROOTS_OK|CORPUS_OK/;
 /** Gates that legitimately do not walk a tree are simply never flagged. */
 
 export function hasAggregateMultiRootWalk(source) {
@@ -157,6 +157,18 @@ export function hasAggregateMultiRootWalk(source) {
 
 export function lacksAnyFloor(source) {
   return WALKS.test(source) && !FLOORED.test(source);
+}
+
+/** Parse both top-level `hr; echo "[14]"` and indented sub-gate headers. */
+export function gateHeadersIn(lines) {
+  const headers = [];
+  lines.forEach((line, index) => {
+    const match = line.match(
+      /^\s*(?:hr;\s*)?echo\s+["']\s*\[(\d+[a-z]?)\]/,
+    );
+    if (match) headers.push({ index, gate: match[1] });
+  });
+  return headers;
 }
 
 function walkJavaScriptSources(dir, out = []) {
@@ -292,6 +304,22 @@ const SELFTEST_CASES = [
         'const names = readdirSync(ROOT); if (names.length < MIN_FILES) throw Error();',
       ),
   },
+  {
+    name: 'an indented sub-gate header is a real boundary',
+    want: true,
+    run: () =>
+      gateHeadersIn([
+        'hr; echo "[14] parent"',
+        'echo "     [14a] CI audit"',
+        'echo "     [14b] local audit"',
+      ]).map(({ gate }) => gate).join(',') === '14,14a,14b',
+  },
+  {
+    name: 'a prose reference to another gate is not a boundary',
+    want: true,
+    run: () =>
+      gateHeadersIn(['echo "     Gate [11] covers the backend"']).length === 0,
+  },
 ];
 
 export function selftest() {
@@ -319,11 +347,7 @@ function main() {
   }
 
   const lines = readFileSync(SCRIPT, 'utf8').split('\n');
-  const headers = [];
-  lines.forEach((line, i) => {
-    const m = line.match(/echo "\[(\d+[a-z]?)\]/);
-    if (m) headers.push({ index: i, gate: m[1] });
-  });
+  const headers = gateHeadersIn(lines);
 
   if (headers.length < 20) {
     console.error(

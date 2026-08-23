@@ -1,9 +1,10 @@
 // Edge Function: GDPR Delete Data — SELF-SERVICE right to erasure.
 //
-// SCOPE CONTRACT (F1167). This endpoint erases ONLY the authenticated caller's
-// own account: it records one gdpr_requests row for `user.id` and archives that
-// one profile. Tenant-wide erasure ("delete every record for this school") is a
-// different, server-authoritative workflow — the canonical NestJS
+// SCOPE CONTRACT (F1167). This endpoint accepts a request ONLY for the
+// authenticated caller's own account: it records one gdpr_requests row for
+// `user.id` and archives that one profile. It does not erase stored data.
+// Tenant-wide erasure ("delete every record for this school") is a different,
+// server-authoritative workflow — the canonical NestJS
 // POST /settings/data-privacy/deletion-request controller, which atomically
 // writes the tenant-scoped system_settings request plus its audit_logs row.
 // Before this contract existed, a caller asking for tenant-wide deletion was
@@ -191,20 +192,26 @@ export async function handleGdprDeleteData(
     }
 
     const makeClient = dependencies.createSupabaseClient ?? createClient;
-    const supabase = makeClient(supabaseUrl, supabaseServiceKey, {
+    const authClient = makeClient(supabaseUrl, supabaseServiceKey, {
       global: { headers: { Authorization: authHeader } },
     });
+    const serviceClient = makeClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
 
-    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const { data: authData, error: authError } = await authClient.auth
+      .getUser();
     const user = authData?.user ?? null;
     if (authError || !user) {
       return jsonResponse({ error: "Unauthorized" }, 401, origin);
     }
 
     // Resolve the caller's tenant so the request log is tenant-scoped. The
-    // edge client carries the caller's JWT, so RLS confines this read to their
-    // own profile row. tenant_id may be null for a first owner pre-tenant.
-    const { data: profile, error: profileFetchError } = await supabase
+    // service client has no caller-header override. Every data mutation below
+    // is bound to the immutable id returned by getUser(), so the function keeps
+    // its self-only contract without requiring direct profiles/GDPR grants.
+    // tenant_id may be null for a first owner pre-tenant.
+    const { data: profile, error: profileFetchError } = await serviceClient
       .from("profiles")
       .select("tenant_id")
       .eq("id", user.id)
@@ -217,16 +224,16 @@ export async function handleGdprDeleteData(
 
     // FAIL-CLOSED (R9-21): this is a legally-mandated right-to-erasure path, so
     // we must NOT report success unless the request was durably recorded. The
-    // client is built with the caller's own JWT (RLS-enforced), so a rejected
-    // write returns { error } silently instead of throwing — we therefore check
-    // every { error } and surface a 5xx (which fires the portal's onError) when
-    // any step fails. A swallowed failure would falsely tell the user their data
-    // will be deleted while no record exists for the 30-day batch job to act on.
-    // Log deletion request — the ONLY durable artifact the 30-day batch erasure
-    // keys on. This MUST precede the profile archive: otherwise a transient
+    // supabase-js returns { error } instead of throwing — we therefore check
+    // every result and surface a 5xx (which fires the portal's onError) when
+    // any step fails. A swallowed failure would falsely tell the user the
+    // request was recorded when no durable request exists.
+    // Log the deletion request — the only durable request artifact. No deployed
+    // consumer currently processes pending rows automatically. This MUST precede
+    // the profile archive: otherwise a transient
     // insert failure leaves the user archived with no compliance audit record
     // proving that erasure was requested.
-    const { error: requestError } = await supabase
+    const { error: requestError } = await serviceClient
       .from("gdpr_requests")
       .insert({
         user_id: user.id,
@@ -241,11 +248,11 @@ export async function handleGdprDeleteData(
       return jsonResponse({ error: RECORD_FAILED }, 500, origin);
     }
 
-    // Revoke access now (GDPR allows 30 days to complete the erasure itself).
-    // ERASURE_PROFILE_STATUS is the authoritative gate: SupabaseStrategy 401s
+    // Revoke access now. ERASURE_PROFILE_STATUS is the authoritative gate:
+    // SupabaseStrategy 401s
     // every authenticated backend request for an archived profile, and the
     // portal signs the session out on the same value.
-    const { error: profileError } = await supabase
+    const { error: profileError } = await serviceClient
       .from("profiles")
       .update({
         status: ERASURE_PROFILE_STATUS,
@@ -268,19 +275,19 @@ export async function handleGdprDeleteData(
     // failing here leaves refresh tokens alive (still 401ing on the archived
     // profile), which must not undo an erasure request that already committed.
     await revokeAllSessions(
-      makeClient(supabaseUrl, supabaseServiceKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      }),
+      serviceClient,
       authHeader,
       user.id,
     );
 
+    // INV-TRUTH-003: report only the durable request and archived profile above;
+    // no consumer exists, so a timed or automatic-erasure promise would be false.
     return jsonResponse(
       {
         success: true,
         scope: SELF_ERASURE_SCOPE,
         message:
-          "Deletion request received. Your data will be deleted within 30 days.",
+          "Erasure request recorded. Your account has been deactivated. No automatic data erasure is currently scheduled; contact support to arrange completion.",
       },
       200,
       origin,

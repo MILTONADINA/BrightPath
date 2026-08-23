@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Behavior and mutation tests for BrightPath's hand-written Semgrep rules.
+
+The fingerprint ratchet proves that known findings do not grow; it cannot prove
+that a rule still reaches its declared surface or matches its own falsification
+shape.  This suite supplies positive and negative canaries for those semantics.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / ".claude/semgrep/brightpath-invariants.yml"
+
+
+PORTAL_FIXTURE = """\
+export function probe(client: any, invoice: any) {
+  const safe = Array.from([1, 2]);
+  const forbidden = client.from('invoices');
+  const amount: number = parseFloat(invoice.amount);
+  const overdue = new Date(invoice.due_date) < new Date();
+  const timestamp = new Date(invoice.created_at) < new Date();
+  return { safe, forbidden, amount, overdue, timestamp };
+}
+"""
+
+BACKEND_FIXTURE = """\
+export class ProbeService {
+ constructor(private readonly prisma: any) {}
+ async probe(tenantId: string, dto: any) {
+  await prisma.students.findMany({ where: { tenant_id: tenantId }, take: 10 });
+  await prisma.students.findMany({ where: { id: 'foreign' }, take: 10 });
+  await prisma.students.updateMany({ where: { tenant_id: tenantId }, data: { status: 'ok' } });
+  await prisma.students.updateMany({ where: { id: 'foreign' }, data: { status: 'bad' } });
+  await prisma.students.create({ data: { tenant_id: tenantId, first_name: 'safe' } });
+  await prisma.students.create({ data: { first_name: 'foreign' } });
+  await prisma.tenants.findMany({ where: { id: 'platform' }, take: 10 });
+  await this.prisma.students.findFirst({ where: { id: 'foreign' } });
+  await this.prisma.students.findFirst({ where: { id: 'safe', tenant_id: tenantId } });
+  const writeBoundary = new Date(dto.due_date);
+  const utcToday = new Date().toISOString().slice(0, 10);
+  return { writeBoundary, utcToday };
+ }
+}
+"""
+
+EDGE_FIXTURE = """\
+export function settle(row: any) {
+  const total_amount: number = parseFloat(row.total_amount);
+  return total_amount;
+}
+"""
+
+
+def run_fixture(config: str) -> list[dict]:
+    with tempfile.TemporaryDirectory(prefix="brightpath-semgrep-rules-") as directory:
+        root = Path(directory)
+        config_path = root / ".claude/semgrep/brightpath-invariants.yml"
+        config_path.parent.mkdir(parents=True)
+        config_path.write_text(config, encoding="utf-8")
+
+        fixtures = {
+            "apps/portal/src/pages/primary/HomeworkTracker.tsx": PORTAL_FIXTURE,
+            "backend/src/probe.service.ts": BACKEND_FIXTURE,
+            "supabase/functions/probe/index.ts": EDGE_FIXTURE,
+        }
+        for relative, source in fixtures.items():
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(source, encoding="utf-8")
+
+        completed = subprocess.run(
+            [
+                "semgrep",
+                "scan",
+                "--disable-version-check",
+                "--metrics=off",
+                "--no-git-ignore",
+                "--experimental",
+                "--project-root",
+                ".",
+                "--config",
+                ".claude/semgrep/brightpath-invariants.yml",
+                "backend/src",
+                "apps/portal/src",
+                "supabase/functions",
+                "--json",
+            ],
+            cwd=root,
+            text=True,
+            capture_output=True,
+            timeout=90,
+            check=False,
+        )
+        if completed.returncode not in (0, 1):
+            raise AssertionError(
+                f"Semgrep fixture scan failed ({completed.returncode}):\n{completed.stderr}"
+            )
+        try:
+            report = json.loads(completed.stdout)
+        except json.JSONDecodeError as error:
+            raise AssertionError(f"Semgrep emitted invalid JSON: {completed.stdout[:500]}") from error
+        errors = report.get("errors", [])
+        if errors:
+            raise AssertionError(f"Semgrep config/parse errors: {errors}")
+        return report.get("results", [])
+
+
+def identities(results: list[dict]) -> dict[str, set[tuple[str, int]]]:
+    found: dict[str, set[tuple[str, int]]] = defaultdict(set)
+    for result in results:
+        rule = result["check_id"].rsplit(".", 1)[-1]
+        found[rule].add((result["path"], result["start"]["line"]))
+    return found
+
+
+def behavior_failures(config: str) -> list[str]:
+    found = identities(run_fixture(config))
+    failures: list[str] = []
+
+    expected = {
+        "brightpath-no-supabase-from-in-clients": {
+            ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 3),
+        },
+        "brightpath-no-parsefloat-on-money": {
+            ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 4),
+            ("supabase/functions/probe/index.ts", 2),
+        },
+        "brightpath-no-instant-conversion-of-db-calendar-day": {
+            ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 5),
+            ("backend/src/probe.service.ts", 14),
+        },
+        "brightpath-tenant-scope-on-service-id-lookups": {
+            ("backend/src/probe.service.ts", 11),
+        },
+    }
+    for rule, required in expected.items():
+        missing = required - found.get(rule, set())
+        if missing:
+            failures.append(f"{rule} missed positive canaries: {sorted(missing)}")
+
+    forbidden = {
+        "brightpath-no-supabase-from-in-clients": {
+            ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 2),
+        },
+        "brightpath-no-instant-conversion-of-db-calendar-day": {
+            ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 6),
+            ("backend/src/probe.service.ts", 13),
+        },
+        "brightpath-tenant-scope-on-service-id-lookups": {
+            ("backend/src/probe.service.ts", 12),
+        },
+    }
+    for rule, rejected in forbidden.items():
+        bad = rejected & found.get(rule, set())
+        if bad:
+            failures.append(f"{rule} matched negative canaries: {sorted(bad)}")
+    return failures
+
+
+def main() -> int:
+    if not shutil.which("semgrep"):
+        print("FAIL: semgrep is required for invariant-rule mutation tests")
+        return 1
+
+    config = CONFIG.read_text(encoding="utf-8")
+    failures: list[str] = []
+    failures.extend(behavior_failures(config))
+
+    # Mutation proofs: recreate the exact blind spots from L21 and prove the
+    # fixture oracle rejects each one. These are not textual snapshot tests;
+    # every mutation is passed through the real Semgrep engine.
+    mutations = {
+        "literal Supabase receiver": config.replace(
+            "- pattern: $CLIENT.from(...)", "- pattern: supabase.from(...)", 1
+        ),
+        "backend-only parseFloat surface": config.replace(
+            'include: ["backend/src", "apps/portal/src", "supabase/functions"]',
+            'include: ["backend/src"]',
+            1,
+        ),
+        "Homework exclusion": config.replace(
+            '        - "**/pages/hod/DepartmentDelegations.tsx"',
+            '        - "**/pages/hod/DepartmentDelegations.tsx"\n'
+            '        - "**/pages/primary/HomeworkTracker.tsx"',
+            1,
+        ),
+        "service IDOR detector removed": config.replace(
+            "  - id: brightpath-tenant-scope-on-service-id-lookups",
+            "  - id: brightpath-disabled-tenant-scope-on-service-id-lookups",
+            1,
+        ),
+    }
+    for name, mutated in mutations.items():
+        if mutated == config:
+            failures.append(f"mutation setup did not alter config: {name}")
+            continue
+        if not behavior_failures(mutated):
+            failures.append(f"mutation survived the behavior oracle: {name}")
+
+    if failures:
+        print("FAIL: BrightPath Semgrep rule behavior/mutation suite")
+        for failure in failures:
+            print(f"  {failure}")
+        return 1
+    print(
+        "PASS: Semgrep rule behavior + 4 live mutation proofs "
+        "(receiver alias, cross-surface parseFloat, calendar-day exclusion, "
+        "service-layer IDOR)"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -109,14 +109,17 @@ export default function VCDashboard() {
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {faculties.map((faculty) => (
                       <Box
-                        key={faculty.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
+                        key={faculty.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                         <div>
                           <Box component="p" sx={{ fontWeight: 500 }}>{faculty.name}</Box>
                           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{faculty.code}</Box>
                         </div>
-                        <Badge variant={faculty.is_active ? "default" : "secondary"}>
-                          {faculty.is_active ? "Active" : "Inactive"}
-                        </Badge>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Badge variant={faculty.is_active ? "default" : "secondary"}>
+                            {faculty.is_active ? "Active" : "Inactive"}
+                          </Badge>
+                          <Button variant="outline" size="sm" onClick={() => setActiveTab("faculties")}>View directory</Button>
+                        </Box>
                       </Box>
                     ))}
                   </Box>
@@ -213,7 +216,7 @@ export default function VCDashboard() {
         <TabsContent value="reports">
           <Card>
             <CardHeader>
-              <CardTitle>Reports & Analytics</CardTitle>
+              <CardTitle>Reports &amp; Analytics</CardTitle>
               <CardDescription>Generate and view institutional reports</CardDescription>
             </CardHeader>
             <CardContent>

@@ -27,6 +27,8 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     isLoading: onboardingLoading,
     shouldRedirect: shouldRedirectOnboarding,
     redirectPath: onboardingRedirectPath,
+    error: onboardingError,
+    refetch: refetchOnboarding,
   } = useOnboardingStatus();
   const location = useLocation();
   const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(
@@ -115,6 +117,19 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
 
   if (!user) {
     return <Navigate to="/auth" state={{ from: location }} replace />;
+  }
+
+  // INV-TRUTH-001: profile/onboarding verification failures must win over
+  // setup redirects; an outage cannot establish that an existing user is new.
+  if (onboardingError) {
+    return (
+      <ErrorState
+        error={onboardingError}
+        title="Unable to verify account setup"
+        message="Your account setup status could not be verified. Retry before continuing."
+        retry={() => { refetchOnboarding(); }}
+      />
+    );
   }
 
   // Email verification check

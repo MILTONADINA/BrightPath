@@ -5,6 +5,7 @@ import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identit
 import { TeacherCaller } from './teacher-caller';
 import { assertCallerOwnsClass } from './teacher-class-ownership';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { PROFILE_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 @Injectable()
 export class TeacherClassesService {
@@ -16,7 +17,6 @@ export class TeacherClassesService {
       throw new NotFoundException('Teacher record not found for user');
     return staffId;
   }
-
   // Resolve the caller's staff id, or null when they teach nothing — lets
   // graceful endpoints (e.g. GET /teacher/subjects) return [] instead of 404.
   async getStaffIdOrNull(
@@ -33,7 +33,7 @@ export class TeacherClassesService {
   async getStaffRecord(userId: string, tenantId: string) {
     return this.prisma.staff.findFirst({
       where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
-      include: { profiles: true },
+      include: { profiles: { select: PROFILE_APPLIED_SELECT } },
     });
   }
 

@@ -11,6 +11,7 @@ import {
   formatInvoiceTotal,
   toInvoiceAmount,
 } from "./invoice-amounts.ts";
+import { formatCalendarDay } from "../_shared/tenant-calendar.ts";
 
 /**
  * Escape HTML metacharacters before interpolating stored, admin-settable values
@@ -239,9 +240,7 @@ function generateInvoiceHtml(invoice: SubscriptionInvoice): string {
     ).toLocaleDateString()
   }<br>
       <strong>Due Date:</strong> ${
-    invoice.due_date
-      ? new Date(invoice.due_date).toLocaleDateString()
-      : "Upon Receipt"
+    invoice.due_date ? formatCalendarDay(invoice.due_date) : "Upon Receipt"
   }
     </div>
   </div>

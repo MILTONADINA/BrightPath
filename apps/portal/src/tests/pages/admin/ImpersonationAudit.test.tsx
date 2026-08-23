@@ -36,8 +36,8 @@ const impersonationMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/hooks/useImpersonationAudit', () => ({
-  useImpersonationAudit: () => ({ data: impersonationMocks.logs, isLoading: false }),
-  useImpersonationStats: () => ({ data: impersonationMocks.stats }),
+  useImpersonationAudit: () => ({ data: impersonationMocks.logs, isLoading: false, isPending: false, error: null, canAudit: true, refetch: vi.fn() }),
+  useImpersonationStats: () => ({ data: impersonationMocks.stats, isPending: false, error: null, canAudit: true, refetch: vi.fn() }),
   useEndImpersonation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 

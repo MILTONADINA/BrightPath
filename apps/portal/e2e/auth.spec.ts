@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { test as authenticatedTest } from './auth.fixture';
 
 /**
  * Authentication E2E Tests
@@ -26,11 +27,10 @@ test.describe('Authentication', () => {
   test('login form shows validation on empty submit', async ({ page }) => {
     await page.goto('/auth');
     const submitButton = page.locator('button[type="submit"]');
-    if (await submitButton.isVisible()) {
-      await submitButton.click();
-      // Should show validation errors or not navigate away
-      await expect(page).toHaveURL(/auth/);
-    }
+    await expect(submitButton).toBeVisible();
+    await submitButton.click();
+    // Should show validation errors or not navigate away
+    await expect(page).toHaveURL(/auth/);
   });
 
   // AUTH-06: Unauthenticated user redirected from protected route
@@ -192,4 +192,12 @@ test.describe('Authentication', () => {
     const hasContent = (await page.textContent('body') ?? '').trim().length > 0;
     expect(hasContent, 'reset-password page should render content').toBe(true);
   });
+});
+
+authenticatedTest('an authenticated session can reach a protected portal route', async ({ authedPage }) => {
+  await authedPage.goto('/profile');
+  await expect(authedPage).toHaveURL(/\/profile(?:\?|$)/);
+  await expect(
+    authedPage.getByRole('heading', { name: /profile/i }).first(),
+  ).toBeVisible();
 });

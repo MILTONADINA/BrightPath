@@ -43,6 +43,10 @@ const ROOTS = [
   ['apps/portal/src', 2_000],
   ['packages/shared/src', 5],
 ];
+const DART_ROOTS = [
+  ['apps/flutter/lib', 350],
+  ['packages/dart-sdk/lib', 450],
+];
 
 const BASE_RANK_PREDICATES = new Set([
   'isReportPrivileged',
@@ -76,11 +80,6 @@ const ALLOWED = new Map([
     'backend/src/auth/app-roles.ts',
     'defines the hierarchy',
   ],
-  [
-    'backend/src/users/users-roles.service.ts',
-    'role assignment ceiling — a ranking question',
-  ],
-
   // ── The END-USER-TIER test ────────────────────────────────────────────────
   // `every(role => ROLE_HIERARCHY[role] >= 80)` asks "is this caller ONLY a
   // parent (80) or student (100)?" — the two levels at or above 80. That is a
@@ -182,18 +181,27 @@ const ALLOWED = new Map([
     'apps/portal/src/lib/constants/roles.ts',
     'defines the hierarchy and the assignment ceiling built on it',
   ],
+  [
+    'apps/portal/src/lib/rbac/roles.ts',
+    'copies canonical rank values into presentation metadata; explicit permissions grant access',
+  ],
+  [
+    'packages/shared/src/roles/constants.ts',
+    'selects a presentation-only primary-role label; it grants no capability or record access',
+  ],
 ]);
 
 /**
- * The DANGEROUS direction, which no allowlist entry excuses.
+ * The DANGEROUS direction when it controls access.
  *
  * `rank <= N` reads "senior enough, therefore allow" — the comparison that
  * admitted bursar/finance/exam_officer/professor (35), vendor (1) and
  * platform_admin (5) to a child's academic record in four separate edge
  * functions. `rank >= 80` reads "this is an end user, therefore restrict",
- * whose fail direction is safe. Only the declared invitation/impersonation
- * ceilings may ask the senior-enough question, because granting a role above
- * your own is genuinely what a ranking is for.
+ * whose fail direction is safe. Declared invitation/impersonation ceilings may
+ * ask the senior-enough question because granting a role above your own is
+ * genuinely what a ranking is for. A declared presentation-only selector may
+ * compare ranks too, provided its result grants no capability or record access.
  */
 const MAY_ASK_SENIORITY = new Set([
   'supabase/functions/_shared/invitation-roles.ts',
@@ -202,9 +210,9 @@ const MAY_ASK_SENIORITY = new Set([
   'backend/src/onboarding/invitation-role-ceiling.ts',
   'backend/src/auth/impersonation.service.ts',
   'backend/src/auth/app-roles.ts',
-  'backend/src/users/users-roles.service.ts',
   'apps/portal/src/components/admin/edit-user-role-policy.ts',
   'apps/portal/src/lib/constants/roles.ts',
+  'packages/shared/src/roles/constants.ts',
 ]);
 
 function unwrapExpression(node) {
@@ -407,6 +415,20 @@ function rankContext(source, predicateSeeds = BASE_RANK_PREDICATES) {
     ) return true;
     if (ts.isSpreadElement(current)) {
       return isRankDerivedExpression(current.expression);
+    }
+    if (ts.isObjectLiteralExpression(current)) {
+      return current.properties.some((property) => {
+        if (ts.isPropertyAssignment(property)) {
+          return isRankDerivedExpression(property.initializer);
+        }
+        if (ts.isShorthandPropertyAssignment(property)) {
+          return rankValues.has(property.name.text);
+        }
+        if (ts.isSpreadAssignment(property)) {
+          return isRankDerivedExpression(property.expression);
+        }
+        return false;
+      });
     }
     if (
       ts.isPrefixUnaryExpression(current) ||
@@ -645,6 +667,121 @@ function walk(dir, out = []) {
   return out;
 }
 
+function walkDart(dir, out = []) {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== 'build' && entry.name !== '.dart_tool') walkDart(path, out);
+    } else if (/\.dart$/.test(entry.name)) out.push(path);
+  }
+  return out;
+}
+
+function stripDartCommentsAndStrings(source) {
+  let out = '';
+  let index = 0;
+  let state = 'code';
+  let quote = '';
+  while (index < source.length) {
+    const char = source[index];
+    const next = source[index + 1];
+    if (state === 'code' && char === '/' && next === '/') {
+      state = 'line-comment';
+      out += '  ';
+      index += 2;
+      continue;
+    }
+    if (state === 'code' && char === '/' && next === '*') {
+      state = 'block-comment';
+      out += '  ';
+      index += 2;
+      continue;
+    }
+    if (state === 'code' && (char === "'" || char === '"')) {
+      state = 'string';
+      quote = char;
+      out += ' ';
+      index += 1;
+      continue;
+    }
+    if (state === 'line-comment') {
+      if (char === '\n') {
+        state = 'code';
+        out += '\n';
+      } else out += ' ';
+      index += 1;
+      continue;
+    }
+    if (state === 'block-comment') {
+      if (char === '*' && next === '/') {
+        state = 'code';
+        out += '  ';
+        index += 2;
+      } else {
+        out += char === '\n' ? '\n' : ' ';
+        index += 1;
+      }
+      continue;
+    }
+    if (state === 'string') {
+      if (char === '\\') {
+        out += '  ';
+        index += 2;
+      } else if (char === quote) {
+        state = 'code';
+        out += ' ';
+        index += 1;
+      } else {
+        out += char === '\n' ? '\n' : ' ';
+        index += 1;
+      }
+      continue;
+    }
+    out += char;
+    index += 1;
+  }
+  return out;
+}
+
+/** Dart rank uses are zero-baseline: new Flutter authorization uses capabilities. */
+export function dartRankUsesIn(source) {
+  const clean = stripDartCommentsAndStrings(source);
+  const patterns = [
+    /\bgetRoleLevel\s*\(/g,
+    /\bROLE_HIERARCHY\s*\[/g,
+    /\b(?:roleLevel|role_level|roleRank|role_rank)\s*\[/g,
+  ];
+  const lines = [];
+  for (const pattern of patterns) {
+    for (const match of clean.matchAll(pattern)) {
+      lines.push(clean.slice(0, match.index).split('\n').length);
+    }
+  }
+  return [...new Set(lines)].sort((a, b) => a - b);
+}
+
+export function dartSeniorityTestsIn(source) {
+  const clean = stripDartCommentsAndStrings(source);
+  const rank = String.raw`(?:getRoleLevel\s*\([^)]*\)|ROLE_HIERARCHY\s*\[[^\]]+\]|(?:roleLevel|role_level|roleRank|role_rank)\s*\[[^\]]+\])`;
+  const patterns = [
+    new RegExp(`${rank}(?:\\s*\\?\\?\\s*[^)\\s]+)?\\s*\\)?\\s*<=`, 'g'),
+    new RegExp(`>=\\s*\\(?\\s*${rank}`, 'g'),
+  ];
+  const lines = [];
+  for (const pattern of patterns) {
+    for (const match of clean.matchAll(pattern)) {
+      lines.push(clean.slice(0, match.index).split('\n').length);
+    }
+  }
+  return [...new Set(lines)].sort((a, b) => a - b);
+}
+
 /**
  * Collect only after checking each root's own count. Keeping collection and
  * validation in the same loop prevents a future aggregate check from masking
@@ -795,6 +932,13 @@ export function selftest() {
     failures.push('a renamed transitive project wrapper lost rank provenance');
   }
 
+  const objectWrappedNames = projectRankPredicateNames([
+    'function getMaxRoleLevel(role) { const maxLevel = 100 - getRoleLevel(role); return { maxLevel }; }',
+  ]);
+  if (!objectWrappedNames.has('getMaxRoleLevel')) {
+    failures.push('an object-wrapped rank result lost rank provenance');
+  }
+
   const staleAllowed = validateAllowedEntries(
     new Map([['stale.ts', 'a reason']]),
     ['stale.ts'],
@@ -817,6 +961,21 @@ export function selftest() {
     failures.push('a scanned, resolved, reasoned allowlist entry was rejected');
   }
 
+  const dartProbe =
+    "const roleLevel = <String,int>{'bursar':35}; " +
+    'bool canSee(String r) => (roleLevel[r] ?? 99) <= 35;';
+  if (dartRankUsesIn(dartProbe).length !== 1 || dartSeniorityTestsIn(dartProbe).length !== 1) {
+    failures.push('a Dart senior-enough role-level comparison was invisible');
+  }
+  const dartNoise =
+    "// roleLevel[r] <= 35\nconst note = 'getRoleLevel(role) <= 35';";
+  if (dartRankUsesIn(dartNoise).length !== 0 || dartSeniorityTestsIn(dartNoise).length !== 0) {
+    failures.push('Dart comments/strings were misclassified as authorization gates');
+  }
+  if (MAY_ASK_SENIORITY.has('backend/src/users/users-roles.service.ts')) {
+    failures.push('read-only users-roles metadata was exempted from seniority checks');
+  }
+
   return failures;
 }
 
@@ -829,15 +988,17 @@ function main() {
   }
   if (process.argv.includes('--selftest')) {
     console.log(
-      `PASS: detector + floor selftest — ${SELFTEST_CASES.length + SENIORITY_SELFTEST_CASES.length + 5} shapes classified correctly`,
+      `PASS: detector + floor selftest — ${SELFTEST_CASES.length + SENIORITY_SELFTEST_CASES.length + 9} shapes classified correctly`,
     );
     return;
   }
 
   const { files, floorFailures } = collectFlooredRoots(ROOTS);
-  if (floorFailures.length > 0) {
+  const { files: dartFiles, floorFailures: dartFloorFailures } =
+    collectFlooredRoots(DART_ROOTS, walkDart);
+  if (floorFailures.length > 0 || dartFloorFailures.length > 0) {
     console.error('FAIL: one or more role-rank scan roots did not meet their own floor:');
-    floorFailures.forEach((failure) => console.error(`  ${failure}`));
+    [...floorFailures, ...dartFloorFailures].forEach((failure) => console.error(`  ${failure}`));
     console.error('  A moved tree must not read as "no rank gates" (INV-VERIFY-002).');
     process.exit(1);
   }
@@ -867,6 +1028,15 @@ function main() {
     }
     hits.forEach((h) => undeclared.push(`${file}:${h.line}: ${h.text.slice(0, 100)}`));
   }
+  for (const file of dartFiles) {
+    const source = readFileSync(file, 'utf8');
+    dartSeniorityTestsIn(source).forEach((line) =>
+      seniority.push(`${file}:${line}: Dart role rank asks the senior-enough question`),
+    );
+    dartRankUsesIn(source).forEach((line) =>
+      undeclared.push(`${file}:${line}: Dart role rank use has no declared ranking policy`),
+    );
+  }
 
   const allowlistFailures = validateAllowedEntries(
     ALLOWED,
@@ -885,8 +1055,8 @@ function main() {
 
   if (seniority.length > 0) {
     console.error(
-      'FAIL: a role rank is being asked the SENIOR-ENOUGH question outside the\n' +
-        '      invitation/impersonation ceilings. `rank <= N` reads "senior\n' +
+      'FAIL: a role rank is being asked the SENIOR-ENOUGH question outside a\n' +
+        '      declared non-authorization ranking site. `rank <= N` reads "senior\n' +
         '      enough, therefore allow" — the comparison that admitted vendor(1),\n' +
         '      platform_admin(5) and bursar/finance/professor(35) to a child\'s\n' +
         '      academic record in four edge functions:',
@@ -911,7 +1081,7 @@ function main() {
   }
 
   console.log(
-    `PASS: ${files.length} source files — every role-rank call site is declared ` +
+    `PASS: ${files.length + dartFiles.length} source files — every role-rank call site is declared ` +
       `(${ALLOWED.size} allowed, all others use capabilities)`,
   );
 }

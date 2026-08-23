@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -21,9 +21,14 @@ const mockAssignments = [
   { id: 'a1', subjects: { name: 'Mathematics' }, classes: { name: 'Grade 5A', room_number: 'R-101' } },
   { id: 'a2', subjects: { name: 'English' }, classes: { name: 'Grade 6B', room_number: null } },
 ];
+const assignmentRead = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
 
 vi.mock('@/hooks/queries/useStaff', () => ({
-  useStaffAssignments: (staffId: string) => ({ data: staffId ? mockAssignments : [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStaffAssignments: (staffId: string) => ({ data: staffId ? mockAssignments : [], isLoading: false, error: assignmentRead.error, refetch: assignmentRead.refetch })
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: any) => <div data-testid="assignments-error">{title}</div>,
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -66,6 +71,11 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  assignmentRead.error = null;
+  assignmentRead.refetch.mockReset();
+});
+
 describe('StaffAssignmentsPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<StaffAssignmentsPage />);
@@ -92,5 +102,14 @@ describe('StaffAssignmentsPage', () => {
 
     // Missing room_number falls back to the em-dash, never blank/undefined.
     expect(getByText('—')).toBeTruthy();
+  });
+
+  it('renders an error instead of zero assignments when the selected staff read fails', () => {
+    assignmentRead.error = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<StaffAssignmentsPage />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'staff-1' } });
+    expect(getByTestId('assignments-error')).toHaveTextContent('Failed to load staff assignments');
+    expect(queryByText('No assignments found')).toBeNull();
+    expect(queryByText('Total Subjects')).toBeNull();
   });
 });

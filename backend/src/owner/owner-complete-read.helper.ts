@@ -53,6 +53,7 @@ export async function loadAllOwnerSchools(
   prisma: PrismaService,
   tenantId: string,
   search?: string,
+  organizationId?: string,
 ): Promise<OwnerSchoolRow[]> {
   // INV-TRUTH-004: the organization reduction is authoritative only after a
   // short page proves the tenant school scan is complete.
@@ -62,6 +63,7 @@ export async function loadAllOwnerSchools(
       // stable cursor; INV-TRUTH-004 requires following every page here.
       where: {
         tenant_id: tenantId,
+        ...(organizationId ? { organization_id: organizationId } : {}),
         ...(search
           ? { name: { contains: search, mode: 'insensitive' as const } }
           : {}),

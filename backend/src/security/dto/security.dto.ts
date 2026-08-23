@@ -89,6 +89,47 @@ export class SessionPageResponseDto {
   pageInfo!: SessionPageInfoDto;
 }
 
+export class SessionWithDetailsDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  user_id!: string;
+
+  @ApiProperty()
+  ip_address!: string;
+
+  @ApiProperty()
+  user_agent!: string;
+
+  @ApiProperty({ enum: ['desktop', 'mobile', 'tablet', 'unknown'] })
+  device_type!: 'desktop' | 'mobile' | 'tablet' | 'unknown';
+
+  @ApiPropertyOptional()
+  location?: string;
+
+  @ApiProperty()
+  is_current!: boolean;
+
+  @ApiProperty({ format: 'date-time' })
+  created_at!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  last_active_at!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  expires_at!: string;
+
+  @ApiPropertyOptional()
+  user_name?: string;
+
+  @ApiPropertyOptional()
+  user_email?: string;
+
+  @ApiPropertyOptional()
+  tenant_name?: string;
+}
+
 export class TerminateOtherSessionsDto {
   @ApiProperty({ description: 'Current session ID to keep alive' })
   @IsUUID('4')
@@ -129,12 +170,6 @@ export class LogSecurityEventDto {
   @IsString()
   @MaxLength(2000)
   description!: string;
-
-  @ApiPropertyOptional({ description: 'IP address of the request origin' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(45)
-  ip_address?: string;
 }
 
 export class EnableMfaDto {

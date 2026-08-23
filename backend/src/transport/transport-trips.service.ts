@@ -35,7 +35,7 @@ export class TransportTripsService {
 
   async list(userId: string, limit = 20) {
     const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    if (!tenantId) throw new NotFoundException('No tenant for user');
     return this.prisma.transport_trips.findMany({
       where: { tenant_id: tenantId },
       orderBy: { trip_date: 'desc' },
@@ -45,7 +45,7 @@ export class TransportTripsService {
 
   async today(userId: string) {
     const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    if (!tenantId) throw new NotFoundException('No tenant for user');
     // "Today" must be the TENANT-LOCAL calendar day, not server-UTC — on Vercel
     // the backend runs UTC, so getDate() would return yesterday's/tomorrow's
     // trips for a non-UTC tenant near midnight. trip_date is @db.Date (stored as

@@ -8,6 +8,7 @@ import {
   materializedPageWeight,
 } from '../../common/materialization-limit.helper';
 import { PrismaService } from '../../prisma/prisma.service';
+import { SUBJECT_APPLIED_SELECT } from '../../common/applied-schema-selects';
 
 export const REPORT_CARD_ROSTER_BATCH_SIZE = 500;
 const GRADE_PAGE_SIZE = 500;
@@ -98,7 +99,10 @@ export function loadCompleteReportCardGrades(
       prisma.grades.findMany({
         // prisma-scan-allow-unbounded: `...page` supplies take:500 + id cursor.
         where,
-        include: { subjects: true, assessments: true },
+        include: {
+          subjects: { select: SUBJECT_APPLIED_SELECT },
+          assessments: true,
+        },
         ...page,
       }),
     (row) => Number(Boolean(row.subjects)) + Number(Boolean(row.assessments)),

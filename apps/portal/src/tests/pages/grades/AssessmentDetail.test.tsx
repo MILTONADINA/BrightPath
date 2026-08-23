@@ -10,7 +10,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({ id: 'a1' }), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/lib/api/grades', () => ({
@@ -33,8 +33,10 @@ vi.mock('@/components/grades/GradeWorkflowActions', () => ({
 vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 import AssessmentDetail from '@/pages/grades/AssessmentDetail';
+import { fetchAssessmentWithRelations, fetchAssessmentGradeScores } from '@/lib/api/grades';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -42,6 +44,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AssessmentDetail', () => {
+  it('INV-TRUTH-001: distinguishes a score outage from zero grade statistics', async () => { vi.mocked(fetchAssessmentWithRelations).mockResolvedValueOnce({ id: 'a1', passing_marks: 50 } as never); vi.mocked(fetchAssessmentGradeScores).mockRejectedValueOnce(new Error('offline')); const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } }); const { findByTestId, queryByText } = render(<QueryClientProvider client={localQc}><MemoryRouter><AssessmentDetail /></MemoryRouter></QueryClientProvider>); expect(await findByTestId('read-error')).toBeTruthy(); expect(queryByText('Average Score')).toBeNull(); });
   it('renders without crashing', () => {
     const { container } = wrap(<AssessmentDetail />);
     expect(container).toBeTruthy();

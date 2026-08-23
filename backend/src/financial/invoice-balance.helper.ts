@@ -21,24 +21,22 @@ export function deriveInvoiceBalance(
  * reads have crossed an application write. Outstanding is always total_amount
  * - amount_paid (Decimal math, no JS float drift), clamped at 0 for overpayment.
  *
- * Returns a shallow copy of each invoice row with `balance` overwritten by the
- * recomputed outstanding, so EVERY client (Flutter parent fee view, portal,
- * exports) sees the correct figure. The recomputed value is a plain `number`,
- * matching how the existing `balance` column serializes over JSON.
+ * Returns a shallow copy with the exact Decimal serialized as a string, matching
+ * Prisma's JSON contract for every other @db.Decimal field.
  */
 export function withRecomputedBalance<
   T extends {
     total_amount: Prisma.Decimal | number;
     amount_paid?: Prisma.Decimal | number | null;
   },
->(invoice: T): T & { balance: number } {
+>(invoice: T): T & { balance: string } {
   const outstanding = deriveInvoiceBalance(
     invoice.total_amount,
     invoice.amount_paid,
   );
   return {
     ...invoice,
-    balance: outstanding.isNegative() ? 0 : outstanding.toNumber(),
+    balance: outstanding.isNegative() ? '0.00' : outstanding.toFixed(2),
   };
 }
 
@@ -48,6 +46,6 @@ export function withRecomputedBalances<
     total_amount: Prisma.Decimal | number;
     amount_paid?: Prisma.Decimal | number | null;
   },
->(invoices: T[]): Array<T & { balance: number }> {
+>(invoices: T[]): Array<T & { balance: string }> {
   return invoices.map(withRecomputedBalance);
 }

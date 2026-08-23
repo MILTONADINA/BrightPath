@@ -21,6 +21,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubjectOptionGroupsService } from './subject-option-groups.service';
 import { CreateOptionGroupDto } from './dto/subject-option-group.dto';
+import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -64,8 +65,13 @@ export class SubjectsController {
     // return []`) — the service-role connection bypasses RLS, so a concrete
     // tenant_id in the where clause is the only isolation barrier.
     if (!tenantId) return [];
+    // INV-CONTRACT-008: an unprojected findMany SELECTs every scalar the Prisma
+    // model declares, and `subjects.department_id` exists only in the unapplied
+    // 20260817021000 migration — so the catalogue read 42703'd (P2022 → 500)
+    // against the live schema. Project only applied columns.
     return this.prisma.subjects.findMany({
       where: { tenant_id: tenantId },
+      omit: SUBJECTS_UNAPPLIED_OMIT,
       orderBy: { name: 'asc' },
       take: 200,
     });
@@ -130,6 +136,7 @@ export class SubjectsController {
     if (!tenantId) return null;
     return this.prisma.subjects.findFirst({
       where: { id, tenant_id: tenantId },
+      omit: SUBJECTS_UNAPPLIED_OMIT,
     });
   }
 }

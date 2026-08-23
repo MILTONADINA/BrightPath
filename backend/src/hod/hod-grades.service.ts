@@ -17,6 +17,10 @@ import {
   findPendingGradesPage,
   PendingGradesPage,
 } from './hod-pending-grades.helper';
+import {
+  findAppliedHodDepartment,
+  requireHodAppliedSchema,
+} from './hod-applied-schema.helper';
 
 /**
  * HodGradesService — grades/announcements/stats methods split from HodService.
@@ -54,22 +58,25 @@ export class HodGradesService {
         caller.roles,
         'verify_grades',
       );
-      return findPendingGradesPage(
-        this.prisma,
-        {
-          deleted_at: null,
-          tenant_id: tenantId,
-          verified_at: null,
-          subjects: { is: { department_id: departmentId } },
-        },
-        page,
+      return requireHodAppliedSchema('HOD grade verification', () =>
+        findPendingGradesPage(
+          this.prisma,
+          {
+            deleted_at: null,
+            tenant_id: tenantId,
+            verified_at: null,
+            subjects: { is: { department_id: departmentId } },
+          },
+          page,
+        ),
       );
     }
 
     // Privileged (or internal, callerless) path: validate department exists and
     // return school-wide pending grades.
-    const dept = await this.prisma.departments.findFirst({
-      where: { id: departmentId, tenant_id: tenantId },
+    const dept = await findAppliedHodDepartment(this.prisma, {
+      id: departmentId,
+      tenant_id: tenantId,
     });
     if (!dept) throw new NotFoundException('Department not found');
 
@@ -152,8 +159,9 @@ export class HodGradesService {
   }
 
   async getStats(departmentId: string, tenantId: string) {
-    const department = await this.prisma.departments.findFirst({
-      where: { id: departmentId, tenant_id: tenantId },
+    const department = await findAppliedHodDepartment(this.prisma, {
+      id: departmentId,
+      tenant_id: tenantId,
     });
     if (!department) throw new NotFoundException('Department not found');
 

@@ -69,6 +69,8 @@ describe('useOfflinePacks', () => {
     const { result } = renderHook(() => useOfflinePacks(), { wrapper });
     expect(result.current).toHaveProperty('packs');
     expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('refetch');
     expect(result.current).toHaveProperty('createPack');
     expect(result.current).toHaveProperty('downloadPack');
     expect(result.current).toHaveProperty('isCreating');

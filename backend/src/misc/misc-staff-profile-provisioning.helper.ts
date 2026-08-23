@@ -3,7 +3,9 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
+import { authProvisioningFailure } from '../common/auth-provisioning-error.helper';
 import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { StaffImportProfileDto } from './dto/misc-staff-import.dto';
 import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
@@ -40,18 +42,30 @@ export async function provisionImportedStaffProfile(
   if (!organization) {
     throw new BadRequestException('Tenant has no organization defined');
   }
-  await assertInviterCanGrant(prisma, tenantId, userId, role);
+  await assertInviterCanGrant(prisma, tenantId, userId, role, organization.id);
 
   const authResult = await supabase.auth.admin.inviteUserByEmail(dto.email, {
     data: { full_name: dto.full_name, tenant_id: tenantId, role },
   });
   if (!authResult || authResult.error !== null || !authResult.data?.user) {
-    throw new BadRequestException(
-      `Failed to provision auth user: ${authResult?.error?.message ?? 'unknown error'}`,
+    // INV-SEC-005: the provider's raw error prose must not reach the response
+    // body; it is mapped to a stable message and logged (status/code only).
+    throw authProvisioningFailure(
+      authResult?.error ?? null,
+      'imported staff profile',
     );
   }
 
   const newId = authResult.data.user.id;
+  // INV-TIME-001/002: staff.hire_date is @db.Date on the CORRECT model
+  // (schema.prisma `model staff`; baseline DDL `"hire_date" DATE NOT NULL`).
+  // Writing the server instant (Vercel runs UTC) makes Postgres truncate to the
+  // UTC calendar day, so a 01:00 EAT import stamped the PREVIOUS day — and a
+  // 23:30 Praia (UTC-1) import the NEXT one — into the row that then drives
+  // probation, seniority and leave-accrual windows. Resolve the tenant's own
+  // calendar day. The DTO carries no hire-date field, so this is the only
+  // value every provisioned staff row can get.
+  const hireDay = await resolveTenantLocalDate(prisma, tenantId);
   try {
     const { profile, staff } = await prisma.$transaction(async (tx) => {
       const profile = await tx.profiles.upsert({
@@ -114,7 +128,7 @@ export async function provisionImportedStaffProfile(
             : new Date('1990-01-01'),
           gender: dto.gender ?? 'not_specified',
           phone: dto.phone ?? '',
-          hire_date: new Date(),
+          hire_date: new Date(hireDay),
           employment_status: 'active',
         },
         select: { id: true },

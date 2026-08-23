@@ -11,6 +11,7 @@ import {
   type LmsAssignmentView,
   type LmsSubmissionView,
 } from './lms-assignment.helper';
+import { resolveTenantInstant } from '../common/tenant-timezone.util';
 
 /**
  * LmsAssignmentsService — create/update LMS assignments and resolve the
@@ -60,7 +61,9 @@ export class LmsAssignmentsService {
         instructions: dto.instructions ?? null,
         max_score:
           dto.max_score == null ? undefined : new Prisma.Decimal(dto.max_score),
-        due_date: dto.due_date ? new Date(dto.due_date) : null,
+        due_date: dto.due_date
+          ? await resolveTenantInstant(this.prisma, tenantId, dto.due_date)
+          : null,
         allow_late_submission: dto.allow_late_submission ?? false,
         late_penalty_percent:
           dto.late_penalty_percent == null
@@ -72,9 +75,10 @@ export class LmsAssignmentsService {
     return mapAssignment(created);
   }
 
-  private buildUpdateData(
+  private async buildUpdateData(
+    tenantId: string,
     dto: UpdateLmsAssignmentDto,
-  ): Prisma.lms_assignmentsUncheckedUpdateInput {
+  ): Promise<Prisma.lms_assignmentsUncheckedUpdateInput> {
     const data: Prisma.lms_assignmentsUncheckedUpdateInput = {
       updated_at: new Date(),
     };
@@ -89,7 +93,9 @@ export class LmsAssignmentsService {
     if (dto.max_score !== undefined)
       data.max_score = new Prisma.Decimal(dto.max_score);
     if (dto.due_date !== undefined)
-      data.due_date = dto.due_date ? new Date(dto.due_date) : null;
+      data.due_date = dto.due_date
+        ? await resolveTenantInstant(this.prisma, tenantId, dto.due_date)
+        : null;
     if (dto.allow_late_submission !== undefined)
       data.allow_late_submission = dto.allow_late_submission;
     if (dto.late_penalty_percent !== undefined)
@@ -106,12 +112,11 @@ export class LmsAssignmentsService {
     roles?: string[],
   ): Promise<LmsAssignmentView> {
     const tenantId = await this.tenant(userId);
-    const existing = tenantId
-      ? await this.prisma.lms_assignments.findFirst({
-          where: { id, tenant_id: tenantId },
-          select: { id: true, created_by: true },
-        })
-      : null;
+    if (!tenantId) throw new NotFoundException('Assignment not found');
+    const existing = await this.prisma.lms_assignments.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true, created_by: true },
+    });
     if (!existing) {
       throw new NotFoundException('Assignment not found');
     }
@@ -121,7 +126,7 @@ export class LmsAssignmentsService {
     // any teacher could tamper with another's assignment via the /lms route.
     assertAssignmentMutator(existing.created_by, userId, roles);
     // R67: re-pointing any FK at a foreign tenant is the same hole as create.
-    await assertLmsRefsInTenant(this.prisma, tenantId!, {
+    await assertLmsRefsInTenant(this.prisma, tenantId, {
       course_id: dto.course_id,
       course_offering_id: dto.course_offering_id,
       subject_id: dto.subject_id,
@@ -129,7 +134,7 @@ export class LmsAssignmentsService {
     });
     const updated = await this.prisma.lms_assignments.update({
       where: { id },
-      data: this.buildUpdateData(dto),
+      data: await this.buildUpdateData(tenantId, dto),
     });
     return mapAssignment(updated);
   }

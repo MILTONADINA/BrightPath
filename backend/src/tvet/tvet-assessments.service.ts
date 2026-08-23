@@ -15,11 +15,11 @@ import {
   assertInstructorAssignedToUnit,
 } from './tvet-instructor-scope.helper';
 import { loadCompleteCompetencyProgressUnits } from './tvet-competency-progress.helper';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 
 @Injectable()
 export class TvetAssessmentsService {
   constructor(private prisma: PrismaService) {}
-
   async createCompetencyAssessment(
     data: Prisma.competency_assessmentsUncheckedCreateInput,
     caller?: CompetencyAssessmentCaller,
@@ -34,20 +34,32 @@ export class TvetAssessmentsService {
       data.practical_result === 'competent'
         ? 'competent'
         : 'not_yet_competent';
-    const dup = await findDuplicateCompetencyAssessment(this.prisma, data);
-    if (dup) return dup;
-    return this.prisma.competency_assessments.create({
-      data: {
-        ...data,
-        // assessment_date arrives as a YYYY-MM-DD string from the DTO; the
-        // column is @db.Date, so normalise to a UTC-midnight Date for Prisma.
-        ...(typeof data.assessment_date === 'string' && {
-          assessment_date: toDateOnly(data.assessment_date),
-        }),
-        overall_result: overallResult,
+    return withNaturalKeyLock(
+      this.prisma,
+      'competency-assessment',
+      [
+        data.tenant_id,
+        data.student_id,
+        data.unit_id,
+        data.enrollment_id,
+        data.assessment_date,
+        data.attempt_number ?? 1,
+      ],
+      async (tx) => {
+        const dup = await findDuplicateCompetencyAssessment(tx, data);
+        if (dup) return dup;
+        return tx.competency_assessments.create({
+          data: {
+            ...data,
+            ...(typeof data.assessment_date === 'string' && {
+              assessment_date: toDateOnly(data.assessment_date),
+            }),
+            overall_result: overallResult,
+          },
+          include: COMPETENCY_ASSESSMENT_INCLUDE,
+        });
       },
-      include: COMPETENCY_ASSESSMENT_INCLUDE,
-    });
+    );
   }
 
   async findCompetencyAssessments(

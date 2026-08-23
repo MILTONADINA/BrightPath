@@ -30,7 +30,7 @@ export async function creditInvoiceOrFail(
   tx: Prisma.TransactionClient,
   tenantId: string,
   invoiceId: string,
-  amt: number,
+  amt: Prisma.Decimal.Value,
 ): Promise<void> {
   const credited = await tx.invoices.updateMany({
     where: {

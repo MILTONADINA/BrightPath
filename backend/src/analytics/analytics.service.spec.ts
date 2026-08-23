@@ -13,6 +13,9 @@ describe('StatsService', () => {
   let service: StatsService;
 
   const mockPrismaService = {
+    tenants: {
+      findUnique: jest.fn(),
+    },
     profiles: {
       findUnique: jest.fn(),
       findMany: jest.fn(),
@@ -91,6 +94,9 @@ describe('StatsService', () => {
     it('should return key statistics', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        currency: 'KES',
       });
       mockPrismaService.students.count
         .mockResolvedValueOnce(500)

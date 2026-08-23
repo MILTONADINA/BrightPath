@@ -5,28 +5,7 @@ import { Prisma } from '@prisma/client';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { buildStaffUpdateData } from './staff-update.helper';
 import { offboardStaffWithRoleCeiling } from './staff-offboarding-authorization.helper';
-
-/** Secret-stripped public_users projection. The SELECT, not role access, keeps
- * credential and settings fields out of staff responses. */
-const STAFF_USER_SAFE_SELECT = {
-  id: true,
-  tenant_id: true,
-  email: true,
-  phone: true,
-  first_name: true,
-  last_name: true,
-  preferred_name: true,
-  avatar_url: true,
-  status: true,
-  email_verified_at: true,
-  phone_verified_at: true,
-  last_login_at: true,
-  two_factor_enabled: true,
-  preferred_language: true,
-  timezone: true,
-  created_at: true,
-  updated_at: true,
-} satisfies Prisma.public_usersSelect;
+import { STAFF_RECORD_INCLUDE } from './staff-record-include';
 
 /** findAll/findOne/update/remove/getStats split from StaffCoreService. */
 @Injectable()
@@ -36,11 +15,12 @@ export class StaffCoreCrudService {
     @Inject('SUPABASE_CLIENT') private supabase: SupabaseClient,
   ) {}
 
-  async getStats(tenantId: string) {
+  async getStats(tenantId: string, organizationId?: string) {
     const where: Prisma.staffWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
     };
+    if (organizationId) where.organization_id = organizationId;
 
     // "Teaching" = the linked user has a subject_assignments row (what the
     // writer populates; teacher_user_id → staff.user_id). Counted DB-side over
@@ -140,7 +120,7 @@ export class StaffCoreCrudService {
         where,
         take: limit,
         skip,
-        include: { users: { select: STAFF_USER_SAFE_SELECT }, profiles: true },
+        include: STAFF_RECORD_INCLUDE,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       }),
       this.prisma.staff.count({ where }),
@@ -152,7 +132,7 @@ export class StaffCoreCrudService {
   async findOne(id: string, tenantId: string) {
     return this.prisma.staff.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },
-      include: { users: { select: STAFF_USER_SAFE_SELECT }, profiles: true },
+      include: STAFF_RECORD_INCLUDE,
     });
   }
 

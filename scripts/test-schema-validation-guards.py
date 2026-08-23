@@ -181,6 +181,13 @@ def main() -> int:
         failures.append("schema workflow does not fail when generated types change")
     if "../apps/portal/src/integrations/supabase/types.ts" not in validator:
         failures.append("schema validator still resolves types.ts outside apps/portal")
+    if "walkTypeScriptFiles(API_DIR)" not in validator:
+        failures.append("schema validator does not recursively scan nested API modules")
+    if "MIN_API_FILES" not in validator:
+        failures.append("schema validator has no scanned-file floor")
+    ignored_block = validator.partition("const IGNORED_TABLES")[2].partition("]);")[0]
+    if "'user_roles'" in ignored_block:
+        failures.append("schema validator still suppresses user_roles")
 
     missing_types_block = validator.partition(
         "if (result.missingFromTypes.length > 0) {"

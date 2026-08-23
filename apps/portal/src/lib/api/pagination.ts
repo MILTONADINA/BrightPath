@@ -11,6 +11,41 @@ export interface PageResponse<T> {
   meta?: PageMeta;
 }
 
+export const DEFAULT_MATERIALIZATION_LIMIT = 10_000;
+
+export class RowMaterializationLimitError extends Error {
+  constructor(
+    readonly resource: string,
+    readonly limit: number,
+  ) {
+    super(
+      `${resource} has more than ${limit} matching rows; narrow the request before loading the complete result`,
+    );
+    this.name = "RowMaterializationLimitError";
+  }
+}
+
+export interface MaterializationOptions {
+  maxRows?: number;
+  resource?: string;
+}
+
+function assertWithinMaterializationLimit(
+  count: number,
+  options: MaterializationOptions,
+): void {
+  const limit = options.maxRows ?? DEFAULT_MATERIALIZATION_LIMIT;
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new Error("Pagination materialization limit must be a positive integer");
+  }
+  if (count > limit) {
+    throw new RowMaterializationLimitError(
+      options.resource ?? "Paginated request",
+      limit,
+    );
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -65,14 +100,33 @@ export async function fetchAllPages<T>(
 
 export async function fetchAllRows<T>(
   fetchPage: (after?: string) => Promise<PageResponse<T[]>>,
+  options: MaterializationOptions = {},
 ): Promise<T[]> {
-  const pages = await fetchAllPages(fetchPage, (rows) => rows.length === 0);
-  return pages.flat();
+  const rows: T[] = [];
+  const seenCursors = new Set<string>();
+  let after: string | undefined;
+
+  while (true) {
+    const current = unwrapPage(await fetchPage(after));
+    const page = current.data;
+    if (page.length === 0) return rows;
+    assertWithinMaterializationLimit(rows.length + page.length, options);
+    rows.push(...page);
+    if (current.meta?.hasMore !== true) return rows;
+
+    const next = current.meta.nextCursor;
+    if (!next || next === after || seenCursors.has(next)) {
+      throw new Error("Paginated response did not advance its cursor");
+    }
+    seenCursors.add(next);
+    after = next;
+  }
 }
 
 /** Exhaust a numbered-page endpoint using only authoritative server metadata. */
 export async function fetchAllNumberedRows<T>(
   fetchPage: (page: number) => Promise<PageResponse<T[]>>,
+  options: MaterializationOptions = {},
 ): Promise<T[]> {
   const rows: T[] = [];
   let page = 1;
@@ -80,6 +134,7 @@ export async function fetchAllNumberedRows<T>(
   while (true) {
     const current = unwrapPage(await fetchPage(page));
     const meta = current.meta;
+    assertWithinMaterializationLimit(rows.length + current.data.length, options);
     rows.push(...current.data);
 
     const hasMore = meta?.hasMore ?? (

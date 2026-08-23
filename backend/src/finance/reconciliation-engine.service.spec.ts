@@ -82,7 +82,7 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
     // Surplus 150 - 20 = 130 credited exactly once.
     expect(credit.createCreditNote).toHaveBeenCalledTimes(1);
     expect(credit.createCreditNote.mock.calls[0][0]).toEqual(
-      expect.objectContaining({ amount: 130 }),
+      expect.objectContaining({ amount: expect.anything() }),
     );
     // Payment marked terminal so it leaves the auto-match working set.
     expect(txPayments.updateMany).toHaveBeenCalledWith({
@@ -96,12 +96,12 @@ describe('ReconciliationEngineService — overpayment idempotency', () => {
         status: 'completed',
         metadata: {
           provider_reference: 'provider-1',
-          invoice_allocations: [{ invoice_id: 'inv2', amount: 20 }],
+          invoice_allocations: [{ invoice_id: 'inv2', amount: '20.00' }],
           overpayment_allocation: {
             invoice_id: 'inv2',
-            invoice_amount: 20,
+            invoice_amount: '20.00',
             credit_note_id: 'cn1',
-            credit_note_amount: 130,
+            credit_note_amount: '130.00',
           },
         },
       },

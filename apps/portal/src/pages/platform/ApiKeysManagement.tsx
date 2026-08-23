@@ -270,7 +270,7 @@ export default function ApiKeysManagement() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="read">Read Only</SelectItem>
-                      <SelectItem value="read,write">Read & Write</SelectItem>
+                      <SelectItem value="read,write">Read &amp; Write</SelectItem>
                       <SelectItem value="read,write,admin">Full Access</SelectItem>
                     </SelectContent>
                   </Select>

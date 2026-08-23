@@ -278,14 +278,21 @@ export async function signOutUser(userId: string | null | undefined): Promise<vo
     await logLogout(userId, "User initiated logout");
   }
 
-  // Flush every category of client-side session data (the SIGNED_OUT event
-  // also runs this, so forced/cross-tab/server sign-outs are covered too).
-  await flushClientSessionData();
-
-  // Sign out from Supabase
-  try {
-    await supabase.auth.signOut();
-  } catch (error) {
-    prodConsole.error("Error signing out:", error);
+  // supabase-js resolves auth failures in `{ error }`; it does not throw them.
+  // If global revocation is unavailable, explicitly clear the browser session
+  // with a local sign-out. Do not report success while a local session remains.
+  const { error: globalError } = await supabase.auth.signOut();
+  if (globalError) {
+    prodConsole.error("Global sign-out failed; clearing the local session:", globalError);
+    const { error: localError } = await supabase.auth.signOut({ scope: "local" });
+    if (localError) {
+      prodConsole.error("Local sign-out failed:", localError);
+      throw new Error(localError.message || "Unable to clear the local session");
+    }
   }
+
+  // Flush only after Supabase confirms that this browser no longer holds an
+  // authenticated session. The SIGNED_OUT event also covers forced/cross-tab
+  // sign-outs, so this remains idempotent.
+  await flushClientSessionData();
 }

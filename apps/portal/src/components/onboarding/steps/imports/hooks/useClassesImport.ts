@@ -43,7 +43,9 @@ export function useClassesImport(correlationId: string, onComplete: () => void) 
 
       try {
         const { profile } = await getClassImportContext();
-        const programs = await getProgramsForClassImport(profile.tenant_id);
+        const programs = await getProgramsForClassImport(
+          profile.organization_id ?? profile.school_id,
+        );
 
         if (programs && programs.length > 0) {
           const programNames = programs.map(p => p.name).join(",");

@@ -38,6 +38,7 @@ vi.mock('@/lib/api/institution', () => ({
   fetchJSSPracticalScores: (...args: any[]) => api.fetchScores(...args),
   createJSSPracticalAssessment: (...args: any[]) => api.create(...args),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 import PracticalAssessments from '@/pages/jss/PracticalAssessments';
 
@@ -88,6 +89,13 @@ beforeEach(() => {
 });
 
 describe('PracticalAssessments', () => {
+  it('INV-TRUTH-001: distinguishes an assessments outage from zero records', async () => {
+    api.fetchAssessments = vi.fn().mockRejectedValue(new Error('offline'));
+    wrap(<PracticalAssessments />);
+    expect(await screen.findByTestId('read-error')).toBeTruthy();
+    expect(screen.queryByText('No assessments found')).toBeNull();
+  });
+
   it('renders the real page heading and create action', async () => {
     wrap(<PracticalAssessments />);
     expect(screen.getByText('Practical Assessments')).toBeTruthy();

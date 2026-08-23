@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { useTimetableSlots } from "@/hooks/useTimetable";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 interface TimetableEntry { id: string; day_of_week: string; period_number: number; start_time: string; end_time: string; room?: string | null; subjects?: { name: string; code: string } | null; class_sections?: { id?: string; name?: string; grade_levels?: { name: string } | null } | null; staff?: { profiles?: { full_name: string } | null } | null; }
 
@@ -53,8 +54,8 @@ export default function TimetableViewer() {
   const [classId, setClassId] = useState("");
   const [teacherId, setTeacherId] = useState("");
 
-  const { data: classEntries, isLoading: classLoading } = useTimetableSlots(classId || undefined);
-  const { data: teacherEntries, isLoading: teacherLoading } = useTimetableSlots(undefined, teacherId || undefined);
+  const { data: classEntries, isLoading: classLoading, error: classError, refetch: refetchClass } = useTimetableSlots(classId || undefined);
+  const { data: teacherEntries, isLoading: teacherLoading, error: teacherError, refetch: refetchTeacher } = useTimetableSlots(undefined, teacherId || undefined);
 
   const typedClassEntries = (classEntries || []) as TimetableEntry[];
   const typedTeacherEntries = (teacherEntries || []) as TimetableEntry[];
@@ -66,6 +67,10 @@ export default function TimetableViewer() {
       return (a.period_number || 0) - (b.period_number || 0);
     });
   };
+
+  const readError = classError || teacherError;
+  // INV-TRUTH-001: failed timetable reads cannot become zero class/teacher entries.
+  if (readError) return <ErrorState error={readError} retry={() => { if (classId) void refetchClass(); if (teacherId) void refetchTeacher(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

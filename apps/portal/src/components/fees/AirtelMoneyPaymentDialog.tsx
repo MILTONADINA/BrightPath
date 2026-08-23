@@ -12,7 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useInitiateAirtelPayment, useAirtelPaymentStatus } from "@/hooks/useAirtelMoney";
 import { Badge } from "@/components/ui/badge";
 import { Invoice } from "@/types/common";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney, resolveStoredFeeCurrency } from "@/lib/fee-currency";
 import { resolveDialingCode, normalizeMsisdn } from "@/lib/payments/msisdn";
 import { Box } from "@mui/material";
 
@@ -34,9 +34,9 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
   const initiateAirtelMutation = useInitiateAirtelPayment();
   const { data: paymentStatus, isLoading: isCheckingStatus, error: statusError } = useAirtelPaymentStatus(lastPaymentId);
 
-  // Derive the dialing prefix from the invoice currency (54-country platform —
-  // never hardcode Uganda). Falls back to the historical UGX/256 default.
-  const dialingCode = resolveDialingCode(invoice.currency);
+  // A stored NULL is a legacy KES invoice; an absent/invalid unit fails closed.
+  const invoiceCurrency = resolveStoredFeeCurrency(invoice.currency);
+  const dialingCode = resolveDialingCode(invoiceCurrency);
   const examplePlaceholder = `0712345678 or ${dialingCode}712345678`;
 
   // Clear timeout on unmount
@@ -76,6 +76,11 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
   const handleSubmit = async () => {
     setErrorMessage(null);
 
+    if (!invoiceCurrency) {
+      setErrorMessage("Invoice currency is unavailable");
+      return;
+    }
+
     // Normalize the phone into an MSISDN using the country prefix derived from the
     // invoice currency (no hardcoded Uganda code — this is a 54-country platform).
     const normalized = normalizeMsisdn(formData.phone_number, dialingCode);
@@ -90,7 +95,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
         invoiceId: invoice.id,
         phoneNumber: phone,
         amount: balance,
-        currency: invoice.currency || "UGX",
+        currency: invoiceCurrency,
       });
 
       if (result?.paymentId) {
@@ -133,7 +138,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
             {lastPaymentId ? (
               "Waiting for payment confirmation..."
             ) : (
-              `Pay ${formatCurrency(balance, invoice.currency || "UGX")} using Airtel Money. You will receive a prompt on your phone.`
+              `Pay ${formatStoredFeeMoney(balance, invoice.currency)} using Airtel Money. You will receive a prompt on your phone.`
             )}
           </DialogDescription>
         </DialogHeader>
@@ -193,7 +198,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
                 {paymentStatus.amount && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount:</Box>
-                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{formatCurrency(paymentStatus.amount, invoice.currency || "UGX")}</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{formatStoredFeeMoney(paymentStatus.amount, paymentStatus.currency)}</Box>
                   </Box>
                 )}
               </Box>
@@ -229,7 +234,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
               <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount to pay:</Box>
-                  <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{formatCurrency(balance, invoice.currency || "UGX")}</Box>
+                  <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{formatStoredFeeMoney(balance, invoice.currency)}</Box>
                 </Box>
               </Box>
             </Box>
@@ -265,7 +270,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
               </Button>
               <Button
                 onClick={handleSubmit}
-                disabled={initiateAirtelMutation.isPending || !formData.phone_number.trim()}
+                disabled={initiateAirtelMutation.isPending || !formData.phone_number.trim() || !invoiceCurrency}
               >
                 {initiateAirtelMutation.isPending ? (
                   <>
@@ -283,4 +288,3 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
     </Dialog>
   );
 }
-

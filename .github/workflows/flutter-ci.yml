@@ -144,17 +144,44 @@ jobs:
           ' coverage/lcov.info
 
       - name: Enforce file-size limit (200 lines)
+        # INV-VERIFY-012/013: this is an ABSENCE claim — "no Dart file exceeds
+        # 200 lines" — and an absence claim over an uncounted walk is worthless.
+        # `find` over a missing or relocated lib/ writes to stderr, produces no
+        # stdout, leaves `over` empty and exits the step 0, certifying the cap
+        # over a tree it never read. The very same tree is walked 60 lines above
+        # by the coverage-surface step, which DOES fail closed on an empty
+        # result ("No importable library found under lib/") — one job, two walks
+        # of one tree, floored once. So: count first, assert the count, then
+        # assert the absence. The floor mirrors scripts/ci-local-gates.sh gate
+        # [4] (`require_files "flutter lib" "$dart_count" 200`) so local == CI.
+        #
+        # `|| true` is deliberately gone: it masked a broken walk as compliance,
+        # and `set -euo pipefail` now makes a failing find/wc/awk fail the step
+        # instead of contributing an empty (passing) result.
         run: |
+          set -euo pipefail
+          sized=$(find lib -name "*.dart" \
+            -not -name "*.g.dart" \
+            -not -name "*.freezed.dart" \
+            -not -path "lib/l10n/app_localizations*" | wc -l | tr -d ' ')
+          echo "File-size gate walked $sized Dart files under lib/"
+          if [ "$sized" -lt 200 ]; then
+            echo "FAIL: the file-size gate scanned only $sized Dart files (expected >= 200)."
+            echo "      lib/ is missing, relocated, or the pattern broke — an empty"
+            echo "      walk is NOT a pass."
+            exit 1
+          fi
           over=$(find lib -name "*.dart" \
             -not -name "*.g.dart" \
             -not -name "*.freezed.dart" \
             -not -path "lib/l10n/app_localizations*" \
-            -exec wc -l {} \; | awk '$1 > 200 {print}' || true)
+            -exec wc -l {} \; | awk '$1 > 200 {print}')
           if [ -n "$over" ]; then
             echo "Files over 200 lines:"
             echo "$over"
             exit 1
           fi
+          echo "PASS: no file over 200 lines ($sized files checked)"
 
       - name: Build APK (verify compilability)
         run: flutter build apk --debug --no-pub

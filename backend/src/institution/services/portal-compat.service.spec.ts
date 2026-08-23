@@ -17,6 +17,10 @@ describe('PortalCompatService', () => {
     // resolveTenantLocalDate -> resolveTenantTimezone reads tenants.timezone for
     // the @db.Date day-boundary fix (observed_date / assessment_date).
     tenants: { findUnique: jest.fn() },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      callback(mockPrisma),
+    ),
   };
 
   beforeEach(async () => {

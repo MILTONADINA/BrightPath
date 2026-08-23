@@ -6,6 +6,7 @@ import {
   IsUUID,
   IsInt,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
 
@@ -50,6 +51,9 @@ export class UpdateClassDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  // INV-CONTRACT-007 / INV-VERIFY-013: classes.capacity is int4; mirror the
+  // create-side domain cap so PATCH cannot remain the overflow back door.
+  @Max(100_000)
   capacity?: number;
 
   @ApiPropertyOptional({ description: 'Room number', maxLength: 50 })
@@ -83,6 +87,8 @@ export class CreateGradeLevelDto {
   @ApiProperty({ description: 'Numeric level' })
   @IsInt()
   @Min(0)
+  // Same grade_levels.level column as the canonical academic DTO (0..20).
+  @Max(20)
   level!: number;
 
   @ApiProperty({ description: 'Education level', maxLength: 50 })
@@ -113,6 +119,8 @@ export class UpdateGradeLevelDto {
   @ApiPropertyOptional({ description: 'Numeric level' })
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(20)
   level?: number;
 
   @ApiPropertyOptional({ description: 'Education level', maxLength: 50 })

@@ -4,6 +4,8 @@ import { MaintenanceRequestsService } from './maintenance-requests.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { getStaffRoles } from '../auth/app-roles';
 
 describe('MaintenanceRequestsController', () => {
   let controller: MaintenanceRequestsController;
@@ -62,6 +64,22 @@ describe('MaintenanceRequestsController', () => {
     const dto = { title: 't', category: 'c', priority: 'normal' as const };
     controller.create(req('a'), dto);
     expect(svc.create).toHaveBeenCalledWith('a', dto);
+  });
+
+  it('authorizes CLEANER only for the report-issue create endpoint', () => {
+    expect(getStaffRoles()).toContain(UserRole.CLEANER);
+    const createRoles = Reflect.getMetadata(
+      ROLES_KEY,
+      MaintenanceRequestsController.prototype.create,
+    ) as string[];
+    expect(createRoles).toContain(UserRole.CLEANER);
+    for (const method of ['stats', 'list', 'findOne', 'update'] as const) {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        MaintenanceRequestsController.prototype[method],
+      ) as string[];
+      expect(roles).not.toContain(UserRole.CLEANER);
+    }
   });
 
   it('update → service.update(sub, id, dto)', () => {

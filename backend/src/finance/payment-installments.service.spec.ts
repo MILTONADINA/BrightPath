@@ -87,6 +87,7 @@ describe('PaymentInstallmentsService', () => {
         {
           id: 'plan-1',
           total_amount: 1000,
+          currency: 'UGX',
           status: 'active',
           students: {
             first_name: 'Ada',
@@ -115,6 +116,7 @@ describe('PaymentInstallmentsService', () => {
       );
       expect(result[0]).toMatchObject({
         id: 'plan-1',
+        currency: 'UGX',
         student: { first_name: 'Ada', admission_number: 'A-1' },
       });
       expect(result[0].installments[0]).toMatchObject({

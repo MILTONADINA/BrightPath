@@ -74,54 +74,38 @@ void main() {
   });
 
   group('resolveOwnClassSectionId', () {
-    test('prefers an active enrollment over an inactive one', () async {
+    test('uses the backend authoritative current-class resolver', () async {
       final api = MapApiClient({
-        '/students/by-profile/p1/with-enrollments': {
-          'data': {
-            'student_enrollments': [
-              {'status': 'inactive', 'class_section_id': 'old'},
-              {'status': 'active', 'class_section_id': 'cs-1'},
-            ],
-          },
+        '/students/by-profile/p1/id': {
+          'data': {'id': 'stu-1'},
+        },
+        '/students/stu-1/class-section': {
+          'data': {'class_section_id': 'cs-1'},
         },
       });
       expect(await resolveOwnClassSectionId(api, 'p1'), 'cs-1');
+      expect(api.requestedPaths, [
+        '/students/by-profile/p1/id',
+        '/students/stu-1/class-section',
+      ]);
     });
 
-    test('treats enrolled as active', () async {
+    test('returns null when the backend reports no current class section', () async {
       final api = MapApiClient({
-        '/students/by-profile/p1/with-enrollments': {
-          'data': {
-            'student_enrollments': [
-              {'status': 'enrolled', 'class_section_id': 'cs-enrolled'},
-            ],
-          },
+        '/students/by-profile/p1/id': {
+          'data': {'id': 'stu-1'},
         },
-      });
-      expect(await resolveOwnClassSectionId(api, 'p1'), 'cs-enrolled');
-    });
-
-    test('withdrawn enrollment is never used as a current timetable scope',
-        () async {
-      final api = MapApiClient({
-        '/students/by-profile/p1/with-enrollments': {
-          'data': {
-            'student_enrollments': [
-              {'status': 'withdrawn', 'class_section_id': 'historical-section'},
-            ],
-          },
-        },
+        '/students/stu-1/class-section': {'data': null},
       });
       expect(await resolveOwnClassSectionId(api, 'p1'), isNull);
     });
 
-    test('returns null when there are no enrollments', () async {
+    test('does not request class scope when the profile has no student', () async {
       final api = MapApiClient({
-        '/students/by-profile/p1/with-enrollments': {
-          'data': {'student_enrollments': <dynamic>[]},
-        },
+        '/students/by-profile/p1/id': {'data': null},
       });
       expect(await resolveOwnClassSectionId(api, 'p1'), isNull);
+      expect(api.requestedPaths, ['/students/by-profile/p1/id']);
     });
   });
 

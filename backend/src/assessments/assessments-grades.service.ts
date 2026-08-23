@@ -18,6 +18,7 @@ import {
   findReadableGrades,
   getReadableStatistics,
 } from './assessment-read.helper';
+import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
 
 /** AssessmentsGradesService — update/delete/status/grade methods split from AssessmentsService. */
 @Injectable()
@@ -102,6 +103,13 @@ export class AssessmentsGradesService {
       },
       caller,
     );
+    const dueDate = updateDto.due_date
+      ? await resolveTenantCalendarDateInput(
+          this.prisma,
+          tenantId,
+          updateDto.due_date,
+        )
+      : undefined;
 
     // Status is a role-gated approval-chain field — route any change through the state machine (rejects draft->verified/released) so a teacher can't self-release a draft via this path.
     if (updateDto.status && updateDto.status !== assessment.status)
@@ -129,13 +137,20 @@ export class AssessmentsGradesService {
         term_id: updateDto.term_id, // was omitted → term edit silently dropped
         max_marks: updateDto.total_marks,
         weight: updateDto.weight,
-        due_date: updateDto.due_date ? new Date(updateDto.due_date) : undefined,
+        due_date: dueDate,
         updated_at: new Date(),
       },
       // Pin the write to the pair authorization actually inspected.
       {
         class_section_id: assessment.class_section_id,
         subject_id: assessment.subject_id,
+      },
+      {
+        name: updateDto.name,
+        subject_id: updateDto.subject_id,
+        class_section_id:
+          updateDto.class_section_id === undefined ? undefined : classSectionId,
+        term_id: updateDto.term_id,
       },
     );
   }
@@ -176,6 +191,10 @@ export class AssessmentsGradesService {
       id,
       tenantId,
       () => new NotFoundException(`Assessment with ID ${id} not found`),
+      {
+        class_section_id: assessment.class_section_id,
+        subject_id: assessment.subject_id,
+      },
     );
   }
 }

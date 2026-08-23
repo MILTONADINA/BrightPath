@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -40,21 +40,15 @@ vi.mock('@/components/ui/badge', () => ({
 // Backend GET /delegations/active returns RAW department_delegations rows: no
 // `profiles` include, permission stored in `permission_scope` Json, notes in
 // `reason`. The page must render these without dereferencing a missing relation.
+const hodApi = vi.hoisted(() => ({ fetchDepartment: vi.fn().mockResolvedValue('dept-1'), fetchDelegations: vi.fn().mockResolvedValue([
+  { id: 'del-1', delegate_id: 'staff-1', permission_scope: { permission: 'verify_grades' }, start_date: '2026-01-01T00:00:00.000Z', end_date: '2026-12-31T00:00:00.000Z', reason: 'While I am on leave' },
+]) }));
 vi.mock('@/lib/api/hod', () => ({
-  fetchHodDepartmentId: vi.fn().mockResolvedValue('dept-1'),
+  fetchHodDepartmentId: hodApi.fetchDepartment,
   revokeDelegation: vi.fn().mockResolvedValue(undefined),
-  fetchDelegationsWithProfiles: vi.fn().mockResolvedValue([
-    {
-      id: 'del-1',
-      delegate_id: 'staff-1',
-      permission_scope: { permission: 'verify_grades' },
-      start_date: '2026-01-01T00:00:00.000Z',
-      end_date: '2026-12-31T00:00:00.000Z',
-      reason: 'While I am on leave',
-      // NOTE: no `profiles` key — mirrors the real backend payload.
-    },
-  ]),
+  fetchDelegationsWithProfiles: hodApi.fetchDelegations,
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ error }: any) => <div data-testid="errorstate">{error.message}</div> }));
 
 import DepartmentDelegations from '@/pages/hod/DepartmentDelegations';
 
@@ -77,5 +71,19 @@ describe('DepartmentDelegations', () => {
     // Notes come from `reason`; missing profile name falls back gracefully.
     expect(await findByText('While I am on leave')).toBeTruthy();
     expect(await findByText('Staff member')).toBeTruthy();
+  });
+
+  it('surfaces a department outage before the empty delegation workflow', async () => {
+    hodApi.fetchDepartment.mockRejectedValueOnce(new Error('department offline'));
+    wrap(<DepartmentDelegations />);
+    expect(await screen.findByTestId('errorstate')).toHaveTextContent('department offline');
+    expect(screen.queryByText('Add Delegation')).not.toBeInTheDocument();
+  });
+
+  it('surfaces a delegations outage instead of claiming there are none', async () => {
+    hodApi.fetchDelegations.mockRejectedValueOnce(new Error('delegations offline'));
+    wrap(<DepartmentDelegations />);
+    expect(await screen.findByTestId('errorstate')).toHaveTextContent('delegations offline');
+    expect(screen.queryByText(/No active delegations/)).not.toBeInTheDocument();
   });
 });

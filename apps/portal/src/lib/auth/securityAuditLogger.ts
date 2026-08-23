@@ -71,7 +71,6 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
       await backendApi.post("/security/events", {
         event_type: event.event_type,
         user_id: userId,
-        ip_address: event.ip_address,
         severity: event.severity,
         description: event.description || event.event_type,
       });
@@ -214,4 +213,3 @@ export async function logMFAStatusChange(
     metadata: { method },
   });
 }
-

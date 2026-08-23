@@ -20,6 +20,8 @@ const state = vi.hoisted(() => ({
   feeError: false,
   feeData: undefined as unknown,
   attendanceError: false,
+  attendanceLoading: false,
+  attendanceData: { present: 10, absent: 0, late: 0, excused: 0, total: 10, attendanceRate: 100 } as unknown,
   timetableError: false,
   gradesError: false,
   assignmentsError: false,
@@ -49,7 +51,7 @@ vi.mock('@/hooks/useStudentPortal', () => ({
   useStudentCoursesCount: () => ok(4),
   useStudentRecentGrades: () => ({
     data: state.gradesError ? undefined : [],
-    isLoading: false,
+    isLoading: state.attendanceLoading,
     isError: state.gradesError,
     error: state.gradesError ? new Error('503') : null,
     refetch: vi.fn(),
@@ -85,8 +87,8 @@ vi.mock('@/hooks/useFees', () => ({
 }));
 vi.mock('@/hooks/useAttendanceStats', () => ({
   useStudentAttendanceStats: () => ({
-    data: state.attendanceError ? undefined : { present: 10, absent: 0, late: 0, excused: 0, total: 10, attendanceRate: 100 },
-    isLoading: false,
+    data: state.attendanceError ? undefined : state.attendanceData,
+    isLoading: state.attendanceLoading,
     isError: state.attendanceError,
     error: state.attendanceError ? new Error('503') : null,
     refetch: vi.fn(),
@@ -107,6 +109,7 @@ describe('StudentHome outage rendering (R120-20)', () => {
     state.feeError = false;
     state.feeData = { summary: { balance: 0 } };
     state.attendanceError = false;
+    state.attendanceLoading = false;
     state.timetableError = false;
     state.gradesError = false;
     state.assignmentsError = false;
@@ -144,6 +147,23 @@ describe('StudentHome outage rendering (R120-20)', () => {
 
     expect(screen.queryByText('0%')).toBeNull();
     expect(screen.getByText(/Attendance unavailable/i)).toBeTruthy();
+  });
+
+  it('does NOT print a zero attendance summary while the read is pending', () => {
+    state.attendanceLoading = true;
+    wrap(<StudentHome />);
+
+    expect(screen.queryByText('0%')).toBeNull();
+    expect(screen.queryByText(/Attendance unavailable/i)).toBeNull();
+  });
+
+  it('does not invent zero attendance when a successful response has no measurement', () => {
+    state.attendanceData = undefined;
+    wrap(<StudentHome />);
+
+    expect(screen.queryByText('0%')).toBeNull();
+    expect(screen.getByText(/Attendance unavailable/i)).toBeTruthy();
+    state.attendanceData = { present: 10, absent: 0, late: 0, excused: 0, total: 10, attendanceRate: 100 };
   });
 
   // Same clause, swept across the page's other "No X yet" copy.

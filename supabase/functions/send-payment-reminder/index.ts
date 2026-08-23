@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { buildManualPaymentReminderMessage } from "../_shared/fee-reminder-content.ts";
+import { formatCalendarDay } from "../_shared/tenant-calendar.ts";
 import { deliveryOutcomeFromInvoke } from "../process-fee-reminders/delivery-result.ts";
 import {
   authorizeReminderCaller,
@@ -221,7 +222,7 @@ serve(async (req: Request) => {
         studentName,
         currency: invoiceCurrency,
         invoice,
-        dueDate: new Date(invoice.due_date).toLocaleDateString(),
+        dueDate: formatCalendarDay(invoice.due_date),
       });
 
     // Resolve the downstream function + request body for this channel

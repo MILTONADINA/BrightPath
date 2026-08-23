@@ -145,6 +145,11 @@ describe('DepartmentChairDashboard', () => {
     expect(getByTestId('courseoverviewtab')).toBeTruthy();
   });
 
+  it('labels the unloaded weekly schedule honestly instead of drawing fake editable cells', () => {
+    wrap(<DepartmentChairDashboard />);
+    expect(screen.getByText(/No schedule data is loaded on this dashboard/i)).toBeTruthy();
+  });
+
   it('wires StaffAllocationTab onAssign to the instructor-assignment mutation', async () => {
     const { getByTestId } = wrap(<DepartmentChairDashboard />);
     fireEvent.click(getByTestId('staffallocationtab'));

@@ -120,7 +120,9 @@ export class StaffImportStaffRecordDto {
   @ApiPropertyOptional({ description: 'Free-text department name' })
   @IsOptional()
   @IsString()
-  @MaxLength(255)
+  // INV-CONTRACT-007: both import branches write staff.department VARCHAR(50);
+  // rejecting at the DTO keeps an overlong CSV cell a field-level 400.
+  @MaxLength(50)
   department?: string;
 
   @ApiPropertyOptional({ description: 'Specialization / subject area' })

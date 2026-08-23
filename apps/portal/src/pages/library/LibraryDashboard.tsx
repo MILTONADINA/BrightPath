@@ -31,9 +31,9 @@ export default function LibraryDashboard() {
   // hard-coded "$" over a KES/NGN ledger.
   const { formatCurrency, locale } = useTenantConfig();
   const navigate = useNavigate();
-  const { data: books, isLoading: booksLoading, } = useLibraryBooks();
-  const { data: borrowings, isLoading: borrowingsLoading, error, } = useLibraryBorrowings();
-  const { data: stats, } = useLibraryStats();
+  const { data: books, isLoading: booksLoading, error: booksError, refetch: refetchBooks } = useLibraryBooks();
+  const { data: borrowings, isLoading: borrowingsLoading, error: borrowingsError, refetch: refetchBorrowings } = useLibraryBorrowings();
+  const { data: stats, error: statsError, refetch: refetchStats } = useLibraryStats();
 
   const isLoading = booksLoading || borrowingsLoading;
 
@@ -42,13 +42,15 @@ export default function LibraryDashboard() {
   }
 
 
-  // Error state
+  const error = booksError || borrowingsError || statsError;
+  // INV-TRUTH-001: failed library reads are unavailable, not empty books or zero stats.
   if (error) {
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchBooks(), refetchBorrowings(), refetchStats()]); }}
       />
     );
   }

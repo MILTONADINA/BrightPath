@@ -21,7 +21,13 @@ import { Request } from 'express';
 import { TvetService } from './tvet.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import {
+  ATTACHMENT_APPROVAL_ROLES,
+  ATTACHMENT_DESK_ROLES,
+  ATTACHMENT_GRADING_ROLES,
+  ATTACHMENT_MANAGE_ROLES,
+} from './tvet-attachment-access';
 import {
   CreateAttachmentDto,
   UpdateAttachmentDto,
@@ -42,7 +48,7 @@ export class TvetAttachmentsController {
   constructor(private readonly tvetService: TvetService) {}
 
   @Post('attachments')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ATTACHMENT_DESK_ROLES)
   @ApiOperation({ summary: 'Create an industry attachment placement' })
   createAttachment(@Body() dto: CreateAttachmentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -51,7 +57,7 @@ export class TvetAttachmentsController {
   }
 
   @Get('attachments')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ATTACHMENT_DESK_ROLES)
   @ApiOperation({ summary: 'List industry attachments' })
   findAttachments(@Req() req: Request, @Query() query: AttachmentsQueryDto) {
     return this.tvetService.findAttachments(req.user?.tenant_id ?? '', {
@@ -62,7 +68,7 @@ export class TvetAttachmentsController {
   }
 
   @Get('attachments/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ATTACHMENT_DESK_ROLES)
   @ApiOperation({ summary: 'Get attachment by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
@@ -70,7 +76,7 @@ export class TvetAttachmentsController {
   }
 
   @Patch('attachments/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ATTACHMENT_MANAGE_ROLES)
   @ApiOperation({ summary: 'Update an attachment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateAttachment(
@@ -86,7 +92,7 @@ export class TvetAttachmentsController {
   }
 
   @Post('attachments/:id/approve')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ATTACHMENT_APPROVAL_ROLES)
   @ApiOperation({ summary: 'Approve an attachment placement' })
   @ApiParam({ name: 'id', format: 'uuid' })
   approveAttachment(
@@ -101,7 +107,7 @@ export class TvetAttachmentsController {
   }
 
   @Post('attachments/:id/start')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ATTACHMENT_MANAGE_ROLES)
   @ApiOperation({ summary: 'Mark an attachment as started' })
   @ApiParam({ name: 'id', format: 'uuid' })
   startAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
@@ -109,7 +115,7 @@ export class TvetAttachmentsController {
   }
 
   @Post('attachments/:id/complete')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ATTACHMENT_APPROVAL_ROLES)
   @ApiOperation({ summary: 'Complete an attachment with evaluation score' })
   @ApiParam({ name: 'id', format: 'uuid' })
   completeAttachment(
@@ -125,7 +131,7 @@ export class TvetAttachmentsController {
   }
 
   @Post('attachments/:id/grade')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ATTACHMENT_GRADING_ROLES)
   @ApiOperation({
     summary: 'Grade an attachment with supervisor and assessor scores',
   })

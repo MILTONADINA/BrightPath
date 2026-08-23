@@ -44,10 +44,10 @@ export class LabController {
   @ApiResponse({ status: 201, description: 'Equipment created' })
   createEquipment(@Body() data: CreateEquipmentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.createEquipment({
-      ...data,
-      tenant_id: tenantId,
-    });
+    return this.labService.createEquipment(
+      { ...data, tenant_id: tenantId },
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('equipment')

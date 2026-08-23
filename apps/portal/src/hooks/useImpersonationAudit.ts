@@ -12,22 +12,28 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 export type { ImpersonationLog, ImpersonationStats } from "@/lib/api/sessions";
 
 export function useImpersonationAudit(filters?: { startDate?: string; endDate?: string; impersonatorId?: string; impersonatedId?: string; isActive?: boolean; limit?: number }) {
-  const { profile } = useAuth();
+  const { profile, hasAnyRole } = useAuth();
+  // INV-CONTRACT-004: /users/me/profile has no role field; /auth/roles is the
+  // canonical role payload, and the controller admits ADMIN or OWNER only.
+  const canAudit = hasAnyRole(["admin", "owner"]);
 
-  return useQuery({
+  const query = useQuery({
     queryKey: ["impersonation-audit", profile?.tenant_id, filters],
-    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); if (profile.role !== "super_admin" && profile.role !== "admin") throw new Error("Insufficient permissions"); return sessionsApi.fetchImpersonationLogs(filters); },
-    enabled: !!profile?.tenant_id && ["super_admin", "admin"].includes(profile?.role || ""),
+    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); if (!canAudit) throw new Error("Insufficient permissions"); return sessionsApi.fetchImpersonationLogs(filters); },
+    enabled: !!profile?.tenant_id && canAudit,
   });
+  return { ...query, canAudit };
 }
 
 export function useImpersonationStats(period: "7d" | "30d" | "90d" = "30d") {
-  const { profile } = useAuth();
-  return useQuery({
+  const { profile, hasAnyRole } = useAuth();
+  const canAudit = hasAnyRole(["admin", "owner"]);
+  const query = useQuery({
     queryKey: ["impersonation-stats", profile?.tenant_id, period],
-    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); const periodDays = period === "7d" ? 7 : period === "30d" ? 30 : 90; return sessionsApi.fetchImpersonationStats(periodDays); },
-    enabled: !!profile?.tenant_id && ["super_admin", "admin"].includes(profile?.role || ""),
+    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); if (!canAudit) throw new Error("Insufficient permissions"); const periodDays = period === "7d" ? 7 : period === "30d" ? 30 : 90; return sessionsApi.fetchImpersonationStats(periodDays); },
+    enabled: !!profile?.tenant_id && canAudit,
   });
+  return { ...query, canAudit };
 }
 
 export function useEndImpersonation() {

@@ -143,7 +143,7 @@ export function LibraryStatisticsTab() {
               <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {stats.totalBooks > 0
                   ? `${((stats.issuedBooks / stats.totalBooks) * 100).toFixed(1)}%`
-                  : '0%'}
+                  : '—'}
               </Box>
             </Box>
           </CardContent>

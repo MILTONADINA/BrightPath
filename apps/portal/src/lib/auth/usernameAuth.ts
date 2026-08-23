@@ -74,14 +74,10 @@ export async function usernameExists(username: string, tenantId: string): Promis
 export async function getUserIdentity(
   userId: string
 ): Promise<UserIdentity | null> {
-  try {
-    const { data } = await backendApi.get<UserIdentity | null>(`/auth/identity/${userId}`);
-    return data;
-  } catch (error) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error("Get user identity error:", error);
-    return null;
-  }
+  // INV-TRUTH-001: preserve a successful `null` (not found), but let an HTTP
+  // failure reject so consumers cannot mistake an outage for a missing identity.
+  const { data } = await backendApi.get<UserIdentity | null>(`/auth/identity/${userId}`);
+  return data;
 }
 
 /**
@@ -90,16 +86,11 @@ export async function getUserIdentity(
 export async function getUserIdentityByUsername(
   username: string
 ): Promise<UserIdentity | null> {
-  try {
-    const { data } = await backendApi.get<UserIdentity | null>('/auth/identity/by-username', {
-      params: { username: username.toLowerCase() }
-    });
-    return data;
-  } catch (error) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error("Get user identity by username error:", error);
-    return null;
-  }
+  // INV-TRUTH-001: only a successful null response means no matching username.
+  const { data } = await backendApi.get<UserIdentity | null>('/auth/identity/by-username', {
+    params: { username: username.toLowerCase() }
+  });
+  return data;
 }
 
 /**

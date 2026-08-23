@@ -84,7 +84,14 @@ Deno.test("the complete batch is normalized before auth and unexpected failures 
   const validationAt = source.indexOf("validateBulkUserBatch(users)");
   const authAt = source.indexOf(".createUser({");
   assert(validationAt >= 0 && validationAt < authAt);
-  assert(source.includes("for (const userRecord of validatedUsers.valid)"));
+  // The loop may carry the record's batch position (INV-SEC-005: the log line
+  // names `record #n`, never the account's email) — what matters here is that
+  // it iterates the VALIDATED batch, not the raw request array.
+  assert(
+    /for \(\s*(?:const \[recordIndex, userRecord\]|const userRecord) of validatedUsers\.valid(?:\.entries\(\))?\s*\)/
+      .test(source),
+    "the provisioning loop must iterate the validated batch",
+  );
   assert(source.includes("if (provisioned)"));
   // F1142: the catch-all still compensates the whole `provisioned` set, now
   // through the wrapper that removes the FK-blocking students row before the

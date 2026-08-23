@@ -14,13 +14,15 @@ vi.mock('react-router-dom', async () => {
 });
 
 const refetchDepartment = vi.fn();
+const refetchStats = vi.fn();
 let hodDepartmentResult: Record<string, unknown> = { data: [], isLoading: false, error: null, refetch: refetchDepartment };
+let statsResult: Record<string, unknown> = { data: {}, isLoading: false, error: null, refetch: refetchStats };
 vi.mock('@/hooks/useHODDepartment', () => ({
   useHODDepartment: () => hodDepartmentResult
 }));
 
 vi.mock('@/hooks/useDepartmentStats', () => ({
-  useDepartmentStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useDepartmentStats: () => statsResult
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -66,7 +68,9 @@ const wrap = (ui: React.ReactElement) => render(
 describe('HODDashboardNew', () => {
   beforeEach(() => {
     refetchDepartment.mockClear();
+    refetchStats.mockClear();
     hodDepartmentResult = { data: [], isLoading: false, error: null, refetch: refetchDepartment };
+    statsResult = { data: {}, isLoading: false, error: null, refetch: refetchStats };
   });
 
   it('renders without crashing', () => {
@@ -99,5 +103,15 @@ describe('HODDashboardNew', () => {
 
     fireEvent.click(screen.getByText('Retry'));
     expect(refetchDepartment).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not render a stats outage as four zero department facts', () => {
+    hodDepartmentResult = { data: { id: 'd1', name: 'Science', code: 'SCI' }, isLoading: false, error: null, refetch: refetchDepartment };
+    statsResult = { data: undefined, isLoading: false, error: new Error('stats unavailable'), refetch: refetchStats };
+    wrap(<HODDashboardNew />);
+    expect(screen.getByText('stats unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Department Staff')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Retry'));
+    expect(refetchStats).toHaveBeenCalledTimes(1);
   });
 });

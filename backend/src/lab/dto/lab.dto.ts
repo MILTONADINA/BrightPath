@@ -11,6 +11,7 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 import { toCalendarDayIso } from './calendar-date.helper';
 
 /**
@@ -70,12 +71,13 @@ export class CreateEquipmentDto {
   @IsDateString()
   purchase_date?: string;
 
-  @ApiPropertyOptional({ description: 'Purchase price' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal purchase price',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  purchase_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  purchase_price?: string;
 
   @ApiPropertyOptional({ description: 'Warranty expiry date' })
   @IsOptional()

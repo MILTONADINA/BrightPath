@@ -172,7 +172,7 @@ export function StudentAssignmentSubmission({
                 <Box component="p" sx={{ color: 'primary.main' }}>Drop files here...</Box>
               ) : (
                 <Box component="p" sx={{ color: 'text.secondary' }}>
-                  Drag & drop files here, or click to select
+                  Drag &amp; drop files here, or click to select
                 </Box>
               )}
             </div>

@@ -47,15 +47,15 @@ const ECDDashboard: React.FC = () => {
   // day. A browser-local default could make the three cards query the wrong day.
   const today = configLoading ? '' : tenantToday(locale.timezone);
 
-  const { data: children, isLoading: childrenLoading, error: childrenError } = useECDChildren();
-  const { data: attendanceStats, isLoading: attendanceLoading, error: attendanceError } = useECDAttendanceToday(today);
+  const { data: children, isLoading: childrenLoading, error: childrenError, refetch: refetchChildren } = useECDChildren();
+  const { data: attendanceStats, isLoading: attendanceLoading, error: attendanceError, refetch: refetchAttendance } = useECDAttendanceToday(today);
   const classStats = {
     totalChildren: attendanceStats?.total || children?.length || 0,
     presentToday: attendanceStats?.present || 0,
     data: children
   };
 
-  const { data: fetchData } = useDailyReportStats(tenantId ?? undefined, today);
+  const { data: fetchData, error: reportStatsError, refetch: refetchReportStats } = useDailyReportStats(tenantId ?? undefined, today);
   const reportStats = {
       completed: fetchData?.completed || 0,
       pending: (classStats?.totalChildren || 0) - (fetchData?.completed || 0)
@@ -66,7 +66,7 @@ const ECDDashboard: React.FC = () => {
     { title: 'Daily Reports', value: `${reportStats?.completed || 0} completed`, icon: AssignmentIcon, color: 'text-green-500', bgColor: 'bg-green-50', badge: reportStats?.pending ? `${reportStats.pending} pending` : undefined },
   ];
 
-  const { data: scheduleData, isLoading: scheduleLoading, error: scheduleError } = useECDSchedule(today);
+  const { data: scheduleData, isLoading: scheduleLoading, error: scheduleError, refetch: refetchSchedule } = useECDSchedule(today);
 
   // Deliberately NOT folded into the page-level isLoading/error below: the
   // activity card owns its own three states, so a failed reports read shows as
@@ -75,10 +75,10 @@ const ECDDashboard: React.FC = () => {
     data: recentReports,
     isLoading: reportsLoading,
     error: reportsError,
-  } = useTodaysReports();
+  } = useTodaysReports(today);
 
   const isLoading = configLoading || childrenLoading || attendanceLoading || scheduleLoading;
-  const error = childrenError || attendanceError || scheduleError;
+  const error = childrenError || attendanceError || reportStatsError || scheduleError;
 
   const quickActions = [
     { label: 'Mark Attendance', href: '/attendance/mark', icon: PeopleIcon },
@@ -105,11 +105,13 @@ const ECDDashboard: React.FC = () => {
   }
 
   if (error) {
+    // INV-TRUTH-001: a failed dashboard read is unavailable, never a real zero KPI.
     return (
       <ErrorState
         error={error}
         title="Failed to load ECD dashboard"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchChildren(), refetchAttendance(), refetchReportStats(), refetchSchedule()]); }}
       />
     );
   }

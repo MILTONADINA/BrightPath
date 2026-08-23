@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTenantPlan } from "@/hooks/usePlanGating";
 import { usePlanDefinitions, useUpgradePlan } from "@/hooks/usePlanSelection";
 import { formatCurrency } from "@/lib/utils";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 
 type BillingCycle = "monthly" | "yearly";
@@ -22,20 +23,24 @@ type BillingCycle = "monthly" | "yearly";
 export default function PlanSelection() {
   const navigate = useNavigate();
   const { profile } = useAuth();
-  const { data: currentPlan } = useTenantPlan();
+  const { data: currentPlan, isLoading: currentPlanLoading, error: currentPlanError, refetch: refetchCurrentPlan } = useTenantPlan();
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
 
   // Use hooks instead of inline Supabase calls
-  const { data: plans, isLoading } = usePlanDefinitions();
+  const { data: plans, isLoading: plansLoading, error: plansError, refetch: refetchPlans } = usePlanDefinitions();
   const upgradeMutation = useUpgradePlan(currentPlan?.id);
 
-  if (isLoading) {
+  if (currentPlanLoading || plansLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
+
+  const error = currentPlanError || plansError;
+  // INV-TRUTH-001: failed current-plan or plan-definition reads must not expose a false upgrade choice.
+  if (error) return <ErrorState error={error} retry={() => { void Promise.all([refetchCurrentPlan(), refetchPlans()]); }} />;
 
   const currency = profile?.tenant_id ? "KES" : "USD";
 

@@ -82,9 +82,9 @@ beforeEach(() => {
   announcementsMock.mockReset();
   calendarEventsMock.mockReset();
   // Default: empty real data, not loading.
-  gradeLevelOverviewMock.mockReturnValue({ data: [], isLoading: false });
-  announcementsMock.mockReturnValue({ announcements: [], isLoading: false });
-  calendarEventsMock.mockReturnValue({ data: [], isLoading: false });
+  gradeLevelOverviewMock.mockReturnValue({ data: [], isLoading: false, error: null, refetch: vi.fn() });
+  announcementsMock.mockReturnValue({ announcements: [], isLoading: false, error: null, refetch: vi.fn() });
+  calendarEventsMock.mockReturnValue({ data: [], isLoading: false, error: null, refetch: vi.fn() });
 });
 
 describe('PrimaryDashboard', () => {
@@ -176,6 +176,19 @@ describe('PrimaryDashboard', () => {
     expect(queryByText('Parent-Teacher Meeting')).toBeNull();
     // The fabricated "+12 this term" change badge is removed.
     expect(queryByText('+12 this term')).toBeNull();
+  });
+
+  it.each([
+    ['grade levels', gradeLevelOverviewMock, { data: [], isLoading: false }],
+    ['announcements', announcementsMock, { announcements: [], isLoading: false }],
+    ['calendar events', calendarEventsMock, { data: [], isLoading: false }],
+  ])('renders a distinct error instead of an empty %s panel', (_label, hook, base) => {
+    hook.mockReturnValue({ ...base, error: new Error('read failed'), refetch: vi.fn() });
+    const { getByText, queryByText } = wrap(<PrimaryDashboard />);
+    expect(getByText('Failed to load dashboard details')).toBeTruthy();
+    expect(queryByText('No grade levels configured yet.')).toBeNull();
+    expect(queryByText('No announcements yet.')).toBeNull();
+    expect(queryByText('No upcoming events.')).toBeNull();
   });
 
   it('renders real announcements and upcoming events from their hooks', () => {

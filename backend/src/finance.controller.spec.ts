@@ -89,6 +89,9 @@ describe('FinanceController', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     invoices: { findMany: jest.fn() },
     payments: { findMany: jest.fn() },
   };
@@ -919,12 +922,10 @@ describe('FinanceController', () => {
       } as any;
 
       try {
-        await controller.exportReport(
-          mockReq,
-          mockRes,
-          '2026-01-01',
-          '2026-12-31',
-        );
+        await controller.exportReport(mockReq, mockRes, {
+          start_date: '2026-01-01',
+          end_date: '2026-12-31',
+        });
       } catch (e: any) {
         expect(e).not.toBeInstanceOf(BadRequestException);
       }
@@ -935,16 +936,22 @@ describe('FinanceController', () => {
           where: expect.objectContaining({
             // Soft-deleted/voided invoices must never land in the official report.
             deleted_at: null,
-            created_at: expect.objectContaining({
-              gte: expect.any(Date),
-              lte: expect.any(Date),
-            }),
+            created_at: {
+              gte: new Date('2025-12-31T21:00:00.000Z'),
+              lt: new Date('2026-12-31T21:00:00.000Z'),
+            },
           }),
         }),
       );
       expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ deleted_at: null }),
+          where: expect.objectContaining({
+            deleted_at: null,
+            created_at: {
+              gte: new Date('2025-12-31T21:00:00.000Z'),
+              lt: new Date('2026-12-31T21:00:00.000Z'),
+            },
+          }),
         }),
       );
     });
@@ -1380,7 +1387,9 @@ describe('FinanceController', () => {
         .spyOn(require('exceljs'), 'Workbook')
         .mockImplementation(() => fakeWorkbook);
 
-      await controller.exportReport(mockReq, fakeRes, '2024-01-01');
+      await controller.exportReport(mockReq, fakeRes, {
+        start_date: '2024-01-01',
+      });
       expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -1394,11 +1403,13 @@ describe('FinanceController', () => {
       setupExportMocks();
       const fakeRes = { setHeader: jest.fn(), end: jest.fn() } as any;
 
-      await controller.exportReport(mockReq, fakeRes, undefined, '2024-12-31');
+      await controller.exportReport(mockReq, fakeRes, {
+        end_date: '2024-12-31',
+      });
       expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            created_at: expect.objectContaining({ lte: expect.any(Date) }),
+            created_at: expect.objectContaining({ lt: expect.any(Date) }),
           }),
         }),
       );
@@ -1408,18 +1419,16 @@ describe('FinanceController', () => {
       setupExportMocks();
       const fakeRes = { setHeader: jest.fn(), end: jest.fn() } as any;
 
-      await controller.exportReport(
-        mockReq,
-        fakeRes,
-        '2024-01-01',
-        '2024-12-31',
-      );
+      await controller.exportReport(mockReq, fakeRes, {
+        start_date: '2024-01-01',
+        end_date: '2024-12-31',
+      });
       expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             created_at: expect.objectContaining({
               gte: expect.any(Date),
-              lte: expect.any(Date),
+              lt: expect.any(Date),
             }),
           }),
         }),
@@ -1653,7 +1662,6 @@ describe('FinanceController', () => {
             setHeader: () => {},
             end: () => {},
           } as any,
-          undefined as any,
           undefined as any,
         ),
       );

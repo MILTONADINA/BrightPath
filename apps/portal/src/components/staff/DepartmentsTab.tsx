@@ -37,9 +37,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { prodConsole } from "@/lib/production-logger";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function DepartmentsTab() {
-  const { data: departments, isLoading } = useDepartments();
+  const { data: departments, isLoading, error: departmentsError, refetch: refetchDepartments } = useDepartments();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [showPresetsWizard, setShowPresetsWizard] = useState(false);
@@ -52,7 +53,7 @@ export function DepartmentsTab() {
   const [assigningHOD, setAssigningHOD] = useState<Department | null>(null);
 
   // Get enhanced stats for each department
-  const { data: departmentStats } = useQuery({
+  const { data: departmentStats, error: statsError, refetch: refetchStats } = useQuery({
     queryKey: ["department-stats-all", departments?.map((d) => d.id)],
     queryFn: async () => {
       if (!departments || departments.length === 0) return {};
@@ -64,7 +65,7 @@ export function DepartmentsTab() {
   });
 
   // Check for orphaned HODs
-  const { data: orphanedHODsCount } = useQuery({
+  const { data: orphanedHODsCount, error: orphanedError, refetch: refetchOrphaned } = useQuery({
     queryKey: ["orphaned-hods-count"],
     queryFn: () => fetchOrphanedHODsCount(),
   });
@@ -96,6 +97,11 @@ export function DepartmentsTab() {
   if (isLoading) {
     return <Box sx={{ p: 2 }}>Loading departments...</Box>;
   }
+
+  // INV-TRUTH-001: failed department, stats, and HOD-audit reads must render
+  // before the genuine empty table or any zero-count fallback.
+  const readError = departmentsError ?? statsError ?? orphanedError;
+  if (readError) return <ErrorState error={readError} title="Failed to load departments" retry={() => { void refetchDepartments(); void refetchStats(); void refetchOrphaned(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

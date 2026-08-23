@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
+import { STUDENT_MEDICAL_RECORD_APPLIED_SELECT } from '../medical-records/student-medical-record-applied.select';
 import {
   newGdprMaterializationBudget,
   readCompleteGdprRows,
 } from './gdpr-complete-read.helper';
+import { GDPR_PROFILE_EXPORT_SELECT } from './gdpr-export-selects';
 
 @Injectable()
 export class GdprDataService {
@@ -39,6 +41,10 @@ export class GdprDataService {
     ] = await Promise.all([
       this.prisma.profiles.findFirst({
         where: { id: userId, tenant_id: tenantId },
+        // INV-CONTRACT-008, same class as the medical read below: the desired
+        // `profiles` model still declares `school_id`, which applied-ddl.sql
+        // drops. An unprojected read names it and raises P2022 in production.
+        select: GDPR_PROFILE_EXPORT_SELECT,
       }),
       // INV-TRUTH-004: each category is returned and audited as complete, so a
       // fixed cap is a false portability result. Exhaust stable id pages while
@@ -85,6 +91,12 @@ export class GdprDataService {
           this.prisma.student_medical_records.findMany({
             // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
             where: { student_id: { in: studentIds }, tenant_id: tenantId },
+            // INV-CONTRACT-008: schema.prisma declares `encryption_version`,
+            // which the APPLIED production schema does not have. Without an
+            // explicit projection Prisma names it in the SELECT list and the
+            // statutory export dies with P2022 (42703). Project applied
+            // columns only.
+            select: STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
             ...page,
           }),
         materializationBudget,

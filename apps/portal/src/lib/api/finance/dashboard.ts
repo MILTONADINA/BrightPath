@@ -93,7 +93,11 @@ export async function fetchFinanceSummary(_tenantId: string, startDate: string, 
 }
 
 export async function fetchPaymentsByMethod(_tenantId: string, startDate: string, endDate: string) {
-  const { data } = await backendApi.get('/finance/payments/by-method', { params: { startDate, endDate } }); return data;
+  const { data } = await backendApi.get<{ payment_method_breakdown?: unknown[] }>(
+    '/finance/analytics/payments',
+    { params: { from: startDate, to: endDate } },
+  );
+  return data.payment_method_breakdown ?? [];
 }
 
 export async function fetchFeeCollectionByGrade(_tenantId?: string) {

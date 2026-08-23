@@ -58,6 +58,8 @@ describe('PaymentsGatewayService', () => {
     amount: { toString: () => '5000' } as unknown as number,
     payment_reference: 'pi_123',
     updated_at: new Date('2026-01-02T03:04:05.000Z'),
+    student_id: 's-1',
+    organization_id: null,
   };
 
   // ---- findByReference ----
@@ -90,17 +92,20 @@ describe('PaymentsGatewayService', () => {
   });
 
   it('findByReference short-circuits to null for an end-user with no students', async () => {
+    prisma.payments.findFirst.mockResolvedValue(payRow);
+    prisma.user_roles.findMany.mockResolvedValue([{ role: 'parent' }]);
     const res = await service.findByReference(U, 'pi_123', ['parent']);
     expect(res).toBeNull();
-    expect(prisma.payments.findFirst).not.toHaveBeenCalled();
+    expect(prisma.payments.findFirst).toHaveBeenCalled();
   });
 
-  it('findByReference scopes the query to an end-user accessible students', async () => {
+  it('findByReference admits only a payment for an accessible student', async () => {
     prisma.students.findMany.mockResolvedValue([{ id: 's-1' }]);
+    prisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
     prisma.payments.findFirst.mockResolvedValue(payRow);
-    await service.findByReference(U, 'pi_123', ['student']);
-    const where = prisma.payments.findFirst.mock.calls[0][0].where;
-    expect(where.student_id).toEqual({ in: ['s-1'] });
+    await expect(
+      service.findByReference(U, 'pi_123', ['student']),
+    ).resolves.toMatchObject({ id: 'pay-1' });
   });
 
   it('findByReference resolves roles from the DB when none are forwarded', async () => {
@@ -111,9 +116,10 @@ describe('PaymentsGatewayService', () => {
 
   it('findByReference rejects a tenant member with no authorized role', async () => {
     prisma.user_roles.findMany.mockResolvedValue([]);
+    prisma.payments.findFirst.mockResolvedValue(payRow);
 
     expect(await service.findByReference(U, 'pi_roleless_887')).toBeNull();
-    expect(prisma.payments.findFirst).not.toHaveBeenCalled();
+    expect(prisma.payments.findFirst).toHaveBeenCalled();
   });
 
   // ---- airtelInitiate ----

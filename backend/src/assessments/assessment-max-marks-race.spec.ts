@@ -2,6 +2,7 @@ import { Prisma, type assessments } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesAssessmentsService } from '../grades/grades-assessments.service';
 import { AssessmentsGradesService } from './assessments-grades.service';
+import { assertAssessmentsAcceptGradeWrites } from '../grades/grades-assessment-write-lock.helper';
 
 function deferred() {
   let resolve!: () => void;
@@ -109,25 +110,37 @@ describe('assessment max-marks/grade-write serialization', () => {
       const maxAtRead = assessment.max_marks;
       gradeReadOldCap.resolve();
       await floorRead.promise;
-      // Mirrors the migration trigger's SELECT ... FOR SHARE: wait for the cap
-      // writer's incompatible parent-row lock, then validate the persisted cap.
+      // The applied-schema proof: wait for the cap writer's incompatible
+      // parent-row lock, then execute the same in-transaction lock/revalidation
+      // helper used by every live grade-write path. No pending trigger is
+      // simulated here.
       if (assessmentLockHeld) await lockReleased.promise;
-      if (concurrentMark > assessment.max_marks) {
+      try {
+        return await prisma.$transaction(async (tx: any) => {
+          const lockedMax = await assertAssessmentsAcceptGradeWrites(
+            tx,
+            TENANT,
+            [
+              {
+                assessmentId: ASSESSMENT,
+                marksObtained: concurrentMark,
+                expectedMaxMarks: maxAtRead,
+              },
+            ],
+          );
+          const grade = {
+            assessment_id: ASSESSMENT,
+            tenant_id: TENANT,
+            marks_obtained: concurrentMark,
+            max_marks: lockedMax.get(ASSESSMENT)!,
+            remarks: `GRADE-WRITER-G-${concurrentMark}`,
+          };
+          grades.push(grade);
+          return { ...grade, max_at_initial_read: maxAtRead };
+        });
+      } finally {
         gradeFinished.resolve();
-        throw new Error(
-          `GRADE-WRITER-G-${concurrentMark}-EXCEEDS-CAP-${assessment.max_marks}`,
-        );
       }
-      const grade = {
-        assessment_id: ASSESSMENT,
-        tenant_id: TENANT,
-        marks_obtained: concurrentMark,
-        max_marks: assessment.max_marks,
-        remarks: `GRADE-WRITER-G-${concurrentMark}`,
-      };
-      grades.push(grade);
-      gradeFinished.resolve();
-      return { ...grade, max_at_initial_read: maxAtRead };
     };
 
     return {
@@ -173,7 +186,7 @@ describe('assessment max-marks/grade-write serialization', () => {
       expect(graded).toMatchObject({
         status: 'rejected',
         reason: expect.objectContaining({
-          message: 'GRADE-WRITER-G-80-EXCEEDS-CAP-50',
+          message: expect.stringMatching(/maximum changed concurrently/i),
         }),
       });
       expect(db.assessment).toMatchObject({
@@ -187,7 +200,7 @@ describe('assessment max-marks/grade-write serialization', () => {
   );
 
   it.each(Object.entries(variants))(
-    '%s preserves a concurrent in-range grade and stores the new divisor',
+    '%s rejects a stale in-range grade so its divisor/letter can be recomputed',
     async (_name, lowerCap) => {
       const db = statefulPrisma(40);
 
@@ -203,24 +216,13 @@ describe('assessment max-marks/grade-write serialization', () => {
         value: expect.objectContaining({ max_marks: 50 }),
       });
       expect(graded).toMatchObject({
-        status: 'fulfilled',
-        value: expect.objectContaining({
-          marks_obtained: 40,
-          max_marks: 50,
-          remarks: 'GRADE-WRITER-G-40',
-          max_at_initial_read: 100,
+        status: 'rejected',
+        reason: expect.objectContaining({
+          message: expect.stringMatching(/maximum changed concurrently/i),
         }),
       });
       expect(db.assessment.max_marks).toBe(50);
-      expect(db.grades).toEqual([
-        expect.objectContaining({
-          tenant_id: TENANT,
-          assessment_id: ASSESSMENT,
-          marks_obtained: 40,
-          max_marks: 50,
-          remarks: 'GRADE-WRITER-G-40',
-        }),
-      ]);
+      expect(db.grades).toEqual([]);
     },
   );
 

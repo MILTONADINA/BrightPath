@@ -119,6 +119,11 @@ describe('CommunicationApprovalsService', () => {
     expect(item.communication.recipients).toEqual([{ count: 0 }]);
     expect(item.requested_by_profile.full_name).toBe('Jane Doe');
     expect(item.created_at).toBe('2026-06-05T10:00:00.000Z');
+    expect(prisma.profiles.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: ['user-1'] }, tenant_id: TENANT },
+      }),
+    );
   });
 
   it('tolerates approvals with no message_id / requester', async () => {

@@ -161,14 +161,17 @@ describe('PrincipalController', () => {
 
   describe('systemAlerts', () => {
     it('returns the alerts list', async () => {
-      mockPrincipal.systemAlerts.mockReturnValue([]);
+      mockPrincipal.systemAlerts.mockResolvedValue([]);
       const result = await controller.systemAlerts(req, {});
-      expect(mockPrincipal.systemAlerts).toHaveBeenCalledWith('tenant-1');
+      expect(mockPrincipal.systemAlerts).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
       expect(result).toEqual([]);
     });
 
     it('handles a request with no user (?? fallback)', async () => {
-      mockPrincipal.systemAlerts.mockReturnValue([]);
+      mockPrincipal.systemAlerts.mockResolvedValue([]);
       await controller.systemAlerts({} as never, {});
       expect(mockPrincipal.resolveTenantId).toHaveBeenCalledWith(
         undefined,

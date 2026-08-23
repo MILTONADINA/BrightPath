@@ -24,6 +24,10 @@ import {
   type FinanceReportFilters,
   parseFinanceReportFilters,
 } from "./report-query.ts";
+import {
+  boundedPageLoader,
+  MaterializationLimitExceededError,
+} from "../_shared/materialization-limit.ts";
 
 interface ReportRequest {
   type:
@@ -85,17 +89,25 @@ export function createGeneratePdfReportHandler(
 
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
       const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-      const supabase = dependencies.createClient(
+      // Caller identity and database authority must not share an Authorization
+      // header. A caller header overrides the service JWT for PostgREST and
+      // would force this server-only report path back onto browser table grants.
+      const authClient = dependencies.createClient(
         supabaseUrl,
         supabaseServiceKey,
         {
           global: { headers: { Authorization: authHeader } },
         },
       );
+      const serviceClient = dependencies.createClient(
+        supabaseUrl,
+        supabaseServiceKey,
+        { auth: { autoRefreshToken: false, persistSession: false } },
+      );
 
       const {
         data: { user },
-      } = await supabase.auth.getUser();
+      } = await authClient.auth.getUser();
       if (!user) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           status: 401,
@@ -112,9 +124,16 @@ export function createGeneratePdfReportHandler(
       // would error the whole PostgREST query (42703) and yield a null profile,
       // making every report fail with a misleading "No tenant context" 400, so we
       // only request real columns here and surface the error explicitly.
-      const { data: profile, error: profileError } = await supabase
+      //
+      // INV-CONTRACT-008: `school_id` was that mistake. The applied DDL drops it
+      // (`backend/prisma/applied-ddl.sql`: ALTER TABLE public.profiles DROP
+      // COLUMN IF EXISTS school_id), so requesting it errored 42703 on EVERY
+      // report request and this handler answered 400 "No tenant context" for
+      // every tenant. Nothing here reads school_id; organization scope comes
+      // from the caller's user_roles rows below.
+      const { data: profile, error: profileError } = await serviceClient
         .from("profiles")
-        .select("tenant_id, school_id")
+        .select("tenant_id")
         .eq("id", user.id)
         .single();
 
@@ -129,13 +148,13 @@ export function createGeneratePdfReportHandler(
       }
 
       // Resolve the caller's role(s) from the canonical user_roles table, scoped
-      // to their tenant. This function runs under the service-role key (RLS
-      // bypassed — passing the JWT in global.headers does NOT subject service-role
-      // queries to RLS), so this in-code check is the only authZ backstop. Without
+      // to their tenant. This database client deliberately has no caller JWT and
+      // therefore runs as service_role (RLS bypassed), so this in-code check is
+      // the only authZ backstop. Without
       // a role gate any tenant member (student/parent/nurse) could POST
       // {"type":"student_list"} and dump every student's PII — a same-tenant
       // info-disclosure hole. Mirror the bulk-create-users role-gate convention.
-      const { data: callerRoles, error: callerRolesError } = await supabase
+      const { data: callerRoles, error: callerRolesError } = await serviceClient
         .from("user_roles")
         // organization_id comes along because user_roles rows are SCHOOL-scoped
         // and a tenant holds many schools: the academic gate has to prove the
@@ -203,41 +222,43 @@ export function createGeneratePdfReportHandler(
           }
           reportTitle = "Fee Collection Report";
           const filters = financeFilters!;
-          const fees = await fetchAllReportRows((from, to) => {
-            let query = supabase
-              .from("payments")
-              .select(
-                `
-              id, amount, currency, metadata, status, deleted_at, payment_date, created_at,
-              student:students!inner(first_name, last_name)
-            `,
-              )
-              .eq("tenant_id", profile.tenant_id)
-              .eq("status", "completed")
-              .is("deleted_at", null);
-            // user_roles are school-scoped. The service-role client bypasses
-            // RLS, so the SAME finance role row that grants this report must
-            // constrain the students whose payments can leave the function.
-            if (!scope.tenantWide) {
-              query = query.in(
-                "student.organization_id",
-                scope.organizationIds,
-              );
-            }
-            if (filters.studentId) {
-              query = query.eq("student_id", filters.studentId);
-            }
-            if (filters.startDate) {
-              query = query.gte("payment_date", filters.startDate);
-            }
-            if (filters.endDate) {
-              query = query.lte("payment_date", filters.endDate);
-            }
-            return query
-              .order("payment_date", { ascending: false })
-              .order("id", { ascending: false })
-              .range(from, to);
-          });
+          const fees = await fetchAllReportRows(
+            boundedPageLoader((from, to) => {
+              let query = serviceClient
+                .from("payments")
+                .select(
+                  `
+                id, amount, currency, metadata, status, deleted_at, payment_date, created_at,
+                student:students!inner(first_name, last_name)
+              `,
+                )
+                .eq("tenant_id", profile.tenant_id)
+                .eq("status", "completed")
+                .is("deleted_at", null);
+              // user_roles are school-scoped. The service-role client bypasses
+              // RLS, so the SAME finance role row that grants this report must
+              // constrain the students whose payments can leave the function.
+              if (!scope.tenantWide) {
+                query = query.in(
+                  "student.organization_id",
+                  scope.organizationIds,
+                );
+              }
+              if (filters.studentId) {
+                query = query.eq("student_id", filters.studentId);
+              }
+              if (filters.startDate) {
+                query = query.gte("payment_date", filters.startDate);
+              }
+              if (filters.endDate) {
+                query = query.lte("payment_date", filters.endDate);
+              }
+              return query
+                .order("payment_date", { ascending: false })
+                .order("id", { ascending: false })
+                .range(from, to);
+            }, "Fee collection report"),
+          );
           reportData = fees;
           break;
         }
@@ -259,20 +280,22 @@ export function createGeneratePdfReportHandler(
           // date_of_birth, nationality, special_needs, guardian_* etc. and this
           // report's payload is returned to the caller. Only id + admission_number
           // + first/last name leave the function.
-          const students = await fetchAllReportRows((from, to) => {
-            let query = supabase
-              .from("students")
-              .select("id, admission_number, first_name, last_name")
-              .eq("tenant_id", profile.tenant_id)
-              .is("deleted_at", null);
-            if (!scope.tenantWide) {
-              query = query.in("organization_id", scope.organizationIds);
-            }
-            return query
-              .order("last_name", { ascending: true })
-              .order("id", { ascending: true })
-              .range(from, to);
-          });
+          const students = await fetchAllReportRows(
+            boundedPageLoader((from, to) => {
+              let query = serviceClient
+                .from("students")
+                .select("id, admission_number, first_name, last_name")
+                .eq("tenant_id", profile.tenant_id)
+                .is("deleted_at", null);
+              if (!scope.tenantWide) {
+                query = query.in("organization_id", scope.organizationIds);
+              }
+              return query
+                .order("last_name", { ascending: true })
+                .order("id", { ascending: true })
+                .range(from, to);
+            }, "Student list report"),
+          );
           reportData = students;
           break;
         }
@@ -305,30 +328,32 @@ export function createGeneratePdfReportHandler(
           // per class/day and one attendance_entries row per student. Page the
           // canonical child rows instead of the unwritten legacy `attendance`
           // table, and scope every joined table because this client bypasses RLS.
-          const attendance = await fetchAllReportRows((from, to) => {
-            let query = supabase
-              .from("attendance_entries")
-              .select(
-                `
-              id,
-              status,
-              student:students!inner(first_name, last_name),
-              attendance_record:attendance_records!inner(date)
-            `,
-              )
-              .eq("tenant_id", profile.tenant_id)
-              .eq("student.tenant_id", profile.tenant_id)
-              .eq("attendance_record.tenant_id", profile.tenant_id);
-            if (!scope.tenantWide) {
-              query = query.in(
-                "student.organization_id",
-                scope.organizationIds,
-              );
-            }
-            return query
-              .order("id", { ascending: true })
-              .range(from, to);
-          });
+          const attendance = await fetchAllReportRows(
+            boundedPageLoader((from, to) => {
+              let query = serviceClient
+                .from("attendance_entries")
+                .select(
+                  `
+                id,
+                status,
+                student:students!inner(first_name, last_name),
+                attendance_record:attendance_records!inner(date)
+              `,
+                )
+                .eq("tenant_id", profile.tenant_id)
+                .eq("student.tenant_id", profile.tenant_id)
+                .eq("attendance_record.tenant_id", profile.tenant_id);
+              if (!scope.tenantWide) {
+                query = query.in(
+                  "student.organization_id",
+                  scope.organizationIds,
+                );
+              }
+              return query
+                .order("id", { ascending: true })
+                .range(from, to);
+            }, "Attendance report"),
+          );
           reportData = attendance;
           break;
         }
@@ -342,32 +367,34 @@ export function createGeneratePdfReportHandler(
             );
           }
           reportTitle = "Grades Report";
-          const grades = await fetchAllReportRows((from, to) => {
-            let query = supabase
-              .from("grades")
-              .select(
-                `
-            *,
-            student:students!inner(first_name, last_name),
-            subject:subjects(name)
-          `,
-              )
-              .eq("tenant_id", profile.tenant_id)
-              // Exclude soft-deleted (tombstoned) grades — a corrected/removed grade
-              // must not appear on the official Grades Report (mirrors the
-              // student_list case + generate-student-report).
-              .is("deleted_at", null);
-            if (!scope.tenantWide) {
-              query = query.in(
-                "student.organization_id",
-                scope.organizationIds,
-              );
-            }
-            return query
-              .order("created_at", { ascending: false })
-              .order("id", { ascending: false })
-              .range(from, to);
-          });
+          const grades = await fetchAllReportRows(
+            boundedPageLoader((from, to) => {
+              let query = serviceClient
+                .from("grades")
+                .select(
+                  `
+              *,
+              student:students!inner(first_name, last_name),
+              subject:subjects(name)
+            `,
+                )
+                .eq("tenant_id", profile.tenant_id)
+                // Exclude soft-deleted (tombstoned) grades — a corrected/removed grade
+                // must not appear on the official Grades Report (mirrors the
+                // student_list case + generate-student-report).
+                .is("deleted_at", null);
+              if (!scope.tenantWide) {
+                query = query.in(
+                  "student.organization_id",
+                  scope.organizationIds,
+                );
+              }
+              return query
+                .order("created_at", { ascending: false })
+                .order("id", { ascending: false })
+                .range(from, to);
+            }, "Grades report"),
+          );
           reportData = grades;
           break;
         }
@@ -384,35 +411,37 @@ export function createGeneratePdfReportHandler(
           const filters = financeFilters!;
           // Query and projector both enforce the real invoice-ledger set. The
           // projector remains a defense if a future query accidentally widens.
-          const invoices = await fetchAllReportRows((from, to) => {
-            let query = supabase
-              .from("invoices")
-              .select(
-                "id, student_id, issue_date, status, deleted_at, total_amount, amount_paid, currency, student:students!inner(id)",
-              )
-              .eq("tenant_id", profile.tenant_id)
-              .in("status", [...FINANCIAL_REPORT_INVOICE_STATUSES])
-              .is("deleted_at", null);
-            if (!scope.tenantWide) {
-              query = query.in(
-                "student.organization_id",
-                scope.organizationIds,
-              );
-            }
-            if (filters.studentId) {
-              query = query.eq("student_id", filters.studentId);
-            }
-            if (filters.startDate) {
-              query = query.gte("issue_date", filters.startDate);
-            }
-            if (filters.endDate) {
-              query = query.lte("issue_date", filters.endDate);
-            }
-            return query
-              .order("issue_date", { ascending: false })
-              .order("id", { ascending: false })
-              .range(from, to);
-          });
+          const invoices = await fetchAllReportRows(
+            boundedPageLoader((from, to) => {
+              let query = serviceClient
+                .from("invoices")
+                .select(
+                  "id, student_id, issue_date, status, deleted_at, total_amount, amount_paid, currency, student:students!inner(id)",
+                )
+                .eq("tenant_id", profile.tenant_id)
+                .in("status", [...FINANCIAL_REPORT_INVOICE_STATUSES])
+                .is("deleted_at", null);
+              if (!scope.tenantWide) {
+                query = query.in(
+                  "student.organization_id",
+                  scope.organizationIds,
+                );
+              }
+              if (filters.studentId) {
+                query = query.eq("student_id", filters.studentId);
+              }
+              if (filters.startDate) {
+                query = query.gte("issue_date", filters.startDate);
+              }
+              if (filters.endDate) {
+                query = query.lte("issue_date", filters.endDate);
+              }
+              return query
+                .order("issue_date", { ascending: false })
+                .order("id", { ascending: false })
+                .range(from, to);
+            }, "Financial summary report"),
+          );
           reportData = invoices;
           break;
         }
@@ -459,6 +488,20 @@ export function createGeneratePdfReportHandler(
         },
       );
     } catch (error) {
+      // INV-TRUTH-006: a report that would materialise past the ceiling is a
+      // STATED refusal, not an outage and not a silently truncated answer.
+      if (error instanceof MaterializationLimitExceededError) {
+        return new Response(
+          JSON.stringify({ error: error.publicMessage }),
+          {
+            status: 413,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
       console.error("Report generation error:", error);
       return new Response(
         JSON.stringify({ error: "Generation failed" }),

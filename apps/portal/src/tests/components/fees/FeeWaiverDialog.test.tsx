@@ -85,6 +85,7 @@ const defaultProps = {
   invoiceId: 'inv-1',
   studentName: 'Jane Doe',
   totalAmount: 10000,
+  currency: 'NGN',
 };
 
 const wrap = (ui: React.ReactElement) =>
@@ -129,9 +130,10 @@ describe('FeeWaiverDialog', () => {
     expect(screen.getByText('Reason for Waiver')).toBeInTheDocument();
   });
 
-  it('shows original amount in summary', () => {
+  it('shows the original amount in the supplied invoice currency', () => {
     wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(screen.getByText('KES 10,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 10,000')).toBeInTheDocument();
+    expect(screen.queryByText(/KSh|KES/)).not.toBeInTheDocument();
   });
 
   it('shows Apply Waiver button', () => {

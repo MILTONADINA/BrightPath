@@ -15,12 +15,13 @@ export interface RecipientCounts {
 /** Fetch sender display profiles for a set of sender ids. */
 export async function fetchSenderProfiles(
   prisma: PrismaService,
+  tenantId: string,
   ids: string[],
 ): Promise<Map<string, SenderProfile>> {
   const unique = [...new Set(ids.filter(Boolean))];
   if (unique.length === 0) return new Map();
   const rows = await prisma.profiles.findMany({
-    where: { id: { in: unique } },
+    where: { id: { in: unique }, tenant_id: tenantId },
     select: { id: true, full_name: true, avatar_url: true },
     take: unique.length,
   });

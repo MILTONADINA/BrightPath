@@ -45,16 +45,16 @@ interface WhiteLabelConfig {
 }
 
 const DEFAULT_CONFIG: WhiteLabelConfig = {
-  platform_name: "BrightPath",
-  platform_tagline: "Education Management for Africa",
-  primary_color: "#6366f1",
-  secondary_color: "#a855f7",
-  accent_color: "#22c55e",
-  enable_custom_domains: true,
-  default_domain: "bright-path-ten.vercel.app", // configure your domain
-  footer_text: "© 2026 BrightPath. All rights reserved.",
-  support_email: "miltonadina@gmail.com",
-  support_phone: "+254 700 000 000",
+  platform_name: "",
+  platform_tagline: "",
+  primary_color: "",
+  secondary_color: "",
+  accent_color: "",
+  enable_custom_domains: false,
+  default_domain: "",
+  footer_text: "",
+  support_email: "",
+  support_phone: "",
 };
 
 export default function WhiteLabelSettings() {

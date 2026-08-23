@@ -30,18 +30,22 @@ export default function HODDashboardNew() {
     error: deptError,
     refetch: refetchDepartment,
   } = useHODDepartment();
-  const { data: stats, isLoading: statsLoading } = useDepartmentStats(department?.id);
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    error: statsError,
+    refetch: refetchStats,
+  } = useDepartmentStats(department?.id);
 
   if (deptLoading || statsLoading) {
     return <LoadingSpinner size="lg" text="Loading department data..." />;
   }
 
-  // A failed /hod/department lookup is NOT "no department assigned". This branch
-  // must come before the `!department` copy below, which previously absorbed every
-  // outage and told a real HOD to go ask their Principal for an assignment they
-  // already have. Retry is offered because the honest fix is to re-fetch.
-  if (deptError) {
-    return <ErrorState error={deptError} retry={() => refetchDepartment()} />;
+  // INV-TRUTH-001: neither a failed department read nor failed stats read is a
+  // genuine unassigned department / four zero KPIs; keep outages retryable.
+  const readError = deptError ?? statsError;
+  if (readError) {
+    return <ErrorState error={readError} retry={() => { void Promise.all([refetchDepartment(), refetchStats()]); }} />;
   }
 
   if (!department) {

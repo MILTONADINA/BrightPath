@@ -105,15 +105,12 @@ export async function fetchSharedResources(): Promise<SharedResourceData[]> {
  * Backend endpoint: GET /owner/schools/with-principals
  */
 export async function fetchSchoolsWithPrincipals(): Promise<SchoolWithPrincipal[]> {
-  try {
-    const { data } = await backendApi.get<SchoolWithPrincipal[]>(
-      '/owner/schools/with-principals'
-    );
-    return data;
-  } catch (error) {
-    prodConsole.warn('[OwnerAPI] Failed to fetch schools with principals:', error);
-    return [];
-  }
+  // A rejected principal-directory read must not render as an organization
+  // with no schools or assignments (INV-TRUTH-001).
+  const { data } = await backendApi.get<SchoolWithPrincipal[]>(
+    '/owner/schools/with-principals'
+  );
+  return data;
 }
 
 /**

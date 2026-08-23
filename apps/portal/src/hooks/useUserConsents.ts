@@ -53,14 +53,14 @@ export function deriveConsentStatuses(
 }
 
 export function useUserConsents() {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   const { data: history = [], isLoading } = useQuery({
     queryKey: ["user-consents", user?.id],
     queryFn: async () => {
       if (!user?.id) throw new Error("User not authenticated");
-      return fetchUserConsents(user.id);
+      return fetchUserConsents();
     },
     enabled: !!user?.id,
   });
@@ -80,8 +80,6 @@ export function useUserConsents() {
       if (!definition) throw new Error(`Unknown consent purpose: ${purpose}`);
 
       return recordConsent({
-        userId: user.id,
-        tenantId: profile?.tenant_id ?? null,
         purpose,
         version: definition.version,
         accepted,

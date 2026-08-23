@@ -13,10 +13,16 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { CardContent } from "@/components/ui/card";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function MessageThread({ conversationId }: { conversationId: string }) {
   const { profile } = useAuth();
-  const { data: messages, isLoading } = useConversationMessages(conversationId);
+  const {
+    data: messages,
+    isLoading,
+    error,
+    refetch,
+  } = useConversationMessages(conversationId);
   const sendMessage = useSendMessage();
   const markMessagesRead = useMarkMessagesRead();
   const [newMessage, setNewMessage] = useState("");
@@ -52,6 +58,19 @@ export function MessageThread({ conversationId }: { conversationId: string }) {
       handleSend();
     }
   };
+
+  if (error) {
+    // INV-TRUTH-001: a rejected thread read means the message inventory is
+    // unknown; rendering "No messages yet" would turn an outage into data.
+    return (
+      <ErrorState
+        error={error}
+        title="Conversation unavailable"
+        message="We couldn't load this conversation. Please try again."
+        retry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>

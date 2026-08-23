@@ -184,7 +184,7 @@ describe('PlatformDashboard', () => {
     const quotaBlock = screen.getByText('Quota Breaches').parentElement as HTMLElement;
     expect(within(quotaBlock).getByText('Quota breach data unavailable')).toBeTruthy();
     expect(within(quotaBlock).queryByText('0')).toBeNull();
-    expect(within(quotaBlock).queryByText('Tenants currently over limits')).toBeNull();
+    expect(within(quotaBlock).queryByText('Current breach feed; capped at 50')).toBeNull();
   });
 
   it('preserves verified empty payment and quota results as real empty states', () => {
@@ -193,9 +193,30 @@ describe('PlatformDashboard', () => {
     expect(screen.getByText('No payment issues at this time')).toBeTruthy();
     const quotaBlock = screen.getByText('Quota Breaches').parentElement as HTMLElement;
     expect(within(quotaBlock).getByText('0')).toBeTruthy();
-    expect(within(quotaBlock).getByText('Tenants currently over limits')).toBeTruthy();
+    expect(within(quotaBlock).getByText('Current breach feed; capped at 50')).toBeTruthy();
     expect(screen.queryByText('Payment issue data unavailable')).toBeNull();
     expect(screen.queryByText('Quota breach data unavailable')).toBeNull();
+  });
+
+  it('renders the quota breach cap as a lower bound instead of a complete count', () => {
+    mockPlatformData = {
+      ...mockPlatformData,
+      quotaBreaches: Array.from({ length: 50 }, (_, index) => ({
+        tenant_id: `tenant-${index}`,
+        tenant_name: `Tenant ${index}`,
+        counter_key: 'students',
+        current_value: 101,
+        limit_value: 100,
+      })),
+    };
+
+    wrap(<PlatformDashboard />);
+
+    const quotaBlock = screen.getByText('Quota Breaches').parentElement as HTMLElement;
+    expect(within(quotaBlock).getByText('50+')).toBeTruthy();
+    expect(within(quotaBlock).getByText('Current breach feed; capped at 50')).toBeTruthy();
+    expect(within(quotaBlock).queryByText('50')).toBeNull();
+    expect(within(quotaBlock).queryByText('Tenants currently over limits')).toBeNull();
   });
 
   // R6-28: "View All Payment Issues" must not carry the unread ?filter=issues

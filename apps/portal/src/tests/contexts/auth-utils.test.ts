@@ -127,6 +127,12 @@ describe('auth-utils', () => {
       expect(result).toEqual([{ role: 'finance' }]);
     });
 
+    it('normalizes university_bursar to the canonical finance role', () => {
+      expect(normalizeRoles([{ role: 'university_bursar' }])).toEqual([
+        { role: 'finance' },
+      ]);
+    });
+
     it('normalizes head_of_department to hod', () => {
       const result = normalizeRoles([{ role: 'head_of_department' }]);
       expect(result).toEqual([{ role: 'hod' }]);

@@ -270,7 +270,7 @@ export function BankTransferVerification() {
                 ) : (
                   <CheckCircleIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 )}
-                Approve & Activate
+                Approve &amp; Activate
               </Button>
             </Box>
           </CardContent>

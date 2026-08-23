@@ -76,7 +76,7 @@ const ChildFees = () => {
     enabled: !!selectedChildId && !!profile?.tenant_id,
   });
 
-  const { data: payments, isLoading: paymentsLoading } = useQuery({
+  const { data: payments, isLoading: paymentsLoading, error: paymentsError, refetch: refetchPayments } = useQuery({
     queryKey: ["child-payments", selectedChildId, profile?.tenant_id, invoices],
     queryFn: async () => {
       if (!selectedChildId || !profile?.tenant_id || !invoices) return [];
@@ -194,8 +194,10 @@ const ChildFees = () => {
             Please select a child to view their fees.
           </AlertDescription>
         </Alert>
-      ) : invoicesError ? (
-        <ErrorState error={invoicesError} retry={() => refetchInvoices()} />
+      ) : invoicesError || paymentsError ? (
+        // INV-TRUTH-001: a failed payment-history read is not a genuine empty
+        // history; keep both linked finance reads retryable as one view.
+        <ErrorState error={invoicesError ?? paymentsError} retry={() => { void Promise.all([refetchInvoices(), refetchPayments()]); }} />
       ) : (
         <>
           {/* Financial Summary Cards */}

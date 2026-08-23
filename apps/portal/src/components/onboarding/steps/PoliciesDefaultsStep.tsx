@@ -95,7 +95,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
   return (
     <Card sx={{ maxWidth: '4xl', mx: 'auto' }}>
       <CardHeader>
-        <CardTitle>Policies & Defaults</CardTitle>
+        <CardTitle>Policies &amp; Defaults</CardTitle>
         <CardDescription>Configure grading, attendance, fees, and notification policies</CardDescription>
       </CardHeader>
       <CardContent>
@@ -128,7 +128,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
             )}
             <Button type="submit" disabled={isSaving}>
               {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
-              Save & Continue
+              Save &amp; Continue
             </Button>
           </Box>
         </Box>

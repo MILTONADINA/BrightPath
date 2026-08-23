@@ -169,15 +169,13 @@ export function useSchoolAdminSignup() {
       // GDPR: record acceptance of the Privacy Policy + Terms. The form cannot
       // submit without acceptedTerms === true (enforced by validateForm), so
       // every successful signup has consented. Append one immutable row per
-      // required document. Best-effort: a consent-write failure must not roll
-      // back an otherwise-successful account creation, but it is logged so the
-      // gap is visible. tenant_id is left null here — it is captured at signup
-      // time before the owner's tenant id is reliably resolvable on the client.
+      // required document through the NestJS API. Best-effort: a consent-write
+      // failure must not roll back an otherwise-successful account creation,
+      // but it is logged so the gap is visible. Identity and any available
+      // tenant context are resolved from the signed session by the backend.
       try {
         await recordConsents(
           CONSENT_DEFINITIONS.map((definition) => ({
-            userId: authData.user.id,
-            tenantId: null,
             purpose: definition.purpose,
             version: definition.version,
             accepted: true,

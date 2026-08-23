@@ -91,6 +91,11 @@ describe('TransportService', () => {
     organizations: {
       findFirst: jest.fn(),
     },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'live-student' }]),
     // Supports BOTH forms: the array form (reorderRouteStops) and the
     // interactive-callback form (assignDriverToVehicle), where the callback
@@ -139,7 +144,7 @@ describe('TransportService', () => {
       const expected = { id: 'v-1', ...data };
       mockPrismaService.transport_vehicles.create.mockResolvedValue(expected);
 
-      const result = await service.createVehicle(data as any);
+      const result = await service.createVehicle(data as any, 'actor-1');
 
       expect(result).toEqual(expected);
       expect(mockPrismaService.transport_vehicles.create).toHaveBeenCalledWith({
@@ -161,7 +166,7 @@ describe('TransportService', () => {
         ...data,
       });
 
-      await service.createVehicle(data as any);
+      await service.createVehicle(data as any, 'actor-1');
 
       expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
         where: {
@@ -186,7 +191,7 @@ describe('TransportService', () => {
         ...data,
       });
 
-      await service.createVehicle(data as any);
+      await service.createVehicle(data as any, 'actor-1');
 
       expect(mockPrismaService.transport_vehicles.create).toHaveBeenCalledWith({
         data: { ...data, insurance_expiry: new Date('2027-01-15') },
@@ -199,11 +204,14 @@ describe('TransportService', () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createVehicle({
-          vehicle_registration: 'KAA 123A',
-          tenant_id: 'tenant-1',
-          organization_id: '22222222-2222-4222-8222-222222222222',
-        } as any),
+        service.createVehicle(
+          {
+            vehicle_registration: 'KAA 123A',
+            tenant_id: 'tenant-1',
+            organization_id: '22222222-2222-4222-8222-222222222222',
+          } as any,
+          'actor-1',
+        ),
       ).rejects.toThrow(NotFoundException);
 
       expect(
@@ -397,7 +405,7 @@ describe('TransportService', () => {
       const expected = { id: 'd-1', ...data };
       mockPrismaService.transport_drivers.create.mockResolvedValue(expected);
 
-      const result = await service.createDriver(data as any);
+      const result = await service.createDriver(data as any, 'actor-1');
 
       expect(result).toEqual(expected);
       expect(mockPrismaService.transport_drivers.create).toHaveBeenCalledWith({
@@ -416,14 +424,17 @@ describe('TransportService', () => {
       });
 
       await expect(
-        service.createDriver({
-          first_name: 'John',
-          last_name: 'Doe',
-          license_expiry: '2027-06-30',
-          tenant_id: 'tenant-1',
-          organization_id: 'org-1',
-          staff_id: 'staff-1',
-        } as any),
+        service.createDriver(
+          {
+            first_name: 'John',
+            last_name: 'Doe',
+            license_expiry: '2027-06-30',
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+            staff_id: 'staff-1',
+          } as any,
+          'actor-1',
+        ),
       ).resolves.toEqual({ id: 'd-1' });
       expect(mockPrismaService.transport_drivers.create).toHaveBeenCalled();
     });
@@ -434,12 +445,15 @@ describe('TransportService', () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createDriver({
-          first_name: 'John',
-          last_name: 'Doe',
-          tenant_id: 'tenant-1',
-          organization_id: '22222222-2222-4222-8222-222222222222',
-        } as any),
+        service.createDriver(
+          {
+            first_name: 'John',
+            last_name: 'Doe',
+            tenant_id: 'tenant-1',
+            organization_id: '22222222-2222-4222-8222-222222222222',
+          } as any,
+          'actor-1',
+        ),
       ).rejects.toThrow(NotFoundException);
 
       expect(mockPrismaService.transport_drivers.create).not.toHaveBeenCalled();
@@ -452,14 +466,17 @@ describe('TransportService', () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createDriver({
-          first_name: 'John',
-          last_name: 'Doe',
-          license_expiry: '2027-06-30',
-          tenant_id: 'tenant-1',
-          organization_id: 'org-1',
-          staff_id: 'foreign-staff',
-        } as any),
+        service.createDriver(
+          {
+            first_name: 'John',
+            last_name: 'Doe',
+            license_expiry: '2027-06-30',
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+            staff_id: 'foreign-staff',
+          } as any,
+          'actor-1',
+        ),
       ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
         where: {
@@ -660,7 +677,7 @@ describe('TransportService', () => {
       const expected = { id: 'r-1', ...data };
       mockPrismaService.transport_routes.create.mockResolvedValue(expected);
 
-      const result = await service.createRoute(data as any);
+      const result = await service.createRoute(data as any, 'actor-1');
 
       expect(result).toEqual(expected);
       expect(mockPrismaService.transport_routes.create).toHaveBeenCalledWith({
@@ -674,11 +691,14 @@ describe('TransportService', () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createRoute({
-          route_name: 'Route A',
-          tenant_id: 'tenant-1',
-          organization_id: '22222222-2222-4222-8222-222222222222',
-        } as any),
+        service.createRoute(
+          {
+            route_name: 'Route A',
+            tenant_id: 'tenant-1',
+            organization_id: '22222222-2222-4222-8222-222222222222',
+          } as any,
+          'actor-1',
+        ),
       ).rejects.toThrow(NotFoundException);
 
       expect(mockPrismaService.transport_routes.create).not.toHaveBeenCalled();

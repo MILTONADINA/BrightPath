@@ -249,6 +249,12 @@ describe('api/messages', () => {
     expect(result[0].channel_type).toBe('email');
   });
 
+  it('fetchMessageChannels propagates failure instead of reporting no channels (INV-TRUTH-001)', async () => {
+    const failure = new Error('database unavailable');
+    mockGet.mockRejectedValue(failure);
+    await expect(fetchMessageChannels()).rejects.toBe(failure);
+  });
+
   // ---- fetchMessageOptIns ----
 
   it('fetchMessageOptIns calls GET /messages/opt-ins/:userId', async () => {
@@ -258,6 +264,12 @@ describe('api/messages', () => {
     const result = await fetchMessageOptIns('user1');
     expect(mockGet).toHaveBeenCalledWith('/messages/opt-ins/user1');
     expect(result[0].opted_in).toBe(true);
+  });
+
+  it('fetchMessageOptIns propagates failure instead of reporting no consent rows (INV-TRUTH-001)', async () => {
+    const failure = new Error('database unavailable');
+    mockGet.mockRejectedValue(failure);
+    await expect(fetchMessageOptIns('user1')).rejects.toBe(failure);
   });
 
   // ---- updateMessageOptIn ----

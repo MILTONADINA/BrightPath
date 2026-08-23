@@ -68,7 +68,7 @@ const LMSDashboard = () => {
   });
 
   // Fetch recent assignments
-  const { data: recentAssignments, isLoading: assignmentsLoading } = useQuery({
+  const { data: recentAssignments, isLoading: assignmentsLoading, error: assignmentsError, refetch: refetchAssignments } = useQuery({
     queryKey: ["lms-recent-assignments", user?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!user?.id || !profile?.tenant_id) return [];
@@ -103,11 +103,13 @@ const LMSDashboard = () => {
     );
   }
 
-  if (statsError) {
+  const readError = statsError || assignmentsError;
+  // INV-TRUTH-001: failed LMS assignments cannot become no recent work; forums remain explicitly deferred.
+  if (readError) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="LMS Dashboard" description="Manage your courses, assignments and discussions" />
-        <ErrorState error={statsError} retry={() => refetchStats()} />
+        <ErrorState error={readError} retry={() => { void Promise.all([refetchStats(), refetchAssignments()]); }} />
       </Box>
     );
   }

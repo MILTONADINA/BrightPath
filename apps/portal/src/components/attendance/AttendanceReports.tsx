@@ -35,6 +35,8 @@ import type {
 import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { downloadText } from "@/lib/utils/download";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 type AttendanceReportRow = AttendanceSummary & { attendanceRate: number };
 
@@ -51,6 +53,7 @@ function toCsvCell(value: string | number): string {
 }
 
 export function AttendanceReports() {
+  const { locale } = useTenantConfig();
   const [selectedClass, setSelectedClass] = useState<string>("all");
 
   const { data: classes } = useQuery({
@@ -141,7 +144,7 @@ export function AttendanceReports() {
       .join("\n");
     downloadText(
       csv,
-      `attendance-report-${new Date().toISOString().slice(0, 10)}.csv`,
+      `attendance-report-${tenantToday(locale.timezone)}.csv`,
       "text/csv",
     );
   };

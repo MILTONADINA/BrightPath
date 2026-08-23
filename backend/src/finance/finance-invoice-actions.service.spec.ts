@@ -289,13 +289,13 @@ describe('FinanceInvoiceActionsService', () => {
     expect(retry).toEqual({
       success: true,
       log_id: 'durable-log-accepted',
-      status: 'sent',
+      status: 'queued',
     });
-    expect(providerKeys).toHaveLength(2);
-    expect(providerKeys[0]).toBe(providerKeys[1]);
+    expect(providerKeys).toHaveLength(1);
     expect(acceptedKeys.size).toBe(1);
     expect(providerAccepts).toBe(1);
     expect(prisma.fee_reminder_logs.create).toHaveBeenCalledTimes(1);
+    expect(prisma.fee_reminder_logs.update).toHaveBeenCalledTimes(1);
     expect(relayInvoke.mock.calls[0][1].body).toEqual({
       phone_number: '+254700000001',
       message:

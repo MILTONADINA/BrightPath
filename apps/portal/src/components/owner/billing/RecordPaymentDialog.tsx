@@ -21,9 +21,12 @@ import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatSubscriptionMoney } from "@/lib/subscription-currency";
+
+type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
 
 interface RecordPaymentDialogProps {
-  invoice: BillingInvoice;
+  invoice: CurrencyBillingInvoice;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -70,6 +73,7 @@ export function RecordPaymentDialog({
   if (!invoice) return null;
 
   const balance = invoice.total_amount - (invoice.paid_amount || 0);
+  const formattedBalance = formatSubscriptionMoney(balance, invoice.currency);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -92,10 +96,7 @@ export function RecordPaymentDialog({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Balance Due</Label>
             <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>
-              {new Intl.NumberFormat("en-KE", {
-                style: "currency",
-                currency: "KES",
-              }).format(balance)}
+              {formattedBalance}
             </Box>
           </Box>
 

@@ -19,10 +19,17 @@ vi.mock('@/hooks/useUsageTracking', () => ({
   useUsageTracking: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
-const plan = vi.hoisted(() => ({ value: null as Record<string, unknown> | null }));
+const plan = vi.hoisted(() => ({ value: null as Record<string, unknown> | null, error: null as Error | null }));
 
 vi.mock('@/lib/api/settings', () => ({
-  fetchActivePlanInstance: vi.fn(async () => plan.value),
+  fetchActivePlanInstance: vi.fn(async () => {
+    if (plan.error) throw plan.error;
+    return plan.value;
+  }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: any) => <div data-testid="plan-error">{title}</div>,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -66,12 +73,21 @@ const wrap = (ui: React.ReactElement) => render(
 
 beforeEach(() => {
   plan.value = null;
+  plan.error = null;
 });
 
 describe('PlanSettings', () => {
   it('renders PlanSettings without crashing', () => {
     const { container } = wrap(<PlanSettings />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders an outage instead of relabelling a paid tenant as Free Plan', async () => {
+    plan.error = new Error('billing unavailable');
+    wrap(<PlanSettings />);
+    await waitFor(() => expect(screen.getByTestId('plan-error')).toHaveTextContent('Failed to load plan information'));
+    expect(screen.queryByText('Free Plan')).toBeNull();
+    expect(screen.queryByText('active')).toBeNull();
   });
 
   /**

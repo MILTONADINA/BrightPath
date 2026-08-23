@@ -163,6 +163,7 @@ describe('OwnerController', () => {
         'org-1',
         'tenant-1',
         dto,
+        'user-1',
       );
       expect(result.id).toBe('s1');
     });
@@ -456,11 +457,14 @@ describe('OwnerController', () => {
         .fn()
         .mockResolvedValue([]);
 
-      await schoolsController.getDashboardSchools('test', mockReq());
+      await schoolsController.getDashboardSchools(
+        { search: 'test', organizationId: 'org-1' },
+        mockReq(),
+      );
 
       expect(
         (schoolsController['ownerService'] as any).getDashboardSchools,
-      ).toHaveBeenCalledWith('tenant-1', 'test');
+      ).toHaveBeenCalledWith('tenant-1', 'test', 'org-1', 'user-1');
     });
   });
 

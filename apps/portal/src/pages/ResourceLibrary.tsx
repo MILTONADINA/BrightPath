@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { createSignedUrl } from "@/lib/api/storage";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
@@ -23,7 +24,7 @@ export default function ResourceLibrary() {
   const [selectedType, setSelectedType] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
-  const { resources, isLoading, logUsage } = useSharedResources(
+  const { resources, isLoading, error, refetch, logUsage } = useSharedResources(
     selectedType === "all" ? undefined : selectedType
   );
 
@@ -94,6 +95,19 @@ export default function ResourceLibrary() {
     resource.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     resource.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  // INV-TRUTH-001: a failed shared-resource read is not an empty library or
+  // zero resource-type counts.
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Failed to load resources"
+        message="Shared resources are unavailable. Please try again."
+        retry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <Box sx={{ maxWidth: '80rem', mx: 'auto', px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 } }}>

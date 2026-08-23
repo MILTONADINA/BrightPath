@@ -5,6 +5,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { unwrapPage } from './pagination';
 
 // ============================================
 // Types
@@ -132,8 +133,13 @@ export async function deleteGradeLevel(id: string) {
  * Fetch class sections for dropdowns
  */
 export async function fetchClassSections(): Promise<Array<{ id: string; name: string }>> {
-  const { data } = await backendApi.get<Array<{ id: string; name: string }>>('/classes/sections');
-  return data;
+  const response = await backendApi.get<
+    Array<{ id: string; name: string }> | {
+      data: Array<{ id: string; name: string }>;
+      meta?: { hasMore?: boolean };
+    }
+  >('/classes/sections');
+  return unwrapPage({ data: response.data }).data;
 }
 
 /**

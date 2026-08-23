@@ -1181,6 +1181,10 @@ describe('StudentsService', () => {
       expect(result.suspended).toBe(5);
       expect(result.newThisMonth).toBe(10);
       expect(result.inactive).toBe(15); // 100 - 80 - 5
+      expect(mockPrismaService.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: 'tenant-1' },
+        select: { timezone: true },
+      });
     });
 
     it('should throw DomainException when user has no tenant', async () => {

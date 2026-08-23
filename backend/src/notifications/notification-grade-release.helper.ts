@@ -3,6 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { loadFanOutPolicy } from './notification-fanout-policy.helper';
 import { assertAssessmentReleasable } from './notification-grade-release-guard';
+import {
+  claimGradeReleaseRecipients,
+  releaseGradeReleaseClaims,
+} from './notification-grade-release-claim.helper';
 
 const COMPLETED_STATUSES = ['sent', 'delivered', 'read'];
 
@@ -53,13 +57,9 @@ export async function fanOutGradeRelease(
   ];
   if (!recipientIds.length) return 0;
 
-  // Idempotency: a re-submit must not re-notify + re-push successful recipients.
-  // Detect prior grade-release rows for this assessment (tenant-scoped metadata
-  // json-path match on assessment_id + the grade_release marker). Clients send
-  // no X-Idempotency-Key so the global interceptor can't cover this.
-  // FOLLOWUP(owner migration): a partial unique index would make this atomic
-  // (closes read-then-send TOCTOU). Only terminally successful rows suppress a
-  // retry; failed/pending recipients still need the release notice.
+  // Legacy compatibility: the migration backfills durable claims from these
+  // successful rows, while this read keeps a partially migrated/test database
+  // from re-sending already completed recipients.
   const completed = await prisma.notifications.findMany({
     // INV-TRUTH-004: multiple completed attempts for one recipient must not
     // consume a row cap and hide another completed recipient, which would
@@ -82,13 +82,23 @@ export async function fanOutGradeRelease(
   const pendingIds = recipientIds.filter((id) => !completedIds.has(id));
   if (!pendingIds.length) return completedIds.size;
 
+  // INV-CONC-001/002: reserve in the database BEFORE the push. This unique
+  // claim is the arbiter across processes; the completed-row read above is not.
+  const claimedIds = await claimGradeReleaseRecipients(
+    prisma,
+    tenantId,
+    assessmentId,
+    pendingIds,
+  );
+  if (!claimedIds.length) return completedIds.size;
+
   const { prefsByUser, optOutsByUser } = await loadFanOutPolicy(
     prisma,
-    pendingIds,
+    claimedIds,
     tenantId,
   );
   const attempts = await Promise.allSettled(
-    pendingIds.map((userId) =>
+    claimedIds.map((userId) =>
       delivery.sendNotification(
         {
           tenantId,
@@ -111,6 +121,15 @@ export async function fanOutGradeRelease(
       ),
     ),
   );
+  // A fulfilled failed/suppressed outcome proves no channel effect occurred, so
+  // it is safe to release for retry. A rejection is ambiguous (it may follow a
+  // successful push and failed reconciliation), so its durable claim remains.
+  const retryableIds = attempts.flatMap((attempt, index) =>
+    attempt.status === 'fulfilled' && attempt.value !== 'sent'
+      ? [claimedIds[index]]
+      : [],
+  );
+  await releaseGradeReleaseClaims(prisma, tenantId, assessmentId, retryableIds);
   const sentNow = attempts.filter(
     (attempt) => attempt.status === 'fulfilled' && attempt.value === 'sent',
   ).length;

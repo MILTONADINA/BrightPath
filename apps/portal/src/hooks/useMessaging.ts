@@ -17,7 +17,7 @@ export function useMessaging() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: channels } = useQuery({
+  const channelsRead = useQuery({
     queryKey: ["message-channels", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -26,7 +26,7 @@ export function useMessaging() {
     enabled: !!profile?.tenant_id,
   });
 
-  const { data: optIns } = useQuery({
+  const optInsRead = useQuery({
     queryKey: ["message-opt-ins", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return [];
@@ -63,5 +63,11 @@ export function useMessaging() {
 
   const getDeliveryStatus = async (messageId: string) => messagesApi.fetchMessageDeliveryStatus(messageId);
 
-  return { channels: channels || [], optIns: optIns || [], updateOptIn: updateOptInMutation.mutate, getDeliveryStatus, isUpdating: updateOptInMutation.isPending };
+  return {
+    channels: channelsRead.data || [], optIns: optInsRead.data || [],
+    channelsError: channelsRead.error, optInsError: optInsRead.error,
+    refetchChannels: channelsRead.refetch, refetchOptIns: optInsRead.refetch,
+    updateOptIn: updateOptInMutation.mutate, getDeliveryStatus,
+    isUpdating: updateOptInMutation.isPending,
+  };
 }

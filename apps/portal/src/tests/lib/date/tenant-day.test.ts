@@ -1,5 +1,10 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { calendarDayDistance, isPastDueDay, tenantToday } from '@/lib/date/tenant-day';
+import {
+  calendarDayDistance,
+  isPastDueDay,
+  tenantToday,
+  tenantWallClockTime,
+} from '@/lib/date/tenant-day';
 
 /**
  * `invoices.due_date` and `library_borrowings.due_date` are `@db.Date`, so they
@@ -77,6 +82,19 @@ describe('tenantToday', () => {
     expect(new Date(due) < new Date()).toBe(true);
     // The calendar comparison they make now:
     expect(isPastDueDay(due, tenantToday('Africa/Nairobi'))).toBe(false);
+  });
+});
+
+describe('tenantWallClockTime', () => {
+  it('formats the same instant in the tenant zone, not the device zone', () => {
+    const instant = new Date('2026-08-21T22:30:45.000Z');
+    expect(tenantWallClockTime('Africa/Nairobi', instant)).toBe('01:30:45');
+    expect(tenantWallClockTime('UTC', instant)).toBe('22:30:45');
+  });
+
+  it('falls back to UTC for an unknown zone', () => {
+    const instant = new Date('2026-08-21T22:30:45.000Z');
+    expect(tenantWallClockTime('Not/AZone', instant)).toBe('22:30:45');
   });
 });
 

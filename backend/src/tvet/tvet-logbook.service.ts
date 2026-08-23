@@ -11,6 +11,11 @@ import {
   isStudentOnlyCaller,
   AttachmentOwnershipContext,
 } from './tvet-attachments.helpers';
+import { approveLogbookEntryWithCas } from './tvet-logbook-approval.helper';
+import {
+  LOGBOOK_ENTRIES_MAX,
+  assertCompleteLogbook,
+} from './tvet-logbook-read.helper';
 
 /**
  * Named-field shapes that map 1:1 to the writable `attachment_logbooks`
@@ -95,11 +100,18 @@ export class TvetLogbookService {
     // in tenant A cannot read tenant B's logbook by passing a foreign
     // attachmentId. An empty tenant context matches no rows (no leak) rather
     // than returning every tenant's entries.
-    return this.prisma.attachment_logbooks.findMany({
+    //
+    // INV-TRUTH-004: the caller sums and counts this array as the WHOLE
+    // logbook, so it must BE the whole logbook. `take` is the ceiling + 1 —
+    // the extra row is the only evidence the set is larger, and
+    // assertCompleteLogbook turns that into a 413 instead of a silently short
+    // list (see tvet-logbook-read.helper.ts).
+    const entries = await this.prisma.attachment_logbooks.findMany({
       where: { attachment_id: attachmentId, tenant_id: tenantId },
       orderBy: { entry_date: 'desc' },
-      take: 100,
+      take: LOGBOOK_ENTRIES_MAX + 1,
     });
+    return assertCompleteLogbook(entries);
   }
 
   async updateLogbookEntry(
@@ -150,47 +162,12 @@ export class TvetLogbookService {
   }
 
   /**
-   * Approval is recorded as a PREFIX on supervisor_comments — never as a
-   * REPLACEMENT of it.
-   *
-   * `attachment_logbooks` has NO approved_by / approved_at / status column
-   * (schema.prisma model attachment_logbooks: id, tenant_id, attachment_id,
-   * entry_date, week_number, hours_worked, activities_description,
-   * skills_learned, supervisor_signature_url, supervisor_comments, uploaded_at,
-   * created_at, updated_at). Both existing readers of "approved" therefore
-   * derive it from this one free-text column:
-   *   - tvet-stats.service.ts getPendingLogbooksCount: supervisor_comments null
-   *   - portal AttachmentLogbooks.tsx isEntryApproved:
-   *     supervisor_comments.startsWith('Approved by')
-   * The old body wrote `Approved by <uuid>` OVER the column, irreversibly
-   * destroying the supervisor's written assessment of the trainee's industry
-   * attachment (prose the UI renders) and leaving a bare UUID in its place.
-   *
-   * Prepending the stamp and keeping the prose below it satisfies BOTH readers
-   * (non-null + startsWith) while losing nothing. Re-approval by the same
-   * approver is a no-op so stamps never stack.
-   *
-   * OWNER-GATED FOLLOW-UP (migration deliberately NOT invented here): add
-   * `approved_by uuid` + `approved_at timestamptz` to attachment_logbooks
-   * (mirroring industry_attachments.approved_by / approval_date), then move the
-   * stats count and the portal's isEntryApproved onto those columns and stop
-   * overloading supervisor_comments entirely.
+   * Approval stamps the approver onto supervisor_comments without destroying
+   * the supervisor's prose, and without overwriting a concurrent edit
+   * (INV-CONC-001 compare-and-set). See tvet-logbook-approval.helper.ts for the
+   * full rationale and the owner-gated schema follow-up.
    */
-  async approveLogbookEntry(id: string, approverId: string, tenantId: string) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.attachment_logbooks.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing) throw new NotFoundException('Logbook entry not found');
-    const stamp = `Approved by ${approverId}`;
-    const prior = existing.supervisor_comments ?? '';
-    if (prior.startsWith(stamp)) return existing; // already approved: no-op
-    return this.prisma.attachment_logbooks.update({
-      where: { id },
-      data: {
-        supervisor_comments: prior.trim() ? `${stamp}\n\n${prior}` : stamp,
-        updated_at: new Date(),
-      },
-    });
+  approveLogbookEntry(id: string, approverId: string, tenantId: string) {
+    return approveLogbookEntryWithCas(this.prisma, id, approverId, tenantId);
   }
 }

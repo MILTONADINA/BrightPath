@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { DataTable } from "@/components/shared/DataTable";
 import {
   fetchOwnerContext,
@@ -39,16 +40,9 @@ const AssignPrincipals = () => {
   const [inviteName, setInviteName] = useState("");
 
   // Get organization context for owner
-  const { data: ownerContext } = useQuery({
+  const { data: ownerContext, error: contextError, refetch: refetchContext } = useQuery({
     queryKey: ["owner-organization", user?.id],
-    queryFn: async () => {
-      try {
-        return await fetchOwnerContext();
-      } catch {
-        toast.error("Failed to load organization context");
-        return null;
-      }
-    },
+    queryFn: fetchOwnerContext,
     enabled: !!user?.id,
   });
 
@@ -56,30 +50,18 @@ const AssignPrincipals = () => {
   const schoolIdFromQuery = searchParams.get("school");
 
   // Get schools with principal info
-  const { data: schoolsList, isLoading: schoolsLoading } = useQuery({
+  const { data: schoolsList, isLoading: schoolsLoading, error: schoolsError, refetch: refetchSchools } = useQuery({
     queryKey: ["owner-schools-for-principals", organizationId],
-    queryFn: async (): Promise<SchoolWithPrincipal[]> => {
-      try {
-        return await fetchSchoolsWithPrincipals();
-      } catch {
-        toast.error("Failed to load schools");
-        return [];
-      }
-    },
+    queryFn: fetchSchoolsWithPrincipals,
     enabled: !!organizationId,
   });
 
   // Get available users (staff who could be principals)
-  const { data: availableUsers, isLoading: usersLoading } = useQuery({
+  const { data: availableUsers, isLoading: usersLoading, error: usersError, refetch: refetchUsers } = useQuery({
     queryKey: ["available-principals", organizationId],
     queryFn: async (): Promise<AvailablePrincipal[]> => {
       if (!organizationId) return [];
-      try {
-        return await fetchAvailablePrincipals(organizationId);
-      } catch {
-        toast.error("Failed to load available staff");
-        return [];
-      }
+      return fetchAvailablePrincipals(organizationId);
     },
     enabled: !!organizationId,
   });
@@ -208,6 +190,16 @@ const AssignPrincipals = () => {
         <LoadingSpinner />
       </Box>
     );
+  }
+
+  // A failed directory read is not an organization with no schools or staff;
+  // keep outages distinct from genuine empty tables (INV-TRUTH-001).
+  if (contextError || schoolsError || usersError) {
+    return <ErrorState error={contextError || schoolsError || usersError} retry={() => {
+      void refetchContext();
+      void refetchSchools();
+      void refetchUsers();
+    }} />;
   }
 
   return (

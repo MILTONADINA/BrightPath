@@ -62,19 +62,9 @@ import {
   validateUrl,
 } from '@/lib/input-sanitization';
 import { generateCsrfToken, validateCsrfToken } from '@/lib/csrf';
-import { checkRolePermission } from '@/lib/authorization/checkPermissions';
 import { RateLimiter } from '@/lib/rate-limiter';
 import { signInUser } from '@/contexts/auth-helpers';
 import { supabase } from '@/integrations/supabase/client';
-
-/**
- * Derived from the function under test rather than imported: the `AppRole`
- * alias the product uses lives behind `@/types/roles`, a path that does not
- * resolve (src/types/roles.ts does not exist — checkPermissions.ts:8 and two
- * other test files carry the same dangling import). Deriving it here keeps this
- * file honest under `tsc` and pins the role list to the real signature.
- */
-type AppRole = Parameters<typeof checkRolePermission>[0][number];
 
 /**
  * Transport stubs only. `backendApi` is the HTTP client, `supabase.auth` is the
@@ -314,64 +304,6 @@ describe('Security Tests - Penetration Testing', () => {
         sanitized: 'script@x',
         error: 'Invalid email format',
       });
-    });
-  });
-
-  describe('Authorization: the client-side role gate', () => {
-    /**
-     * `checkRolePermission` is the pure, real matrix the portal uses to decide
-     * what to render and which mutations to offer. It is the first of the three
-     * layers CLAUDE.md mandates (client guard → backend guard → RLS); the other
-     * two cannot be reached from a unit test, which is why the API call the
-     * portal makes is asserted below rather than its verdict.
-     */
-    const NON_DELETING_ROLES: AppRole[] = [
-      'teacher',
-      'parent',
-      'student',
-      'finance',
-      'hod',
-      'exam_officer',
-      'principal',
-      'org_admin',
-    ];
-
-    it.each(NON_DELETING_ROLES)('denies %s the right to delete students', (role) => {
-      expect(checkRolePermission([role], 'delete', 'students')).toBe(false);
-    });
-
-    it('grants the roles that legitimately hold each permission', () => {
-      // Without these, a matrix that returned false for everything would pass
-      // the denial cases above while breaking the whole product.
-      expect(checkRolePermission(['owner'], 'delete', 'students')).toBe(true);
-      expect(checkRolePermission(['teacher'], 'create', 'attendance')).toBe(true);
-      expect(checkRolePermission(['finance'], 'delete', 'invoices')).toBe(true);
-      expect(checkRolePermission(['principal'], 'release', 'grades')).toBe(true);
-      expect(checkRolePermission(['student'], 'read', 'grades')).toBe(true);
-    });
-
-    it('confines a role to its own entities', () => {
-      expect(checkRolePermission(['finance'], 'delete', 'grades')).toBe(false);
-      expect(checkRolePermission(['teacher'], 'create', 'invoices')).toBe(false);
-      expect(checkRolePermission(['parent'], 'create', 'grades')).toBe(false);
-      expect(checkRolePermission(['student'], 'update', 'attendance')).toBe(false);
-      expect(checkRolePermission(['hod'], 'delete', 'grades')).toBe(false);
-    });
-
-    it('does not escalate when low-privilege roles are combined', () => {
-      expect(checkRolePermission(['student', 'parent'], 'delete', 'students')).toBe(false);
-      expect(checkRolePermission(['student', 'parent', 'teacher'], 'delete', 'invoices')).toBe(
-        false,
-      );
-    });
-
-    it('denies when the role list is empty or unrecognised', () => {
-      expect(checkRolePermission([], 'read', 'students')).toBe(false);
-      expect(checkRolePermission(['super_user' as AppRole], 'read', 'students')).toBe(false);
-    });
-
-    it('honours the platform_admin wildcard', () => {
-      expect(checkRolePermission(['platform_admin'], 'delete', 'anything_at_all')).toBe(true);
     });
   });
 

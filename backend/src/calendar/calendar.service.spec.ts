@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { CalendarService } from './calendar.service';
 import { CalendarEventsService } from './calendar-events.service';
 import { CalendarAcademicService } from './calendar-academic.service';
@@ -13,6 +14,12 @@ describe('CalendarService', () => {
   };
 
   const mockPrismaService = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
+    user_roles: {
+      findMany: jest.fn(),
+    },
     calendar_events: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -20,6 +27,10 @@ describe('CalendarService', () => {
       update: jest.fn(),
       delete: jest.fn(),
     },
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    $transaction: jest.fn((operation: (tx: any) => unknown) =>
+      operation(mockPrismaService),
+    ),
   };
 
   beforeEach(async () => {
@@ -139,6 +150,41 @@ describe('CalendarService', () => {
       ).toHaveBeenNthCalledWith(
         2,
         expect.objectContaining({ cursor: { id: 'event-199' }, skip: 1 }),
+      );
+    });
+
+    it('scopes actor-facing event reads to the caller school plus tenant-wide events', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: 'school-a' },
+      ]);
+      mockPrismaService.calendar_events.findMany.mockResolvedValue([]);
+
+      await service.getEvents(
+        'tenant-1',
+        new Date('2026-01-01'),
+        new Date('2026-01-31'),
+        { userId: 'principal-a' },
+      );
+
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'principal-a', tenant_id: 'tenant-1' },
+        }),
+      );
+      expect(mockPrismaService.calendar_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            AND: [
+              {
+                OR: [
+                  { organization_id: { in: ['school-a'] } },
+                  { organization_id: null },
+                ],
+              },
+            ],
+          }),
+        }),
       );
     });
   });
@@ -266,20 +312,30 @@ describe('CalendarService', () => {
       expect(result.recurrence).toEqual({ frequency: 'weekly', interval: 1 });
     });
 
-    it('should throw BadRequestException when Prisma create fails', async () => {
-      mockPrismaService.calendar_events.create.mockRejectedValue(
-        new Error('DB constraint violation'),
-      );
+    // INV-SEC-005: this used to assert the create failure was re-wrapped as
+    // `BadRequest("Failed to create calendar event: <raw driver message>")`,
+    // which echoed the failing query + tenant_id straight to the client in
+    // every environment. The driver error is now logged server-side and
+    // rethrown so the global filter classifies it (client faults -> 4xx with a
+    // sanitised message, server faults -> 500 + Sentry).
+    it('propagates a create failure without echoing the driver message', async () => {
+      const driverError = new Error('DB constraint violation');
+      mockPrismaService.calendar_events.create.mockRejectedValue(driverError);
 
-      await expect(
-        service.createEvent({
+      const thrown = await service
+        .createEvent({
           tenantId: 'tenant-1',
           title: 'Bad Event',
           startDate: new Date(),
           endDate: new Date(),
           type: 'meeting',
-        }),
-      ).rejects.toThrow('Failed to create calendar event');
+        })
+        .catch((error: unknown) => error);
+
+      // Identity proves the service did not author a public 400 around raw
+      // driver prose; the global filter remains the sole error classifier.
+      expect(thrown).toBe(driverError);
+      expect(thrown).not.toBeInstanceOf(BadRequestException);
     });
 
     // R91: an event must not end before it starts (date-only columns, single-day
@@ -359,6 +415,23 @@ describe('CalendarService', () => {
   });
 
   describe('getUpcomingEvents', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('includes today from the tenant-local @db.Date boundary', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-08-22T21:30:00.000Z'));
+      mockPrismaService.calendar_events.findMany.mockResolvedValue([]);
+
+      await service.getUpcomingEvents('tenant-1');
+
+      expect(mockPrismaService.calendar_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            end_date: { gte: new Date('2026-08-23T00:00:00.000Z') },
+          }),
+        }),
+      );
+    });
+
     it('should return limited number of upcoming events', async () => {
       const mockRows = Array.from({ length: 5 }, (_, i) => ({
         id: `ev-${i}`,

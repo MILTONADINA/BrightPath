@@ -11,7 +11,6 @@
 import { useState } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import PeopleIcon from "@mui/icons-material/People";
@@ -30,6 +29,7 @@ import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { LeaveDenialAction } from "./LeaveDenialAction";
 
 const Approvals = () => {
   const { profile } = useAuth();
@@ -88,9 +88,9 @@ const Approvals = () => {
 
   // Deny leave request
   const denyLeaveRequestMutation = useMutation({
-    mutationFn: async (requestId: string) => {
+    mutationFn: async ({ requestId, reason }: { requestId: string; reason: string }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      return principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id);
+      return principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id, reason);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
@@ -260,15 +260,10 @@ const Approvals = () => {
                         )}
                       </div>
                       <Box sx={{ display: 'flex', gap: 1 }}>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => denyLeaveRequestMutation.mutate(request.id)}
+                        <LeaveDenialAction
                           disabled={denyLeaveRequestMutation.isPending}
-                        >
-                          <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                          Deny
-                        </Button>
+                          onDeny={(reason) => denyLeaveRequestMutation.mutate({ requestId: request.id, reason })}
+                        />
                         <Button
                           size="sm"
                           onClick={() => approveLeaveRequestMutation.mutate(request.id)}

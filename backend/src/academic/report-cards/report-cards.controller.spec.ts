@@ -31,6 +31,9 @@ describe('ReportCardsController', () => {
     timetable_entries: { findFirst: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
     student_enrollments: { findFirst: jest.fn() },
+    terms: {
+      findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'year-1' }),
+    },
     students: { findFirst: jest.fn() },
     guardians: { findFirst: jest.fn() },
   };

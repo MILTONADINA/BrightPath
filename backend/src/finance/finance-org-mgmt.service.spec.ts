@@ -16,6 +16,7 @@ describe('FinanceOrgMgmtService', () => {
 
   beforeEach(async () => {
     prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       organizations: {
         findFirst: jest.fn(),
@@ -32,6 +33,7 @@ describe('FinanceOrgMgmtService', () => {
         findUnique: jest.fn().mockResolvedValue({ id: 't-1' }),
       },
     };
+    prisma.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinanceOrgMgmtService,
@@ -168,6 +170,7 @@ describe('FinanceOrgMgmtService', () => {
   it('addInstitution links a tenant, rejecting unknown + duplicate links', async () => {
     const res = await service.addInstitution('o-1', { tenantId: 't-1' });
     expect(res).toEqual({ id: 'oi-1' });
+    expect(prisma.$queryRaw).toHaveBeenCalled();
     expect(
       prisma.organization_institutions.create.mock.calls[0][0].data,
     ).toEqual({

@@ -20,10 +20,6 @@ const { mockRefetch, mockUseStudentReport } = vi.hoisted(() => ({
 
 vi.mock('@/hooks/useStudentReport', () => ({ useStudentReport: mockUseStudentReport }));
 
-vi.mock('@/lib/constants/grades', () => ({
-  GRADE_RANGES: []
-}));
-
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ title, message, retry }: any) => (
     <div>

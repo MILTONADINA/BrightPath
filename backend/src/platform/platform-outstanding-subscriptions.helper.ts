@@ -10,7 +10,7 @@ import { toIso } from './revenue-math.util';
 export interface OutstandingData {
   tenant_id: string;
   tenant_name: string;
-  amount: number;
+  amount: number; // justified: FX-converted reporting projection, not a Decimal-backed field.
   currency: string;
   byCurrency: CurrencyBucket[];
   mixedCurrency: boolean;

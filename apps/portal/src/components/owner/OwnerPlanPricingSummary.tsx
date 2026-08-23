@@ -40,7 +40,7 @@ export function OwnerPlanPricingSummary({
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly</Box>
               <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                KES {pricing.monthly.toLocaleString()}
+                {pricing.monthly.toLocaleString()}
               </Box>
             </Box>
             <Separator />
@@ -48,11 +48,10 @@ export function OwnerPlanPricingSummary({
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Annual</Box>
               <Box sx={{ textAlign: 'right' }}>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                  KES {pricing.annual.toLocaleString()}
+                  {pricing.annual.toLocaleString()}
                 </Box>
                 <Box sx={{ fontSize: '0.75rem', color: 'success.main' }}>
-                  Save KES{" "}
-                  {(pricing.monthly * 12 - pricing.annual).toLocaleString()}
+                  Save {(pricing.monthly * 12 - pricing.annual).toLocaleString()}
                 </Box>
               </Box>
             </Box>
@@ -82,6 +81,7 @@ export function OwnerPlanPricingSummary({
           </Box>
 
           <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <p>- Currency unavailable in the pricing catalog</p>
             <p>- Pricing includes all discounts</p>
             <p>- Templates can be assigned to organizations</p>
             <p>- Prices are in {cadence === "annual" ? "annual" : "monthly"} terms</p>

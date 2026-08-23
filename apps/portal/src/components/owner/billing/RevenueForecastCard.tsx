@@ -7,8 +7,15 @@ import { useMemo } from "react";
 import { BillingInvoice } from "@/types/common";
 import { invoicePaid, paidTimestamp } from "./billing-invoice-fields";
 import { Box } from "@mui/material";
+import { formatFeeAggregate } from "@/lib/fee-currency";
+import { resolveSubscriptionAggregateCurrency } from "@/lib/subscription-currency";
 
-export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }) {
+type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
+
+export function RevenueForecastCard({ invoices }: { invoices: CurrencyBillingInvoice[] }) {
+  const aggregateCurrency = resolveSubscriptionAggregateCurrency(invoices);
+  const formatSubscriptionMoney = (amount: number) =>
+    formatFeeAggregate(amount, aggregateCurrency);
   const forecastData = useMemo(() => {
     const now = new Date();
     const months = [];
@@ -107,7 +114,7 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
               Next Month
             </Box>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              KES {forecastMetrics.nextMonth.toLocaleString()}
+              {formatSubscriptionMoney(forecastMetrics.nextMonth)}
             </Box>
           </Box>
 
@@ -117,7 +124,7 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
               Next 3 Months
             </Box>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              KES {forecastMetrics.next3Months.toLocaleString()}
+              {formatSubscriptionMoney(forecastMetrics.next3Months)}
             </Box>
           </Box>
 
@@ -127,7 +134,7 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
               Next 6 Months
             </Box>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              KES {forecastMetrics.next6Months.toLocaleString()}
+              {formatSubscriptionMoney(forecastMetrics.next6Months)}
             </Box>
           </Box>
         </Box>
@@ -148,7 +155,7 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
                 tickFormatter={(value) => `${(value / 1000).toFixed(0)}K`}
               />
               <Tooltip 
-                formatter={(value: number) => [`KES ${value.toLocaleString()}`, '']}
+                formatter={(value: number) => [formatSubscriptionMoney(value), '']}
               />
               <Legend />
               <Line 

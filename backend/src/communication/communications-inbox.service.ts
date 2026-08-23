@@ -32,7 +32,7 @@ export class CommunicationsInboxService {
       orderBy: { created_at: 'desc' },
       take: 100,
     });
-    return this.withSenders(rows);
+    return this.withSenders(tenantId, rows);
   }
 
   /** School-wide announcements are broadcast, so every student sees them. */
@@ -46,12 +46,16 @@ export class CommunicationsInboxService {
       orderBy: { created_at: 'desc' },
       take: 50,
     });
-    return this.withSenders(rows);
+    return this.withSenders(tenantId, rows);
   }
 
-  private async withSenders(rows: Array<Parameters<typeof toInboxMessage>[0]>) {
+  private async withSenders(
+    tenantId: string,
+    rows: Array<Parameters<typeof toInboxMessage>[0]>,
+  ) {
     const senders = await fetchSenderProfiles(
       this.prisma,
+      tenantId,
       rows.map((r) => r.sender_id).filter((v): v is string => !!v),
     );
     return rows.map((r) =>

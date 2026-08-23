@@ -46,10 +46,8 @@ describe('FinanceFeeRemindersController', () => {
     expect(svc.createRule).toHaveBeenCalled();
     await controller.updateRule(req, 'r-1', { name: 'N' });
     expect(svc.updateRule).toHaveBeenCalledWith('u-1', 'r-1', { name: 'N' });
-    await controller.toggleRule(req, 'r-1', true);
+    await controller.toggleRule(req, 'r-1', { enabled: true });
     expect(svc.toggleRule).toHaveBeenCalledWith('u-1', 'r-1', true);
-    await controller.toggleRule(req, 'r-1');
-    expect(svc.toggleRule).toHaveBeenCalledWith('u-1', 'r-1', false);
     await controller.removeRule(req, 'r-1');
     expect(svc.removeRule).toHaveBeenCalledWith('u-1', 'r-1');
   });

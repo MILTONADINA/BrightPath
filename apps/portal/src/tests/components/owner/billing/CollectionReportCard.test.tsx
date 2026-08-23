@@ -49,7 +49,7 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const mockInvoices: BillingInvoice[] = [
+const mockInvoices: Array<BillingInvoice & { currency: string }> = [
   {
     id: 'inv1',
     tenant_id: 't1',
@@ -60,6 +60,7 @@ const mockInvoices: BillingInvoice[] = [
     billing_period_end: '2024-01-31',
     total_amount: 10000,
     paid_amount: 8000,
+    currency: 'GHS',
     status: 'paid',
     due_date: '2024-02-15',
     paid_at: '2024-01-20',
@@ -102,6 +103,13 @@ describe('CollectionReportCard', () => {
   it('renders with invoice data', () => {
     const { container } = wrap(<CollectionReportCard invoices={mockInvoices} />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders subscription aggregates in the invoice rows currency', () => {
+    const { getByText, queryByText } = wrap(<CollectionReportCard invoices={mockInvoices} />);
+    expect(getByText('GH₵ 10,000')).toBeTruthy();
+    expect(getByText('GH₵ 8,000')).toBeTruthy();
+    expect(queryByText(/KES 10,000/)).toBeNull();
   });
 
   it('renders the bar chart', () => {

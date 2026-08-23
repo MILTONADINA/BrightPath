@@ -20,7 +20,7 @@ describe('deleteRoleContextWithContinuity', () => {
         prisma as never,
         'tenant-scoped-delete',
         'role-context-missing',
-        'teacher',
+        { role: 'teacher', organizationId: 'school-a' },
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(transactionClient.user_roles.deleteMany).toHaveBeenCalledWith({
@@ -28,6 +28,7 @@ describe('deleteRoleContextWithContinuity', () => {
         id: 'role-context-missing',
         tenant_id: 'tenant-scoped-delete',
         role: 'teacher',
+        organization_id: 'school-a',
       },
     });
   });

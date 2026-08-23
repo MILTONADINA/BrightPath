@@ -87,7 +87,7 @@ describe('StaffCoreCrudService', () => {
         service.remove('staff-principal', 't-1', 'admin-user'),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.user_roles.groupBy).toHaveBeenCalledWith({
-        by: ['role'],
+        by: ['role', 'organization_id'],
         where: { user_id: 'principal-user', tenant_id: 't-1' },
       });
       expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
@@ -625,6 +625,22 @@ describe('StaffCoreCrudService', () => {
       });
       // No user_id { in: [...] } cap drives the figure.
       expect(teachingWhere.user_id).toBeUndefined();
+    });
+
+    it('keeps an authenticated organization scope on every stats count', async () => {
+      await service.getStats('t-1', 'school-a');
+
+      expect(prisma.staff.count).toHaveBeenCalledTimes(7);
+      for (const [args] of prisma.staff.count.mock.calls) {
+        expect(args.where).toMatchObject({
+          tenant_id: 't-1',
+          organization_id: 'school-a',
+          deleted_at: null,
+        });
+      }
+      expect(prisma.staff.count.mock.calls[3][0].where).toMatchObject({
+        users: { subject_assignments: { some: { tenant_id: 't-1' } } },
+      });
     });
 
     it('reports the full teaching count for a >1000 population (DB-side, not truncated to the old cap)', async () => {

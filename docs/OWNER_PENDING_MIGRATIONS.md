@@ -3,7 +3,7 @@
 Migrations listed here are committed but **not applied**; the repository owner runs
 `supabase db push` after reviewing the target environment.
 
->  **Currently: 42 migrations are pending** (everything after the applied ledger
+>  **Currently: 46 migrations are pending** (everything after the applied ledger
 > head `20260726140338`). Derived from that confirmed live ledger head and the
 > current repository migration queue, not asserted from migration filenames
 > alone.
@@ -15,7 +15,10 @@ Migrations listed here are committed but **not applied**; the repository owner r
 > the subsequent migration queue. Do not trust a pending-count that is not
 > measured.
 >
-> Still true: do **not** run `supabase db push` for R103 work — see below.
+> The R103 replacement is now code-complete but remains unapplied. Do **not**
+> run `supabase db push` until the live legacy-role ambiguity query below has
+> returned zero rows (or every returned row has been deliberately resolved) and
+> the five named Edge Functions have been deployed in the documented order.
 
 ## DEPLOY BLOCKER: shipped routes require pending schema
 
@@ -79,15 +82,15 @@ either write it or use an implicit all-scalar projection:
 Before these paths can ship, the owner must review and add a migration that
 brings those physical columns into line with their canonical Prisma
 `TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP` contract (or remove the desired
-fields and every shipped dependency). Applying only the existing 42-file queue
+fields and every shipped dependency). Applying only the existing 46-file queue
 will leave these sixteen P2022 blockers visible in gate `[43]`.
 
 **Owner action:** after reviewing the target environment and the full pending
 plan, run `supabase db push` so the current queue applies in timestamp order
-through `20260817032000_w011_medical_encryption_envelopes.sql`; do **not**
+through `20260822143000_r122_exam_and_reminder_claim_uniqueness.sql`; do **not**
 cherry-pick only the contract suppliers above. Then confirm
 `supabase_migrations.schema_migrations` contains every repository migration
-after `20260726140338` through `20260817032000`. The current tree means all 42
+after `20260726140338` through `20260822143000`. The current tree means all 46
 intervening migrations must be present; the rejected/deleted
 `20260814230000...` and `20260814230100...` R103 files must remain absent.
 
@@ -96,9 +99,9 @@ Only after that live-ledger confirmation:
 1. Advance `APPLIED_THROUGH` in `scripts/vendor-applied-ddl.mjs` **and** the
    duplicate cutoff in
    `backend/src/academic/live-cascade-children.helper.spec.ts` to
-   `20260817032000`.
+  `20260822143000`.
 2. Run `node scripts/vendor-applied-ddl.mjs`; the regenerated header should say
-   `Files: 190`.
+   `Files: 194`.
 3. Run `node scripts/check-applied-schema-deps.mjs`. Only if it passes and
    reports only the expected `RESOLVED` entries, run
    `node scripts/check-applied-schema-deps.mjs --update`; inspect the baseline
@@ -128,7 +131,7 @@ Why they were rejected:
   executable by `authenticated`, and RLS was never asserted enabled on the
   re-granted tables.
 
-## The underlying defect is STILL OPEN
+## R103 replacement: code-closed, production-open until owner cutover
 
 `20260420140000_grant_postgrest_access.sql:43` grants `authenticated`
 `SELECT, INSERT, UPDATE, DELETE` on **every** table in `public`, with
@@ -136,6 +139,27 @@ Why they were rejected:
 tenant predicates, not role gates, so a student or parent can bypass the NestJS
 backend and write any table in their own tenant through PostgREST. Line 46
 grants `anon` blanket `SELECT` on the same scope.
+
+The forward-only replacement is:
+
+- `20260822010000_r122_org_scope_and_grade_release_claims.sql` — preflights and
+  safely backfills unambiguous legacy organization-admin roles, installs
+  target-correlated private helpers, replaces the affected organization
+  policies, and makes the zero-argument `public.is_org_admin()` compatibility
+  signature fail closed.
+- `20260822132000_enforce_postgrest_privilege_boundaries.sql` — performs the
+  effective ACL cutover in one transaction, revoking all historical direct,
+  `PUBLIC`, inherited-role, sequence, routine, and unsafe default privileges
+  before restoring the enumerated consent, Realtime, and anonymous-catalogue
+  surface.
+
+The earlier six-path outage is not papered over with business-table grants.
+`gdpr-delete-data`, `gdpr-export-data`, `generate-pdf-report`,
+`webauthn-register`, and `webauthn-verify` now authenticate with a caller-bound
+client but perform their exact-user/capability-scoped database work with a
+separate clean service-role client. Consent remains an authenticated,
+owner-bound append; notifications and conversation messages retain read-only
+Realtime access behind recipient/active-participant RLS.
 
 ### Preconditions for any rewrite
 
@@ -160,3 +184,112 @@ grants `anon` blanket `SELECT` on the same scope.
 
 Every assertion must have a named pre-fix state that trips it. Three of the four
 in the rejected pair could not fail at all.
+
+### Replacement conformance matrix
+
+| # | Required precondition | Replacement evidence |
+|---|---|---|
+| 1 | Atomic effective cutover | The boundary migration has one `BEGIN`/`COMMIT`; all ACL/default-ACL revokes, exact grants, policies, and postconditions are inside it. The earlier org migration only hardens/backfills and aborts before mutation on ambiguity. |
+| 2 | Private helpers and live policy coverage | Policy helpers are in `app_private`; every re-granted authenticated policy calls `auth.uid()` or an `app_private` helper. Server Edge reads use a separate service client, so no report/GDPR/WebAuthn business-table browser grant is needed. |
+| 3 | Public routine closure | `EXECUTE ON ALL ROUTINES IN SCHEMA public` is revoked from `anon`, `authenticated`, `PUBLIC`, and inherited browser groups. The audited public-RPC allowlist is empty and checked with `has_function_privilege`. |
+| 4 | Effective assertions | Every public relation, sequence, and routine is checked with `has_table_privilege`, `has_any_column_privilege`, `has_sequence_privilege`, or `has_function_privilege`, including `PUBLIC` and inherited grants. |
+| 5 | Actual-owner defaults | The migration enumerates actual public object/default-ACL owners and issues both schema and global `ALTER DEFAULT PRIVILEGES FOR ROLE ...` revokes, including inherited browser group roles. |
+| 6 | RLS on every regrant | `to_regclass`/`pg_class.relrowsecurity` preflight precedes mutation; postconditions require the exact anon/auth policy gates for every restored relation. |
+| 7 | Legacy org-role preservation | Zero-org privileged rows are backfilled only with exactly one tenant-valid organization; missing active membership is inserted. Unmapped, multi-org, inactive-conflict, or duplicate rows abort before helpers/policies change. |
+| 8 | Divergent-schema preflight | Both migrations use `to_regclass` before their first policy/ACL mutation; the rollback test proves a missing object leaves the historical ACL and schema untouched. |
+| 9 | Anonymous closure | All historical `anon`/`PUBLIC` table, sequence, routine, inherited, and default privileges are revoked. Only ten named public catalogues regain `SELECT`, each with an explicit anon-only RLS policy. |
+
+### Required live ambiguity check
+
+Run this read-only query before any push. A zero-row result means the migration
+can backfill every legacy privileged role without guessing. Any returned row is
+an owner decision: set `user_roles.organization_id` deliberately (and reconcile
+the active `org_users` row or duplicate role) before retrying.
+
+```sql
+WITH legacy_roles AS (
+  SELECT id, user_id, tenant_id, role
+  FROM public.user_roles
+  WHERE tenant_id IS NOT NULL
+    AND organization_id IS NULL
+    AND lower(role::text) IN (
+      'admin', 'owner', 'principal', 'org_admin', 'school_admin'
+    )
+), candidate_organizations AS (
+  SELECT legacy.id AS role_id, organization.id AS organization_id
+  FROM legacy_roles legacy
+  JOIN public.org_users membership
+    ON membership.user_id = legacy.user_id
+   AND membership.status = 'active'
+  JOIN public.organizations organization
+    ON organization.id = membership.organization_id
+   AND organization.tenant_id = legacy.tenant_id
+  UNION
+  SELECT legacy.id, organization.id
+  FROM legacy_roles legacy
+  JOIN public.profiles profile ON profile.id = legacy.user_id
+  JOIN public.organizations organization
+    ON organization.id = profile.organization_id
+   AND organization.tenant_id = legacy.tenant_id
+), resolution AS (
+  SELECT
+    legacy.*,
+    coalesce(
+      array_agg(candidate.organization_id ORDER BY candidate.organization_id)
+        FILTER (WHERE candidate.organization_id IS NOT NULL),
+      ARRAY[]::uuid[]
+    ) AS candidate_organization_ids
+  FROM legacy_roles legacy
+  LEFT JOIN candidate_organizations candidate ON candidate.role_id = legacy.id
+  GROUP BY legacy.id, legacy.user_id, legacy.tenant_id, legacy.role
+), diagnostics AS (
+  SELECT
+    resolution.*,
+    EXISTS (
+      SELECT 1
+      FROM public.org_users membership
+      WHERE membership.user_id = resolution.user_id
+        AND membership.organization_id = ANY (
+          resolution.candidate_organization_ids
+        )
+        AND membership.status IS DISTINCT FROM 'active'
+    ) AS has_inactive_membership,
+    EXISTS (
+      SELECT 1
+      FROM public.user_roles scoped
+      WHERE scoped.id <> resolution.id
+        AND scoped.user_id = resolution.user_id
+        AND scoped.tenant_id = resolution.tenant_id
+        AND scoped.organization_id = ANY (
+          resolution.candidate_organization_ids
+        )
+        AND scoped.role = resolution.role
+    ) AS has_duplicate_scoped_role
+  FROM resolution
+)
+SELECT *
+FROM diagnostics
+WHERE cardinality(candidate_organization_ids) <> 1
+   OR has_inactive_membership
+   OR has_duplicate_scoped_role
+ORDER BY tenant_id, user_id, id;
+```
+
+### Owner-only cutover order
+
+1. Deploy the current `gdpr-delete-data`, `gdpr-export-data`,
+   `generate-pdf-report`, `webauthn-register`, and `webauthn-verify` functions.
+   Their clean service-role data clients work before and after the ACL cutover.
+2. Run the ambiguity query above and resolve every returned row. This repository
+   cannot infer live organization authority safely.
+3. Review and apply the full pending migration queue in timestamp order; do not
+   cherry-pick the R103 replacement or apply either SQL file manually.
+4. Confirm both replacement versions in
+   `supabase_migrations.schema_migrations`, then exercise consent creation,
+   portal/Flutter message Realtime, notification Realtime, GDPR export/delete,
+   PDF reports, and WebAuthn registration.
+
+Until step 3 is complete, both R103 findings are **code-closed but live-open**.
+If the query returns ambiguous rows, the organization finding remains an owner
+data blocker; the migration intentionally refuses to guess. No migration or
+function deployment was performed by the audit branch.

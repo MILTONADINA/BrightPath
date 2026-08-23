@@ -7,6 +7,7 @@ import {
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 
 @Injectable()
 export class ActivitiesHousePointsService {
@@ -58,11 +59,12 @@ export class ActivitiesHousePointsService {
    * later (different reason, or outside the window) is NOT collapsed.
    */
   private async findRecentDuplicate(
+    client: Pick<Prisma.TransactionClient, 'house_points'>,
     data: Prisma.house_pointsUncheckedCreateInput,
     points: number,
   ) {
     const windowStart = new Date(Date.now() - 3000);
-    return this.prisma.house_points.findFirst({
+    return client.house_points.findFirst({
       where: {
         tenant_id: data.tenant_id,
         house_id: data.house_id,
@@ -79,18 +81,31 @@ export class ActivitiesHousePointsService {
 
   async awardHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
     await this.assertHousePointsRefsInTenant(data);
-    const existing = await this.findRecentDuplicate(data, data.points);
-    if (existing) return existing;
-    return this.prisma.house_points.create({ data });
+    return this.writePointsOnce(data, data.points);
   }
 
   async deductHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
     await this.assertHousePointsRefsInTenant(data);
-    const points = -data.points;
-    const existing = await this.findRecentDuplicate(data, points);
-    if (existing) return existing;
-    return this.prisma.house_points.create({
-      data: { ...data, points },
+    return this.writePointsOnce(data, -data.points);
+  }
+
+  private writePointsOnce(
+    data: Prisma.house_pointsUncheckedCreateInput,
+    points: number,
+  ) {
+    const key = [
+      data.tenant_id,
+      data.house_id,
+      data.student_id ?? null,
+      points,
+      data.reason,
+      data.category ?? null,
+      data.awarded_by,
+    ];
+    return withNaturalKeyLock(this.prisma, 'house-points', key, async (tx) => {
+      const existing = await this.findRecentDuplicate(tx, data, points);
+      if (existing) return existing;
+      return tx.house_points.create({ data: { ...data, points } });
     });
   }
 

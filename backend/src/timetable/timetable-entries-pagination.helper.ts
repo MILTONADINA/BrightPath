@@ -6,6 +6,7 @@ import {
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 export interface TimetableEntriesPageQuery {
   page?: number;
@@ -15,7 +16,7 @@ export interface TimetableEntriesPageQuery {
 
 const ENTRY_INCLUDE = {
   class_sections: true,
-  subjects: true,
+  subjects: { select: SUBJECT_APPLIED_SELECT },
   staff: { select: STAFF_IDENTITY_SELECT },
   timetables: true,
 } satisfies Prisma.timetable_entriesInclude;

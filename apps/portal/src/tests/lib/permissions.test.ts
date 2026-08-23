@@ -44,6 +44,11 @@ describe('ROLE_HIERARCHY re-export', () => {
   });
 });
 
+it('does not export a client-side permission matrix beside the server check', async () => {
+  const permissionModule = await import('@/lib/authorization/checkPermissions');
+  expect('checkRolePermission' in permissionModule).toBe(false);
+});
+
 describe('PERMISSIONS re-export', () => {
   it('exports PERMISSIONS map', () => {
     expect(PERMISSIONS).toBeDefined();

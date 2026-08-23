@@ -176,7 +176,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: expect.objectContaining({ amount_paid: { increment: 500 } }),
+        data: expect.objectContaining({ amount_paid: expect.any(Object) }),
       }),
     );
     // The increment write must NOT carry an inline status (R27-01).
@@ -187,6 +187,15 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     expect(
       (incrementCall![0].data as { status?: unknown }).status,
     ).toBeUndefined();
+    expect(
+      String(
+        (
+          incrementCall![0].data as {
+            amount_paid: { increment: unknown };
+          }
+        ).amount_paid.increment,
+      ),
+    ).toBe('500');
   });
 
   it('quarantines provider-confirmed cash when payment and invoice currencies differ', async () => {
@@ -447,8 +456,8 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
 
   // FINDINGS[10][11] regression: every outbound Daraja fetch must carry an
   // AbortSignal timeout so a reachable-but-hung host can't pin the serverless
-  // invocation to undici's ~300s default. A timeout must degrade gracefully to
-  // the last-known status, never a differently-shaped 500.
+  // invocation to undici's ~300s default. A timeout is a distinct unavailable
+  // read, never fabricated as a provider-confirmed last-known status.
   describe('Daraja fetch timeout', () => {
     it('passes an AbortSignal timeout to the stkpushquery fetch', async () => {
       mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
@@ -463,19 +472,75 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
       }
     });
 
-    it('degrades to the last-known status when Daraja aborts (no throw)', async () => {
+    it('surfaces a stable unavailable error when Daraja aborts', async () => {
       mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
+      const logger = jest
+        .spyOn(
+          (service as unknown as { logger: { error(message: string): void } })
+            .logger,
+          'error',
+        )
+        .mockImplementation(() => undefined);
       const abortErr = new Error('The operation was aborted');
+      abortErr.message =
+        'The operation was aborted at 10.0.0.7 for checkout secret-checkout';
       abortErr.name = 'AbortError';
       global.fetch = jest
         .fn()
         .mockRejectedValue(abortErr) as unknown as typeof fetch;
 
-      const result = await service.checkMpesaStatus('t1', 'cr-1');
-
-      // No reconciliation ran; the poll returns the persisted pending status.
-      expect(result.status).toBe('pending');
+      await expect(
+        service.checkMpesaStatus('t1', 'cr-1'),
+      ).rejects.toMatchObject({
+        response: {
+          code: 'MPESA_STATUS_UNAVAILABLE',
+          message:
+            'M-Pesa status could not be confirmed. No payment state was changed; please try again.',
+        },
+      });
       expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(logger).toHaveBeenCalledWith(
+        'M-Pesa status provider query failed',
+      );
+      expect(JSON.stringify(logger.mock.calls)).not.toContain('10.0.0.7');
+      expect(JSON.stringify(logger.mock.calls)).not.toContain(
+        'secret-checkout',
+      );
+      logger.mockRestore();
+    });
+
+    it('surfaces the same unavailable contract for a non-OK provider response', async () => {
+      mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
+      global.fetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ access_token: 'tok' }),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 503,
+        }) as unknown as typeof fetch;
+
+      await expect(
+        service.checkMpesaStatus('t1', 'cr-1'),
+      ).rejects.toMatchObject({
+        response: { code: 'MPESA_STATUS_UNAVAILABLE' },
+      });
+    });
+
+    it('does not present a pending row as provider-confirmed when credentials are absent', async () => {
+      mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
+      (
+        service as unknown as { mpesaConsumerKey: string | undefined }
+      ).mpesaConsumerKey = undefined;
+
+      await expect(
+        service.checkMpesaStatus('t1', 'cr-1'),
+      ).rejects.toMatchObject({
+        response: { code: 'MPESA_STATUS_UNAVAILABLE' },
+      });
+      expect(global.fetch).not.toHaveBeenCalled();
     });
   });
 });

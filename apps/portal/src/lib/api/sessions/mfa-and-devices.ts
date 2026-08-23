@@ -255,7 +255,6 @@ export async function createSecurityAuditEvent(
     event_type: event.event_type,
     severity: event.severity,
     description: event.description,
-    ip_address: event.ip_address,
     ...(event.user_id ? { user_id: event.user_id } : {}),
   });
   return data;

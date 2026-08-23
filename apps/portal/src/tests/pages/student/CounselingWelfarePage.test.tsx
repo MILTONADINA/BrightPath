@@ -1,8 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const h = vi.hoisted(() => ({
+  sessionsResult: { data: [] as any[], isLoading: false, error: null as unknown, refetch: vi.fn() },
+  welfareResult: { data: [] as any[], isLoading: false, error: null as unknown, refetch: vi.fn() },
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,8 +19,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useCounseling', () => ({
-  useCounselingSessions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useWelfareRecords: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCounselingSessions: () => h.sessionsResult,
+  useWelfareRecords: () => h.welfareResult,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <button data-testid="error-state" data-retryable={typeof retry === 'function'}>error-state</button>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -58,8 +69,27 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CounselingWelfarePage', () => {
+  beforeEach(() => {
+    h.sessionsResult.error = null;
+    h.welfareResult.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<CounselingWelfarePage />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a retryable error instead of zero sessions when sessions fail', () => {
+    h.sessionsResult.error = new Error('sessions unavailable');
+    const { getByTestId, queryByText } = wrap(<CounselingWelfarePage />);
+    expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('No counseling sessions')).toBeNull();
+  });
+
+  it('renders a retryable error instead of zero welfare concerns when welfare fails', () => {
+    h.welfareResult.error = new Error('welfare unavailable');
+    const { getByTestId, queryByText } = wrap(<CounselingWelfarePage />);
+    expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('No welfare records')).toBeNull();
   });
 });

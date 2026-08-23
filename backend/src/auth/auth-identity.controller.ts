@@ -64,7 +64,8 @@ export class AuthIdentityController {
         'getIdentityByUsername failed',
         (error as Error)?.message || error,
       );
-      return null;
+      // INV-TRUTH-001: a failed lookup is distinct from a successful not-found.
+      throw error;
     }
   }
 
@@ -90,7 +91,8 @@ export class AuthIdentityController {
         'getIdentityById failed',
         (error as Error)?.message || error,
       );
-      return null;
+      // INV-TRUTH-001: a failed lookup is distinct from a successful not-found.
+      throw error;
     }
   }
 

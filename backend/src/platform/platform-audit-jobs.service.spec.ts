@@ -187,9 +187,15 @@ describe('PlatformAuditJobsService', () => {
       ]);
     });
 
-    it('soft-fails to [] when the scheduled_jobs table is absent', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('no such table'));
-      await expect(service.getScheduledJobs()).resolves.toEqual([]);
+    it('propagates a scheduled-jobs database failure instead of returning []', async () => {
+      const databaseFailure = new Error('no such table');
+      prisma.$queryRaw.mockRejectedValue(databaseFailure);
+
+      await expect(service.getScheduledJobs()).rejects.toBe(databaseFailure);
+      expect((service as any).logger.error).toHaveBeenCalledWith(
+        'getScheduledJobs failed',
+        'no such table',
+      );
     });
 
     // R113-05: the write speaks `is_active`; the table only has `status`. The
@@ -374,9 +380,15 @@ describe('PlatformAuditJobsService', () => {
       ]);
     });
 
-    it('soft-fails to [] when the feed query throws', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('relation missing'));
-      await expect(service.getLiveActivityFeed()).resolves.toEqual([]);
+    it('propagates a live-feed database failure instead of returning []', async () => {
+      const databaseFailure = new Error('relation missing');
+      prisma.$queryRaw.mockRejectedValue(databaseFailure);
+
+      await expect(service.getLiveActivityFeed()).rejects.toBe(databaseFailure);
+      expect((service as any).logger.error).toHaveBeenCalledWith(
+        'getLiveActivityFeed failed',
+        'relation missing',
+      );
     });
   });
 });

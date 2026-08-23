@@ -31,8 +31,6 @@ export class OwnerController {
     private readonly organizationService: OwnerOrganizationService,
   ) {}
 
-  // ========== ORGANIZATION ==========
-
   @Get('organizations')
   @ApiOperation({ summary: 'List organizations' })
   @Roles(UserRole.OWNER)
@@ -84,7 +82,12 @@ export class OwnerController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.ownerService.createSchool(organizationId, tenantId, dto);
+    return this.ownerService.createSchool(
+      organizationId,
+      tenantId,
+      dto,
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('organizations/:id/available-principals')

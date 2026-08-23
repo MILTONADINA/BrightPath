@@ -11,6 +11,7 @@ describe('TvetIndustryFacade', () => {
 
   const mockPrismaService = {
     $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
     competency_units: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -49,6 +50,7 @@ describe('TvetIndustryFacade', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     tvet_equipment: {
@@ -60,6 +62,7 @@ describe('TvetIndustryFacade', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     attachment_placements: {
@@ -82,6 +85,10 @@ describe('TvetIndustryFacade', () => {
   };
 
   beforeEach(async () => {
+    mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'locked-parent' }]);
+    mockPrismaService.$transaction.mockImplementation(async (work) =>
+      work(mockPrismaService as never),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TvetIndustryFacade,
@@ -784,13 +791,10 @@ describe('TvetIndustryFacade', () => {
 
   describe('deleteTrade', () => {
     it('should delete a trade with no placements', async () => {
-      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
-        id: 'td1',
-      });
       mockPrismaService.attachment_placements.count.mockResolvedValue(0);
-      (mockPrismaService.trade_departments as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.trade_departments.deleteMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await facade.deleteTrade('td1', 't1');
 
@@ -798,10 +802,20 @@ describe('TvetIndustryFacade', () => {
         success: true,
         message: 'Trade deleted successfully',
       });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.attachment_placements.count,
+      ).toHaveBeenCalledWith({
+        where: { trade_department_id: 'td1', tenant_id: 't1' },
+      });
+      expect(
+        mockPrismaService.trade_departments.deleteMany,
+      ).toHaveBeenCalledWith({ where: { id: 'td1', tenant_id: 't1' } });
     });
 
     it('should throw NotFoundException when trade not found', async () => {
-      mockPrismaService.trade_departments.findFirst.mockResolvedValue(null);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await expect(facade.deleteTrade('nonexistent', 't1')).rejects.toThrow(
         'Trade with ID nonexistent not found',
@@ -809,9 +823,6 @@ describe('TvetIndustryFacade', () => {
     });
 
     it('should throw BadRequestException when trade has placements', async () => {
-      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
-        id: 'td1',
-      });
       mockPrismaService.attachment_placements.count.mockResolvedValue(3);
 
       await expect(facade.deleteTrade('td1', 't1')).rejects.toThrow(
@@ -1036,13 +1047,10 @@ describe('TvetIndustryFacade', () => {
 
   describe('deletePartner', () => {
     it('should delete a partner with no placements', async () => {
-      mockPrismaService.industry_partners.findFirst.mockResolvedValue({
-        id: 'ip1',
-      });
       mockPrismaService.attachment_placements.count.mockResolvedValue(0);
-      (mockPrismaService.industry_partners as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.industry_partners.deleteMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await facade.deletePartner('ip1', 't1');
 
@@ -1050,10 +1058,18 @@ describe('TvetIndustryFacade', () => {
         success: true,
         message: 'Partner deleted successfully',
       });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.attachment_placements.count,
+      ).toHaveBeenCalledWith({ where: { partner_id: 'ip1', tenant_id: 't1' } });
+      expect(
+        mockPrismaService.industry_partners.deleteMany,
+      ).toHaveBeenCalledWith({ where: { id: 'ip1', tenant_id: 't1' } });
     });
 
     it('should throw NotFoundException when not found', async () => {
-      mockPrismaService.industry_partners.findFirst.mockResolvedValue(null);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await expect(facade.deletePartner('nonexistent', 't1')).rejects.toThrow(
         'Partner with ID nonexistent not found',
@@ -1061,9 +1077,6 @@ describe('TvetIndustryFacade', () => {
     });
 
     it('should throw BadRequestException when partner has placements', async () => {
-      mockPrismaService.industry_partners.findFirst.mockResolvedValue({
-        id: 'ip1',
-      });
       mockPrismaService.attachment_placements.count.mockResolvedValue(2);
 
       await expect(facade.deletePartner('ip1', 't1')).rejects.toThrow(

@@ -27,6 +27,7 @@ import {
 
 import Box from "@mui/material/Box";
 import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function ProcurementDashboard() {
 
@@ -34,13 +35,18 @@ export default function ProcurementDashboard() {
   const [isRequisitionDialogOpen, setIsRequisitionDialogOpen] = useState(false);
   const [newRequisition, setNewRequisition] = useState<CreateRequisitionInput>({ title: "", category: "", description: "", estimatedCost: 0, priority: "normal" });
 
-  const { data: stats, isLoading, } = useProcurementStats();
-  const { data: requisitions, isLoading: requisitionsLoading, } = useRequisitions();
-  const { data: purchaseOrders, } = usePurchaseOrders();
-  const { data: suppliers, } = useSuppliers();
+  const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useProcurementStats();
+  const { data: requisitions, isLoading: requisitionsLoading, error: requisitionsError, refetch: refetchRequisitions } = useRequisitions();
+  const { data: purchaseOrders, error: ordersError, refetch: refetchOrders } = usePurchaseOrders();
+  const { data: suppliers, error: suppliersError, refetch: refetchSuppliers } = useSuppliers();
 
   const createMutation = useCreateRequisition();
   const updateStatusMutation = useUpdateRequisitionStatus();
+  // INV-TRUTH-001: a rejected procurement read is not zero spend/work and does
+  // not prove that requisitions, purchase orders, or suppliers are absent.
+  const readError = statsError || requisitionsError || ordersError || suppliersError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchRequisitions(), refetchOrders(), refetchSuppliers()])} />;
+
 
   const handleCreate = () => { createMutation.mutate(newRequisition, { onSuccess: () => { setIsRequisitionDialogOpen(false); setNewRequisition({ title: "", category: "", description: "", estimatedCost: 0, priority: "normal" }); } }); };
 
@@ -49,7 +55,8 @@ export default function ProcurementDashboard() {
   // purchase_orders/purchase_requisitions carry no currency column, so the
   // tenant's configured unit — returned by /finance/procurement/stats — is the
   // only correct label. It used to be hard-coded en-KE/KES for all 54 markets.
-  const formatCurrency = (amount: number) => formatMoneyByCode(amount, stats?.currency ?? "KES");
+  const formatCurrency = (amount: number) =>
+    stats?.currency ? formatMoneyByCode(amount, stats.currency) : "Currency unavailable";
 
   const statCards = [
     { label: "Pending Requisitions", value: stats?.pendingRequisitions || 0, icon: AccessTimeIcon, color: "warning.main" },

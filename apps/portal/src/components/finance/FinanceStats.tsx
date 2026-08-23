@@ -6,6 +6,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { fetchFinanceSummaryStats } from "@/lib/api/financial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Box } from "@mui/material";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
 
 export default function FinanceStats() {
   const { data: stats } = useQuery({
@@ -13,6 +14,7 @@ export default function FinanceStats() {
     queryFn: async () => {
       const data = await fetchFinanceSummaryStats();
       return {
+        currency: data.currency,
         totalRevenue: data.totalRevenue,
         totalOutstanding: data.totalOutstanding,
         paidCount: data.paidCount,
@@ -21,16 +23,19 @@ export default function FinanceStats() {
     },
   });
 
+  // INV-MONEY-001: finance scalars carry the backend-resolved tenant currency;
+  // a literal dollar prefix changes their meaning for non-USD tenants.
+  const currency = resolveNamedFeeCurrency(stats?.currency);
   const statCards = [
     {
       title: "Total Revenue",
-      value: `$${stats?.totalRevenue.toLocaleString() || 0}`,
+      value: formatFeeAggregate(stats?.totalRevenue ?? 0, currency),
       icon: AttachMoneyIcon,
       color: "success.main",
     },
     {
       title: "Outstanding",
-      value: `$${stats?.totalOutstanding.toLocaleString() || 0}`,
+      value: formatFeeAggregate(stats?.totalOutstanding ?? 0, currency),
       icon: TrendingUpIcon,
       color: "warning.main",
     },

@@ -45,7 +45,7 @@ export class CreateFeeStructureDto {
   @IsNotEmpty() @IsString() @MaxLength(255) name!: string;
   @IsUUID() academic_year_id!: string;
   @IsOptional() @IsUUID() grade_level_id?: string;
-  @IsNotEmpty() @IsPositiveMoney() amount!: number;
+  @IsNotEmpty() @IsPositiveMoney() amount!: string;
   @IsOptional() @IsString() @MaxLength(50) fee_type?: string;
   @IsNotEmpty() @IsString() @MaxLength(50) category!: string;
   @IsOptional() @IsString() @MaxLength(50) billing_frequency?: string;
@@ -58,7 +58,7 @@ export class UpdateFeeStructureDto {
   @IsOptional() @IsString() @MaxLength(255) name?: string;
   @IsOptional() @IsUUID() academic_year_id?: string;
   @IsOptional() @IsUUID() grade_level_id?: string;
-  @IsOptional() @IsNonNegativeMoney() amount?: number;
+  @IsOptional() @IsNonNegativeMoney() amount?: string;
   @IsOptional() @IsString() @MaxLength(50) fee_type?: string;
   @IsOptional() @IsString() @MaxLength(50) category?: string;
   @IsOptional() @IsString() @MaxLength(50) billing_frequency?: string;

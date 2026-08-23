@@ -11,12 +11,12 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import PersonIcon from "@mui/icons-material/Person";
 import SupervisorAccountIcon from "@mui/icons-material/SupervisorAccount";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { ResearchProjectStats } from "./ResearchProjectStats";
 import {
   useResearchProjects,
@@ -71,9 +71,9 @@ const ResearchProjects = () => {
   const [selectedProject, setSelectedProject] = useState<ResearchProject | null>(null);
   const [formData, setFormData] = useState<ResearchProjectFormData>(INITIAL_FORM_DATA);
 
-  const { data: projects, isLoading } = useResearchProjects();
-  const { data: staffList } = useStaffSupervisors();
-  const { data: enrollments } = useProgramEnrollments();
+  const { data: projects, isLoading, error: projectsError, refetch: refetchProjects } = useResearchProjects();
+  const { data: staffList, isLoading: staffLoading, error: staffError, refetch: refetchStaff } = useStaffSupervisors();
+  const { data: enrollments, isLoading: enrollmentsLoading, error: enrollmentsError, refetch: refetchEnrollments } = useProgramEnrollments();
   const saveMutation = useSaveResearchProject(!!selectedProject);
   const deleteMutation = useDeleteResearchProject();
 
@@ -124,7 +124,7 @@ const ResearchProjects = () => {
     underReview: projects?.filter((p) => p.status === "under_review").length || 0,
   };
 
-  if (isLoading) {
+  if (isLoading || staffLoading || enrollmentsLoading) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Skeleton sx={{ height: 40, width: 256 }} />
@@ -138,6 +138,9 @@ const ResearchProjects = () => {
     );
   }
 
+  // INV-TRUTH-001: project, staff, and enrollment outages are not empty KPIs, tables, or form selectors.
+  const readError = projectsError ?? staffError ?? enrollmentsError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchProjects(), refetchStaff(), refetchEnrollments()]); }} />;
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

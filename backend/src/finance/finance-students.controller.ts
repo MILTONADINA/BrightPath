@@ -64,6 +64,7 @@ export class FinanceStudentsController {
       this.sub(req),
       query.limit ?? 100,
       query.after,
+      query.school_id,
     );
   }
 

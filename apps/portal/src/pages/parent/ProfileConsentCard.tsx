@@ -35,7 +35,7 @@ export function ProfileConsentCard({ preferences, onChange, onSave, isSaving }: 
       <CardHeader>
         <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <SecurityIcon sx={{ height: 20, width: 20 }} />
-          Consent & Preferences
+          Consent &amp; Preferences
         </CardTitle>
         <CardDescription>Manage how the school can contact you</CardDescription>
       </CardHeader>
@@ -103,7 +103,7 @@ export function ProfileConsentCard({ preferences, onChange, onSave, isSaving }: 
 
         {/* Privacy Consents */}
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
-          <Box component="h4" sx={{ fontWeight: 500 }}>Privacy & Consent</Box>
+          <Box component="h4" sx={{ fontWeight: 500 }}>Privacy &amp; Consent</Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

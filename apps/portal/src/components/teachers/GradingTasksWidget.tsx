@@ -40,7 +40,7 @@ export function GradingTasksWidget() {
           </CardTitle>
           {pendingCount > 0 && (
             <Badge variant="destructive" sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}>
-              {pendingCount} pending
+              {pendingCount} pending in shown tasks
             </Badge>
           )}
         </Box>

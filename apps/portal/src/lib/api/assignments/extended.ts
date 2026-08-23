@@ -104,8 +104,11 @@ export async function fetchStudentSubmission(assignmentId: string, _studentId: s
   try {
     const { data } = await backendApi.get<SubmissionWithDetails>(`/assignments/${assignmentId}/submissions/me`);
     return data;
-  } catch {
-    return null;
+  } catch (error: unknown) {
+    // INV-TRUTH-001: 404 is the legitimate "not submitted" state; every other
+    // failed read must reject so an authored draft is never rendered as absent.
+    if ((error as { response?: { status?: number } })?.response?.status === 404) return null;
+    throw error;
   }
 }
 

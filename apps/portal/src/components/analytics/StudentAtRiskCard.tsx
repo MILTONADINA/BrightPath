@@ -13,8 +13,10 @@ import { Progress } from "@/components/ui/progress";
 import { useStudentsAtRisk } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import type { StudentAtRisk } from "@/types/analytics";
+import { useNavigate } from "react-router-dom";
 
 export function StudentAtRiskCard() {
+  const navigate = useNavigate();
   const { data, isLoading } = useStudentsAtRisk();
   const atRiskStudents = (data ?? []) as StudentAtRisk[];
 
@@ -113,6 +115,7 @@ export function StudentAtRiskCard() {
               <Button
                 size="sm"
                 variant="outline"
+                onClick={() => navigate(`/students/${student.id}/details`)}
                 sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' } }}
               >
                 View Details
@@ -123,6 +126,7 @@ export function StudentAtRiskCard() {
 
         <Button
           variant="outline"
+          onClick={() => navigate("/analytics/predictive")}
           sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '0.875rem' } }}
         >
           View All At-Risk Students

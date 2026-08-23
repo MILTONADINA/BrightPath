@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { useStudentReport } from "@/hooks/useStudentReport";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SubjectPerformance } from "@/types/common";
-import { GRADE_RANGES } from "@/lib/constants/grades";
 import { Box } from "@mui/material";
 import { ErrorState } from "@/components/shared/ErrorState";
 
@@ -35,13 +34,6 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
 
   const handlePrint = () => {
     window.print();
-  };
-
-  const _getGradeDetails = (percentage: number) => {
-    const range = GRADE_RANGES.find(
-      (r) => percentage >= r.min && percentage <= r.max
-    );
-    return range || { grade: "F", color: "destructive", label: "Fail" };
   };
 
   if (isLoading) {

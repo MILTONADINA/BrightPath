@@ -206,5 +206,6 @@
   "hoursAgo": "ከ{count} ሰዓት በፊት",
   "daysAgo": "ከ{count} ቀን በፊት",
   "selectClassToMarkAttendance": "መገኘትን ለመመዝገብ ክፍል ይምረጡ",
-  "attendanceAlreadyMarked": "መገኘት አስቀድሞ ተመዝግቧል"
+  "attendanceAlreadyMarked": "መገኘት አስቀድሞ ተመዝግቧል",
+  "partialResultsNotice": "የመጀመሪያዎቹ {count} ውጤቶች እየታዩ ነው። ተጨማሪ ሊኖሩ ይችላሉ።"
 }

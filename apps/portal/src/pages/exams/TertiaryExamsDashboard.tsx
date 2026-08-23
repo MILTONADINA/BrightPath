@@ -23,8 +23,8 @@ interface ExamPeriod { id: string; name: string; semester_id?: string; start_dat
 interface ExamVenue { id: string; venue_name: string; location?: string; capacity?: number; is_active?: boolean }
 
 export default function TertiaryExamsDashboard() {
-  const { data: periods, isLoading: periodsLoading, } = useExamPeriods();
-  const { data: venues, isLoading: venuesLoading, error, } = useExamVenues();
+  const { data: periods, isLoading: periodsLoading, error: periodsError, refetch: refetchPeriods } = useExamPeriods();
+  const { data: venues, isLoading: venuesLoading, error: venuesError, refetch: refetchVenues } = useExamVenues();
 
   const isLoading = periodsLoading || venuesLoading;
 
@@ -34,12 +34,15 @@ export default function TertiaryExamsDashboard() {
 
 
   // Error state
-  if (error) {
+  const readError = periodsError || venuesError;
+  // INV-TRUTH-001: failed period/venue reads are not zero KPIs or empty tables.
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetchPeriods(), refetchVenues()])}
       />
     );
   }

@@ -81,6 +81,7 @@ export class MaintenanceRequestsController {
     UserRole.SCHOOL_ADMIN,
     UserRole.PRINCIPAL,
     UserRole.MAINTENANCE_OFFICER,
+    UserRole.CLEANER,
   )
   @ApiOperation({ summary: 'Create a maintenance request' })
   create(

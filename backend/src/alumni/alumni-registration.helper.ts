@@ -30,9 +30,14 @@ export const ALUMNI_EVENT_REGISTRATION_LIVE_SELECT = {
  */
 export async function registerForEventTx(
   tx: Prisma.TransactionClient,
-  args: { alumniId: string; eventId: string; maxAttendees: number | null },
+  args: {
+    alumniId: string;
+    eventId: string;
+    tenantId: string;
+    maxAttendees: number | null;
+  },
 ) {
-  const { alumniId, eventId, maxAttendees } = args;
+  const { alumniId, eventId, tenantId, maxAttendees } = args;
   const existing = await tx.alumni_event_registrations.findFirst({
     where: { alumni_id: alumniId, event_id: eventId },
     select: { id: true, attendance_status: true },
@@ -60,6 +65,7 @@ export async function registerForEventTx(
     data: {
       alumni_id: alumniId,
       event_id: eventId,
+      tenant_id: tenantId,
       attendance_status: 'registered',
     },
     select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,

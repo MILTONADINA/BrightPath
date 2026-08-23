@@ -16,6 +16,9 @@ import {
   recordDocumentAccess,
   type DocumentAccessLogDto,
 } from './document-access-log.helper';
+import { listVisibleDocuments } from './documents-list.helper';
+import type { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
+import type { DocumentListResponseDto } from './dto/document-response.dto';
 
 export type { DocumentAccessLogDto } from './document-access-log.helper';
 
@@ -52,12 +55,18 @@ export class DocumentsManagerService {
       select: DOCUMENT_SELECT,
     });
     if (!row) return null;
-    // Attribute-level authz on top of the controller's READ_ROLES gate: a
-    // 'confidential'/'admin_only' document is readable only by admin-tier roles
-    // or the uploader — a broad read-role (TEACHER/LIBRARIAN/…) is not enough.
-    // Throws a uniform NotFound, so denial is indistinguishable from absence.
     assertDocumentAccess(row, roles, userId);
     return row;
+  }
+
+  async list(
+    userId: string,
+    roles: readonly AppRole[] | undefined,
+    query: ListDocumentsQueryDto,
+  ): Promise<DocumentListResponseDto> {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) throw new NotFoundException('Tenant not found');
+    return listVisibleDocuments(this.prisma, tenantId, userId, roles, query);
   }
 
   /** GET /documents/:id — the single document, mapped to the portal shape. */

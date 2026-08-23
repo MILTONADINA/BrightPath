@@ -19,6 +19,7 @@ describe('AcademicEnrollmentCreateService', () => {
       create: jest.fn(),
       count: jest.fn(),
     },
+    $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
     $transaction: jest.fn((fn: any) => fn(mockPrisma)),
   };
 
@@ -95,6 +96,7 @@ describe('AcademicEnrollmentCreateService', () => {
     const result = await service.create('user-1', baseDto);
 
     expect(result).toBe(open);
+    expect(mockPrisma.$queryRaw).toHaveBeenCalled();
     expect(mockPrisma.enrollment_history.create).not.toHaveBeenCalled();
     expect(
       mockPrisma.enrollment_history.findFirst.mock.calls[0][0].where,

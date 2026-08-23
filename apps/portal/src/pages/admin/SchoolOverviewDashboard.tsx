@@ -57,7 +57,7 @@ export default function SchoolOverviewDashboard() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.totalStaff.toLocaleString()}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Teachers & staff</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Teachers &amp; staff</Box>
           </CardContent>
         </Card>
         <Card>

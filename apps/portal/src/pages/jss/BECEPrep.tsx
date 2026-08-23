@@ -25,7 +25,7 @@ import Box from "@mui/material/Box";
 
 const BECEPrep: React.FC = () => {
   // The real tenant-wide figure, not the length of a capped picker page.
-  const { data: activeStudentCount } = useQuery({
+  const { data: activeStudentCount, error: countError, refetch: refetchCount } = useQuery({
     queryKey: ['active-student-count'],
     queryFn: fetchActiveStudentCount,
   });
@@ -48,7 +48,7 @@ const BECEPrep: React.FC = () => {
   ];
 
   // Fetch students using service layer
-  const { data: students } = useQuery({
+  const { data: students, error: studentsError, refetch: refetchStudents } = useQuery({
     queryKey: ['jss-students', tenantId],
     queryFn: () => fetchActiveStudents(),
     enabled: !!tenantId
@@ -86,6 +86,10 @@ const BECEPrep: React.FC = () => {
       default: return 'outline';
     }
   };
+
+  const readError = countError || studentsError || modulesError;
+  // INV-TRUTH-001: failed BECE reads are unavailable, not zero modules/students.
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchCount(), refetchStudents(), refetchModules()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

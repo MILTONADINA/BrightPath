@@ -19,6 +19,8 @@ const state = vi.hoisted(() => ({
   childrenError: null as Error | null,
   childrenData: undefined as unknown,
   refetchChildren: vi.fn(),
+  refetchUnread: vi.fn(),
+  refetchUpcoming: vi.fn(),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -47,8 +49,24 @@ vi.mock('@/hooks/useStudentStats', async (importOriginal) => {
   const mod = (await importOriginal()) as Record<string, unknown>;
   return { ...mod, useStudentStats: () => ({ data: undefined, isLoading: false, error: null, refetch: vi.fn() }) };
 });
-vi.mock('@/hooks/useCommunication', () => ({ useUnreadMessages: () => ({ data: [] }) }));
-vi.mock('@/hooks/useCalendarEvents', () => ({ useStudentUpcomingEvents: () => ({ data: [] }) }));
+// The real useUnreadMessages returns a full useQuery result. Omitting `refetch`
+// made ParentHome's retry throw `refetchUnread is not a function` as an
+// UNCAUGHT exception — a mock that omits a member the real thing has
+// (INV-VERIFY-025).
+vi.mock('@/hooks/useCommunication', () => ({
+  useUnreadMessages: () => ({
+    data: [],
+    error: null,
+    refetch: state.refetchUnread,
+  }),
+}));
+vi.mock('@/hooks/useCalendarEvents', () => ({
+  useStudentUpcomingEvents: () => ({
+    data: [],
+    error: null,
+    refetch: state.refetchUpcoming,
+  }),
+}));
 vi.mock('@/hooks/useAttendanceStats', () => ({ useStudentAttendanceStats: () => ({ data: { present: 0, absent: 0, late: 0, attendanceRate: 0 } }) }));
 vi.mock('@/lib/api/student-portal', () => ({ studentPortalService: { getTerms: vi.fn().mockResolvedValue([]) } }));
 vi.mock('@/lib/api/grades', () => ({
@@ -72,6 +90,8 @@ describe('parent pages: a failed children read is not "no children" (R120-22, R1
     state.childrenError = new Error('Request failed with status code 403');
     state.childrenData = undefined;
     state.refetchChildren.mockClear();
+    state.refetchUnread.mockClear();
+    state.refetchUpcoming.mockClear();
   });
 
   it('ParentHome shows a retryable error instead of "No children linked to your account"', () => {
@@ -82,8 +102,11 @@ describe('parent pages: a failed children read is not "no children" (R120-22, R1
 
     const retry = screen.getByRole('button', { name: /retry/i });
     fireEvent.click(retry);
-    // ...and the retry must re-run the query, not reload the whole window.
+    // ...and the retry must preserve and exercise every consumed query-result
+    // member, not reload the window or stop at the first incomplete double.
     expect(state.refetchChildren).toHaveBeenCalled();
+    expect(state.refetchUnread).toHaveBeenCalled();
+    expect(state.refetchUpcoming).toHaveBeenCalled();
   });
 
   it('ChildGrades shows a retryable error instead of "No children found"', () => {

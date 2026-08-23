@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,20 +11,13 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-
-const mockSaveMutate = vi.fn();
-vi.mock('@/hooks/usePlatformSettings', () => ({
-  useUsageQuotasData: () => ({ data: null, isLoading: false, error: null }),
-  useSavePlatformSettingsValue: () => ({ mutate: mockSaveMutate, isPending: false }),
+const platformSettingsState = vi.hoisted(() => ({
+  data: { quotas: [] as any[], usage: [] as any[], breachFeedCapped: false } as any,
+  isLoading: false,
+  error: null as unknown,
 }));
-
-vi.mock('@/pages/platform/usageQuotasDefaults', () => ({
-  DEFAULT_QUOTAS: [
-    { plan_tier: 'starter', max_students: 100, max_staff: 10, max_storage_gb: 5, max_sms_monthly: 500, max_api_calls_daily: 1000 },
-  ],
-  getUsagePercent: vi.fn(() => 50),
-  getUsageColor: vi.fn(() => 'text-green-600'),
+vi.mock('@/hooks/usePlatformSettings', () => ({
+  useUsageQuotasData: () => platformSettingsState,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -53,11 +46,11 @@ vi.mock('@/components/ui/table', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ ...props }: any) => <input data-testid="input" {...props} />
+  Input: ({ sx: _sx, ...props }: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, sx: _sx, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -75,7 +68,7 @@ vi.mock('@/components/ui/tabs', () => ({
   TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>,
 }));
 
-vi.mock('@/lib/api/platform', () => ({}));
+vi.mock('@/lib/api/platform', () => ({ QUOTA_BREACH_RESULT_CAP: 50 }));
 
 import UsageQuotasManager from '@/pages/platform/UsageQuotasManager';
 
@@ -86,7 +79,9 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('UsageQuotasManager', () => {
   beforeEach(() => {
-    mockSaveMutate.mockClear();
+    platformSettingsState.data = { quotas: [], usage: [], breachFeedCapped: false };
+    platformSettingsState.isLoading = false;
+    platformSettingsState.error = null;
   });
 
   it('renders without crashing', () => {
@@ -104,32 +99,96 @@ describe('UsageQuotasManager', () => {
     expect(getByText('Usage Quotas')).toBeTruthy();
   });
 
-  it('renders Save Quotas button', () => {
-    const { getByText } = wrap(<UsageQuotasManager />);
-    expect(getByText('Save Quotas')).toBeTruthy();
-  });
-
   it('renders tabs for Plan Quotas and Tenant Usage', () => {
     const { getAllByText } = wrap(<UsageQuotasManager />);
     expect(getAllByText('Plan Quotas').length).toBeGreaterThan(0);
     expect(getAllByText('Tenant Usage').length).toBeGreaterThan(0);
   });
 
-  it('renders stat cards', () => {
-    const { getByText } = wrap(<UsageQuotasManager />);
-    expect(getByText('Total Tenants')).toBeTruthy();
-    expect(getByText('Near Limit')).toBeTruthy();
-    expect(getByText('Plan Tiers')).toBeTruthy();
+  it('labels the capped breach feed honestly instead of calling it total tenants or near-limit data', () => {
+    platformSettingsState.data = {
+      quotas: [],
+      usage: Array.from({ length: 50 }, (_, index) => ({
+        tenant_id: `tenant-${index}`,
+        tenant_name: `Tenant ${index}`,
+        plan_tier: '',
+        students_used: 101,
+        students_limit: 100,
+        staff_used: 0,
+        staff_limit: 0,
+        storage_used_gb: 0,
+        storage_limit_gb: 0,
+        sms_used: 0,
+        sms_limit: 0,
+      })),
+      breachFeedCapped: true,
+    };
+
+    const { getByText, queryByText } = wrap(<UsageQuotasManager />);
+    expect(getByText('Tenants Over Quota')).toBeTruthy();
+    expect(getByText('50+')).toBeTruthy();
+    expect(getByText('Current breach feed; capped at 50')).toBeTruthy();
+    expect(queryByText('Total Tenants')).toBeNull();
+    expect(queryByText('Near Limit')).toBeNull();
   });
 
-  it('saves with the { key: "plan_quotas", value } payload (not a bare mutate())', () => {
-    // Regression: the button used to call saveMutation.mutate() with no args,
-    // which threw a TypeError inside the mutationFn (params.key/value undefined).
-    const { getByText } = wrap(<UsageQuotasManager />);
-    fireEvent.click(getByText('Save Quotas'));
-    expect(mockSaveMutate).toHaveBeenCalledTimes(1);
-    const [payload] = mockSaveMutate.mock.calls[0];
-    expect(payload).toMatchObject({ key: 'plan_quotas' });
-    expect(Array.isArray(payload.value)).toBe(true);
+  it('uses source-cap metadata after multiple breach rows collapse into fewer tenants', () => {
+    platformSettingsState.data = {
+      quotas: [],
+      usage: [{
+        tenant_id: 'tenant-1', tenant_name: 'One School', plan_tier: '',
+        students_used: 101, students_limit: 100,
+        staff_used: 102, staff_limit: 100,
+        storage_used_gb: 0, storage_limit_gb: 0,
+        sms_used: 0, sms_limit: 0,
+      }],
+      breachFeedCapped: true,
+    };
+
+    const { getByText, queryByText } = wrap(<UsageQuotasManager />);
+    expect(getByText('1+')).toBeTruthy();
+    expect(queryByText('1')).toBeNull();
+  });
+
+  it('shows untouched breach counters as unavailable rather than measured 0/0', () => {
+    platformSettingsState.data = {
+      quotas: [],
+      usage: [{
+        tenant_id: 'tenant-1', tenant_name: 'One School', plan_tier: '',
+        students_used: 101, students_limit: 100,
+        staff_used: 0, staff_limit: 0,
+        storage_used_gb: 0, storage_limit_gb: 0,
+        sms_used: 0, sms_limit: 0,
+      }],
+      breachFeedCapped: false,
+    };
+
+    const { getByText, getAllByLabelText, queryByText } = wrap(<UsageQuotasManager />);
+    expect(getByText('101/100')).toBeTruthy();
+    expect(getAllByLabelText('Not reported')).toHaveLength(3);
+    expect(queryByText('0/0')).toBeNull();
+  });
+
+  it('keeps an empty store empty and exposes no inert template or save controls', () => {
+    const { getByText, queryAllByTestId, queryByRole } = wrap(<UsageQuotasManager />);
+    expect(getByText('No plan quotas configured')).toBeTruthy();
+    expect(queryAllByTestId('input')).toHaveLength(0);
+    expect(queryByRole('button', { name: 'Save Quotas' })).toBeNull();
+    expect(queryByRole('button', { name: 'Load default template' })).toBeNull();
+  });
+
+  it('renders stored references as read-only values because enforcement ignores them', () => {
+    const storedQuota = {
+      plan_tier: 'community', max_students: 321, max_staff: 32,
+      max_storage_gb: 12, max_sms_monthly: 900, max_api_calls_daily: 7654,
+    };
+    platformSettingsState.data = { quotas: [storedQuota], usage: [], breachFeedCapped: false };
+
+    const { getByTestId, getByText, queryAllByTestId, queryByRole, queryByText } = wrap(<UsageQuotasManager />);
+    expect(queryByText('No plan quotas configured')).toBeNull();
+    expect(getByText('321')).toBeTruthy();
+    expect(getByTestId('plan-quotas-not-applied')).toHaveTextContent(/editing and saving are unavailable/i);
+    expect(queryAllByTestId('input')).toHaveLength(0);
+    expect(queryByRole('button', { name: 'Save Quotas' })).toBeNull();
   });
 });

@@ -112,42 +112,46 @@ describe('Communication API', () => {
     });
   });
 
+  // The mailbox split is server-side: CommMessagesQueryDto.folder defaults to
+  // `inbox`, so a "Sent" view that never sends `folder` filters an inbox page.
   describe('fetchInbox', () => {
-    it('should fetch /communication/messages and return messages not sent by the user', async () => {
+    it('should ask for the inbox folder and decode the page envelope', async () => {
       mockGet.mockResolvedValue({
-        data: { data: [{ id: 'm1', sender_id: 'other', body: 'hi' }], meta: {} },
+        data: {
+          data: [{ id: 'm1', sender_id: 'other', content: 'hi', is_read: false }],
+          meta: { total: 1, page: 1, limit: 25, hasMore: false },
+        },
       });
       const res = await fetchInbox('user1', 25);
       expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
-        params: { limit: 25 },
+        params: { folder: 'inbox', page: 1, limit: 25 },
       });
       expect(res).toHaveLength(1);
       expect(res[0]).toMatchObject({ id: 'm1', content: 'hi' });
     });
 
-    it('should use default limit of 50', async () => {
-      mockGet.mockResolvedValue({ data: { data: [], meta: {} } });
+    it('should use default page size of 50', async () => {
+      mockGet.mockResolvedValue({
+        data: { data: [], meta: { total: 0, page: 1, limit: 50, hasMore: false } },
+      });
       await fetchInbox('user1');
       expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
-        params: { limit: 50 },
+        params: { folder: 'inbox', page: 1, limit: 50 },
       });
     });
   });
 
   describe('fetchSentMessages', () => {
-    it('should return only messages sent by the user', async () => {
+    it('should ask the server for the sent folder', async () => {
       mockGet.mockResolvedValue({
         data: {
-          data: [
-            { id: 's1', sender_id: 'user1', body: 'sent' },
-            { id: 'm2', sender_id: 'other', body: 'recv' },
-          ],
-          meta: {},
+          data: [{ id: 's1', sender_id: 'user1', content: 'sent', is_read: true }],
+          meta: { total: 1, page: 1, limit: 10, hasMore: false },
         },
       });
       const res = await fetchSentMessages('user1', 10);
       expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
-        params: { limit: 10 },
+        params: { folder: 'sent', page: 1, limit: 10 },
       });
       expect(res).toHaveLength(1);
       expect(res[0]).toMatchObject({ id: 's1' });
@@ -186,11 +190,12 @@ describe('Communication API', () => {
   });
 
   describe('fetchAnnouncements', () => {
-    it('should get announcements with params', async () => {
+    // CommAnnouncementsQueryDto declares type/target_audience/classId (+page/limit).
+    it('should send only the filters the DTO declares', async () => {
       mockGet.mockResolvedValue({ data: [] });
-      await fetchAnnouncements({ targetAudience: ['all', 'all_staff'], isPublished: true, limit: 10 });
+      await fetchAnnouncements({ target_audience: 'staff', limit: 10 });
       expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
-        params: { targetAudience: 'all,all_staff', isPublished: true, limit: 10 },
+        params: { target_audience: 'staff', limit: 10 },
       });
     });
 
@@ -198,7 +203,7 @@ describe('Communication API', () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchAnnouncements();
       expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
-        params: { targetAudience: undefined, isPublished: undefined, limit: undefined },
+        params: {},
       });
     });
   });
@@ -225,12 +230,47 @@ describe('Communication API', () => {
   // ============================================================================
 
   describe('fetchNotifications', () => {
-    it('should get notifications with defaults', async () => {
+    // The controller binds no @Query DTO: recipient comes from the JWT and the
+    // service caps at 50 rows, so userId/limit are not sent as filters the
+    // endpoint cannot honour.
+    it('should get notifications for the authenticated user', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchNotifications('u1');
-      expect(mockGet).toHaveBeenCalledWith('/communication/notifications', {
-        params: { userId: 'u1', limit: 50 },
+      expect(mockGet).toHaveBeenCalledWith('/communication/notifications');
+    });
+
+    // notification-records.service.ts answers camelCase rows with a `read`
+    // boolean — there is no read_at timestamp and no link_url to read.
+    it('decodes the camelCase row the endpoint actually returns', async () => {
+      mockGet.mockResolvedValue({
+        data: [
+          {
+            id: 'n1',
+            tenantId: 't1',
+            userId: 'u1',
+            title: 'Fees due',
+            message: 'Term 2 invoice',
+            type: 'payment',
+            read: true,
+            createdAt: '2026-08-01T10:00:00.000Z',
+          },
+        ],
       });
+      const res = await fetchNotifications('u1');
+      expect(res).toEqual([
+        {
+          id: 'n1',
+          tenant_id: 't1',
+          user_id: 'u1',
+          title: 'Fees due',
+          message: 'Term 2 invoice',
+          type: 'payment',
+          channels: undefined,
+          data: null,
+          is_read: true,
+          created_at: '2026-08-01T10:00:00.000Z',
+        },
+      ]);
     });
   });
 
@@ -308,10 +348,8 @@ describe('Communication API', () => {
   describe('fetchAllowedRecipients', () => {
     it('should get allowed recipients', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
-      const res = await fetchAllowedRecipients('u1');
-      expect(mockGet).toHaveBeenCalledWith('/communication/allowed-recipients', {
-        params: { userId: 'u1' },
-      });
+      const res = await fetchAllowedRecipients();
+      expect(mockGet).toHaveBeenCalledWith('/communication/allowed-recipients');
       expect(res).toEqual([{ id: 'r1' }]);
     });
   });
@@ -733,10 +771,8 @@ describe('Communication API', () => {
   describe('fetchStudentAnnouncements', () => {
     it('should get student announcements', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'a1' }] });
-      const res = await fetchStudentAnnouncements('st1');
-      expect(mockGet).toHaveBeenCalledWith('/communications/announcements/student', {
-        params: { studentId: 'st1' },
-      });
+      const res = await fetchStudentAnnouncements();
+      expect(mockGet).toHaveBeenCalledWith('/communications/announcements/student');
       expect(res).toEqual([{ id: 'a1' }]);
     });
   });

@@ -5,6 +5,7 @@ import {
   OnboardingEvent,
   persistOnboardingEvent,
 } from './onboarding-event-write.helper';
+import { getScopedNetworkAnalytics } from './network-analytics-scope.helper';
 
 @Injectable()
 export class StatsMetricsService {
@@ -77,22 +78,19 @@ export class StatsMetricsService {
       return null;
     }
   }
-  async getNetworkAnalytics() {
+  async getNetworkAnalytics(userId: string, organizationId: string) {
     try {
-      const [tenants, schools, totalStudents] = await Promise.all([
-        this.prisma.tenants.count(),
-        this.prisma.schools.count(),
-        this.prisma.students.count({
-          where: { current_status: 'active', deleted_at: null },
-        }),
-      ]);
-      return { tenants, schools, totalStudents };
+      return await getScopedNetworkAnalytics(
+        this.prisma,
+        userId,
+        organizationId,
+      );
     } catch (error) {
       this.logger.error(
         'getNetworkAnalytics failed',
         error instanceof Error ? error.message : error,
       );
-      return null;
+      throw error; // INV-TRUTH-001: a failed aggregate is not a successful null report.
     }
   }
   async fetchEngagementMetrics(tenantId: string) {
@@ -190,7 +188,7 @@ export class StatsMetricsService {
         'getOnboardingFunnelData failed',
         error instanceof Error ? error.message : error,
       );
-      return null;
+      throw error; // INV-TRUTH-001: a failed funnel read is not an empty funnel.
     }
   }
   trackOnboardingEvent(caller: OnboardingCaller, event: OnboardingEvent) {

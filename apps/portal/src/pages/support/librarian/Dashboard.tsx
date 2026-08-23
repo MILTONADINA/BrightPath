@@ -23,6 +23,7 @@ import {
 } from "@/hooks/queries/useLibrary";
 import { useStudents } from "@/hooks/queries/useStudents";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import { CatalogTab } from "./CatalogTab";
 import { CirculationTab, OverdueTab } from "./CirculationTab";
@@ -34,13 +35,18 @@ export default function LibrarianDashboard() {
   const [selectedBook, setSelectedBook] = useState<LibraryBook | null>(null);
   const [borrowerInfo, setBorrowerInfo] = useState({ studentId: "", dueInDays: "14" });
 
-  const { data: stats, isLoading: statsLoading } = useLibraryStats();
-  const { data: catalog, isLoading: catalogLoading } = useLibraryBooks({ search: searchTerm || undefined });
-  const { data: recentLoans } = useLibraryBorrowings({ status: 'active' });
-  const { data: overdueLoans } = useOverdueBooks();
-  const { data: students } = useStudents();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useLibraryStats();
+  const { data: catalog, isLoading: catalogLoading, error: catalogError, refetch: refetchCatalog } = useLibraryBooks({ search: searchTerm || undefined });
+  const { data: recentLoans, error: loansError, refetch: refetchLoans } = useLibraryBorrowings({ status: 'active' });
+  const { data: overdueLoans, error: overdueError, refetch: refetchOverdue } = useOverdueBooks();
+  const { data: students, error: studentsError, refetch: refetchStudents } = useStudents();
   const borrowBookMutation = useBorrowBook();
   const returnBookMutation = useReturnBook();
+  // INV-TRUTH-001: a rejected library read is not zero inventory, zero loans,
+  // or proof that no overdue items exist. Stop before every KPI/empty branch.
+  const readError = statsError || catalogError || loansError || overdueError || studentsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchCatalog(), refetchLoans(), refetchOverdue(), refetchStudents()])} />;
+
 
   const handleIssueBook = (book: LibraryBook) => {
     setSelectedBook(book);

@@ -28,3 +28,15 @@ export function shiftCalendarDay(day: string, offsetDays: number): string {
   parsed.setUTCDate(parsed.getUTCDate() + offsetDays);
   return parsed.toISOString().slice(0, 10);
 }
+
+/** Render a database calendar day without applying the host's timezone. */
+export function formatCalendarDay(day: string, locale = "en-US"): string {
+  const calendarDay = day.slice(0, 10);
+  // Reuse the strict validator so malformed dates are never normalized into a
+  // different day by the Date constructor.
+  shiftCalendarDay(calendarDay, 0);
+  const [year, month, date] = calendarDay.split("-").map(Number);
+  return new Intl.DateTimeFormat(locale, { timeZone: "UTC" }).format(
+    new Date(Date.UTC(year, month - 1, date)),
+  );
+}

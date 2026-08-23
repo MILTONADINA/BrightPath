@@ -68,16 +68,16 @@ export async function fetchChildFees(studentId: string): Promise<ChildFee[]> {
  * Fetch parent inbox messages.
  *
  * The backend has no dedicated inbox route ('inbox' would be captured as the
- * :id param). GET /communication/messages returns every message where the user
- * is sender OR recipient; the inbox split is client-side. We fetch once and
- * keep the messages not authored by this parent.
+ * :id param), but the canonical list accepts `folder=inbox`. Apply that
+ * predicate on the server before its limit so this is up to 50 inbox rows,
+ * never the inbox-shaped remainder of an arbitrary capped mixed page.
  */
-export async function fetchParentMessages(parentId: string) {
+export async function fetchParentMessages(_parentId: string) {
   const { data } = await backendApi.get<
     Array<{ sender_id?: string }> | { data?: Array<{ sender_id?: string }> }
-  >(`/communication/messages`, { params: { limit: 50 } });
+  >(`/communication/messages`, { params: { limit: 50, folder: 'inbox' } });
   const rows = Array.isArray(data) ? data : (data?.data ?? []);
-  return rows.filter((m) => m.sender_id !== parentId);
+  return rows;
 }
 
 // ============================================================================

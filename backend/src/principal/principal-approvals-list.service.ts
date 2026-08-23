@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  resolvePrincipalApprovalScope,
-  schoolScopeMissing,
-} from './principal-approval-scope.helper';
+import { requirePrincipalApprovalScope } from './principal-approval-scope.helper';
 
 /** An assessment awaiting principal sign-off. */
 export interface PendingAssessment {
@@ -58,8 +55,7 @@ export class PrincipalApprovalsListService {
 
   /** Assessments awaiting sign-off (unpublished, pending/submitted). */
   async pendingAssessments(userId: string): Promise<PendingAssessment[]> {
-    const scope = await resolvePrincipalApprovalScope(this.prisma, userId);
-    if (!scope || schoolScopeMissing(scope)) return [];
+    const scope = await requirePrincipalApprovalScope(this.prisma, userId);
     const rows = await this.prisma.assessments.findMany({
       where: {
         tenant_id: scope.tenantId,
@@ -87,8 +83,7 @@ export class PrincipalApprovalsListService {
 
   /** Staff leave requests awaiting approval, with requester name. */
   async pendingLeaveRequests(userId: string): Promise<PendingLeaveRequest[]> {
-    const scope = await resolvePrincipalApprovalScope(this.prisma, userId);
-    if (!scope || schoolScopeMissing(scope)) return [];
+    const scope = await requirePrincipalApprovalScope(this.prisma, userId);
     const rows = await this.prisma.staff_leave_requests.findMany({
       where: {
         tenant_id: scope.tenantId,

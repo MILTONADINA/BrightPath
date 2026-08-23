@@ -1,4 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { isMissingRelationError } from './applied-schema-fallback.helper';
+import { recordSessionReauthOnUserSession } from './session-reauth-session-store.helper';
 
 /**
  * Identity-lookup / re-auth persistence helpers for AuthIdentityController.
@@ -90,8 +92,41 @@ export async function setIdentityUsername(
 /**
  * Atomically consume the provider-authenticated timestamp for the caller and
  * tenant. The strict comparison makes a second use of the same proof a no-op.
+ *
+ * INV-CONTRACT-008: `session_reauth_proofs` exists only in the UNAPPLIED
+ * 20260817012200 migration, so in production this INSERT gets 42P01, the
+ * transaction aborts and the error escapes consumeFreshReauthProof — no
+ * sensitive action gated on a fresh proof can complete. A missing relation is
+ * deterministic, so it is answered by writing the same session-bound,
+ * monotonic proof into APPLIED `user_sessions.device_info` instead. Any other
+ * failure still propagates and the caller still fails closed.
  */
 export async function recordReauth(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  sessionId: string,
+  authenticatedAt: Date,
+): Promise<number> {
+  try {
+    return await claimReauthProof(
+      prisma,
+      tenantId,
+      userId,
+      sessionId,
+      authenticatedAt,
+    );
+  } catch (error) {
+    if (!isMissingRelationError(error)) throw error;
+    return recordSessionReauthOnUserSession(
+      prisma,
+      { tenantId, userId, sessionId },
+      authenticatedAt,
+    );
+  }
+}
+
+function claimReauthProof(
   prisma: PrismaService,
   tenantId: string,
   userId: string,

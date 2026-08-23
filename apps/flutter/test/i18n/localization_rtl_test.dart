@@ -81,7 +81,7 @@ void main() {
 
     test('Arabic with a country subtag still resolves to RTL', () {
       expect(
-          textDirectionForLocale(const Locale('ar', 'EG')), TextDirection.rtl);
+          textDirectionForLocale(const Locale('ar', 'EG')), TextDirection.rtl,);
     });
   });
 
@@ -120,7 +120,7 @@ void main() {
       final codes =
           AppLocalizations.supportedLocales.map((l) => l.languageCode).toSet();
       expect(codes,
-          containsAll(<String>['en', 'fr', 'sw', 'ar', 'ha', 'yo', 'am']));
+          containsAll(<String>['en', 'fr', 'sw', 'ar', 'ha', 'yo', 'am']),);
     });
 
     test('new locales resolve translated values', () {

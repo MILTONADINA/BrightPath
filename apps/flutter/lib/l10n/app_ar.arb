@@ -206,5 +206,6 @@
   "hoursAgo": "منذ {count} س",
   "daysAgo": "منذ {count} ي",
   "selectClassToMarkAttendance": "اختر صفاً لتسجيل الحضور",
-  "attendanceAlreadyMarked": "تم تسجيل الحضور بالفعل"
+  "attendanceAlreadyMarked": "تم تسجيل الحضور بالفعل",
+  "partialResultsNotice": "يتم عرض أول {count} نتيجة. قد توجد نتائج أخرى."
 }

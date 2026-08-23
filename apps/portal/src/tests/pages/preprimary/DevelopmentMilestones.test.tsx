@@ -4,6 +4,8 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const milestoneState = vi.hoisted(() => ({ error: null as Error | null }));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -13,9 +15,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/usePreprimary', () => ({
-  useECDChildren: () => ({ data: [{ id: 'c1', first_name: 'Amara', last_name: 'Kwesi' }] }),
-  useDevelopmentalMilestones: () => ({ data: null, isLoading: false }),
-  useChildMilestoneProgress: () => ({ data: [] }),
+  useECDChildren: () => ({ data: [{ id: 'c1', first_name: 'Amara', last_name: 'Kwesi' }], error: null, refetch: vi.fn() }),
+  useDevelopmentalMilestones: () => ({ data: null, isLoading: false, error: milestoneState.error, refetch: vi.fn() }),
+  useChildMilestoneProgress: () => ({ data: [], error: null, refetch: vi.fn() }),
   useRecordMilestoneProgress: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -36,6 +38,7 @@ vi.mock('@/pages/preprimary/MilestoneRecordDialog', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -77,6 +80,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DevelopmentMilestones', () => {
+  it('INV-TRUTH-001: distinguishes a milestone outage from sample/empty milestones', () => {
+    milestoneState.error = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<DevelopmentMilestones />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    expect(queryByText('Walk unaided')).toBeNull();
+    milestoneState.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<DevelopmentMilestones />);
     expect(container).toBeTruthy();

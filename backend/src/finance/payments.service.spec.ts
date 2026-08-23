@@ -1444,6 +1444,7 @@ describe('PaymentsService', () => {
           tenant_id: tenantId,
           student_id: 's1',
           total_amount: 12000,
+          currency: 'GHS',
           installments_count: 4,
           frequency: 'monthly',
           status: 'active',
@@ -1456,6 +1457,7 @@ describe('PaymentsService', () => {
       expect(res[0]).toMatchObject({
         installments: 4,
         total_amount: 12000,
+        currency: 'GHS',
         payment_schedule: [],
       });
     });
@@ -1580,6 +1582,9 @@ describe('PaymentsService', () => {
       expect(sql).toContain('p.tenant_id');
       expect(sql).toContain('p.student_id');
       expect(sql).toContain("p.status = 'completed'");
+      // INV-MONEY-003: the scalar is narrowed to the tenant's resolved unit.
+      expect(sql).toContain('p.currency');
+      expect(mockPrisma.$queryRaw.mock.calls.at(-1)[0].values).toContain('KES');
     });
   });
 });

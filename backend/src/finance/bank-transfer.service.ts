@@ -9,6 +9,7 @@ import {
 } from './finance-gateway-invoice.helper';
 import { findRecentPendingPayment } from './pending-payment-idempotency.helper';
 import { currentPaymentDateForWrite } from './payment-date-guard';
+import { Prisma } from '@prisma/client';
 
 /**
  * Parent/student self-service bank-transfer recording. The payer declares a
@@ -80,7 +81,7 @@ export class BankTransferService {
     userId: string,
     dto: {
       invoice_id: string;
-      amount: number;
+      amount: string;
       payment_reference?: string;
       notes?: string;
       bank_account_id?: string;
@@ -114,7 +115,7 @@ export class BankTransferService {
       ctx,
       authorizedRoles,
     );
-    const amount = Math.round(dto.amount * 100) / 100;
+    const amount = new Prisma.Decimal(dto.amount).toFixed(2);
     // R77-02 idempotency: a double-submit short-circuits to the recent pending row.
     const dup = await findRecentPendingPayment(this.prisma, {
       tenantId: t,

@@ -8,7 +8,7 @@ void main() {
   final now = DateTime.now();
 
   Message makeMessage(String id,
-      {String content = 'Hello', bool isMe = false}) {
+      {String content = 'Hello', bool isMe = false,}) {
     return Message(
       id: id,
       conversationId: 'conv-1',

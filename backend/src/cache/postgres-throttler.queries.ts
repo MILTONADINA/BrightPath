@@ -73,6 +73,24 @@ async function drainTable(
   table: 'rate_limit' | 'idempotency_keys',
 ): Promise<void> {
   const started = Date.now();
+  // INV-CONC-002: time alone can expire a completed replay value, but it can
+  // never prove what happened to a pending/indeterminate effect. Retain every
+  // unresolved marker for reconciliation; otherwise the reaper turns an
+  // unknown outcome into a clean key that can execute the effect again.
+  const terminalOnly =
+    table === 'idempotency_keys'
+      ? Prisma.sql`
+          AND (
+            status_code = 200
+            OR (
+              status_code IS NULL
+              AND response IS NOT NULL
+              AND NOT (response @> '{"__idempotencyPending":true}'::jsonb)
+              AND NOT (response @> '{"__idempotencyIndeterminate":true}'::jsonb)
+            )
+          )
+        `
+      : Prisma.empty;
   for (let batchNo = 0; batchNo < REAP_MAX_BATCHES_PER_TABLE; batchNo += 1) {
     const deleted = await prisma.$executeRaw(
       Prisma.sql`
@@ -80,6 +98,7 @@ async function drainTable(
         WHERE ctid IN (
           SELECT ctid FROM ${Prisma.raw(`public.${table}`)}
           WHERE expires_at < now()
+          ${terminalOnly}
           LIMIT ${REAP_BATCH}
           FOR UPDATE SKIP LOCKED
         )
@@ -97,7 +116,7 @@ export async function reapExpiredThrottleRows(
   try {
     await drainTable(prisma, 'rate_limit');
     await drainTable(prisma, 'idempotency_keys');
-  } catch (error) {
-    logger.warn(`Expired-row reap failed: ${String(error)}`);
+  } catch {
+    logger.warn('Expired throttle-row reap failed');
   }
 }

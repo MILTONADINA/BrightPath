@@ -18,7 +18,12 @@ import { ReferralStatsCards } from "./ReferralStatsCards";
 import { ReferralsTable, type ReferralRow } from "./ReferralsTable";
 import { ReferralPayoutDialog, type ReferralPayoutSubmission } from "./ReferralPayoutDialog";
 import { computeReferralStats } from "./referralStats";
-import { recordPartnerPayout, formatKes, type ReferralPayoutRecord } from "./referralPayout";
+import {
+  formatReferralMoney,
+  normalizeReferralCurrency,
+  recordPartnerPayout,
+  type ReferralPayoutRecord,
+} from "./referralPayout";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -35,6 +40,7 @@ interface Partner {
   email: string;
   referral_code: string;
   commission_rate: number;
+  currency?: string | null;
   total_referrals: number;
   successful_conversions: number;
   total_earned: number;
@@ -50,13 +56,13 @@ export default function ReferralProgramManager() {
   const { toast, } = useToast();
   const { profile } = useAuth();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  const [newPartner, setNewPartner] = useState({ name: "", email: "", commission_rate: 10 });
+  const [newPartner, setNewPartner] = useState({ name: "", email: "", commission_rate: 10, currency: "" });
   const [payoutPartnerId, setPayoutPartnerId] = useState<string | null>(null);
   const [payoutError, setPayoutError] = useState<string | null>(null);
 
   // Use hooks instead of inline Supabase calls
-  const { data: partners, isLoading, error, } = usePlatformSettingsValue<Partner[]>("referral_partners");
-  const { data: referrals, } = usePlatformSettingsValue<ReferralRow[]>("referrals");
+  const { data: partners, isLoading, error: partnersError, refetch: refetchPartners } = usePlatformSettingsValue<Partner[]>("referral_partners");
+  const { data: referrals, isLoading: referralsLoading, error: referralsError, refetch: refetchReferrals } = usePlatformSettingsValue<ReferralRow[]>("referrals");
   const saveMutation = useSavePlatformSettingsArrayItem<Partner>();
 
   const partnersList = partners || [];
@@ -65,12 +71,18 @@ export default function ReferralProgramManager() {
   const payoutPartner = partnersList.find((p) => p.id === payoutPartnerId) ?? null;
 
   const handleAddPartner = () => {
+    const currency = normalizeReferralCurrency(newPartner.currency);
+    if (!currency) {
+      toast({ title: "Currency required", description: "Enter a three-letter ISO currency code." });
+      return;
+    }
     const newPartnerData: Partner = {
       id: `partner-${Date.now()}`,
       name: newPartner.name,
       email: newPartner.email,
       referral_code: newPartner.name.toUpperCase().replace(/\s/g, "").slice(0, 6) + "2026",
       commission_rate: newPartner.commission_rate,
+      currency,
       total_referrals: 0,
       successful_conversions: 0,
       total_earned: 0,
@@ -89,7 +101,7 @@ export default function ReferralProgramManager() {
       onSuccess: () => {
         toast({ title: "Partner added" });
         setAddDialogOpen(false);
-        setNewPartner({ name: "", email: "", commission_rate: 10 });
+        setNewPartner({ name: "", email: "", commission_rate: 10, currency: "" });
       },
     });
   };
@@ -125,14 +137,14 @@ export default function ReferralProgramManager() {
       onSuccess: () => {
         toast({
           title: "Payout recorded",
-          description: `${formatKes(result.settlement.amount)} settled — ref ${result.settlement.reference}`,
+          description: `${formatReferralMoney(result.settlement.amount, result.settlement.currency)} settled — ref ${result.settlement.reference}`,
         });
         setPayoutPartnerId(null);
       },
     });
   };
 
-  if (isLoading) {
+  if (isLoading || referralsLoading) {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
@@ -143,13 +155,16 @@ export default function ReferralProgramManager() {
   }
 
 
-  // Error state
-  if (error) {
+  // INV-TRUTH-001: partner/referral outages are not zero referrals, revenue,
+  // or commissions, and must not leave an empty list available for writes.
+  const readError = partnersError ?? referralsError;
+  if (readError) {
     return (
       <ErrorState
-        error={error}
+        error={readError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => { void Promise.all([refetchPartners(), refetchReferrals()]); }}
       />
     );
   }
@@ -245,10 +260,19 @@ export default function ReferralProgramManager() {
                   onChange={(e) => setNewPartner({ ...newPartner, commission_rate: parseInt(e.target.value) || 0 })}
                 />
               </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label>Commission Currency (ISO)</Label>
+                <Input
+                  value={newPartner.currency}
+                  maxLength={3}
+                  onChange={(e) => setNewPartner({ ...newPartner, currency: e.target.value.toUpperCase() })}
+                  placeholder="USD"
+                />
+              </Box>
             </Box>
             <DialogFooter>
               <Button variant="outline" onClick={() => setAddDialogOpen(false)}>Cancel</Button>
-              <Button onClick={handleAddPartner} disabled={saveMutation.isPending}>
+              <Button onClick={handleAddPartner} disabled={saveMutation.isPending || !normalizeReferralCurrency(newPartner.currency)}>
                 Add Partner
               </Button>
             </DialogFooter>

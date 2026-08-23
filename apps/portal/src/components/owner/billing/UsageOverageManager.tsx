@@ -19,6 +19,8 @@ import {
   STUDENT_OVERAGE_PRICE,
   type PlanInstance,
 } from "./usage-overage-calculation.helper";
+import { formatCurrency } from "@/lib/utils";
+import { SUBSCRIPTION_LEDGER_CURRENCY } from "@/lib/platform-billing";
 
 // ---------------------------------------------------------------------------
 // Single source of truth for overage billing.
@@ -49,6 +51,9 @@ export function UsageOverageManager() {
   const queryClient = useQueryClient();
 
   const hasTenant = Boolean(profile?.tenant_id);
+  // Generated overage invoices settle in the canonical USD subscription ledger.
+  const formatOverageMoney = (amount: number) =>
+    formatCurrency(amount, SUBSCRIPTION_LEDGER_CURRENCY);
 
   const usageQuery = useQuery({
     queryKey: ["usage-snapshot", profile?.tenant_id],
@@ -197,7 +202,7 @@ export function UsageOverageManager() {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderRadius: 2, bgcolor: 'rgba(211,47,47,0.08)' }}>
                 <span>Overage charge</span>
                 <Box component="span" sx={{ fontWeight: 600 }}>
-                  KES {studentOverageCost.toLocaleString()}
+                  {formatOverageMoney(studentOverageCost)}
                 </Box>
               </Box>
             </Box>
@@ -228,7 +233,7 @@ export function UsageOverageManager() {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderRadius: 2, bgcolor: 'rgba(211,47,47,0.08)' }}>
                 <span>Overage charge</span>
                 <Box component="span" sx={{ fontWeight: 600 }}>
-                  KES {storageOverageCost.toLocaleString()}
+                  {formatOverageMoney(storageOverageCost)}
                 </Box>
               </Box>
             </Box>
@@ -242,7 +247,7 @@ export function UsageOverageManager() {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '1.125rem', fontWeight: 600 }}>
                 <span>Total Overage Charges</span>
                 <Box component="span" sx={{ color: 'error.main' }}>
-                  KES {totalOverage.toLocaleString()}
+                  {formatOverageMoney(totalOverage)}
                 </Box>
               </Box>
             </Box>

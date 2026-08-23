@@ -15,12 +15,38 @@ import {
 } from './activities-session-write.helper';
 
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import {
+  PENDING_MIGRATION,
+  requireAppliedSchema,
+} from '../common/pending-schema.helper';
 
 export type { SessionCreateInput, SessionUpdateInput };
 
 @Injectable()
 export class ActivitiesSessionsService {
   constructor(private prisma: PrismaService) {}
+
+  /**
+   * INV-CONTRACT-008: `activity_sessions.status`, `.cancellation_reason`,
+   * `.attendance_present_count`, `.attendance_total_count` and the entire
+   * `activity_session_attendance` table exist only in the unapplied
+   * 20260817020000_w008_activity_session_attendance.sql. Every session read is
+   * unprojected (so it SELECTs `status`) and every write sets it, so the live
+   * schema answers 42703/42P01 — surfacing as an opaque 500.
+   *
+   * A session's status is what makes "cancelled" distinguishable from
+   * "scheduled"; defaulting it would assert a state the database never
+   * recorded, and dropping the attendance include would report every session as
+   * having no attendees. Neither is honest, so the feature fails CLOSED with a
+   * 503 that names the migration.
+   */
+  private appliedOnly<T>(run: () => Promise<T>): Promise<T> {
+    return requireAppliedSchema(
+      'Activity sessions',
+      PENDING_MIGRATION.ACTIVITY_SESSION_ATTENDANCE,
+      run,
+    );
+  }
 
   async createSession(input: SessionCreateInput) {
     // Tenant guard: activity_id arrives from the URL path param and Prisma
@@ -53,7 +79,9 @@ export class ActivitiesSessionsService {
       description: input.notes ?? null,
       status: input.status ?? 'scheduled',
     };
-    return this.prisma.activity_sessions.create({ data });
+    return this.appliedOnly(() =>
+      this.prisma.activity_sessions.create({ data }),
+    );
   }
 
   async findSessions(
@@ -80,24 +108,28 @@ export class ActivitiesSessionsService {
       if (filters?.toDate) where.session_date.lte = filters.toDate;
     }
 
-    const rows = await this.prisma.activity_sessions.findMany({
-      where,
-      include: {
-        extra_curricular_activities: true,
-        activity_session_attendance: { orderBy: { student_id: 'asc' } },
-      },
-      orderBy: { session_date: 'asc' },
-      take: 100,
-    });
+    const rows = await this.appliedOnly(() =>
+      this.prisma.activity_sessions.findMany({
+        where,
+        include: {
+          extra_curricular_activities: true,
+          activity_session_attendance: { orderBy: { student_id: 'asc' } },
+        },
+        orderBy: { session_date: 'asc' },
+        take: 100,
+      }),
+    );
     // Emit both the real columns and the portal's wire vocabulary so the list
     // view renders start_time/end_time/notes/status instead of blank cells.
     return rows.map(toSessionResponse);
   }
 
   async updateSession(id: string, tenantId: string, input: SessionUpdateInput) {
-    const session = await this.prisma.activity_sessions.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
+    const session = await this.appliedOnly(() =>
+      this.prisma.activity_sessions.findFirst({
+        where: { id, tenant_id: tenantId },
+      }),
+    );
     if (!session) throw new NotFoundException('Session not found');
 
     // Allowlisted column map — only patch the wire fields that were sent, and
@@ -112,21 +144,27 @@ export class ActivitiesSessionsService {
     if (input.notes !== undefined) data.description = input.notes ?? null;
     if (input.status !== undefined) data.status = input.status ?? 'scheduled';
 
-    return this.prisma.activity_sessions.update({
-      where: { id },
-      data,
-    });
+    return this.appliedOnly(() =>
+      this.prisma.activity_sessions.update({
+        where: { id },
+        data,
+      }),
+    );
   }
 
   async cancelSession(id: string, tenantId: string, reason: string) {
-    const session = await this.prisma.activity_sessions.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
+    const session = await this.appliedOnly(() =>
+      this.prisma.activity_sessions.findFirst({
+        where: { id, tenant_id: tenantId },
+      }),
+    );
     if (!session) throw new NotFoundException('Session not found');
-    return this.prisma.activity_sessions.update({
-      where: { id },
-      data: { status: 'cancelled', cancellation_reason: reason },
-    });
+    return this.appliedOnly(() =>
+      this.prisma.activity_sessions.update({
+        where: { id },
+        data: { status: 'cancelled', cancellation_reason: reason },
+      }),
+    );
   }
 
   async recordSessionAttendance(

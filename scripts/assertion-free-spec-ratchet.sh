@@ -23,6 +23,54 @@ set -u
 cd "$(dirname "$0")/.." || { echo "FAIL: repo root not found"; exit 1; }
 BASELINE_FILE="backend/.assertion-free-spec-baseline"
 
+read_baseline() {
+  python3 - "$1" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+path = Path(sys.argv[1])
+try:
+    meaningful = [
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+except OSError as error:
+    sys.stderr.write(f"FAIL: cannot read {path}: {error}\n")
+    raise SystemExit(1)
+
+if len(meaningful) != 1 or re.fullmatch(r"[0-9]+", meaningful[0]) is None:
+    sys.stderr.write(
+        f"FAIL: {path} must contain exactly one unsigned integer plus optional comments.\n"
+    )
+    raise SystemExit(1)
+print(meaningful[0])
+PY
+}
+
+if [ "${1:-}" = "--selftest" ]; then
+  SELFTEST_DIR=$(mktemp -d) || exit 1
+  trap 'rm -rf "$SELFTEST_DIR"' EXIT HUP INT TERM
+  printf '# provenance\n  2498  \n# trailing note\n' > "$SELFTEST_DIR/valid"
+  if [ "$(read_baseline "$SELFTEST_DIR/valid")" != "2498" ]; then
+    echo "FAIL: a commented numeric baseline did not parse to its integer."
+    exit 1
+  fi
+  printf '# no value\n' > "$SELFTEST_DIR/missing"
+  if read_baseline "$SELFTEST_DIR/missing" >/dev/null 2>&1; then
+    echo "FAIL: a comment-only baseline was accepted."
+    exit 1
+  fi
+  printf '2498\n2499\n' > "$SELFTEST_DIR/ambiguous"
+  if read_baseline "$SELFTEST_DIR/ambiguous" >/dev/null 2>&1; then
+    echo "FAIL: an ambiguous two-value baseline was accepted."
+    exit 1
+  fi
+  echo "PASS: assertion-free baseline parser (3 mutation shapes)"
+  exit 0
+fi
+
 COUNT=$(python3 - <<'PY'
 import os, re, sys
 # Any binding, and a body that is empty OR contains nothing but comments.
@@ -71,14 +119,17 @@ case "$COUNT" in
 esac
 
 if [ "${1:-}" = "--update" ]; then
-  echo "$COUNT" > "$BASELINE_FILE"
+  {
+    echo "# Numeric ratchet value; comments are provenance, not shell arithmetic."
+    echo "$COUNT"
+  } > "$BASELINE_FILE"
   echo "baseline updated -> $COUNT"
   exit 0
 fi
 
-BASELINE=$(cat "$BASELINE_FILE" 2>/dev/null || echo "")
+BASELINE=$(read_baseline "$BASELINE_FILE") || exit 1
 if [ -z "$BASELINE" ]; then
-  echo "FAIL: $BASELINE_FILE missing. Seed it: sh $0 --update"
+  echo "FAIL: $BASELINE_FILE has no numeric ratchet value. Seed it: sh $0 --update"
   exit 1
 fi
 

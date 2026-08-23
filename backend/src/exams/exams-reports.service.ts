@@ -134,6 +134,9 @@ export class ExamsReportsService {
       },
     });
     const timezone = await resolveTenantTimezone(this.prisma, tenantId);
+    const reportDay = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
+    }).format(new Date());
     const pdfBuffer = await this.pdfService.createExamPdf(
       {
         term: term ? { id: term.id, name: term.name } : null,
@@ -155,7 +158,7 @@ export class ExamsReportsService {
     return {
       pdf: pdfBuffer.toString('base64'),
       contentType: 'application/pdf',
-      filename: `exam-report-${term?.name ?? 'unknown'}-${new Date().toISOString().slice(0, 10)}.pdf`,
+      filename: `exam-report-${term?.name ?? 'unknown'}-${reportDay}.pdf`,
       statistics: stats,
       generatedAt: new Date().toISOString(),
     };

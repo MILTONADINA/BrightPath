@@ -54,7 +54,7 @@ export function useUpdateCommunicationPermission() {
 
 export function useAllowedRecipients() {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["allowed_recipients", profile?.id], queryFn: async () => { if (!profile?.id || !profile?.tenant_id) return []; return communicationApi.fetchAllowedRecipients(profile.id, profile.tenant_id); }, enabled: !!profile?.id && !!profile?.tenant_id });
+  return useQuery({ queryKey: ["allowed_recipients", profile?.id], queryFn: async () => { if (!profile?.id || !profile?.tenant_id) return []; return communicationApi.fetchAllowedRecipients(); }, enabled: !!profile?.id && !!profile?.tenant_id });
 }
 
 export function useMessageApprovals() {

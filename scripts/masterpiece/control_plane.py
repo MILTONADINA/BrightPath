@@ -322,9 +322,6 @@ def require_lane_origin(
         raise ContractError("lane receipt source.head is not a reachable commit") from error
     if resolved.decode().strip() != origin_head:
         raise ContractError("lane receipt source.head is not an exact commit identity")
-    cache = current.setdefault("_validated_lane_origins", set())
-    if origin_head in cache:
-        return
     command = [
         "git",
         "diff",
@@ -343,7 +340,6 @@ def require_lane_origin(
             "cannot compare lane receipt source commit: "
             + result.stderr.decode(errors="replace").strip()
         )
-    cache.add(origin_head)
 
 
 def _validate_file_list(

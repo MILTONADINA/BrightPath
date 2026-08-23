@@ -692,6 +692,20 @@ class ControlPlaneTests(unittest.TestCase):
         with self.assertRaisesRegex(control.ContractError, "source.head|reachable commit"):
             control.validate_lane_receipt(fixture.inputs / "lane_L00.json", receipt_path, fixture.root)
 
+    def test_lane_validation_does_not_mutate_the_expected_source_snapshot(self) -> None:
+        fixture = LaneFixture(self.base)
+        snapshot = control.lane_source_snapshot(fixture.root)
+        original = copy.deepcopy(snapshot)
+
+        control.validate_lane_receipt(
+            fixture.inputs / "lane_L00.json",
+            fixture.receipts / "lane_L00.receipt.json",
+            fixture.root,
+            expected_source=snapshot,
+        )
+
+        self.assertEqual(snapshot, original)
+
     def test_reducer_blocks_owner_action(self) -> None:
         fixture = LaneFixture(self.base)
         path = fixture.receipts / "lane_L17.receipt.json"
